@@ -184,6 +184,8 @@ async function entrar() {
   const partes = estado.usuario.nome.trim().split(/\s+/);
   $('#usuario-iniciais').textContent = ((partes[0]?.[0] || '') + (partes.length > 1 ? partes[partes.length - 1][0] : '')).toUpperCase();
   $('#app-clinica').textContent = estado.config.nome_clinica || '';
+  $('#topo-clinica').textContent = estado.config.nome_clinica || '';
+  $('#topo-iniciais').textContent = $('#usuario-iniciais').textContent;
   if (estado.usuario.trocar_senha) { trocaDeSenhaObrigatoria(); return; }
   await Promise.all([carregarLocais(), carregarProfissionais()]);
   if (!ABAS.some((a) => a.id === estado.aba && pode(nivelNome(a.nivel)))) estado.aba = 'atendimento';
@@ -253,16 +255,51 @@ function montarMenu() {
 }
 
 // Menu lateral recolhido: abre após 0,3 s com o mouse em cima, ou na hora ao navegar pelo teclado / tocar no símbolo
+// Em telas estreitas (até 800 px) o menu vira uma gaveta, aberta pelo botão da barra do topo.
 (function menuLateral() {
   const lateral = $('#lateral');
+  const estreito = matchMedia('(max-width: 800px)');
   let timer;
-  const abrir = () => lateral.classList.add('aberta');
+  const abrir = () => { if (!estreito.matches) lateral.classList.add('aberta'); };
   const fechar = () => { clearTimeout(timer); lateral.classList.remove('aberta'); };
-  lateral.addEventListener('mouseenter', () => { clearTimeout(timer); timer = setTimeout(abrir, 300); });
+  lateral.addEventListener('mouseenter', () => { clearTimeout(timer); if (!estreito.matches) timer = setTimeout(abrir, 300); });
   lateral.addEventListener('mouseleave', fechar);
   lateral.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) abrir(); });
   lateral.addEventListener('focusout', (e) => { if (!lateral.contains(e.relatedTarget)) fechar(); });
-  lateral.querySelector('.marca').addEventListener('click', () => lateral.classList.toggle('aberta'));
+  lateral.querySelector('.marca').addEventListener('click', () => { if (!estreito.matches) lateral.classList.toggle('aberta'); });
+
+  // gaveta
+  const botao = $('#btn-menu');
+  const fundo = $('#fundo-gaveta');
+  const gavetaAberta = () => lateral.classList.contains('gaveta');
+  function abrirGaveta() {
+    lateral.classList.add('gaveta');
+    fundo.hidden = false;
+    botao.setAttribute('aria-expanded', 'true');
+    (lateral.querySelector('.menu button.ativo') || lateral.querySelector('.menu button'))?.focus();
+  }
+  function fecharGaveta({ focar = false } = {}) {
+    if (!gavetaAberta()) return;
+    lateral.classList.remove('gaveta');
+    fundo.hidden = true;
+    botao.setAttribute('aria-expanded', 'false');
+    if (focar) botao.focus();
+  }
+  botao.addEventListener('click', () => (gavetaAberta() ? fecharGaveta() : abrirGaveta()));
+  fundo.addEventListener('click', () => fecharGaveta());
+  $('#fechar-gaveta').addEventListener('click', () => fecharGaveta({ focar: true }));
+  // escolher uma tela (ou Trocar senha / Sair / Instalar app) fecha a gaveta
+  lateral.addEventListener('click', (e) => { if (estreito.matches && e.target.closest('.menu button, .acoes-usuario button, #btn-app')) fecharGaveta(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && gavetaAberta()) { e.stopPropagation(); fecharGaveta({ focar: true }); } }, true);
+  // Tab não escapa da gaveta aberta
+  lateral.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab' || !gavetaAberta()) return;
+    const itens = [...lateral.querySelectorAll('button:not([hidden]):not(:disabled)')].filter((b) => b.offsetParent);
+    const [primeiro, ultimo] = [itens[0], itens[itens.length - 1]];
+    if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
+    else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+  });
+  estreito.addEventListener('change', () => fecharGaveta());
 }());
 
 // Chave para reencontrar o elemento focado depois de redesenhar a tela
@@ -371,7 +408,7 @@ function conectarSocket() {
     clearTimeout(timerRender);
     timerRender = setTimeout(atualizarAoVivo, 250);
   });
-  socket.on('config', async () => { estado.config = await api('/config'); $('#app-clinica').textContent = estado.config.nome_clinica; });
+  socket.on('config', async () => { estado.config = await api('/config'); $('#app-clinica').textContent = estado.config.nome_clinica; $('#topo-clinica').textContent = estado.config.nome_clinica; });
 }
 
 // Atualiza tempos de espera periodicamente
