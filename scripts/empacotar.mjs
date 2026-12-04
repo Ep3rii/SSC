@@ -1,6 +1,9 @@
 // Gera os pacotes de instalação do SSC em dist/:
 //   - SSC-Windows-x64.zip : pacote único para Windows (Node.js embutido + instalador .bat)
-//   - ssc-app.tar.gz      : aplicação com dependências, usada pelo install.sh do Linux
+//   - SSC-Linux-x64.run   : instalador offline único para Linux x64    (sudo sh SSC-Linux-x64.run)
+//   - SSC-Linux-arm64.run : instalador offline único para Linux arm64
+//   - ssc-app.tar.gz      : aplicação com dependências (vai dentro dos .run)
+// Nenhum pacote depende do GitHub: podem ser entregues ao cliente por e-mail, link ou pen drive.
 // Uso (no Windows 10+): npm run empacotar   — requer Node.js 22.13+, npm e o tar.exe do Windows (abre o .zip do Node)
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -41,17 +44,59 @@ npm(['ci', '--omit=dev', '--no-audit', '--no-fund'], APP);
 log('gerando ssc-app.tar.gz…');
 tar(['-czf', path.join(DIST, 'ssc-app.tar.gz'), 'ssc'], TEMP);
 
-// ---------- 2. pacote do Windows ----------
+// ---------- Node.js oficial (conferido pelo SHA-256 publicado em nodejs.org) ----------
 const BASE_NODE = `https://nodejs.org/dist/latest-v${NODE_LINHA}.x`;
 const somas = await (await fetch(`${BASE_NODE}/SHASUMS256.txt`)).text();
-const linha = somas.split('\n').find((l) => /node-v[\d.]+-win-x64\.zip$/.test(l.trim()));
-if (!linha) throw new Error(`Node.js ${NODE_LINHA} para win-x64 não encontrado`);
-const [shaNode, arquivoNode] = linha.trim().split(/\s+/);
-log(`baixando ${arquivoNode}…`);
-const zipNode = path.join(TEMP, arquivoNode);
-await baixar(`${BASE_NODE}/${arquivoNode}`, zipNode);
-const sha = createHash('sha256').update(fs.readFileSync(zipNode)).digest('hex');
-if (sha !== shaNode) throw new Error('SHA-256 do Node.js não confere');
+async function baixarNode(sufixo) {
+  const l = somas.split('\n').map((x) => x.trim()).find((x) => /node-v[\d.]+-/.test(x) && x.endsWith(`-${sufixo}`));
+  if (!l) throw new Error(`Node.js ${NODE_LINHA} (${sufixo}) não encontrado`);
+  const [shaEsperado, arquivo] = l.split(/\s+/);
+  log(`baixando ${arquivo}…`);
+  const destino = path.join(TEMP, arquivo);
+  await baixar(`${BASE_NODE}/${arquivo}`, destino);
+  if (createHash('sha256').update(fs.readFileSync(destino)).digest('hex') !== shaEsperado) throw new Error(`SHA-256 de ${arquivo} não confere`);
+  return { arquivo, destino };
+}
+
+// ---------- 2. instaladores offline do Linux (.run = script + pacote colado no fim) ----------
+for (const arq of ['x64', 'arm64']) {
+  const node = await baixarNode(`linux-${arq}.tar.gz`);
+  const carga = path.join(TEMP, `linux-${arq}`);
+  fs.mkdirSync(carga, { recursive: true });
+  // o tarball oficial do Node vai inteiro: ao ser extraído no Linux, mantém as permissões de execução
+  fs.copyFileSync(node.destino, path.join(carga, node.arquivo));
+  fs.copyFileSync(path.join(DIST, 'ssc-app.tar.gz'), path.join(carga, 'ssc-app.tar.gz'));
+  fs.writeFileSync(path.join(carga, 'install.sh'), fs.readFileSync(path.join(RAIZ, 'install.sh'), 'utf8').replace(/\r\n/g, '\n'));
+  const pacote = path.join(TEMP, `carga-${arq}.tar.gz`);
+  tar(['-czf', pacote, '-C', carga, '.'], TEMP);
+  const cabecalho = [
+    '#!/bin/sh',
+    `# SSC ${VERSAO} - instalador offline para Linux (${arq})`,
+    `# Uso: sudo sh SSC-Linux-${arq}.run     (instala ou atualiza; os dados sao mantidos)`,
+    'set -e',
+    'if [ "$(id -u)" -ne 0 ]; then echo "Rode como administrador: sudo sh $0" >&2; exit 1; fi',
+    'command -v bash >/dev/null 2>&1 || { echo "O bash e necessario para instalar." >&2; exit 1; }',
+    'DIR="$(mktemp -d)"',
+    "trap 'rm -rf \"$DIR\"' EXIT",
+    "LINHA=\"$(awk '/^__SSC_PACOTE__$/ { print NR + 1; exit }' \"$0\")\"",
+    `echo "Extraindo o SSC ${VERSAO}..."`,
+    'tail -n +"$LINHA" "$0" | tar -xzf - -C "$DIR"',
+    'bash "$DIR/install.sh" --local "$DIR"',
+    'exit 0',
+    '__SSC_PACOTE__',
+    '',
+  ].join('\n');
+  const saida = path.join(DIST, `SSC-Linux-${arq}.run`);
+  fs.writeFileSync(saida, Buffer.concat([Buffer.from(cabecalho, 'utf8'), fs.readFileSync(pacote)]));
+  fs.chmodSync(saida, 0o755);
+}
+
+// ---------- 3. pacote do Windows ----------
+// (só no Windows: o .zip do Node é aberto e o pacote é criado com o tar.exe do Windows)
+if (process.platform !== 'win32') {
+  log('fora do Windows: o SSC-Windows-x64.zip não é gerado (rode no Windows para gerá-lo).');
+} else {
+const { arquivo: arquivoNode, destino: zipNode } = await baixarNode('win-x64.zip');
 tar(['-xf', zipNode], TEMP);
 const pastaNode = path.join(TEMP, arquivoNode.replace(/\.zip$/, ''));
 
@@ -199,11 +244,11 @@ DESINSTALAR
 TESTAR SEM INSTALAR
   "Iniciar SSC (sem instalar).bat" roda o servidor só enquanto a janela estiver aberta.
 
-Mais informações: https://github.com/Ep3rii/ssc
 `);
 
 log('gerando SSC-Windows-x64.zip…');
 tar(['-a', '-cf', path.join(DIST, 'SSC-Windows-x64.zip'), 'SSC'], TEMP_WIN);
+}
 
 fs.rmSync(TEMP, { recursive: true, force: true });
 for (const f of fs.readdirSync(DIST)) {

@@ -2,12 +2,16 @@
 # SSC — Sistema de Senhas de Consultórios/Clínicas
 # Instalador para Linux (Debian, Ubuntu, Mint, Fedora, RHEL e derivados; x64 ou arm64).
 #
-# Instalar ou atualizar:
+# Normalmente ele vem DENTRO do pacote offline SSC-Linux-<arq>.run (gerado por "npm run empacotar"):
+#   sudo sh SSC-Linux-x64.run
+# Nesse modo nada é baixado da internet: o Node.js e o SSC já vêm no pacote.
+#
+# Sem pacote (repositório acessível pela internet), ele baixa tudo:
 #   curl -fsSL https://raw.githubusercontent.com/Ep3rii/ssc/main/install.sh | sudo bash
 #
 # O que ele faz:
-#   - baixa o Node.js (LTS) só para o SSC, em /opt/ssc/node (não mexe no Node do sistema);
-#   - baixa a última versão do SSC em /opt/ssc/app;
+#   - instala o Node.js (LTS) só para o SSC, em /opt/ssc/node (não mexe no Node do sistema);
+#   - instala o SSC em /opt/ssc/app;
 #   - guarda os dados em /var/lib/ssc (preservados nas atualizações);
 #   - cria o serviço "ssc" (inicia junto com o computador) e libera a porta no firewall.
 #
@@ -18,6 +22,9 @@
 set -euo pipefail
 
 REPO="Ep3rii/ssc"
+# modo offline: install.sh --local <pasta com node-*.tar.gz e ssc-app.tar.gz>
+LOCAL=""
+if [ "${1:-}" = "--local" ]; then LOCAL="${2:-}"; [ -d "$LOCAL" ] || { echo "pasta do pacote não encontrada" >&2; exit 1; }; fi
 PREFIXO="/opt/ssc"
 DADOS="/var/lib/ssc"
 PORTA="${SSC_PORTA:-3000}"
@@ -28,8 +35,8 @@ msg()  { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
 ok()   { printf '\033[1;32m✔\033[0m  %s\n' "$*"; }
 erro() { printf '\033[1;31mErro:\033[0m %s\n' "$*" >&2; exit 1; }
 
-[ "$(id -u)" -eq 0 ] || erro "rode como administrador: curl -fsSL https://raw.githubusercontent.com/$REPO/main/install.sh | sudo bash"
-for c in curl tar sha256sum; do
+[ "$(id -u)" -eq 0 ] || erro "rode como administrador (com sudo)."
+for c in tar; do
   command -v "$c" >/dev/null 2>&1 || erro "o comando '$c' não foi encontrado. Instale-o (ex.: sudo apt install $c) e rode de novo."
 done
 case "$(uname -m)" in
@@ -42,7 +49,19 @@ case "$PORTA" in ''|*[!0-9]*) erro "SSC_PORTA inválida: $PORTA" ;; esac
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
+if [ -n "$LOCAL" ]; then
+  # ---------- pacote offline: usa os arquivos que vieram nele ----------
+  ARQUIVO_NODE="$(cd "$LOCAL" && ls node-v*-linux-*.tar.gz 2>/dev/null | head -n1)" || true
+  [ -n "$ARQUIVO_NODE" ] && [ -f "$LOCAL/ssc-app.tar.gz" ] || erro "pacote incompleto."
+  case "$ARQUIVO_NODE" in *"-linux-$ARQ.tar.gz") ;; *) erro "este pacote é para outra arquitetura ($ARQUIVO_NODE); este computador é $ARQ." ;; esac
+  cp "$LOCAL/$ARQUIVO_NODE" "$LOCAL/ssc-app.tar.gz" "$TMP/"
+  VERSAO="v$(tar -xzOf "$TMP/ssc-app.tar.gz" ssc/package.json | grep -m1 '"version"' | sed -E 's/.*"version": *"([^"]+)".*/\1/')"
+  msg "Instalando o SSC $VERSAO a partir do pacote (sem internet)…"
+else
 # ---------- 1. versão do SSC ----------
+for c in curl sha256sum; do
+  command -v "$c" >/dev/null 2>&1 || erro "o comando '$c' não foi encontrado. Instale-o (ex.: sudo apt install $c) e rode de novo."
+done
 if [ -z "$VERSAO" ]; then
   VERSAO="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" \
     | grep -m1 '"tag_name"' | sed -E 's/.*"tag_name"[^"]*"([^"]+)".*/\1/')" || true
@@ -64,6 +83,7 @@ ok "Node.js ${ARQUIVO_NODE#node-}"
 msg "Baixando o SSC $VERSAO…"
 curl -fsSL -o "$TMP/ssc-app.tar.gz" "https://github.com/$REPO/releases/download/$VERSAO/ssc-app.tar.gz" \
   || erro "não foi possível baixar o SSC $VERSAO."
+fi
 
 # ---------- 4. instala (troca a pasta inteira; os dados ficam em $DADOS) ----------
 TEM_SYSTEMD=0
@@ -137,7 +157,7 @@ fi
 
 # ---------- 8. confere se está no ar ----------
 for _ in $(seq 1 30); do
-  if curl -fsS -o /dev/null "http://127.0.0.1:$PORTA/api/config"; then NO_AR=1; break; fi
+  if "$NODE_BIN" -e "fetch('http://127.0.0.1:$PORTA/api/config').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" 2>/dev/null; then NO_AR=1; break; fi
   sleep 1
 done
 [ "${NO_AR:-0}" = 1 ] || erro "o SSC não respondeu na porta $PORTA. Veja: journalctl -u ssc -n 50 (ou $DADOS/servidor.log)"
@@ -153,5 +173,5 @@ echo "   Totem:   http://$IP:$PORTA/totem"
 echo
 echo "   Dados:   $DADOS   (faça backup desta pasta)"
 [ "$TEM_SYSTEMD" = 1 ] && echo "   Serviço: sudo systemctl status ssc  |  logs: journalctl -u ssc -f"
-echo "   Atualizar: rode o mesmo comando de instalação de novo."
+echo "   Atualizar: rode o instalador da versão nova (os dados são mantidos)."
 echo
