@@ -3,49 +3,52 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SSC - Sistema de Senhas</title>
+  <title>SSC - Sistema de Senhas de Consultórios/Clínicas</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/shared/base.css">
   <style>
-    body { min-height: 100vh; display: grid; place-items: center; padding: 2rem; }
-    main { width: min(900px, 100%); text-align: center; }
-    h1 { font-size: 2.4rem; color: var(--primaria-escura); }
-    .sub { color: var(--texto-suave); margin: .5rem 0 2.5rem; }
-    .telas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; }
+    body { min-height: 100vh; display: flex; flex-direction: column; }
+    .faixa { background: var(--noite); border-bottom: 8px solid var(--verde); padding: 3rem 1.5rem 2.6rem; }
+    .faixa img { display: block; width: min(440px, 90%); margin: 0 auto; }
+    main { flex: 1; width: min(1000px, 100%); margin: 0 auto; padding: 3rem 1.5rem; }
+    .titulo { font-size: 1.3rem; margin-bottom: 1.4rem; }
+    .telas { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; }
     a.tela {
-      display: block; padding: 2rem 1.5rem; border-radius: 14px; background: var(--branco);
-      box-shadow: var(--sombra); color: inherit; text-decoration: none; border: 2px solid transparent;
-      transition: border-color .15s, transform .15s;
+      display: flex; flex-direction: column; gap: .5rem; padding: 2rem 1.8rem; border-radius: var(--raio);
+      background: #fff; box-shadow: var(--sombra); color: inherit; text-decoration: none;
+      border: 2px solid transparent; transition: border-color .15s, transform .15s;
     }
-    a.tela:hover { border-color: var(--primaria); transform: translateY(-2px); }
-    .icone { font-size: 2.6rem; }
-    a.tela h2 { margin: .6rem 0 .4rem; }
-    a.tela p { color: var(--texto-suave); font-size: .9rem; line-height: 1.4; }
-    code { background: var(--primaria-clara); padding: .1rem .4rem; border-radius: 4px; }
+    a.tela:hover, a.tela:focus-visible { border-color: var(--verde); transform: translateY(-2px); outline: none; }
+    a.tela .icone { width: 72px; height: 72px; padding: 10px; border-radius: 16px; background: var(--nevoa); margin-bottom: .6rem; }
+    a.tela h2 { font-size: 1.25rem; }
+    a.tela p { color: var(--cinza); font-size: .9rem; line-height: 1.5; }
+    code { align-self: flex-start; margin-top: .4rem; padding: .15rem .55rem; border-radius: 6px; background: var(--verde-claro); color: var(--verde-escuro); font-weight: 500; }
   </style>
 </head>
 <body>
+  <header class="faixa">
+    <img src="/shared/marca/ssc-logo-horizontal-subtitulo-negativo.svg" alt="SSC — Sistema de Senhas de Consultórios/Clínicas">
+  </header>
   <main>
-    <h1>SSC</h1>
-    <p class="sub">Sistema de Senhas de Consultórios/Clínicas</p>
+    <h1 class="titulo">Escolha a tela deste equipamento</h1>
     <div class="telas">
       <a class="tela" href="/painel">
-        <div class="icone">🖥️</div>
+        <img class="icone" src="/shared/marca/ssc-icone-painel-cor.svg" alt="">
         <h2>Painel</h2>
-        <p>Agenda, emissão de senhas para consultório e chamadas. Acesso com login.</p>
-        <p><code>/painel</code></p>
+        <p>Agendamento, emissão de senhas para consultório e chamadas. Acesso com login.</p>
+        <code>/painel</code>
       </a>
       <a class="tela" href="/tv">
-        <div class="icone">📺</div>
-        <h2>TV</h2>
-        <p>Exibe e anuncia (com voz) as senhas chamadas da recepção e dos consultórios.</p>
-        <p><code>/tv</code></p>
+        <img class="icone" src="/shared/marca/ssc-icone-tv-cor.svg" alt="">
+        <h2>TV de chamadas</h2>
+        <p>Exibe e anuncia com voz as senhas chamadas da recepção e dos consultórios.</p>
+        <code>/tv</code>
       </a>
       <a class="tela" href="/totem">
-        <div class="icone">🎫</div>
+        <img class="icone" src="/shared/marca/ssc-icone-totem-cor.svg" alt="">
         <h2>Totem</h2>
-        <p>Auto-atendimento: o paciente retira a senha para ser atendido na recepção.</p>
-        <p><code>/totem</code></p>
+        <p>Autoatendimento: o paciente retira a senha para ser atendido na recepção.</p>
+        <code>/totem</code>
       </a>
     </div>
   </main>

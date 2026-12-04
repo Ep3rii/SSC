@@ -1,102 +1,98 @@
+/* TV de chamadas — layout 16:9 (modelo 1920x1080); medidas em vh/vw para escalar em qualquer TV */
 html, body {
   height: 100%;
   overflow: hidden;
-  background: #0b1f2a;
-  color: #f8fafc;
+  background: #fff;
   cursor: none;
 }
-
 body { display: flex; flex-direction: column; }
 
+/* ---------- topo ---------- */
 .topo {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1.2vh 2.5vw;
-  background: linear-gradient(90deg, #0e7490, #155e75);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, .3);
+  height: 12.2vh;
+  padding: 0 3.6vw;
+  background: #fff;
+  border-bottom: 1px solid var(--borda);
 }
-.topo h1 { font-size: 4vh; font-weight: 700; letter-spacing: .02em; }
-.relogio { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
-.relogio strong { font-size: 5vh; }
-.relogio span { font-size: 2vh; opacity: .85; }
-.relogio span::first-letter { text-transform: uppercase; }
+.topo .marca { display: flex; align-items: center; gap: 1.6vw; min-width: 0; }
+/* o SVG do logo tem margem interna; a altura compensa para o símbolo ficar com ~5vh */
+.topo .logo { height: 9.5vh; margin: 0 -1.2vw 0 -1.6vw; }
+.topo .divisor { width: 2px; height: 4.4vh; background: var(--borda); }
+.topo .clinica { font-size: 3vh; color: var(--cinza); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.relogio { display: flex; align-items: baseline; gap: 1.6vw; white-space: nowrap; }
+.relogio span { font-size: 2.6vh; color: var(--cinza); }
+.relogio strong { font-size: 4.8vh; color: var(--marinho); font-variant-numeric: tabular-nums; }
 
-.colunas {
-  flex: 1;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.5vw;
-  padding: 2vh 2vw;
-  min-height: 0;
-}
-.colunas.unica { grid-template-columns: 1fr; }
-.coluna { display: flex; flex-direction: column; min-height: 0; }
-.coluna.oculta { display: none; }
+/* ---------- palco ---------- */
+.palco { flex: 1; display: grid; grid-template-columns: 1fr 27vw; min-height: 0; }
 
-.titulo-coluna {
-  font-size: 3.4vh;
-  text-transform: uppercase;
-  letter-spacing: .15em;
-  color: #67e8f9;
-  margin-bottom: 1.2vh;
-}
-
-.atual {
-  flex: 0 0 42%;
+.chamada-atual {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border-radius: 18px;
-  background: #f8fafc;
-  color: #0f172a;
+  padding: 2vh 3vw;
   text-align: center;
-  padding: 2vh 1vw;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+  background: #fff;
 }
-.atual.vazio { background: #12313f; color: #94a3b8; font-size: 3vh; }
-.atual .codigo { font-size: 13vh; font-weight: 800; line-height: 1; letter-spacing: .03em; color: #0e7490; }
-.atual .paciente { font-size: 6vh; font-weight: 700; line-height: 1.1; }
-.atual .paciente + .codigo { font-size: 5vh; margin-top: 1vh; }
-.atual .local {
-  margin-top: 1.5vh;
-  padding: .6vh 2vw;
-  border-radius: 999px;
-  background: #0e7490;
-  color: #fff;
-  font-size: 4.5vh;
-  font-weight: 700;
-}
-.atual .profissional { margin-top: .8vh; font-size: 2.6vh; color: #475569; }
-.atual.piscar { animation: piscar 1s ease-in-out 3; }
+.chamada-atual .rotulo { font-size: 3.6vh; font-weight: 500; letter-spacing: .35em; margin-right: -.35em; color: var(--cinza); }
+.chamada-atual .codigo { font-size: 31vh; font-weight: 700; line-height: .95; color: var(--marinho); letter-spacing: .01em; }
+.chamada-atual .paciente { margin-top: 1vh; font-size: 6vh; font-weight: 500; line-height: 1.15; color: var(--marinho); }
+.chamada-atual .traco { width: 7.3vw; height: .75vh; margin: 4.2vh 0 3.4vh; border-radius: 1vh; background: var(--verde); }
+.chamada-atual .local { font-size: 8.4vh; font-weight: 700; line-height: 1.1; color: var(--verde); }
+.chamada-atual .profissional { margin-top: 1.6vh; font-size: 3.9vh; color: var(--cinza); }
+.chamada-atual.vazio .simbolo { width: 14vh; opacity: .9; margin-bottom: 3vh; }
+.chamada-atual.vazio p { font-size: 4vh; color: var(--cinza); }
+.chamada-atual.nova .codigo { animation: pulsar .9s ease-in-out 3; }
 
-.titulo-historico { margin: 2vh 0 1vh; font-size: 2.2vh; color: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; }
-
-.historico {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1vh;
-  overflow: hidden;
-}
+.ultimas { display: flex; flex-direction: column; min-height: 0; padding: 7.6vh 3.1vw 0; background: var(--nevoa); }
+.ultimas h2 { margin-bottom: 3.3vh; font-size: 2.5vh; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--marinho); }
+.historico { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2.8vh; overflow: hidden; }
 .historico li {
+  position: relative;
+  padding: 2.6vh 2vw 2.6vh 2.3vw;
+  border-radius: 1.8vh;
+  background: #fff;
+  box-shadow: 0 .4vh 1.6vh rgba(11, 42, 74, .06);
+}
+.historico li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 3.7vh;
+  bottom: 3.7vh;
+  width: .42vw;
+  border-radius: 0 .5vh .5vh 0;
+  background: var(--azul);
+}
+.historico li.preferencial::before { background: var(--verde); }
+.historico .h-codigo { display: block; font-size: 6.2vh; font-weight: 700; line-height: 1.1; color: var(--marinho); }
+.historico .h-local, .historico .h-paciente { display: block; font-size: 2.9vh; color: var(--cinza); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.historico .h-paciente { font-size: 2.4vh; color: var(--marinho); }
+
+/* ---------- rodapé ---------- */
+.rodape {
+  flex: none;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 1vw;
-  padding: 1.4vh 1.5vw;
-  border-radius: 12px;
-  background: #12313f;
-  font-size: 3.4vh;
+  height: 9.3vh;
+  padding: 0 4.2vw;
+  background: var(--nevoa);
+  font-size: 2.9vh;
+  font-weight: 500;
+  color: var(--marinho);
+  white-space: nowrap;
+  overflow: hidden;
 }
-.historico .h-codigo { font-weight: 800; color: #67e8f9; }
-.historico .h-nome { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.historico .h-local { color: #cbd5e1; font-weight: 600; white-space: nowrap; }
+.rodape .ponto { width: 1.5vh; height: 1.5vh; background: var(--verde); margin-right: .4vw; }
+.rodape .sep { color: var(--cinza); }
 
-/* Chamada em destaque (tela cheia) */
+/* ---------- chamada em destaque (tela cheia, durante o anúncio) ---------- */
 .destaque {
   position: fixed;
   inset: 0;
@@ -104,25 +100,18 @@ body { display: flex; flex-direction: column; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2vh;
-  background: rgba(11, 31, 42, .96);
+  background: var(--noite);
+  border-top: 1.2vh solid var(--verde);
   text-align: center;
   z-index: 50;
   animation: entrar .35s ease-out;
 }
-.destaque .rotulo { font-size: 4vh; color: #67e8f9; text-transform: uppercase; letter-spacing: .2em; }
-.destaque .codigo { font-size: 24vh; font-weight: 800; line-height: 1; color: #fff; }
-.destaque .paciente { font-size: 11vh; font-weight: 800; line-height: 1.1; color: #fff; padding: 0 4vw; }
-.destaque .paciente + .codigo { font-size: 8vh; color: #67e8f9; }
-.destaque .local {
-  padding: 1.2vh 4vw;
-  border-radius: 999px;
-  background: #f59e0b;
-  color: #111827;
-  font-size: 8vh;
-  font-weight: 800;
-}
-.destaque .profissional { font-size: 3.5vh; color: #cbd5e1; }
+.destaque .rotulo { font-size: 4.2vh; font-weight: 500; letter-spacing: .35em; margin-right: -.35em; color: var(--aqua); }
+.destaque .codigo { font-size: 34vh; font-weight: 700; line-height: .95; color: #fff; }
+.destaque .paciente { margin-top: 1vh; font-size: 8vh; font-weight: 700; line-height: 1.1; color: #fff; padding: 0 4vw; }
+.destaque .traco { width: 8vw; height: .8vh; margin: 4vh 0 3vh; border-radius: 1vh; background: var(--aqua); }
+.destaque .local { font-size: 10vh; font-weight: 700; line-height: 1.1; color: var(--aqua); }
+.destaque .profissional { margin-top: 1.6vh; font-size: 4vh; color: #C9D6E5; }
 
 .ativar-som {
   position: fixed;
@@ -130,13 +119,15 @@ body { display: flex; flex-direction: column; }
   display: grid;
   place-items: center;
   text-align: center;
-  background: rgba(0, 0, 0, .85);
+  background: var(--noite);
+  color: #fff;
   z-index: 100;
   cursor: pointer;
   padding: 4vw;
 }
+.ativar-som .logo-som { height: 16vh; margin-bottom: 4vh; }
 .ativar-som .grande { font-size: 4vh; font-weight: 700; margin-bottom: 1.5vh; }
-.ativar-som p { font-size: 2.2vh; color: #cbd5e1; }
+.ativar-som p { font-size: 2.2vh; color: #C9D6E5; }
 
 .conexao {
   position: fixed;
@@ -145,13 +136,12 @@ body { display: flex; flex-direction: column; }
   right: 0;
   padding: 1vh;
   text-align: center;
-  background: #dc2626;
+  background: var(--perigo);
+  color: #fff;
   font-size: 2.2vh;
   font-weight: 700;
   z-index: 60;
 }
 
-.oculto { display: none !important; }
-
-@keyframes piscar { 50% { transform: scale(1.03); box-shadow: 0 0 0 1vh #f59e0b; } }
-@keyframes entrar { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes pulsar { 50% { transform: scale(1.04); color: var(--azul); } }
+@keyframes entrar { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }

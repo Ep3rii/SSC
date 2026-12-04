@@ -37,7 +37,7 @@ Sistema de senhas para clínicas com **três telas** servidas por **um único se
 | Perfil | Pode |
 |---|---|
 | **Administrador (dev)** | Tudo, inclusive configurações do sistema e criar gerentes/administradores. |
-| **Gerente** | Tudo do atendente + relatórios, guichês/consultórios, cadastro de atendentes, encerrar senhas pendentes. |
+| **Gerente** | Tudo do atendente + relatórios, profissionais, guichês/consultórios, cadastro de atendentes, encerrar senhas pendentes. |
 | **Atendente** | Atendimento (chamar/rechamar/finalizar), agenda, check-in e emissão de senhas. |
 
 Acesso inicial: **usuário `admin` / senha `admin123`**. Troque a senha no primeiro acesso ("Trocar senha", no menu).
@@ -86,7 +86,7 @@ Defina a impressora térmica (58/80 mm) como **impressora padrão** do Windows. 
 
 ## Privacidade (LGPD)
 
-Por padrão, a TV mostra o nome **abreviado** ("Maria S.") e a voz fala só o primeiro nome. Em *Configurações* é possível mostrar o nome completo ou ocultar o nome (somente a senha).
+Por padrão, a TV mostra o nome **abreviado** ("Maria S.") e a voz fala só o primeiro nome. Em *Configurações* é possível mostrar o nome completo, ocultar o nome (somente a senha) ou usar **apenas campainha** (a TV mostra só a senha e toca a campainha, sem anúncio por voz).
 
 ## Estrutura
 
@@ -100,4 +100,18 @@ web/
   tv/        tela da TV
   totem/     tela do totem
   shared/    CSS e utilitários comuns
+    marca/   logos e ícones da identidade visual SSC (SVG)
+    fontes/  Poppins (licença OFL), servida localmente, sem depender de internet
 ```
+
+## Agenda
+
+A agenda é um calendário interno do painel, por **profissional** (médico, dentista, psicólogo…). Os profissionais são cadastrados pelo gerente em *Profissionais*, cada um com o consultório onde atende; no check-in, a senha do paciente vai para a fila desse consultório.
+
+Ao marcar uma consulta, o painel mostra os horários livres do profissional no dia escolhido (os ocupados aparecem riscados) e aceita um encaixe em outro horário. Os horários oferecidos (primeiro, último e duração de cada consulta) são definidos em *Configurações*. O totem não tem opção de consulta agendada: o check-in é feito na recepção pelo painel.
+
+## Identidade visual
+
+As telas seguem o pacote de identidade visual SSC v1.1: cores Marinho `#0B2A4A`, Azul Chamada `#1F5FD6`, Verde-água `#0FA08A`, Aqua `#2DD4BF`, Noite `#071A30`, Névoa `#EEF3F8` e Cinza `#5B6B80`, e a fonte Poppins. As cores ficam como variáveis em `web/shared/base.css`. Por tipo de senha: Normal em azul, Preferencial em verde e Agendada em marinho. A senha impressa sai só em preto, para impressoras térmicas.
+
+O painel se ajusta ao tamanho do monitor: todas as medidas acompanham a largura e a altura da tela (de notebooks 1366×768 a monitores 2K). O menu lateral fica recolhido e abre ao parar o mouse sobre ele.

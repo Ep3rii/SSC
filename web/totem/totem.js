@@ -10,8 +10,8 @@ relogio($('#relogio'));
 async function carregarConfig() {
   try {
     config = await api('/config');
-    $('#nome-clinica').textContent = config.nome_clinica;
-    $('#mensagem').textContent = config.totem_mensagem;
+    $('#mensagem').textContent = config.totem_mensagem || 'Escolha o tipo de atendimento';
+    $('#rodape-titulo').textContent = config.totem_impressao ? 'Retire sua senha na saída abaixo' : 'Guarde o número da sua senha';
     document.title = `${config.nome_clinica} - Totem`;
   } catch (e) { console.error(e); }
 }
@@ -27,14 +27,20 @@ function voltar() {
   document.querySelectorAll('.opcao').forEach((b) => { b.disabled = false; });
 }
 
+const tipoTexto = (s) => (s.prioridade ? 'Atendimento Preferencial' : 'Atendimento Normal');
+const aFrenteTexto = (n) => (n === 0 ? 'Você é o próximo!' : `${n} ${n === 1 ? 'pessoa' : 'pessoas'} à sua frente`);
+
 function imprimir(s) {
   const agora = new Date();
   $('#impressao').innerHTML = `
     <div class="i-clinica">${esc(config.nome_clinica)}</div>
-    <div class="i-tipo">${s.prioridade ? 'ATENDIMENTO PREFERENCIAL' : 'ATENDIMENTO'}</div>
+    <div class="i-rotulo">SUA SENHA</div>
     <div class="i-codigo">${esc(s.codigo)}</div>
-    <div class="i-data">${agora.toLocaleDateString('pt-BR')} ${agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</div>
-    <div class="i-rodape">Aguarde ser chamado(a) na TV.<br>${s.a_frente} senha(s) à sua frente.</div>`;
+    <div class="i-tipo">${tipoTexto(s)}</div>
+    <div class="i-frente">${aFrenteTexto(s.a_frente)}</div>
+    <div class="i-corte"></div>
+    <div class="i-rodape">Acompanhe a chamada na TV.</div>
+    <div class="i-data">${agora.toLocaleDateString('pt-BR')} · ${agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</div>`;
   window.print();
 }
 
@@ -43,9 +49,8 @@ async function emitir(prioridade) {
   try {
     const s = await api('/totem/senha', { metodo: 'POST', corpo: { prioridade } });
     $('#senha-codigo').textContent = s.codigo;
-    $('#senha-info').textContent = s.a_frente === 0
-      ? 'Você é o próximo!'
-      : `${s.a_frente} senha(s) à sua frente`;
+    $('#senha-tipo').textContent = tipoTexto(s);
+    $('#senha-info').textContent = aFrenteTexto(s.a_frente);
     mostrar('resultado');
     if (config.totem_impressao) setTimeout(() => imprimir(s), 100);
     timerVoltar = setTimeout(voltar, 8000);

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SSC - Painel</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/shared/fontes/poppins-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/shared/base.css">
   <link rel="stylesheet" href="/painel/painel.css">
 </head>
@@ -12,8 +13,8 @@
   <!-- Login -->
   <div id="tela-login" class="tela-login oculto">
     <form id="form-login" class="cartao-login">
-      <h1>SSC</h1>
-      <p class="sub" id="login-clinica">Sistema de Senhas de Consultórios/Clínicas</p>
+      <img class="logo-login" src="/shared/marca/ssc-logo-horizontal-subtitulo-cor.svg" alt="SSC — Sistema de Senhas de Consultórios/Clínicas">
+      <p class="sub" id="login-clinica"></p>
       <label>Usuário <input name="usuario" autocomplete="username" required autofocus></label>
       <label>Senha <input name="senha" type="password" autocomplete="current-password" required></label>
       <button class="btn grande" type="submit">Entrar</button>
@@ -22,20 +23,28 @@
 
   <!-- Aplicação -->
   <div id="tela-app" class="tela-app oculto">
-    <aside class="lateral">
+    <!-- Menu lateral: recolhido mostra só os ícones; abre após 3 s com o mouse em cima (ou ao focar pelo teclado) -->
+    <aside id="lateral" class="lateral" aria-label="Menu">
       <div class="marca">
-        <strong>SSC</strong>
-        <span id="app-clinica"></span>
+        <img src="/shared/marca/ssc-simbolo-cor.svg" alt="" class="simbolo">
+        <div class="rotulo">
+          <strong>SSC</strong>
+          <span id="app-clinica"></span>
+        </div>
       </div>
       <nav id="menu" class="menu"></nav>
       <div class="usuario">
-        <div>
-          <strong id="usuario-nome"></strong>
-          <span id="usuario-perfil"></span>
+        <div class="perfil">
+          <span class="avatar"><span id="usuario-iniciais"></span><i id="status-conexao" class="status-conexao" title="Conectado ao servidor"></i></span>
+          <div class="rotulo">
+            <strong id="usuario-nome"></strong>
+            <span id="usuario-perfil"></span>
+          </div>
         </div>
-        <button class="btn pequeno secundario" data-acao="trocarSenha">Trocar senha</button>
-        <button class="btn pequeno secundario" data-acao="sair">Sair</button>
-        <div id="status-conexao" class="status-conexao">● conectado</div>
+        <div class="rotulo acoes-usuario">
+          <button class="btn pequeno secundario" data-acao="trocarSenha">Trocar senha</button>
+          <button class="btn pequeno secundario" data-acao="sair">Sair</button>
+        </div>
       </div>
     </aside>
     <main id="conteudo" class="conteudo"></main>

@@ -5,35 +5,44 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SSC - TV de Chamadas</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/shared/fontes/poppins-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/shared/base.css">
   <link rel="stylesheet" href="/tv/tv.css">
 </head>
 <body>
   <header class="topo">
-    <h1 id="nome-clinica">SSC</h1>
-    <div class="relogio" id="relogio"></div>
+    <div class="marca">
+      <img src="/shared/marca/ssc-logo-horizontal-cor.svg" alt="SSC" class="logo">
+      <span class="divisor"></span>
+      <span id="nome-clinica" class="clinica"></span>
+    </div>
+    <div class="relogio">
+      <span id="data"></span>
+      <strong id="hora"></strong>
+    </div>
   </header>
 
-  <main id="colunas" class="colunas">
-    <section class="coluna" data-fila="recepcao">
-      <h2 class="titulo-coluna">Recepção</h2>
-      <div class="atual vazio"><p>Aguardando chamadas</p></div>
-      <h3 class="titulo-historico">Últimas chamadas</h3>
-      <ul class="historico"></ul>
-    </section>
-    <section class="coluna" data-fila="consultorio">
-      <h2 class="titulo-coluna">Consultórios</h2>
-      <div class="atual vazio"><p>Aguardando chamadas</p></div>
-      <h3 class="titulo-historico">Últimas chamadas</h3>
-      <ul class="historico"></ul>
-    </section>
+  <main class="palco">
+    <section id="atual" class="chamada-atual vazio" aria-live="polite"></section>
+    <aside class="ultimas">
+      <h2>Últimas chamadas</h2>
+      <ul id="historico" class="historico"></ul>
+    </aside>
   </main>
+
+  <footer class="rodape">
+    <i class="ponto"></i>
+    <span id="mensagem-rodape">Fique atento à TV e ao chamado por voz</span>
+    <span class="sep">·</span>
+    <span>Mantenha sua senha em mãos</span>
+  </footer>
 
   <div id="destaque" class="destaque oculto" aria-live="assertive"></div>
 
   <div id="ativar-som" class="ativar-som oculto">
     <div>
-      <p class="grande">🔊 Clique ou pressione qualquer tecla para ativar o som</p>
+      <img src="/shared/marca/ssc-logo-horizontal-negativo.svg" alt="SSC" class="logo-som">
+      <p class="grande">Clique ou pressione qualquer tecla para ativar o som</p>
       <p>Os navegadores só liberam áudio após uma interação. Para dispensar este aviso, veja o README (modo quiosque).</p>
     </div>
   </div>
