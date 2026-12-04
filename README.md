@@ -16,13 +16,21 @@ Sistema de senhas para clínicas e consultórios, com **três telas** servidas p
 
 Instale o SSC em **um computador da clínica**, que funciona como servidor. Use um PC que fique ligado durante o expediente e tenha **IP fixo**. Os outros PCs, a TV e o totem só abrem o endereço no navegador.
 
-### Windows (10 ou 11): um único pacote
+Os instaladores são **offline**: já trazem o Node.js e o SSC, não precisam de internet e não dependem do GitHub. Eles são gerados a cada versão (veja [Para desenvolvedores](#para-desenvolvedores)) e entregues ao cliente por e-mail, link de download ou pen drive.
 
-1. Baixe **[SSC-Windows-x64.zip](https://github.com/Ep3rii/ssc/releases/latest/download/SSC-Windows-x64.zip)**.
+| Sistema | Pacote | Como instalar |
+|---|---|---|
+| **Windows 10 ou 11** (64 bits) | `SSC-Windows-x64.zip` | Extrair e dar dois cliques em `Instalar.bat` |
+| **Linux** (PC comum, 64 bits) | `SSC-Linux-x64.run` | `sudo sh SSC-Linux-x64.run` |
+| **Linux** (ARM, ex.: Raspberry Pi 4/5 com sistema 64 bits) | `SSC-Linux-arm64.run` | `sudo sh SSC-Linux-arm64.run` |
+
+### Windows: um único pacote
+
+1. Copie o **`SSC-Windows-x64.zip`** para o computador.
 2. Extraia o arquivo (botão direito › **Extrair tudo…**).
 3. Dê dois cliques em **`Instalar.bat`** e aceite o pedido de administrador.
 
-Pronto: o painel abre no navegador. O pacote já traz tudo o que é preciso (não é necessário instalar o Node.js). O instalador:
+Pronto: o painel abre no navegador. O instalador:
 
 - copia o SSC para `C:\SSC`;
 - faz o SSC **iniciar sozinho com o Windows**, mesmo sem ninguém logado;
@@ -31,16 +39,17 @@ Pronto: o painel abre no navegador. O pacote já traz tudo o que é preciso (nã
 
 > Na primeira vez, o Windows pode mostrar "O Windows protegeu o computador". Clique em **Mais informações › Executar assim mesmo**. O pacote não tem assinatura digital paga.
 
-### Linux (Ubuntu, Debian, Mint, Fedora e derivados; x64 ou arm64): um único comando
+### Linux (Ubuntu, Debian, Mint, Fedora e derivados): um único comando
+
+Copie o arquivo `.run` para o computador e, na pasta dele, rode:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Ep3rii/ssc/main/install.sh | sudo bash
+sudo sh SSC-Linux-x64.run
 ```
 
-O comando baixa o Node.js só para o SSC (em `/opt/ssc`, sem mexer no resto do sistema), instala a versão mais recente, cria o serviço **`ssc`** (que inicia junto com o computador), libera a porta no firewall (`ufw` ou `firewalld`, se estiverem ativos) e mostra os endereços no final.
+O instalador coloca o Node.js só para o SSC (em `/opt/ssc`, sem mexer no resto do sistema), cria o serviço **`ssc`** (inicia junto com o computador e reinicia sozinho em caso de falha), guarda os dados em `/var/lib/ssc`, libera a porta no firewall (`ufw` ou `firewalld`, se estiverem ativos) e mostra os endereços no final.
 
-Opções: `SSC_PORTA=8080` (outra porta) e `SSC_VERSAO=v2.2.1` (versão específica). Exemplo:
-`curl -fsSL https://raw.githubusercontent.com/Ep3rii/ssc/main/install.sh | sudo SSC_PORTA=8080 bash`
+Para usar outra porta: `sudo SSC_PORTA=8080 sh SSC-Linux-x64.run`
 
 ### Primeiro acesso
 
@@ -55,7 +64,7 @@ Abra o painel e entre com o **usuário `admin` e a senha `admin123`**. **Troque 
 
 | | Windows | Linux |
 |---|---|---|
-| **Atualizar** | Baixe o pacote novo e rode `Instalar.bat` de novo | Rode o mesmo comando de instalação de novo |
+| **Atualizar** | Extraia o pacote novo e rode `Instalar.bat` | Rode o `.run` da versão nova |
 | **Backup** (dados dos pacientes) | Copie a pasta `C:\SSC\dados` | Copie a pasta `/var/lib/ssc` |
 | **Ver o serviço** | Agendador de Tarefas › tarefa **SSC** | `sudo systemctl status ssc` · logs: `journalctl -u ssc -f` |
 | **Desinstalar** | Rode `C:\SSC\Desinstalar.bat` (mantém os dados) | `sudo systemctl disable --now ssc && sudo rm -rf /opt/ssc /etc/systemd/system/ssc.service` (mantém os dados) |
@@ -146,11 +155,13 @@ O servidor mostra os endereços da rede local ao iniciar. Os dados ficam em `dat
 | `SSC_DATA_DIR` | `./data` | Pasta do banco de dados. |
 | `PORTA_PAINEL`, `PORTA_TV`, `PORTA_TOTEM` | — | Porta dedicada por tela. Exemplo: `PORTA_TV=8082` faz `http://IP:8082` abrir a TV. |
 
-**Gerar os pacotes de instalação** (no Windows 10+): `npm run empacotar`. O comando cria em `dist/`:
-- `SSC-Windows-x64.zip`: pacote único do Windows, com o Node.js LTS embutido e os instaladores `.bat`;
-- `ssc-app.tar.gz`: aplicação com as dependências, baixada pelo `install.sh` no Linux.
+**Gerar os instaladores**: `npm run empacotar`. O comando baixa o Node.js LTS oficial (conferido pelo SHA-256) e cria em `dist/`:
 
-Publique os dois arquivos como *assets* de um release no GitHub. Os links "latest" deste README e o `install.sh` usam sempre o release mais recente.
+- `SSC-Windows-x64.zip`: pacote único do Windows, com o Node.js embutido e os instaladores `.bat`. Só é gerado quando o comando roda no Windows 10 ou superior;
+- `SSC-Linux-x64.run` e `SSC-Linux-arm64.run`: instaladores offline do Linux (script `install.sh` + Node.js + SSC num arquivo só);
+- `ssc-app.tar.gz`: a aplicação com as dependências, que já vai dentro dos `.run`.
+
+Anexe os pacotes ao release da versão no GitHub. Como o repositório é privado, faça o download logado e entregue os arquivos ao cliente. O `install.sh` também funciona sozinho, baixando tudo da internet (`curl … | sudo bash`), mas só quando o repositório estiver acessível publicamente.
 
 ### Estrutura
 
