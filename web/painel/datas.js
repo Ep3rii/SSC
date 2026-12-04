@@ -28,11 +28,13 @@ const remPx = () => parseFloat(getComputedStyle(document.documentElement).fontSi
 
 function rotulo(iso) {
   const d = deIso(iso);
-  if (!d) return { principal: 'Escolher data', extra: '' };
+  if (!d) return { principal: 'Escolher data', curto: 'Escolher data', extra: '' };
   const principal = `${DIAS[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`;
+  // versão curta para campos estreitos (ex.: "sex, 04/12/2026")
+  const curto = `${DIAS[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
   const dif = Math.round((d - deIso(hojeIso())) / 86400000);
   const extra = dif === 0 ? 'hoje' : dif === -1 ? 'ontem' : dif === 1 ? 'amanhã' : '';
-  return { principal, extra };
+  return { principal, curto, extra };
 }
 
 const dentroDoLimite = (input, iso) => (!input.min || iso >= input.min) && (!input.max || iso <= input.max);
@@ -52,8 +54,11 @@ export const calendarioAberto = () => !!aberto;
 function atualizarBotao(input) {
   const campo = input._campoData;
   if (!campo) return;
-  const { principal, extra } = rotulo(input.value);
-  campo.botao.querySelector('.data-texto').textContent = principal;
+  const { principal, curto, extra } = rotulo(input.value);
+  campo.botao.querySelector('.data-longo').textContent = principal;
+  // curto = "sex, 04/12/2026"; em campo muito estreito o dia da semana some (CSS)
+  const [dia, resto] = curto.includes(', ') ? curto.split(', ') : ['', curto];
+  campo.botao.querySelector('.data-curto').innerHTML = dia ? `<span class="data-dia">${dia}, </span>${resto}` : resto;
   const elExtra = campo.botao.querySelector('.data-extra');
   elExtra.textContent = extra;
   elExtra.hidden = !extra;
@@ -370,7 +375,7 @@ function aprimorar(input) {
   const rotuloCampo = input.getAttribute('aria-label') || input.closest('label')?.firstChild?.textContent?.trim() || '';
   if (rotuloCampo) botao.dataset.rotulo = rotuloCampo;
   if (input.id) botao.dataset.para = input.id;
-  botao.innerHTML = `${ICONE_CAL}<span class="data-texto"></span><span class="data-extra" hidden></span>`;
+  botao.innerHTML = `${ICONE_CAL}<span class="data-texto"><span class="data-longo"></span><span class="data-curto" aria-hidden="true"></span></span><span class="data-extra" hidden></span>`;
 
   const campo = { botao };
   if (filtro) {

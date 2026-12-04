@@ -504,7 +504,9 @@ html { font-size: clamp(13px, min(0.62vw + 7px, 1.25vh + 5px), 22px); scrollbar-
 
 /* ---------- campos de data (todos os <input type="date"> do painel; ver datas.js) ---------- */
 .data-nativo { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; border: 0 !important; opacity: 0; pointer-events: none; }
-.data-campo { position: relative; display: flex; align-items: stretch; width: 100%; }
+.data-campo { position: relative; display: flex; align-items: stretch; width: 100%; min-width: 0; }
+/* campo de largura definida pelo layout: mede a si mesmo para escolher o formato da data (o .filtro tem largura automática) */
+.data-campo:not(.filtro) { container-type: inline-size; }
 .data-campo.filtro { width: auto; }
 .data-botao {
   display: flex;
@@ -523,9 +525,21 @@ html { font-size: clamp(13px, min(0.62vw + 7px, 1.25vh + 5px), 22px); scrollbar-
   white-space: nowrap;
 }
 .data-botao .data-icone { width: 1.2rem; height: 1.2rem; flex: none; color: var(--verde); }
-.data-botao .data-texto::first-letter { text-transform: uppercase; }
+.data-botao { min-width: 0; overflow: hidden; }
+.data-botao .data-texto { flex: 1 1 auto; min-width: 0; }
+.data-botao .data-longo, .data-botao .data-curto { display: block; overflow: hidden; text-overflow: ellipsis; }
+.data-botao .data-longo::first-letter, .data-botao .data-curto::first-letter { text-transform: uppercase; }
+.data-botao .data-curto { display: none; }
+/* campo estreito: data curta ("Sex, 04/12/2026"), para o selo "hoje" nunca ser cortado */
+@container (max-width: 21rem) {
+  .data-botao .data-longo { display: none; }
+  .data-botao .data-curto { display: block; }
+}
+@container (max-width: 15rem) {
+  .data-botao .data-dia { display: none; }
+}
 .data-botao.vazio .data-texto { color: var(--cinza); font-weight: 400; }
-.data-extra { margin-left: auto; padding: .1rem .55rem; border-radius: 999px; background: var(--verde-claro); color: var(--verde-texto-claro); font-size: max(.75rem, 11px); font-weight: 700; }
+.data-extra { flex: none; margin-left: auto; padding: .1rem .55rem; border-radius: 999px; background: var(--verde-claro); color: var(--verde-texto-claro); font-size: max(.75rem, 11px); font-weight: 700; }
 .data-botao:hover { border-color: var(--verde); }
 .data-botao[aria-expanded="true"] { border-color: var(--verde); outline: 3px solid var(--verde-claro); }
 .data-botao:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
@@ -696,7 +710,7 @@ html { font-size: clamp(13px, min(0.62vw + 7px, 1.25vh + 5px), 22px); scrollbar-
 /* ---------- auditoria ---------- */
 .filtros-aud { display: flex; flex-direction: column; gap: .9rem; padding: 1.2rem 1.6rem; }
 .atalhos-periodo { display: flex; gap: .4rem; flex-wrap: wrap; }
-.grade-filtros { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .8rem 1rem; align-items: end; }
+.grade-filtros { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) repeat(3, minmax(0, 1fr)); gap: .8rem 1rem; align-items: end; }
 .filtros-aud .btn.link { align-self: flex-start; padding-left: 0; }
 .resumo-aud { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .indicador.alerta strong { color: var(--perigo); }
