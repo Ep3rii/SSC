@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0B2A4A">
+  <title>SSC - Usar com segurança (HTTPS) e instalar o app</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/certificado/certificado.css">
+</head>
+<body>
+  <header class="faixa">
+    <img src="/shared/marca/ssc-logo-horizontal-negativo.svg" alt="SSC">
+  </header>
+  <main>
+    <h1>Usar o SSC com segurança e como aplicativo</h1>
+    <p class="intro">
+      O SSC da clínica usa um <strong>certificado próprio</strong> para a conexão segura (HTTPS). Cada aparelho
+      (computador, TV, totem, celular) precisa <strong>confiar nele uma única vez</strong>. Depois disso, a conexão
+      fica criptografada e dá para <strong>instalar o SSC como aplicativo</strong>.
+    </p>
+
+    <section id="indisponivel" class="cartao aviso-caixa oculto">
+      <h2>HTTPS automático desativado</h2>
+      <p>Este servidor não está com o HTTPS automático ligado. Fale com o responsável pela instalação.</p>
+    </section>
+
+    <div id="conteudo" class="oculto">
+      <section class="cartao passo">
+        <span class="numero">1</span>
+        <div>
+          <h2>Baixe o certificado da clínica</h2>
+          <p><a class="btn grande" id="baixar" href="/certificado/ssc-certificado-clinica.crt" download>Baixar certificado (.crt)</a>
+             <a class="link-alt" href="/certificado/ssc-certificado-clinica.pem" download>formato .pem</a></p>
+          <p class="dica">Confira a impressão digital (SHA-256), que deve ser igual à mostrada no painel do servidor:<br><code id="impressao">…</code></p>
+        </div>
+      </section>
+
+      <section class="cartao passo">
+        <span class="numero">2</span>
+        <div>
+          <h2>Instale o certificado neste aparelho</h2>
+          <div class="abas" role="tablist">
+            <button role="tab" data-aba="windows" aria-selected="true">Windows</button>
+            <button role="tab" data-aba="android" aria-selected="false">Android</button>
+            <button role="tab" data-aba="apple" aria-selected="false">iPhone / iPad / Mac</button>
+            <button role="tab" data-aba="linux" aria-selected="false">Linux</button>
+          </div>
+          <ol class="instrucoes" data-painel="windows">
+            <li>Abra o arquivo baixado e clique em <strong>Instalar certificado…</strong></li>
+            <li>Escolha <strong>Máquina local</strong> (vale para todos os usuários e para o modo quiosque) e avance.</li>
+            <li>Marque <strong>Colocar todos os certificados no repositório a seguir</strong> › <strong>Procurar</strong> › <strong>Autoridades de Certificação Raiz Confiáveis</strong>.</li>
+            <li>Conclua e confirme o aviso de segurança. Feche e abra o navegador de novo.</li>
+            <li class="dica">Para a TI (prompt como administrador): <code>certutil -addstore -f Root ssc-certificado-clinica.crt</code></li>
+          </ol>
+          <ol class="instrucoes oculto" data-painel="android">
+            <li>Abra <strong>Configurações › Segurança e privacidade › Mais configurações de segurança › Criptografia e credenciais</strong>. Os nomes variam conforme a marca.</li>
+            <li>Toque em <strong>Instalar um certificado › Certificado de CA</strong> e confirme.</li>
+            <li>Escolha o arquivo <strong>ssc-certificado-clinica.crt</strong> baixado.</li>
+          </ol>
+          <ol class="instrucoes oculto" data-painel="apple">
+            <li><strong>iPhone/iPad:</strong> abra o arquivo no Safari e toque em <strong>Permitir</strong>. Em <strong>Ajustes › Geral › VPN e Gerenciamento de Dispositivos</strong>, instale o perfil.</li>
+            <li>Depois, em <strong>Ajustes › Geral › Sobre › Ajustes de Confiança de Certificados</strong>, ative o certificado do SSC.</li>
+            <li><strong>Mac:</strong> abra o arquivo no Acesso às Chaves (Sistema), clique duas vezes no certificado e, em <strong>Confiar</strong>, escolha <strong>Confiar sempre</strong>.</li>
+          </ol>
+          <ol class="instrucoes oculto" data-painel="linux">
+            <li>Ubuntu/Debian: <code>sudo cp ssc-certificado-clinica.crt /usr/local/share/ca-certificates/ &amp;&amp; sudo update-ca-certificates</code></li>
+            <li>Chrome/Chromium no Linux também usa o banco do usuário: <code>certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "SSC" -i ssc-certificado-clinica.crt</code> (pacote <code>libnss3-tools</code>).</li>
+            <li>Firefox: Configurações › Privacidade e segurança › Certificados › Ver certificados › Autoridades › Importar.</li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="cartao passo">
+        <span class="numero">3</span>
+        <div>
+          <h2>Abra o SSC pelo endereço seguro e instale o app</h2>
+          <p>Use os endereços abaixo. No Chrome ou no Edge, clique no ícone de instalar na barra de endereço (ou em <strong>Instalar app</strong>, no menu do painel).</p>
+          <ul class="enderecos" id="enderecos"></ul>
+          <p class="dica">Se o navegador ainda mostrar "Não seguro", o certificado não foi instalado no lugar certo (passo 2). Feche todas as janelas do navegador e abra de novo.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/certificado/certificado.js"></script>
+</body>
+</html>

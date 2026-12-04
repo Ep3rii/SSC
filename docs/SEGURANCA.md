@@ -22,7 +22,7 @@ O SSC é **um único servidor na rede local** da clínica. As telas acessam o se
 |---|---|
 | Armazenamento de senhas | *scrypt* (N=16384, r=8, p=1, 64 bytes) com salt aleatório de 16 bytes por senha. Comparação em tempo constante |
 | Política de senhas | Mínimo de 8 caracteres e máximo de 128, com letras e números. Bloqueia senhas óbvias (lista interna), sequências de um só caractere e senhas que contenham o usuário ou o primeiro nome |
-| Senha inicial | O primeiro acesso com `admin` / `admin123` **obriga** a criar uma senha nova. Instalações antigas que ainda usam essa senha também são obrigadas na próxima entrada |
+| Senha inicial | **Aleatória por instalação** (12 caracteres, ex.: `aB3k-9xYp-Qr7m`). Nunca trafega pela rede: aparece no fim da instalação, no log do servidor e no arquivo `PRIMEIRO-ACESSO.txt` da pasta de dados (permissão restrita), que é **apagado** quando o administrador troca a senha. O primeiro acesso **obriga** a criar uma senha nova. Instalações antigas que ainda usam a senha padrão `admin123` também são obrigadas na próxima entrada |
 | Senha definida por outra pessoa | Quando um gerente ou administrador cria um usuário ou redefine uma senha, o usuário é obrigado a criar a própria senha no primeiro acesso |
 | Força bruta | Por usuário e endereço: 5 erros bloqueiam por 1 minuto. O bloqueio dobra a cada repetição, até 30 minutos. Por endereço: 20 erros em 15 minutos bloqueiam por 15 minutos |
 | Enumeração de usuários | O login leva o mesmo tempo para usuário inexistente e senha errada, e a mensagem é a mesma nos dois casos |
@@ -60,15 +60,18 @@ Gerentes só criam e alteram atendentes. Ninguém pode desativar o próprio usu�
 
 ### 2.5 Auditoria
 
-Ficam registrados com data, hora, usuário e endereço:
-- entradas e saídas do sistema;
-- tentativas de login que falharam e bloqueios;
-- trocas de senha;
-- criação e alteração de usuários, locais e profissionais;
-- alterações de configurações;
-- encerramento de senhas pendentes.
+Ficam registrados com data, hora, usuário e endereço, em 7 categorias:
+- **Acesso:** entradas e saídas, tentativas de login que falharam, bloqueios e trocas de senha;
+- **Usuários, cadastros e configurações:** criação e alteração de usuários, locais e profissionais, e alterações de configurações;
+- **Atendimento:** emissão, chamada, encaminhamento e mudança de status de senhas, e encerramento de pendentes;
+- **Agenda:** criação, alteração, mudança de status e check-in de agendamentos (só ids, datas e profissional);
+- **Sistema:** início do servidor, backups, anonimização (LGPD), emissão de certificado, exportação e verificação da auditoria.
 
-**Não são registrados dados de pacientes.** O administrador consulta em *Auditoria*. Os registros são apagados após 2 anos.
+**Não são registrados dados de pacientes** (nome, telefone, documento, observações). Os registros são apagados após 2 anos.
+
+O administrador consulta em *Auditoria*, com filtros por período (atalhos: hoje, 7 e 30 dias), categoria, usuário (ou "sistema") e busca livre, um resumo (total, logins, falhas, bloqueios e ações administrativas), paginação e **exportação CSV** (compatível com o Excel, com proteção contra fórmulas).
+
+**À prova de adulteração:** cada registro guarda o SHA-256 do registro anterior (cadeia de hashes). Alterar ou apagar um registro direto no banco quebra a cadeia, e o botão **Verificar integridade** aponta o primeiro registro afetado. A limpeza automática de registros antigos não quebra a verificação.
 
 ### 2.6 Privacidade e LGPD
 
@@ -77,28 +80,30 @@ Veja [PRIVACIDADE-LGPD.md](PRIVACIDADE-LGPD.md): anonimização automática por 
 ### 2.7 Disponibilidade e backup
 
 - **Backup automático diário** do banco (`VACUUM INTO`, cópia íntegra mesmo com o sistema em uso) em `dados/backups`, mantendo os últimos **14** dias (variável `SSC_BACKUP_DIAS`; pasta alternativa em `SSC_BACKUP_DIR`).
-- O serviço reinicia sozinho em caso de falha: tarefa do Windows e `Restart=always` no systemd.
+- O serviço reinicia sozinho em caso de falha: serviço do Windows (5 s, 15 s e 60 s) e `Restart=always` no systemd.
 
 ### 2.8 Instalação e sistema operacional
 
 | | Windows | Linux |
 |---|---|---|
 | Node.js | Embutido, versão LTS, SHA-256 conferido ao gerar o pacote | Embutido no `.run`, SHA-256 conferido |
-| Execução | Tarefa do Agendador como SYSTEM | Usuário de sistema `ssc`, sem login |
+| Instalador | `SSC-Instalador-Windows.exe` (NSIS), com desinstalador em *Aplicativos instalados* | `SSC-Linux-<arq>.run`, com `/opt/ssc/desinstalar.sh` |
+| Execução | Serviço do Windows **SSC** (WinSW 2.12.0, SHA-256 fixado no empacotador) como LocalSystem, início automático e reinício em caso de falha | Usuário de sistema `ssc`, sem login |
 | Pasta de dados | `C:\SSC\dados`: só SYSTEM e Administradores (herança removida) | `/var/lib/ssc`: dono `ssc`, permissão `700`, arquivos `600` |
 | Isolamento | — | `NoNewPrivileges`, `ProtectSystem=strict` (só a pasta de dados é gravável), `ProtectHome`, `PrivateTmp`, `PrivateDevices`, `UMask=0077` e famílias de rede restritas |
-| Firewall | Regra só para a porta do SSC | Abre a porta no `ufw` ou `firewalld` |
+| Firewall | Regra só para as portas do SSC (3000 e 3443) | Abre as portas no `ufw` ou `firewalld` |
 
-### 2.9 HTTPS (opcional)
+### 2.9 HTTPS e app instalável (PWA)
 
-Por padrão o SSC usa HTTP na rede local. Para criptografar o tráfego (recomendado se a rede tiver Wi-Fi compartilhado ou de visitantes), defina:
+**HTTPS automático** (padrão nos instaladores, `SSC_HTTPS=auto`): na primeira execução o servidor cria uma **autoridade certificadora própria da clínica** (RSA 2048, 10 anos) e um certificado do servidor (397 dias) válido para o nome do computador, `localhost` e todos os IPs da máquina. As chaves ficam em `dados/https` com permissão restrita. O certificado é renovado sozinho quando faltam 30 dias ou quando o IP do computador muda.
 
-| Variável | Valor |
-|---|---|
-| `SSC_TLS_CERT` | caminho do certificado (PEM) |
-| `SSC_TLS_KEY` | caminho da chave privada (PEM) |
+- **HTTP** continua na porta **3000** (TVs e totens antigos seguem funcionando);
+- **HTTPS** na porta **3443** (`SSC_PORTA_HTTPS`). Sem HSTS nesse modo, para não quebrar os aparelhos que usam HTTP;
+- cada aparelho **confia uma vez** no certificado da clínica pela página `http://IP:3000/certificado` (download `.crt`/`.pem`, impressão digital SHA-256 e passo a passo para Windows, Android, iPhone/Mac e Linux). No computador servidor Windows, o instalador já faz isso.
 
-O servidor passa a usar HTTPS, com HSTS. Use um certificado confiável pelos computadores da clínica, por exemplo de uma autoridade interna ou do `mkcert`.
+Com o HTTPS confiável, o painel, a TV e o totem podem ser **instalados como aplicativo** (PWA): ícone próprio, janela sem barra de endereço (TV e totem em tela cheia) e página de aviso quando o servidor está fora do ar. O *service worker* só guarda os arquivos das telas: **nunca** guarda respostas da API, dados de pacientes nem o certificado.
+
+**Certificado próprio** (opcional): para usar um certificado de uma autoridade interna ou do `mkcert`, defina `SSC_TLS_CERT` e `SSC_TLS_KEY` (PEM). Nesse modo o servidor usa só HTTPS, com HSTS.
 
 ### 2.10 Ciclo de desenvolvimento
 
@@ -121,16 +126,17 @@ O servidor passa a usar HTTPS, com HSTS. Use um certificado confiável pelos com
 ## 4. Restaurar um backup
 
 1. Pare o SSC.
-   - **Windows:** `schtasks /End /TN SSC`.
+   - **Windows:** `C:\SSC\ssc-servico.exe stop` (prompt como administrador).
    - **Linux:** `sudo systemctl stop ssc`.
 2. Na pasta de dados, renomeie `ssc.db` para `ssc.db.antigo` e apague `ssc.db-wal` e `ssc.db-shm`, se existirem.
 3. Copie o backup desejado (`backups/ssc-AAAA-MM-DD.db`) para a pasta de dados com o nome `ssc.db`.
 4. Inicie o SSC de novo.
-   - **Windows:** `schtasks /Run /TN SSC`.
+   - **Windows:** `C:\SSC\ssc-servico.exe start` (ou *Serviços* › **SSC - Sistema de Senhas** › Iniciar).
    - **Linux:** `sudo systemctl start ssc`.
 
 ## 5. Limitações conhecidas
 
 - O token de sessão fica no armazenamento local do navegador. A CSP restritiva e o escape de todo conteúdo reduzem o risco de roubo por XSS. Em computadores compartilhados, use **Sair** ao terminar.
 - A TV e o totem não têm login, por desenho. Qualquer aparelho da rede local consegue ver as chamadas e emitir senhas da recepção. Por isso o servidor não deve ficar acessível fora da rede da clínica.
-- Sem HTTPS configurado, o tráfego na rede local não é criptografado.
+- Aparelhos que usam o endereço HTTP (porta 3000) trafegam sem criptografia. Use o endereço HTTPS (porta 3443) depois de instalar o certificado da clínica.
+- A chave da autoridade certificadora da clínica fica no servidor (`dados/https/ac.key`). Quem obtiver esse arquivo pode emitir certificados aceitos pelos aparelhos da clínica: proteja o servidor e os backups da pasta de dados.

@@ -4,6 +4,7 @@
 //   ?som=auto  -> não exibe o aviso "ativar som" (use com Chrome em modo quiosque)
 //   ?som=off   -> TV muda (sem campainha nem voz)
 import { api, esc } from '/shared/util.js';
+import '/shared/pwa.js';
 
 const params = new URLSearchParams(location.search);
 const filaUnica = ['recepcao', 'consultorio'].includes(params.get('fila')) ? params.get('fila') : null;

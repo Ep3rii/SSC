@@ -13,10 +13,14 @@
 #   - instala o Node.js (LTS) só para o SSC, em /opt/ssc/node (não mexe no Node do sistema);
 #   - instala o SSC em /opt/ssc/app;
 #   - guarda os dados em /var/lib/ssc (preservados nas atualizações);
-#   - cria o serviço "ssc" (inicia junto com o computador) e libera a porta no firewall.
+#   - cria o serviço "ssc" (inicia junto com o computador) e libera as portas no firewall;
+#   - liga o HTTPS automático (certificado próprio da clínica) para o app instalável (PWA);
+#   - mostra o usuário e a senha inicial do administrador (gerada aleatoriamente nesta instalação).
+# Para remover: sudo sh /opt/ssc/desinstalar.sh
 #
 # Opções (variáveis de ambiente, todas opcionais):
-#   SSC_PORTA=3000      porta das telas
+#   SSC_PORTA=3000        porta das telas (HTTP)
+#   SSC_PORTA_HTTPS=3443  porta do endereço seguro (HTTPS)
 #   SSC_VERSAO=v2.2.1   instala uma versão específica (padrão: a mais recente)
 #   SSC_NODE=24         linha LTS do Node.js
 set -euo pipefail
@@ -28,6 +32,7 @@ if [ "${1:-}" = "--local" ]; then LOCAL="${2:-}"; [ -d "$LOCAL" ] || { echo "pas
 PREFIXO="/opt/ssc"
 DADOS="/var/lib/ssc"
 PORTA="${SSC_PORTA:-3000}"
+PORTA_HTTPS="${SSC_PORTA_HTTPS:-3443}"
 VERSAO="${SSC_VERSAO:-}"
 NODE_LINHA="${SSC_NODE:-24}"
 
@@ -45,6 +50,7 @@ case "$(uname -m)" in
   *) erro "arquitetura $(uname -m) não suportada (use um computador x64 ou arm64)." ;;
 esac
 case "$PORTA" in ''|*[!0-9]*) erro "SSC_PORTA inválida: $PORTA" ;; esac
+case "$PORTA_HTTPS" in ''|*[!0-9]*) erro "SSC_PORTA_HTTPS inválida: $PORTA_HTTPS" ;; esac
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -129,6 +135,8 @@ WorkingDirectory=$PREFIXO/app
 Environment=NODE_ENV=production
 Environment=PORT=$PORTA
 Environment=SSC_DATA_DIR=$DADOS
+Environment=SSC_HTTPS=auto
+Environment=SSC_PORTA_HTTPS=$PORTA_HTTPS
 ExecStart=$NODE_BIN --disable-warning=ExperimentalWarning $SERVIDOR
 Restart=always
 RestartSec=3
@@ -146,7 +154,8 @@ ProtectKernelModules=true
 ProtectControlGroups=true
 RestrictSUIDSGID=true
 LockPersonality=true
-RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# AF_NETLINK: necessário para listar os IPs da máquina (certificado HTTPS e endereços mostrados)
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
 
 [Install]
 WantedBy=multi-user.target
@@ -158,19 +167,47 @@ else
   # sem systemd (ex.: contêiner): inicia em segundo plano agora (arquivos criados só para o serviço)
   umask 077
   if command -v runuser >/dev/null 2>&1; then
-    runuser -u ssc -- env PORT="$PORTA" SSC_DATA_DIR="$DADOS" nohup "$NODE_BIN" --disable-warning=ExperimentalWarning "$SERVIDOR" >>"$DADOS/servidor.log" 2>&1 &
+    runuser -u ssc -- env PORT="$PORTA" SSC_DATA_DIR="$DADOS" SSC_HTTPS=auto SSC_PORTA_HTTPS="$PORTA_HTTPS" nohup "$NODE_BIN" --disable-warning=ExperimentalWarning "$SERVIDOR" >>"$DADOS/servidor.log" 2>&1 &
+  elif command -v su >/dev/null 2>&1; then
+    su -s /bin/sh ssc -c "PORT='$PORTA' SSC_DATA_DIR='$DADOS' SSC_HTTPS=auto SSC_PORTA_HTTPS='$PORTA_HTTPS' nohup '$NODE_BIN' --disable-warning=ExperimentalWarning '$SERVIDOR' >>'$DADOS/servidor.log' 2>&1 &"
   else
-    su -s /bin/sh ssc -c "PORT='$PORTA' SSC_DATA_DIR='$DADOS' nohup '$NODE_BIN' --disable-warning=ExperimentalWarning '$SERVIDOR' >>'$DADOS/servidor.log' 2>&1 &"
+    erro "sem systemd e sem 'runuser'/'su' para iniciar o serviço: instale o pacote util-linux e rode de novo."
   fi
   msg "Este sistema não usa systemd: o SSC foi iniciado agora, mas não vai iniciar sozinho no próximo boot."
 fi
 
 # ---------- 7. firewall ----------
 if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: active"; then
-  ufw allow "$PORTA/tcp" comment 'SSC' >/dev/null && ok "porta $PORTA liberada no firewall (ufw)"
+  ufw allow "$PORTA/tcp" comment 'SSC' >/dev/null && ufw allow "$PORTA_HTTPS/tcp" comment 'SSC HTTPS' >/dev/null     && ok "portas $PORTA e $PORTA_HTTPS liberadas no firewall (ufw)"
 elif command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then
-  firewall-cmd --permanent --add-port="$PORTA/tcp" >/dev/null && firewall-cmd --reload >/dev/null && ok "porta $PORTA liberada no firewall (firewalld)"
+  firewall-cmd --permanent --add-port="$PORTA/tcp" --add-port="$PORTA_HTTPS/tcp" >/dev/null && firewall-cmd --reload >/dev/null     && ok "portas $PORTA e $PORTA_HTTPS liberadas no firewall (firewalld)"
 fi
+
+# ---------- 7b. desinstalador ----------
+cat > "$PREFIXO/desinstalar.sh" <<DESINST
+#!/bin/sh
+# SSC - desinstalador. Uso: sudo sh $PREFIXO/desinstalar.sh   (os dados em $DADOS são mantidos;
+# para apagá-los também: sudo sh $PREFIXO/desinstalar.sh --apagar-dados)
+[ "\$(id -u)" -eq 0 ] || { echo "Rode como administrador: sudo sh \$0" >&2; exit 1; }
+if command -v systemctl >/dev/null 2>&1; then
+  systemctl disable --now ssc 2>/dev/null || true
+  rm -f /etc/systemd/system/ssc.service
+  systemctl daemon-reload 2>/dev/null || true
+fi
+pkill -u ssc -f "$SERVIDOR" 2>/dev/null || true
+if command -v ufw >/dev/null 2>&1; then ufw delete allow $PORTA/tcp >/dev/null 2>&1; ufw delete allow $PORTA_HTTPS/tcp >/dev/null 2>&1; fi
+if command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then
+  firewall-cmd --permanent --remove-port=$PORTA/tcp --remove-port=$PORTA_HTTPS/tcp >/dev/null 2>&1; firewall-cmd --reload >/dev/null 2>&1
+fi
+rm -rf "$PREFIXO"
+if [ "\${1:-}" = "--apagar-dados" ]; then
+  rm -rf "$DADOS"; userdel ssc 2>/dev/null || true
+  echo "SSC removido, inclusive os dados."
+else
+  echo "SSC removido. Os dados continuam em $DADOS (para apagar: sudo rm -rf $DADOS)."
+fi
+DESINST
+chmod 700 "$PREFIXO/desinstalar.sh"
 
 # ---------- 8. confere se está no ar ----------
 for _ in $(seq 1 30); do
@@ -179,17 +216,42 @@ for _ in $(seq 1 30); do
 done
 [ "${NO_AR:-0}" = 1 ] || erro "o SSC não respondeu na porta $PORTA. Veja: journalctl -u ssc -n 50 (ou $DADOS/servidor.log)"
 
-IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
+IP="$(hostname -I 2>/dev/null | awk '{print $1}')" || IP=""
 IP="${IP:-IP-DESTE-COMPUTADOR}"
+SENHA_INICIAL=""
+if [ -f "$DADOS/PRIMEIRO-ACESSO.txt" ]; then
+  SENHA_INICIAL="$(sed -n 's/^Senha inicial: *//p' "$DADOS/PRIMEIRO-ACESSO.txt" | tr -d '
+' | head -n1)"
+fi
 echo
 ok "SSC $VERSAO no ar!"
 echo
-echo "   Painel:  http://$IP:$PORTA/painel   (1º acesso: usuário admin / senha admin123 — o sistema pede uma nova senha)"
+if [ -n "$SENHA_INICIAL" ]; then
+  printf '   [1;33m┌──────────────── PRIMEIRO ACESSO DO ADMINISTRADOR ────────────────┐[0m
+'
+  printf '   [1;33m│[0m  Usuário: [1madmin[0m
+'
+  printf '   [1;33m│[0m  Senha:   [1m%s[0m
+' "$SENHA_INICIAL"
+  printf '   [1;33m│[0m  Anote. No primeiro login o sistema pede uma senha nova.
+'
+  printf '   [1;33m│[0m  Também em %s/PRIMEIRO-ACESSO.txt (apagado após a troca).
+' "$DADOS"
+  printf '   [1;33m└──────────────────────────────────────────────────────────────────┘[0m
+'
+else
+  echo "   Administrador: use a senha que já foi definida (os dados foram mantidos)."
+fi
+echo
+echo "   Painel:  http://$IP:$PORTA/painel"
 echo "   TV:      http://$IP:$PORTA/tv"
 echo "   Totem:   http://$IP:$PORTA/totem"
+echo "   Seguro (HTTPS) e app instalável: https://$IP:$PORTA_HTTPS/painel"
+echo "            cada aparelho confia uma vez no certificado da clínica: http://$IP:$PORTA/certificado"
 echo
 echo "   Dados:   $DADOS   (backup automático diário em $DADOS/backups; copie para fora deste computador)"
 echo "   Licença: uso sujeito aos Termos de Licença ($PREFIXO/app/TERMOS-DE-LICENCA.md)"
 [ "$TEM_SYSTEMD" = 1 ] && echo "   Serviço: sudo systemctl status ssc  |  logs: journalctl -u ssc -f"
 echo "   Atualizar: rode o instalador da versão nova (os dados são mantidos)."
+echo "   Remover:   sudo sh $PREFIXO/desinstalar.sh"
 echo

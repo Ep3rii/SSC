@@ -1,0 +1,23 @@
+body { min-height: 100vh; }
+.faixa { background: var(--noite); border-bottom: 8px solid var(--verde); padding: 2rem 1.5rem; }
+.faixa img { display: block; width: min(16rem, 70%); margin: 0 auto; }
+main { width: min(54rem, 100%); margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+h1 { font-size: 1.7rem; margin-bottom: .8rem; }
+.intro { color: var(--cinza); line-height: 1.65; margin-bottom: 1.8rem; }
+.cartao { background: #fff; border-radius: var(--raio); box-shadow: var(--sombra); padding: 1.6rem 1.8rem; margin-bottom: 1.2rem; }
+.passo { display: grid; grid-template-columns: auto 1fr; gap: 1.2rem; }
+.numero { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--verde-texto); color: #fff; font-weight: 700; }
+.passo h2 { font-size: 1.15rem; margin: .35rem 0 .8rem; }
+.passo p { line-height: 1.6; margin-bottom: .8rem; }
+.link-alt { margin-left: 1rem; color: var(--azul); }
+code { padding: .1rem .35rem; border-radius: .3rem; background: var(--nevoa); font-size: .85em; overflow-wrap: anywhere; }
+.abas { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
+.abas button { padding: .45rem .9rem; border: 1.5px solid var(--borda-campo); border-radius: 999px; background: #fff; color: var(--marinho); font-weight: 500; }
+.abas button[aria-selected="true"] { background: var(--verde-texto); border-color: var(--verde-texto); color: #fff; font-weight: 700; }
+.instrucoes { margin: 0; padding-left: 1.3rem; line-height: 1.7; }
+.instrucoes li { margin-bottom: .5rem; }
+.enderecos { list-style: none; margin: 0 0 1rem; padding: 0; line-height: 2; }
+.enderecos a { color: var(--azul); font-weight: 500; }
+.aviso-caixa { border-left: 4px solid var(--alerta); }
+.dica { font-size: .85rem; color: var(--cinza); }
+a.btn { text-decoration: none; }

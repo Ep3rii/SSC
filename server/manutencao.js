@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { db, hoje, getConfig, DATA_DIR } = require('./db');
 const auth = require('./auth');
+const { registrarSistema } = require('./seguranca');
 
 const PASTA_BACKUP = process.env.SSC_BACKUP_DIR || path.join(DATA_DIR, 'backups');
 const BACKUP_DIAS = Math.max(1, Number(process.env.SSC_BACKUP_DIAS) || 14);
@@ -57,9 +58,12 @@ function executar() {
     resultado.sessoes = auth.limparSessoesExpiradas();
     db.prepare('DELETE FROM auditoria WHERE quando < ?').run(`${dataMenos(AUDITORIA_DIAS)} 00:00:00`);
   } catch (e) { console.error('[SSC] falha na limpeza:', e.message); }
-  if (resultado.backup) console.log(`[SSC] backup automático: ${resultado.backup}`);
+  if (resultado.backup) { console.log(`[SSC] backup automático: ${resultado.backup}`); registrarSistema('backup', path.basename(resultado.backup)); }
   const a = resultado.anonimizados;
-  if (a && (a.senhas || a.agendamentos)) console.log(`[SSC] LGPD: ${a.senhas} senha(s) e ${a.agendamentos} agendamento(s) anonimizados`);
+  if (a && (a.senhas || a.agendamentos)) {
+    console.log(`[SSC] LGPD: ${a.senhas} senha(s) e ${a.agendamentos} agendamento(s) anonimizados`);
+    registrarSistema('anonimizacao', `${a.senhas} senha(s) e ${a.agendamentos} agendamento(s)`);
+  }
   return resultado;
 }
 

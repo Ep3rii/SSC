@@ -2,6 +2,7 @@
 import { api, esc, avisar, token, hojeISO, hora, dataBR, minutosDesde, selo } from '/shared/util.js';
 import { iniciarSeletores, seletorAberto } from '/painel/seletor.js';
 import { iniciarCamposData, calendarioAberto } from '/painel/datas.js';
+import { aoMudarInstalacao, instalarApp, enderecoSeguro } from '/shared/pwa.js';
 
 const $ = (s) => document.querySelector(s);
 const NIVEL = { atendente: 1, gerente: 2, admin: 3 };
@@ -11,7 +12,8 @@ const estado = {
   usuario: null,
   config: {},
   locais: [],
-  aba: localStorage.getItem('ssc_aba') || 'atendimento',
+  // atalhos do app instalado abrem uma aba direto (/painel/?aba=agenda)
+  aba: new URLSearchParams(location.search).get('aba') || localStorage.getItem('ssc_aba') || 'atendimento',
   localId: Number(localStorage.getItem('ssc_local')) || null,
   dataAgenda: hojeISO(),
   dataSenhas: hojeISO(),
@@ -145,6 +147,12 @@ const localAtual = () => estado.locais.find((l) => l.id === estado.localId && l.
 async function iniciar() {
   try { estado.config = await api('/config'); } catch { /* servidor fora */ }
   if (estado.config.nome_clinica) $('#login-clinica').textContent = estado.config.nome_clinica;
+  // primeira instalação: explica, de forma oficial, como entrar (a senha em si nunca é enviada pela rede)
+  if (estado.config.primeiro_acesso) {
+    $('#primeiro-acesso').classList.remove('oculto');
+    $('#form-login [name=usuario]').value = 'admin';
+    $('#form-login [name=senha]').focus();
+  }
   if (token.get()) {
     try {
       estado.usuario = await api('/auth/me');
@@ -316,6 +324,29 @@ function renderPendenteQuandoLivre() {
   renderizar();
 }
 document.addEventListener('ssc:painel-fechado', () => setTimeout(renderPendenteQuandoLivre, 300));
+
+// ===================== app instalado (PWA) =====================
+// Em HTTPS: "Instalar app" abre o convite do navegador. Em HTTP na rede: leva ao HTTPS da clínica.
+(function botaoApp() {
+  const botao = $('#btn-app');
+  let seguro = null;
+  enderecoSeguro().then((url) => { seguro = url; atualizar(); });
+  let estadoAtual = { seguro: false, instalado: false, podeInstalar: false };
+  function atualizar(estado = estadoAtual) {
+    estadoAtual = estado;
+    const mostrar = !estado.instalado && (estado.podeInstalar || (!estado.seguro && !!seguro));
+    botao.hidden = !mostrar;
+    botao.title = estado.podeInstalar ? 'Instalar o SSC como aplicativo neste computador' : 'Usar o SSC como aplicativo (requer o HTTPS da clínica)';
+  }
+  aoMudarInstalacao(atualizar);
+  botao.addEventListener('click', async () => {
+    if (estadoAtual.podeInstalar) {
+      if (await instalarApp()) avisar('App instalado.', 'ok');
+    } else {
+      window.open('/certificado/', '_blank', 'noopener');
+    }
+  });
+}());
 
 // ===================== tempo real =====================
 let socket;
@@ -1200,32 +1231,109 @@ const ROTULO_ACAO = {
   login: 'Entrou no sistema', logout: 'Saiu do sistema', login_falhou: 'Tentativa de login falhou', login_bloqueado: 'Login bloqueado (muitas tentativas)',
   senha_trocada: 'Trocou a própria senha', usuario_criado: 'Criou usuário', usuario_alterado: 'Alterou usuário',
   config_alterada: 'Alterou configurações', local_criado: 'Criou local', local_alterado: 'Alterou local',
-  profissional_criado: 'Criou profissional', profissional_alterado: 'Alterou profissional', senhas_encerradas: 'Encerrou senhas pendentes',
+  profissional_criado: 'Criou profissional', profissional_alterado: 'Alterou profissional',
+  senha_emitida: 'Emitiu senha', senha_chamada: 'Chamou senha', senha_status: 'Mudou situação da senha', senha_encaminhada: 'Encaminhou ao consultório', senhas_encerradas: 'Encerrou senhas pendentes',
+  agendamento_criado: 'Marcou consulta', agendamento_alterado: 'Alterou consulta', agendamento_status: 'Mudou situação da consulta', agendamento_checkin: 'Fez check-in',
+  servidor_iniciado: 'Servidor iniciado', backup: 'Backup automático', anonimizacao: 'Anonimização (LGPD)', certificado_emitido: 'Certificado HTTPS emitido',
+  auditoria_exportada: 'Exportou a auditoria', auditoria_verificada: 'Verificou a integridade da auditoria',
 };
+const CATEGORIAS_AUD = { acesso: 'Acesso', usuarios: 'Usuários', cadastros: 'Cadastros', configuracoes: 'Configurações', atendimento: 'Atendimento', agenda: 'Agenda', sistema: 'Sistema' };
+const ACOES_ALERTA = ['login_falhou', 'login_bloqueado'];
+
+function filtroAuditoriaPadrao() { return { de: hojeISO(), ate: hojeISO(), usuario: '', categoria: '', q: '', pagina: 1 }; }
+const consultaAuditoria = (f) => new URLSearchParams(Object.entries(f).filter(([, v]) => v !== '' && v != null)).toString();
+
 async function renderAuditoria() {
-  estado.dataAuditoria ||= hojeISO();
-  const lista = await api(`/admin/auditoria?data=${estado.dataAuditoria}`);
-  const alerta = (a) => ['login_falhou', 'login_bloqueado'].includes(a);
+  estado.aud ||= filtroAuditoriaPadrao();
+  const f = estado.aud;
+  const r = await api(`/admin/auditoria?${consultaAuditoria(f)}`);
+  f.pagina = r.pagina;
+  const hoje = hojeISO();
+  const preset = (dias) => { const d = new Date(); d.setDate(d.getDate() - (dias - 1)); return hojeISO(d); };
+  const presetAtivo = (dias) => f.ate === hoje && f.de === preset(dias);
+  const integridade = estado.audIntegridade;
   conteudo.innerHTML = `
     <div class="cabecalho">
-      <div><h1>Auditoria</h1><div class="subtitulo">Acessos e ações administrativas. Dados de pacientes não são registrados aqui.</div></div>
-      <div class="ferramentas"><input type="date" id="data-auditoria" value="${estado.dataAuditoria}" max="${hojeISO()}" aria-label="Data da auditoria"></div>
+      <div><h1>Auditoria</h1><div class="subtitulo">Acessos, ações administrativas e operações. Dados de pacientes não são registrados.</div></div>
+      <div class="ferramentas">
+        <button class="btn secundario" data-acao="audVerificar">Verificar integridade</button>
+        <button class="btn" data-acao="audExportar" ${r.total ? '' : 'disabled'}>Exportar CSV</button>
+      </div>
     </div>
-    <div class="cartao">
-      ${lista.length ? `<div class="tabela-rolagem"><table class="tabela">
-        <thead><tr><th>Hora</th><th>Usuário</th><th>Ação</th><th>Detalhe</th><th>Endereço</th></tr></thead>
-        <tbody>${lista.map((r) => `
-          <tr>
-            <td>${esc(r.quando.slice(11, 19))}</td>
-            <td>${esc(r.usuario || '—')}</td>
-            <td>${alerta(r.acao) ? `<span class="selo cancelada">${esc(ROTULO_ACAO[r.acao] || r.acao)}</span>` : esc(ROTULO_ACAO[r.acao] || r.acao)}</td>
-            <td>${esc(r.detalhe || '')}</td>
-            <td class="dica">${esc(String(r.ip || '').replace(/^::ffff:/, ''))}</td>
+    ${integridade ? `<div class="faixa-integridade ${integridade.integra ? 'ok' : 'problema'}" role="status">
+      ${integridade.integra
+        ? `<strong>Trilha íntegra.</strong> ${integridade.verificados} registro(s) verificados: nenhum foi alterado ou removido.`
+        : `<strong>Atenção: a trilha foi alterada.</strong> Problema no registro nº ${integridade.problema_id} (${esc(integridade.motivo)}). Preserve o servidor e os backups e veja docs/SEGURANCA.md.`}
+    </div>` : ''}
+    <section class="cartao filtros-aud">
+      <div class="atalhos-periodo" role="group" aria-label="Período rápido">
+        ${[[1, 'Hoje'], [7, '7 dias'], [30, '30 dias']].map(([d, t]) => `<button class="btn pequeno ${presetAtivo(d) ? '' : 'secundario'}" data-acao="audPreset" data-dias="${d}">${t}</button>`).join('')}
+      </div>
+      <div class="grade-filtros">
+        <label>De <input type="date" id="aud-de" value="${f.de}" max="${hoje}"></label>
+        <label>Até <input type="date" id="aud-ate" value="${f.ate}" max="${hoje}"></label>
+        <label>Usuário
+          <select id="aud-usuario">
+            <option value="">Todos</option>
+            <option value="(sistema)" ${f.usuario === '(sistema)' ? 'selected' : ''}>Sistema (automático)</option>
+            ${r.usuarios.map((u) => `<option value="${esc(u)}" ${f.usuario === u ? 'selected' : ''}>${esc(u)}</option>`).join('')}
+          </select>
+        </label>
+        <label>Categoria
+          <select id="aud-categoria">
+            <option value="">Todas</option>
+            ${Object.entries(CATEGORIAS_AUD).map(([k, t]) => `<option value="${k}" ${f.categoria === k ? 'selected' : ''}>${t}</option>`).join('')}
+          </select>
+        </label>
+        <label>Buscar <input type="search" id="aud-busca" value="${esc(f.q)}" placeholder="Senha, usuário, IP…" maxlength="100"></label>
+      </div>
+      ${f.usuario || f.categoria || f.q ? '<button class="btn link" data-acao="audLimpar">Limpar filtros</button>' : ''}
+    </section>
+    <div class="indicadores resumo-aud">
+      <div class="indicador"><span>Registros</span><strong>${r.resumo.total}</strong></div>
+      <div class="indicador"><span>Entradas no sistema</span><strong>${r.resumo.logins}</strong></div>
+      <div class="indicador ${r.resumo.falhas ? 'alerta' : ''}"><span>Tentativas que falharam</span><strong>${r.resumo.falhas}</strong></div>
+      <div class="indicador ${r.resumo.bloqueios ? 'alerta' : ''}"><span>Bloqueios</span><strong>${r.resumo.bloqueios}</strong></div>
+      <div class="indicador"><span>Ações administrativas</span><strong>${r.resumo.administrativas}</strong></div>
+    </div>
+    <section class="cartao">
+      ${r.itens.length ? `<div class="tabela-rolagem"><table class="tabela tabela-aud">
+        <thead><tr><th>Data e hora</th><th>Usuário</th><th>Categoria</th><th>Ação</th><th>Detalhe</th><th>Endereço</th></tr></thead>
+        <tbody>${r.itens.map((x) => `
+          <tr class="${ACOES_ALERTA.includes(x.acao) ? 'linha-alerta' : ''}">
+            <td class="nowrap">${dataBR(x.quando)} <strong>${esc(x.quando.slice(11, 19))}</strong></td>
+            <td>${x.usuario ? esc(x.usuario) : '<span class="dica">sistema</span>'}</td>
+            <td><span class="selo cat-${x.categoria}">${CATEGORIAS_AUD[x.categoria] || x.categoria}</span></td>
+            <td>${ACOES_ALERTA.includes(x.acao) ? `<span class="selo cancelada">${esc(ROTULO_ACAO[x.acao] || x.acao)}</span>` : esc(ROTULO_ACAO[x.acao] || x.acao)}</td>
+            <td>${esc(x.detalhe || '')}</td>
+            <td class="dica">${esc(x.ip || '')}</td>
           </tr>`).join('')}
         </tbody>
-      </table></div>` : '<p class="vazio-msg">Nenhum registro neste dia.</p>'}
-    </div>`;
-  $('#data-auditoria').addEventListener('change', (e) => { estado.dataAuditoria = e.target.value || hojeISO(); renderizar(); });
+      </table></div>
+      <div class="paginacao">
+        <span class="dica">${r.total} registro(s) · página ${r.pagina} de ${r.paginas}</span>
+        <span>
+          <button class="btn pequeno secundario" data-acao="audPagina" data-delta="-1" ${r.pagina <= 1 ? 'disabled' : ''}>‹ Anteriores</button>
+          <button class="btn pequeno secundario" data-acao="audPagina" data-delta="1" ${r.pagina >= r.paginas ? 'disabled' : ''}>Mais antigos ›</button>
+        </span>
+      </div>` : '<p class="vazio-msg">Nenhum registro com estes filtros.</p>'}
+    </section>`;
+  const mudar = (campo) => (e) => { f[campo] = e.target.value; f.pagina = 1; if (f.de > f.ate) f[campo === 'de' ? 'ate' : 'de'] = f[campo]; renderizar(); };
+  $('#aud-de').addEventListener('change', mudar('de'));
+  $('#aud-ate').addEventListener('change', mudar('ate'));
+  $('#aud-usuario').addEventListener('change', mudar('usuario'));
+  $('#aud-categoria').addEventListener('change', mudar('categoria'));
+  let espera;
+  $('#aud-busca').addEventListener('input', (e) => { clearTimeout(espera); espera = setTimeout(() => { f.q = e.target.value.trim(); f.pagina = 1; renderizar(); }, 400); });
+}
+
+async function exportarAuditoria() {
+  const resp = await fetch(`/api/admin/auditoria.csv?${consultaAuditoria({ ...estado.aud, pagina: '' })}`, { headers: { Authorization: `Bearer ${token.get()}` } });
+  if (!resp.ok) throw new Error('Não foi possível exportar a auditoria.');
+  const url = URL.createObjectURL(await resp.blob());
+  const a = Object.assign(document.createElement('a'), { href: url, download: `ssc-auditoria-${estado.aud.de}_a_${estado.aud.ate}.csv` });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
 // ===================== CONFIGURAÇÕES =====================
@@ -1405,6 +1513,15 @@ const acoes = {
   editarProfissional: ({ id }) => modalProfissional(id ? estado.profissionais.find((p) => p.id === Number(id)) : null),
   editarLocal: ({ id }) => modalLocal(id ? estado.locais.find((l) => l.id === Number(id)) : null),
   editarUsuario: ({ id }) => modalUsuario(id ? estado._usuarios.find((u) => u.id === Number(id)) : null),
+  audPreset: ({ dias }) => {
+    const d = new Date(); d.setDate(d.getDate() - (Number(dias) - 1));
+    Object.assign(estado.aud, { de: hojeISO(d), ate: hojeISO(), pagina: 1 });
+    renderizar();
+  },
+  audPagina: ({ delta }) => { estado.aud.pagina += Number(delta); renderizar(); },
+  audLimpar: () => { Object.assign(estado.aud, { usuario: '', categoria: '', q: '', pagina: 1 }); renderizar(); },
+  audExportar: () => executar(async () => { await exportarAuditoria(); avisar('Auditoria exportada.', 'ok'); }),
+  audVerificar: () => executar(async () => { estado.audIntegridade = await api('/admin/auditoria/integridade'); renderizar(); }),
   encerrarDia: () => executar(async () => {
     const { total } = await api('/admin/pendentes');
     if (!total) { avisar('Nenhuma senha pendente.', 'ok'); renderizar(); return; }

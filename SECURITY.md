@@ -31,7 +31,7 @@ Pedimos que a vulnerabilidade não seja divulgada antes da correção estar disp
 
 - Problemas que exigem acesso de administrador ao Servidor ou à máquina do cliente.
 - Ataques a redes ou computadores do cliente que não envolvam o SSC.
-- Falta de HTTPS quando o cliente optou por não configurá-lo. A configuração está documentada.
+- Tráfego sem criptografia em aparelhos que usam o endereço HTTP (porta 3000) em vez do HTTPS (porta 3443).
 - Engenharia social e ataques físicos.
 
 ## Resumo das proteções
@@ -50,10 +50,11 @@ O SSC funciona **só na rede local da clínica**, e os dados ficam no computador
   - o tempo de resposta não revela se o usuário existe.
 - **Perfis:** atendente, gerente e administrador, verificados pelo servidor em cada operação.
 - **Cabeçalhos de segurança:** CSP sem scripts embutidos, proteção contra *clickjacking*, `nosniff`, sem `Referer` e API fora do cache.
-- **Auditoria:** registro de acessos, tentativas falhas e ações administrativas, sem dados de pacientes, guardado por 2 anos.
+- **Auditoria:** acessos, tentativas falhas, ações administrativas, atendimento, agenda e eventos do sistema, sem dados de pacientes, guardada por 2 anos, com filtros, exportação CSV e **cadeia de hashes SHA-256** que denuncia adulteração.
 - **LGPD:** anonimização automática de nomes e contatos de pacientes após o prazo escolhido pela clínica (padrão: 1 ano). A TV mostra o nome abreviado por padrão.
 - **Backup automático diário** do banco, mantendo os últimos 14 dias.
-- **HTTPS opcional**, com certificado da clínica.
+- **HTTPS automático** com autoridade certificadora própria da clínica (porta 3443), página de instalação do certificado e app instalável (PWA). Também aceita um certificado próprio.
+- **Senha inicial aleatória** por instalação, mostrada só no servidor (fim da instalação e `PRIMEIRO-ACESSO.txt`), com troca obrigatória.
 - **Instaladores:**
   - o Node.js embutido tem o SHA-256 conferido;
   - no Windows, a pasta de dados fica restrita ao sistema e aos administradores;

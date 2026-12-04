@@ -166,12 +166,57 @@ function setConfig(valores) {
 }
 
 // ---------- dados iniciais ----------
+// ---------- primeiro acesso ----------
+// Na primeira execução não existe senha padrão: é gerada uma senha aleatória para o "admin",
+// mostrada no log e gravada (só para o dono do serviço/administradores) em PRIMEIRO-ACESSO.txt.
+// O arquivo é apagado quando o administrador cria a própria senha.
+const ARQUIVO_PRIMEIRO_ACESSO = path.join(DATA_DIR, 'PRIMEIRO-ACESSO.txt');
+
+function gerarSenhaInicial() {
+  // sem caracteres confundíveis (0/O, 1/l/I); 3 blocos de 4 = ~62 bits; sempre com letras e números
+  const letras = 'abcdefghjkmnpqrstuvwxyz';
+  const numeros = '23456789';
+  const todos = letras + letras.toUpperCase() + numeros;
+  const crypto = require('crypto');
+  const bloco = () => Array.from({ length: 4 }, () => todos[crypto.randomInt(todos.length)]).join('');
+  let senha;
+  do { senha = `${bloco()}-${bloco()}-${bloco()}`; } while (!/[a-zA-Z]/.test(senha) || !/[0-9]/.test(senha));
+  return senha;
+}
+
+function gravarPrimeiroAcesso(senha) {
+  const texto = [
+    'SSC - Sistema de Senhas de Consultórios/Clínicas',
+    'PRIMEIRO ACESSO DO ADMINISTRADOR',
+    '',
+    'Usuário: admin',
+    `Senha inicial: ${senha}`,
+    '',
+    'Abra o painel (http://IP-DO-SERVIDOR:3000/painel), entre com estes dados e crie a sua senha.',
+    'Este arquivo é apagado automaticamente quando a senha for trocada.',
+    '',
+  ].join('\r\n');
+  fs.writeFileSync(ARQUIVO_PRIMEIRO_ACESSO, texto, { mode: 0o600 });
+}
+
+const primeiroAcessoPendente = () => fs.existsSync(ARQUIVO_PRIMEIRO_ACESSO);
+function concluirPrimeiroAcesso() { fs.rmSync(ARQUIVO_PRIMEIRO_ACESSO, { force: true }); }
+
 function seed(hashSenha) {
   const { n } = db.prepare('SELECT COUNT(*) AS n FROM usuarios').get();
   if (n === 0) {
+    // SSC_SENHA_INICIAL permite definir a senha inicial (ex.: em testes automatizados)
+    const senha = process.env.SSC_SENHA_INICIAL || gerarSenhaInicial();
     db.prepare('INSERT INTO usuarios (nome, usuario, senha_hash, perfil, trocar_senha) VALUES (?, ?, ?, ?, 1)')
-      .run('Administrador', 'admin', hashSenha('admin123'), 'admin');
-    console.log('[SSC] Usuário inicial criado: admin / admin123  (a troca da senha é obrigatória no primeiro acesso)');
+      .run('Administrador', 'admin', hashSenha(senha), 'admin');
+    gravarPrimeiroAcesso(senha);
+    console.log('');
+    console.log('  ================= PRIMEIRO ACESSO =================');
+    console.log('    Usuário:        admin');
+    console.log(`    Senha inicial:  ${senha}`);
+    console.log(`    (também em ${ARQUIVO_PRIMEIRO_ACESSO})`);
+    console.log('    O sistema pede uma nova senha no primeiro login.');
+    console.log('  ===================================================');
   }
   const { l } = db.prepare('SELECT COUNT(*) AS l FROM locais').get();
   if (l === 0) {
@@ -183,4 +228,4 @@ function seed(hashSenha) {
   }
 }
 
-module.exports = { db, hoje, agora, getConfig, setConfig, seed, DATA_DIR };
+module.exports = { db, hoje, agora, getConfig, setConfig, seed, DATA_DIR, ARQUIVO_PRIMEIRO_ACESSO, primeiroAcessoPendente, concluirPrimeiroAcesso };

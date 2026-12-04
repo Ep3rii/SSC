@@ -10,13 +10,14 @@ const https = require('https');
 const path = require('path');
 const os = require('os');
 const { Server } = require('socket.io');
-const { db, hoje, agora, getConfig, setConfig, seed } = require('./db');
+const { db, hoje, agora, getConfig, setConfig, seed, DATA_DIR, primeiroAcessoPendente, concluirPrimeiroAcesso } = require('./db');
+const httpsLocal = require('./https-local');
 const auth = require('./auth');
 const { exigir, HttpError, NIVEL } = auth;
 const seguranca = require('./seguranca');
 const manutencao = require('./manutencao');
 const VERSAO = require('../package.json').version;
-const { registrar } = seguranca;
+const { registrar, registrarSistema } = seguranca;
 
 seed(auth.hashSenha);
 // Instalações antigas: quem ainda usa a senha inicial é obrigado a trocá-la no próximo acesso
@@ -36,6 +37,29 @@ app.use(express.json({ limit: '100kb' }));
 const server = TLS ? https.createServer(TLS, app) : http.createServer(app);
 // Tempo real só para páginas deste mesmo servidor
 const io = new Server(server, { serveClient: true, maxHttpBufferSize: 1e5 });
+
+// HTTPS automático da clínica (SSC_HTTPS=auto): porta extra com certificado próprio, sem desligar o HTTP.
+// Não se envia HSTS nesse modo: ele forçaria HTTPS também na porta HTTP e quebraria TVs/totens ainda sem o certificado.
+const PORTA_HTTPS = Number(process.env.SSC_PORTA_HTTPS) || 3443;
+const PASTA_CERTIFICADOS = path.join(DATA_DIR, 'https');
+let certificados = null;
+let servidorHttps = null;
+if (!TLS && process.env.SSC_HTTPS === 'auto') {
+  try {
+    certificados = httpsLocal.garantirCertificados(PASTA_CERTIFICADOS, getConfig().nome_clinica);
+    servidorHttps = https.createServer(certificados.tls, app);
+    io.attach(servidorHttps);
+    // IP mudou ou certificado perto de vencer: emite outro (mesma AC) e troca sem reiniciar
+    setInterval(() => {
+      try {
+        const novo = httpsLocal.garantirCertificados(PASTA_CERTIFICADOS, getConfig().nome_clinica);
+        if (novo.renovado) { servidorHttps.setSecureContext(novo.tls); certificados = novo; registrarSistema('certificado_emitido', 'certificado HTTPS renovado (IP ou validade)'); }
+      } catch (e) { console.error('[SSC] HTTPS: falha ao renovar o certificado:', e.message); }
+    }, 6 * 60 * 60 * 1000).unref();
+  } catch (e) {
+    console.error('[SSC] HTTPS automático desativado:', e.message);
+  }
+}
 
 const WEB = path.join(__dirname, '..', 'web');
 
@@ -144,7 +168,28 @@ app.get('/api/config', (req, res) => {
     agenda_inicio: cfg.agenda_inicio,
     agenda_fim: cfg.agenda_fim,
     agenda_intervalo: Number(cfg.agenda_intervalo) || 30,
+    // primeira instalação: a tela de login explica onde está a senha inicial (a senha em si nunca é enviada)
+    primeiro_acesso: primeiroAcessoPendente(),
+    https: certificados ? { porta: PORTA_HTTPS } : TLS ? { porta: PORTA } : null,
   });
+});
+
+// Certificado da clínica (público: é o que os aparelhos instalam para confiar no HTTPS)
+app.get('/api/https', (req, res) => {
+  if (!certificados) return res.json({ ativo: !!TLS, automatico: false });
+  res.json({ ativo: true, automatico: true, porta: PORTA_HTTPS, impressao_digital: certificados.impressaoDigital, validade: certificados.validadeAc });
+});
+app.get('/certificado/ssc-certificado-clinica.crt', (req, res) => {
+  if (!certificados) throw new HttpError(404, 'HTTPS automático não está ativo.');
+  res.setHeader('Content-Type', 'application/x-x509-ca-cert');
+  res.setHeader('Content-Disposition', 'attachment; filename="ssc-certificado-clinica.crt"');
+  res.send(certificados.acDer);
+});
+app.get('/certificado/ssc-certificado-clinica.pem', (req, res) => {
+  if (!certificados) throw new HttpError(404, 'HTTPS automático não está ativo.');
+  res.setHeader('Content-Type', 'application/x-pem-file');
+  res.setHeader('Content-Disposition', 'attachment; filename="ssc-certificado-clinica.pem"');
+  res.send(certificados.acPem);
 });
 
 // Estado da TV: últimas chamadas de cada fila
@@ -211,6 +256,7 @@ app.post('/api/auth/trocar-senha', exigir('atendente', { permitirTrocaPendente: 
   db.prepare('UPDATE usuarios SET senha_hash = ?, trocar_senha = 0 WHERE id = ?').run(auth.hashSenha(nova), u.id);
   // por segurança, encerra as sessões abertas em outros computadores
   auth.encerrarOutrasSessoes(u.id, req.token);
+  if (u.usuario === 'admin') concluirPrimeiroAcesso();
   registrar(req, 'senha_trocada');
   res.json({ ok: true });
 });
@@ -319,6 +365,9 @@ app.post('/api/senhas', exigir(), (req, res) => {
     db.prepare("UPDATE senhas SET status = 'finalizada', finalizada_em = ? WHERE id = ? AND status IN ('chamada','em_atendimento')")
       .run(agora(), int(b.senha_origem_id));
     notificar('recepcao');
+    registrar(req, 'senha_encaminhada', `senha de origem id ${int(b.senha_origem_id)} → ${s.codigo}`);
+  } else {
+    registrar(req, 'senha_emitida', `${s.codigo} (${fila === 'recepcao' ? 'recepção, contingência' : 'consultório'}${s.prioridade ? ', preferencial' : ''})`);
   }
   res.json(s);
 });
@@ -330,7 +379,8 @@ function liberarLocal(localId, exceto) {
     .run(agora(), hoje(), localId, exceto || 0);
 }
 
-function chamar(senha, local, usuario) {
+function chamar(senha, local, req) {
+  const usuario = req.usuario;
   const filaDoLocal = local.tipo === 'guiche' ? 'recepcao' : 'consultorio';
   if (senha.fila !== filaDoLocal) {
     throw new HttpError(400, senha.fila === 'recepcao'
@@ -341,7 +391,9 @@ function chamar(senha, local, usuario) {
   db.prepare(`UPDATE senhas SET status = 'chamada', chamada_em = ?, local_id = ?, chamada_por = ?, vezes_chamada = vezes_chamada + 1 WHERE id = ?`)
     .run(agora(), local.id, usuario.id, senha.id);
   emitirChamada(senha.id);
-  return buscarSenha(senha.id);
+  const chamada = buscarSenha(senha.id);
+  registrar(req, 'senha_chamada', `${chamada.codigo} em ${local.nome}${chamada.vezes_chamada > 1 ? ` (${chamada.vezes_chamada}ª chamada)` : ''}`);
+  return chamada;
 }
 
 app.post('/api/senhas/proxima', exigir(), (req, res) => {
@@ -356,7 +408,7 @@ app.post('/api/senhas/proxima', exigir(), (req, res) => {
                          ORDER BY prioridade DESC, id LIMIT 1`).get(hoje(), local.id);
   }
   if (!senha) throw new HttpError(404, 'Não há senhas aguardando.');
-  res.json(chamar(senha, local, req.usuario));
+  res.json(chamar(senha, local, req));
 });
 
 app.post('/api/senhas/:id/chamar', exigir(), (req, res) => {
@@ -364,7 +416,7 @@ app.post('/api/senhas/:id/chamar', exigir(), (req, res) => {
   if (!senha) throw new HttpError(404, 'Senha não encontrada.');
   if (['finalizada', 'cancelada'].includes(senha.status)) throw new HttpError(400, 'Esta senha já foi encerrada.');
   const local = buscarLocal(exigirCampo(int(req.body?.local_id) || senha.local_id, 'o local'));
-  res.json(chamar(senha, local, req.usuario));
+  res.json(chamar(senha, local, req));
 });
 
 app.post('/api/senhas/:id/status', exigir(), (req, res) => {
@@ -378,6 +430,7 @@ app.post('/api/senhas/:id/status', exigir(), (req, res) => {
   if (senha.agendamento_id && status === 'finalizada' && senha.fila === 'consultorio') {
     db.prepare("UPDATE agendamentos SET status = 'atendido' WHERE id = ?").run(senha.agendamento_id);
   }
+  registrar(req, 'senha_status', `${senha.codigo}: ${senha.status} → ${status}`);
   notificar(senha.fila);
   res.json(buscarSenha(senha.id));
 });
@@ -445,6 +498,7 @@ app.post('/api/agendamentos', exigir(), (req, res) => {
   const r = db.prepare(`INSERT INTO agendamentos (paciente, telefone, documento, profissional_id, consultorio_id, data, hora, observacoes, criado_por)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
     .run(d.paciente, d.telefone, d.documento, d.profissional_id, d.consultorio_id, d.data, d.hora, d.observacoes, req.usuario.id);
+  registrar(req, 'agendamento_criado', `id ${r.lastInsertRowid}: ${d.data} ${d.hora}, profissional id ${d.profissional_id}`);
   notificar('agenda');
   res.json(db.prepare(`${SQL_AGENDA} WHERE a.id = ?`).get(r.lastInsertRowid));
 });
@@ -455,6 +509,7 @@ app.put('/api/agendamentos/:id', exigir(), (req, res) => {
   const r = db.prepare(`UPDATE agendamentos SET paciente = ?, telefone = ?, documento = ?, profissional_id = ?, consultorio_id = ?, data = ?, hora = ?, observacoes = ? WHERE id = ?`)
     .run(d.paciente, d.telefone, d.documento, d.profissional_id, d.consultorio_id, d.data, d.hora, d.observacoes, int(req.params.id));
   if (!r.changes) throw new HttpError(404, 'Agendamento não encontrado.');
+  registrar(req, 'agendamento_alterado', `id ${int(req.params.id)}: ${d.data} ${d.hora}, profissional id ${d.profissional_id}`);
   notificar('agenda');
   res.json(db.prepare(`${SQL_AGENDA} WHERE a.id = ?`).get(int(req.params.id)));
 });
@@ -464,6 +519,7 @@ app.post('/api/agendamentos/:id/status', exigir(), (req, res) => {
   if (!['agendado', 'faltou', 'cancelado', 'atendido'].includes(status)) throw new HttpError(400, 'Status inválido.');
   const r = db.prepare('UPDATE agendamentos SET status = ? WHERE id = ?').run(status, int(req.params.id));
   if (!r.changes) throw new HttpError(404, 'Agendamento não encontrado.');
+  registrar(req, 'agendamento_status', `id ${int(req.params.id)} → ${status}`);
   notificar('agenda');
   res.json({ ok: true });
 });
@@ -485,6 +541,7 @@ app.post('/api/agendamentos/:id/checkin', exigir(), (req, res) => {
       .run(agora(), int(req.body.senha_origem_id));
     notificar('recepcao');
   }
+  registrar(req, 'agendamento_checkin', `id ${a.id} → senha ${s.codigo}`);
   notificar('agenda');
   res.json(s);
 });
@@ -617,10 +674,38 @@ app.post('/api/admin/encerrar-dia', exigir('gerente'), (req, res) => {
 });
 
 // Auditoria (somente administrador): ações administrativas e de segurança de um dia
+function filtrosAuditoria(q) {
+  const de = txt(q.de, 10) || hoje();
+  const ate = txt(q.ate, 10) || de;
+  if (![de, ate].every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)) || de > ate) throw new HttpError(400, 'Período inválido.');
+  const categoria = txt(q.categoria, 20);
+  if (categoria && !seguranca.CATEGORIAS[categoria]) throw new HttpError(400, 'Categoria inválida.');
+  return { de, ate, categoria, usuario: txt(q.usuario, 60), q: txt(q.q, 100), acao: txt(q.acao, 40), pagina: int(q.pagina) || 1 };
+}
+
 app.get('/api/admin/auditoria', exigir('admin'), (req, res) => {
-  const data = txt(req.query.data, 10) || hoje();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new HttpError(400, 'Data inválida.');
-  res.json(seguranca.listarAuditoria(data));
+  res.json(seguranca.consultarAuditoria(filtrosAuditoria(req.query)));
+});
+
+app.get('/api/admin/auditoria/integridade', exigir('admin'), (req, res) => {
+  const r = seguranca.verificarIntegridade();
+  registrar(req, 'auditoria_verificada', r.integra ? `${r.verificados} registros íntegros` : `PROBLEMA no registro ${r.problema_id}: ${r.motivo}`);
+  res.json(r);
+});
+
+app.get('/api/admin/auditoria.csv', exigir('admin'), (req, res) => {
+  const f = filtrosAuditoria(req.query);
+  const linhas = seguranca.exportarAuditoria(f);
+  const campo = (v) => {
+    let t = String(v ?? '');
+    if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`; // evita fórmulas ao abrir no Excel
+    return `"${t.replace(/"/g, '""')}"`;
+  };
+  const csv = ['id;quando;usuario;acao;detalhe;ip;hash', ...linhas.map((r) => [r.id, r.quando, r.usuario || '(sistema)', r.acao, r.detalhe, r.ip, r.hash].map(campo).join(';'))].join('\r\n');
+  registrar(req, 'auditoria_exportada', `${linhas.length} registro(s) de ${f.de} a ${f.ate}`);
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="ssc-auditoria-${f.de}_a_${f.ate}.csv"`);
+  res.send(`\uFEFF${csv}`);
 });
 
 // ===================== erros =====================
@@ -637,11 +722,15 @@ app.use((err, req, res, next) => {
 const PORTA = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 
+registrarSistema('servidor_iniciado', `versão ${VERSAO}${certificados ? `, HTTPS na porta ${PORTA_HTTPS}` : ''}`);
+if (certificados?.renovado) registrarSistema('certificado_emitido', 'certificado HTTPS do servidor emitido');
 manutencao.iniciar();
 const PROTOCOLO = TLS ? 'https' : 'http';
 
 server.listen(PORTA, HOST, () => {
-  const ips = Object.values(os.networkInterfaces()).flat()
+  let interfaces = {};
+  try { interfaces = os.networkInterfaces(); } catch { /* ambiente restrito */ }
+  const ips = Object.values(interfaces).flat()
     .filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i.address);
   const base = ips[0] || 'localhost';
   console.log('\n  SSC - Sistema de Senhas de Consultórios/Clínicas');
@@ -652,6 +741,12 @@ server.listen(PORTA, HOST, () => {
   if (ips.length > 1) console.log(`  (outros IPs desta máquina: ${ips.slice(1).join(', ')})`);
   console.log('');
 });
+if (servidorHttps) {
+  servidorHttps.listen(PORTA_HTTPS, HOST, () => {
+    console.log(`  HTTPS (instalar como app/PWA): https://<IP>:${PORTA_HTTPS}/painel`);
+    console.log(`  Certificado da clínica para os aparelhos: http://<IP>:${PORTA}/certificado\n`);
+  });
+}
 
 // Opcional: uma porta dedicada por tela (ex.: PORTA_TV=8082 -> http://ip:8082 abre a TV)
 for (const [variavel, tela] of [['PORTA_PAINEL', 'painel'], ['PORTA_TV', 'tv'], ['PORTA_TOTEM', 'totem']]) {
