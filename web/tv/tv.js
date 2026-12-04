@@ -45,6 +45,7 @@ function renderizar(estado) {
     const chave = `${atual.id}-${atual.vezes_chamada}`;
     el.className = 'chamada-atual';
     el.innerHTML = blocoChamada(atual);
+    compactarSeNaoCouber(el);
     if (ultimaChave && ultimaChave !== chave) { void el.offsetWidth; el.classList.add('nova'); }
     ultimaChave = chave;
   } else {
@@ -52,11 +53,22 @@ function renderizar(estado) {
     el.innerHTML = '<img class="simbolo" src="/shared/marca/ssc-simbolo-cor.svg" alt=""><p>Aguardando chamadas</p>';
   }
   $('#historico').innerHTML = anteriores.slice(0, 3).map((c) => `
-    <li class="${c.prioridade ? 'preferencial' : ''}">
+    <li class="${c.prioridade ? 'preferencial' : c.agendada ? 'agendada' : ''}">
       <span class="h-codigo">${esc(c.codigo)}</span>
       <span class="h-local">${esc(c.local || '')}</span>
       ${c.paciente ? `<span class="h-paciente">${esc(c.paciente)}</span>` : ''}
     </li>`).join('');
+  limitarHistorico();
+}
+
+// Local ou nome muito longo: usa a versão compacta; no histórico, tira cartões que não cabem
+function compactarSeNaoCouber(el) {
+  el.classList.remove('compacta');
+  if (el.scrollHeight > el.clientHeight + 2) el.classList.add('compacta');
+}
+function limitarHistorico() {
+  const lista = $('#historico');
+  while (lista.children.length > 1 && lista.scrollHeight > lista.clientHeight + 2) lista.lastElementChild.remove();
 }
 
 async function atualizar() {
@@ -157,7 +169,8 @@ async function processarAnuncios() {
   while (anuncios.length) {
     const c = anuncios.shift();
     destaque.innerHTML = blocoChamada(c);
-    destaque.classList.remove('oculto');
+    destaque.classList.remove('oculto', 'compacta');
+    if (destaque.scrollHeight > destaque.clientHeight + 2) destaque.classList.add('compacta');
     const inicio = Date.now();
     await campainha();
     const texto = textoChamada(c);
@@ -202,3 +215,4 @@ if (modoSom === 'manual') {
 } else if (modoSom === 'auto') {
   liberarAudio();
 }
+console.info('[SSC] TV: para não precisar tocar na tela ao ligar, abra no Chrome em modo quiosque com ?som=auto (veja o README).');

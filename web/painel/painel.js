@@ -1,6 +1,7 @@
 // Painel (PC): agenda, emissão de senhas para consultório, chamadas e administração
 import { api, esc, avisar, token, hojeISO, hora, dataBR, minutosDesde, selo } from '/shared/util.js';
-import { iniciarSeletores } from '/painel/seletor.js';
+import { iniciarSeletores, seletorAberto } from '/painel/seletor.js';
+import { iniciarCamposData, calendarioAberto } from '/painel/datas.js';
 
 const $ = (s) => document.querySelector(s);
 const NIVEL = { atendente: 1, gerente: 2, admin: 3 };
@@ -68,19 +69,40 @@ async function executar(fn) {
 }
 
 let aoConfirmarModal = null;
+let focoAntesDoModal = null;
+let chaveAntesDoModal = null;
+const modalAberto = () => !$('#modal').classList.contains('oculto');
+const FOCAVEIS = 'button:not(:disabled), [href], input:not([type=hidden]):not(:disabled):not(.data-nativo):not(.seletor-nativo), select:not(:disabled):not(.seletor-nativo), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+
 function abrirModal({ titulo, corpo, ok = 'Salvar', aoConfirmar, largo = false }) {
+  if (!modalAberto()) { focoAntesDoModal = document.activeElement; chaveAntesDoModal = chaveDoFoco(); }
   $('#modal-form').classList.toggle('largo', largo);
   $('#modal-titulo').textContent = titulo;
   $('#modal-corpo').innerHTML = corpo;
   $('#modal-ok').textContent = ok;
   aoConfirmarModal = aoConfirmar;
   $('#modal').classList.remove('oculto');
-  $('#modal-corpo').querySelector('input:not([type=hidden]):not([readonly]), select, textarea')?.focus();
+  // os seletores e campos de data são trocados por botões logo após a inserção: foca depois disso
+  queueMicrotask(() => $('#modal-corpo').querySelector('input:not([type=hidden]):not([readonly]):not(.data-nativo):not([type=checkbox]), .seletor-botao-campo, .data-botao, textarea')?.focus());
 }
 function fecharModal() {
+  if (!modalAberto()) return;
   $('#modal').classList.add('oculto');
   aoConfirmarModal = null;
+  const voltar = focoAntesDoModal;
+  focoAntesDoModal = null;
+  if (voltar?.isConnected) voltar.focus();
+  document.dispatchEvent(new Event('ssc:painel-fechado'));
 }
+// Tab preso dentro do modal
+$('#modal').addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab') return;
+  const itens = [...$('#modal-form').querySelectorAll(FOCAVEIS)].filter((el) => el.offsetParent !== null);
+  if (!itens.length) return;
+  const [primeiro, ultimo] = [itens[0], itens[itens.length - 1]];
+  if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
+  else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+});
 $('#modal-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   if (!aoConfirmarModal) return;
@@ -97,7 +119,10 @@ $('#modal-form').addEventListener('submit', async (ev) => {
     botao.disabled = false;
   }
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharModal(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || seletorAberto() || calendarioAberto() || document.querySelector('.data-painel, .seletor-painel')) return;
+  fecharModal();
+});
 
 function confirmar(msg) { return window.confirm(msg); }
 
@@ -189,14 +214,65 @@ function montarMenu() {
   lateral.querySelector('.marca').addEventListener('click', () => lateral.classList.toggle('aberta'));
 }());
 
-async function renderizar() {
+// Chave para reencontrar o elemento focado depois de redesenhar a tela
+function chaveDoFoco() {
+  const el = document.activeElement;
+  if (!el || el === document.body || !conteudo.contains(el)) return null;
+  if (el.id) return `#${CSS.escape(el.id)}`;
+  if (el.dataset.para) return `[data-para="${CSS.escape(el.dataset.para)}"]`;
+  if (el.dataset.acao) {
+    const extra = ['id', 'data', 'status', 'delta'].filter((k) => el.dataset[k] !== undefined).map((k) => `[data-${k}="${CSS.escape(el.dataset[k])}"]`).join('');
+    return `[data-acao="${CSS.escape(el.dataset.acao)}"]${extra}`;
+  }
+  return null;
+}
+
+// Os redesenhos entram em fila: um render da aba anterior que ainda esteja carregando
+// nunca escreve por cima do da aba nova (o último pedido é sempre o último a escrever).
+let filaRender = Promise.resolve();
+function renderizar() {
+  filaRender = filaRender.then(fazerRender, fazerRender);
+  return filaRender;
+}
+
+async function fazerRender() {
   const aba = ABAS.find((a) => a.id === estado.aba);
+  estado.renderPendente = false;
+  const foco = chaveDoFoco() || (document.activeElement === document.body ? chaveAntesDoModal : null);
+  // campo de texto focado (ex.: busca): guarda a posição do cursor
+  const el = document.activeElement;
+  const cursor = el && conteudo.contains(el) && typeof el.selectionStart === 'number' ? [el.selectionStart, el.selectionEnd] : null;
   try {
     await aba.render();
+    if (foco && (!document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected)) {
+      const alvo = conteudo.querySelector(foco);
+      alvo?.focus({ preventScroll: true });
+      if (alvo && cursor && typeof alvo.setSelectionRange === 'function') alvo.setSelectionRange(cursor[0], cursor[1]);
+    }
+    if (!modalAberto()) chaveAntesDoModal = null;
   } catch (e) {
     tratarErro(e);
   }
 }
+
+// Algo aberto por cima da tela (seletor, calendário, seletor de local, janela)? Então a atualização espera.
+const algoAberto = () => seletorAberto() || calendarioAberto() || modalAberto()
+  || (document.getElementById('menu-local') && !document.getElementById('menu-local').classList.contains('oculto'));
+
+function atualizarAoVivo() {
+  if (algoAberto()) { estado.renderPendente = true; return; }
+  renderizar();
+}
+let botaoPressionado = false;
+document.addEventListener('pointerdown', () => { botaoPressionado = true; }, true);
+document.addEventListener('pointerup', () => { setTimeout(() => { botaoPressionado = false; }, 0); }, true);
+function renderPendenteQuandoLivre() {
+  if (!estado.renderPendente || !estado.usuario) return;
+  // espera o clique em andamento terminar (o painel fecha no mousedown; o clique só acontece no mouseup)
+  if (algoAberto() || botaoPressionado) { setTimeout(renderPendenteQuandoLivre, 150); return; }
+  renderizar();
+}
+document.addEventListener('ssc:painel-fechado', () => setTimeout(renderPendenteQuandoLivre, 300));
 
 // ===================== tempo real =====================
 let socket;
@@ -219,13 +295,13 @@ function conectarSocket() {
     const aba = ABAS.find((a) => a.id === estado.aba);
     if (!aba?.aoVivo || !estado.usuario) return;
     clearTimeout(timerRender);
-    timerRender = setTimeout(renderizar, 250);
+    timerRender = setTimeout(atualizarAoVivo, 250);
   });
   socket.on('config', async () => { estado.config = await api('/config'); $('#app-clinica').textContent = estado.config.nome_clinica; });
 }
 
 // Atualiza tempos de espera periodicamente
-setInterval(() => { if (estado.usuario && estado.aba === 'atendimento') renderizar(); }, 30000);
+setInterval(() => { if (estado.usuario && estado.aba === 'atendimento') atualizarAoVivo(); }, 30000);
 
 // ===================== ATENDIMENTO =====================
 const tipoSenha = (s) => (s.prioridade ? 'preferencial' : s.agendamento_id ? 'agendada' : 'normal');
@@ -273,7 +349,7 @@ async function renderAtendimento() {
       <div class="cabecalho"><div><h1>Atendimento</h1><div class="subtitulo">${conexaoHtml()}</div></div></div>
       <section class="cartao escolha-local">
         <h2>Em qual local você está atendendo?</h2>
-        <p class="dica" style="margin-bottom:1.2rem">A escolha fica salva neste computador. Para trocar depois, clique no nome do local no topo da tela.</p>
+        <p class="dica escolha-dica">A escolha fica salva neste computador. Para trocar depois, clique no nome do local no topo da tela.</p>
         ${opcoesLocal() || '<p class="vazio-msg">Nenhum guichê ou consultório ativo. Cadastre em "Guichês e consultórios".</p>'}
       </section>`;
     ligarSeletorLocal();
@@ -318,22 +394,34 @@ async function renderAtendimento() {
       <div class="topo-atual"><h2>Em atendimento</h2></div>
       <div class="vazio-atual"><strong>Nenhuma senha</strong>${esc(local.nome)} está livre.</div>`;
 
-  const acoesAtual = atual ? `
-      <div class="acoes-atual">
-        <button class="btn claro" data-acao="rechamar" data-id="${atual.id}">Rechamar</button>
-        <button class="btn claro" data-acao="status" data-status="finalizada" data-id="${atual.id}">Finalizar</button>
-        ${atual.status === 'chamada' ? `<button class="btn claro largo" data-acao="status" data-status="em_atendimento" data-id="${atual.id}">Iniciar atendimento</button>` : ''}
-        ${fila === 'recepcao' ? `<button class="btn azul largo" data-acao="encaminhar" data-id="${atual.id}">Encaminhar ao consultório</button>` : ''}
-      </div>
-      <div class="rodape-atual">
-        <button class="btn link" data-acao="status" data-status="ausente" data-id="${atual.id}">Marcar como ausente</button>
-      </div>` : '';
+  const b = {
+    rechamar: `<button class="btn claro" data-acao="rechamar" data-id="${atual?.id}">Rechamar</button>`,
+    finalizar: (largo) => `<button class="btn claro${largo ? ' largo' : ''}" data-acao="status" data-status="finalizada" data-id="${atual?.id}">Finalizar</button>`,
+    iniciar: `<button class="btn claro" data-acao="status" data-status="em_atendimento" data-id="${atual?.id}">Iniciar atendimento</button>`,
+    encaminhar: `<button class="btn claro largo" data-acao="encaminhar" data-id="${atual?.id}">Encaminhar ao consultório</button>`,
+    ausente: `<button class="btn claro" data-acao="status" data-status="ausente" data-id="${atual?.id}">Ausente</button>`,
+  };
+  let acoes = '';
+  let colunas = 2;
+  const chamada = atual?.status === 'chamada';
+  if (atual && fila === 'recepcao') { acoes = b.encaminhar + b.rechamar + (chamada ? b.ausente : '') + b.finalizar(false); colunas = chamada ? 3 : 2; }
+  else if (atual && chamada) { acoes = b.rechamar + b.iniciar + b.ausente + b.finalizar(true); colunas = 3; }
+  else if (atual) acoes = b.rechamar + b.finalizar(false);
+  const acoesAtual = atual ? `<div class="acoes-atual${colunas === 3 ? ' tres' : ''}">${acoes}</div>` : '';
+  estado._atual = atual || null;
+  estado._filaAtual = fila;
+  estado._proxima = proxima || null;
+  estado._senhasFila = aguardando;
+  estado._agenda = agendados;
 
   conteudo.innerHTML = `
     <div class="cabecalho">
       <div>
         <h1>Atendimento</h1>
-        <div class="subtitulo">${seletorLocal()}${local.profissional ? `<span>${esc(local.profissional)}</span>` : ''}${conexaoHtml()}</div>
+        <div class="subtitulo">${seletorLocal()}${(() => {
+          const nomes = estado.profissionais.filter((p) => p.ativo && p.consultorio_id === local.id).map((p) => p.nome).join(', ') || local.profissional;
+          return nomes ? `<span>${esc(nomes)}</span>` : '';
+        })()}${conexaoHtml()}</div>
       </div>
       <div class="numeros">
         <div><strong>${aguardando.length}</strong><span>Na fila</span></div>
@@ -345,7 +433,7 @@ async function renderAtendimento() {
       <section class="cartao painel-atual">
         ${blocoAtual}
         <button class="btn btn-chamar" data-acao="proxima" ${proxima ? '' : 'disabled'}>
-          Chamar próxima
+          ${atual ? 'Finalizar e chamar próxima' : 'Chamar próxima'}
           <small>${proxima ? `${esc(proxima.codigo)} · ${ROTULO_TIPO[tipoSenha(proxima)]}` : 'Ninguém aguardando'}</small>
         </button>
         ${acoesAtual}
@@ -361,8 +449,8 @@ async function renderAtendimento() {
               <span>${i === 0 ? '<span class="selo-proxima">Próxima</span>' : ''}</span>
               <span class="f-hora" title="Espera: ${minutosDesde(s.criada_em)} min">${hora(s.criada_em)}</span>
               <span class="f-acoes">
-                <button class="btn pequeno" data-acao="chamar" data-id="${s.id}">Chamar</button>
-                <button class="btn pequeno secundario" data-acao="status" data-status="cancelada" data-id="${s.id}" title="Cancelar senha">✕</button>
+                <button class="btn pequeno claro" data-acao="chamar" data-id="${s.id}" aria-label="Chamar ${esc(s.codigo)}">Chamar</button>
+                <button class="btn pequeno link f-cancelar" data-acao="status" data-status="cancelada" data-id="${s.id}" title="Cancelar senha" aria-label="Cancelar senha ${esc(s.codigo)}">✕</button>
               </span>
             </li>`).join('')}</ul>` : '<p class="vazio-msg">Ninguém aguardando no momento.</p>'}
         </section>
@@ -372,7 +460,9 @@ async function renderAtendimento() {
             <span class="a-hora">${esc(a.hora)}</span>
             <span class="a-nome">${esc(a.paciente)}</span>
             <span class="a-extra">${a.senha_codigo ? `Senha ${esc(a.senha_codigo)}` : esc(a.profissional_nome || '')}</span>
-            <span class="a-status ${a.status}">${a.status === 'chegou' ? 'Chegou' : 'Agendado'}</span>`).join('')}</div>`
+            <span class="a-status">${fila === 'recepcao' && a.status === 'agendado' && !a.senha_id
+              ? `<button class="btn pequeno claro" data-acao="checkin" data-id="${a.id}" aria-label="Check-in de ${esc(a.paciente)}">Check-in</button>`
+              : selo(a.status)}</span>`).join('')}</div>`
             : '<p class="vazio-msg">Nenhuma consulta pendente hoje.</p>'}
         </section>
       </div>
@@ -400,9 +490,20 @@ function ligarSeletorLocal() {
     menu.classList.toggle('oculto', !abrir);
     btn.setAttribute('aria-expanded', String(abrir));
     if (abrir) menu.querySelector('.opcao-local.atual, .opcao-local')?.focus();
+    else document.dispatchEvent(new Event('ssc:painel-fechado'));
   };
   btn.addEventListener('click', () => alternar(menu.classList.contains('oculto')));
-  menu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { alternar(false); btn.focus(); } });
+  btn.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown') { e.preventDefault(); alternar(true); } });
+  menu.addEventListener('keydown', (e) => {
+    const ops = [...menu.querySelectorAll('.opcao-local')];
+    const i = ops.indexOf(document.activeElement);
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); alternar(false); btn.focus(); }
+    else if (e.key === 'Tab') { e.preventDefault(); alternar(false); btn.focus(); }
+    else if (['ArrowDown', 'ArrowRight'].includes(e.key)) { e.preventDefault(); ops[Math.min(ops.length - 1, i + 1)]?.focus(); }
+    else if (['ArrowUp', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); ops[Math.max(0, i - 1)]?.focus(); }
+    else if (e.key === 'Home') { e.preventDefault(); ops[0]?.focus(); }
+    else if (e.key === 'End') { e.preventDefault(); ops[ops.length - 1]?.focus(); }
+  });
 }
 // fecha o seletor de local ao clicar fora dele
 document.addEventListener('click', (e) => {
@@ -410,6 +511,7 @@ document.addEventListener('click', (e) => {
   if (menu && !menu.classList.contains('oculto') && !e.target.closest('.seletor-local')) {
     menu.classList.add('oculto');
     document.getElementById('btn-local')?.setAttribute('aria-expanded', 'false');
+    document.dispatchEvent(new Event('ssc:painel-fechado'));
   }
 });
 
@@ -469,7 +571,8 @@ async function renderAgenda() {
     const iso = hojeISO(d);
     const n = porDia[iso]?.length || 0;
     const classes = ['dia', d.getMonth() !== sel.getMonth() && 'fora', iso === hoje && 'hoje', iso === estado.dataAgenda && 'selecionado', d.getDay() === 0 && 'domingo'].filter(Boolean).join(' ');
-    return `<button class="${classes}" data-acao="diaCalendario" data-data="${iso}" aria-label="${diaPorExtenso(iso)}${n ? `, ${n} agendamento(s)` : ''}" ${iso === estado.dataAgenda ? 'aria-current="date"' : ''}>
+    return `<button class="${classes}" data-acao="diaCalendario" data-data="${iso}" tabindex="${iso === estado.dataAgenda ? 0 : -1}"
+      aria-label="${diaPorExtenso(iso)} de ${d.getFullYear()}${iso === hoje ? ', hoje' : ''}${n ? `, ${n} ${n === 1 ? 'agendamento' : 'agendamentos'}` : ''}" ${iso === estado.dataAgenda ? 'aria-current="date"' : ''}>
       <span class="num">${d.getDate()}</span>${n ? `<span class="qtd">${n}</span>` : ''}</button>`;
   }).join('');
 
@@ -491,14 +594,17 @@ async function renderAgenda() {
       <section class="cartao calendario">
         <div class="cal-topo">
           <button class="btn secundario icone-btn" data-acao="mesAgenda" data-delta="-1" aria-label="Mês anterior">${icone('anterior')}</button>
-          <h2>${MESES[sel.getMonth()]} ${sel.getFullYear()}</h2>
+          <div class="cal-escolha">
+            <select id="cal-mes" aria-label="Mês">${MESES.map((m, i) => `<option value="${i}" ${i === sel.getMonth() ? 'selected' : ''} ${i === new Date().getMonth() && sel.getFullYear() === new Date().getFullYear() ? 'data-marca="hoje"' : ''}>${m[0].toUpperCase()}${m.slice(1)}</option>`).join('')}</select>
+            <select id="cal-ano" aria-label="Ano" data-tipo="ano">${Array.from({ length: 12 }, (_, k) => sel.getFullYear() - 4 + k).map((a) => `<option value="${a}" ${a === sel.getFullYear() ? 'selected' : ''} ${a === new Date().getFullYear() ? 'data-marca="hoje"' : ''}>${a}</option>`).join('')}</select>
+          </div>
           <button class="btn secundario icone-btn" data-acao="mesAgenda" data-delta="1" aria-label="Próximo mês">${icone('proximo')}</button>
         </div>
-        <div class="cal-grade">
-          ${SEMANA.map((s) => `<span class="sem">${s}</span>`).join('')}
+        <div class="cal-grade" role="group" aria-label="${MESES[sel.getMonth()]} de ${sel.getFullYear()}">
+          ${SEMANA.map((s) => `<span class="sem" aria-hidden="true">${s}</span>`).join('')}
           ${celulas}
         </div>
-        <button class="btn claro cal-hoje" data-acao="diaCalendario" data-data="${hoje}">Ir para hoje</button>
+        <button class="btn claro cal-hoje" data-acao="diaCalendario" data-data="${hoje}" ${estado.dataAgenda === hoje ? 'disabled' : ''}>Ir para hoje</button>
       </section>
       <section class="cartao dia-agenda">
         <h2><span class="dia-titulo">${diaPorExtenso(estado.dataAgenda)}</span><span class="contador">${doDia.filter((a) => a.status !== 'cancelado').length} agendamento(s)</span></h2>
@@ -508,24 +614,72 @@ async function renderAgenda() {
           <tbody>${doDia.map((a) => `
             <tr class="${a.status === 'cancelado' ? 'riscado' : ''}">
               <td><strong>${esc(a.hora)}</strong></td>
-              <td>${esc(a.paciente)}${a.telefone ? `<div class="dica">${esc(a.telefone)}</div>` : ''}${a.observacoes ? `<div class="dica">${esc(a.observacoes)}</div>` : ''}</td>
+              <td>${esc(a.paciente)}${a.telefone ? `<div class="dica">${esc(a.telefone)}</div>` : ''}${a.observacoes ? `<div class="dica" title="${esc(a.observacoes)}">${esc(a.observacoes)}</div>` : ''}</td>
               <td>${esc(a.profissional_nome || '—')}${a.consultorio_nome ? `<div class="dica">${esc(a.consultorio_nome)}</div>` : ''}</td>
               <td>${selo(a.status)}</td>
               <td>${a.senha_codigo ? `<span class="codigo">${esc(a.senha_codigo)}</span><div>${selo(a.senha_status)}</div>` : ''}</td>
-              <td><div class="acoes">
-                ${estado.dataAgenda === hoje && !a.senha_id && ['agendado', 'faltou'].includes(a.status) ? `<button class="btn pequeno" data-acao="checkin" data-id="${a.id}">Check-in</button>` : ''}
-                ${!a.senha_id && a.status !== 'cancelado' ? `<button class="btn pequeno secundario" data-acao="editarAgendamento" data-id="${a.id}">Editar</button>` : ''}
-                ${a.status === 'agendado' ? `<button class="btn pequeno secundario" data-acao="statusAgendamento" data-status="faltou" data-id="${a.id}">Faltou</button>
-                  <button class="btn pequeno secundario" data-acao="statusAgendamento" data-status="cancelado" data-id="${a.id}">Cancelar</button>` : ''}
-                ${['faltou', 'cancelado'].includes(a.status) ? `<button class="btn pequeno secundario" data-acao="statusAgendamento" data-status="agendado" data-id="${a.id}">Reabrir</button>` : ''}
-              </div></td>
+              <td><div class="acoes">${acoesAgendamento(a, hoje)}</div></td>
             </tr>`).join('')}
           </tbody>
-        </table></div>` : `<div class="vazio-msg">Nenhum agendamento neste dia.<br><button class="btn claro" style="margin-top:1rem" data-acao="novoAgendamento">+ Agendar neste dia</button></div>`}
+        </table></div>` : `<div class="vazio-msg">Nenhum agendamento neste dia.<br><button class="btn claro vazio-acao" data-acao="novoAgendamento">+ Agendar neste dia</button></div>`}
       </section>
     </div>`;
   estado._agenda = lista;
   $('#filtro-prof').addEventListener('change', (e) => { estado.filtroProf = e.target.value; renderizar(); });
+  // trocar mês/ano mantém o dia, limitado ao último dia do mês escolhido.
+  // Lê o valor do próprio controle alterado e o outro de estado.dataAgenda (não do DOM, que pode ter sido redesenhado)
+  const irPara = (campo) => (e) => {
+    const atual = dataLocal(estado.dataAgenda);
+    const ano = campo === 'ano' ? Number(e.target.value) : atual.getFullYear();
+    const m = campo === 'mes' ? Number(e.target.value) : atual.getMonth();
+    const dia = Math.min(atual.getDate(), new Date(ano, m + 1, 0).getDate());
+    estado.dataAgenda = hojeISO(new Date(ano, m, dia, 12));
+    renderizar();
+  };
+  $('#cal-mes').addEventListener('change', irPara('mes'));
+  $('#cal-ano').addEventListener('change', irPara('ano'));
+  // setas do teclado na grade de dias (±1 dia, ±1 semana; PageUp/PageDown = mês)
+  $('.cal-grade').addEventListener('keydown', (e) => {
+    const atualIso = e.target.dataset?.data;
+    if (!atualIso) return;
+    const passos = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+    const d = dataLocal(atualIso);
+    if (passos[e.key]) d.setDate(d.getDate() + passos[e.key]);
+    else if (e.key === 'PageUp' || e.key === 'PageDown') {
+      const dia = d.getDate();
+      d.setDate(1); d.setMonth(d.getMonth() + (e.key === 'PageUp' ? -1 : 1));
+      d.setDate(Math.min(dia, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+    } else if (e.key === 'Home') d.setDate(d.getDate() - d.getDay());
+    else if (e.key === 'End') d.setDate(d.getDate() + 6 - d.getDay());
+    else return;
+    e.preventDefault();
+    const iso = hojeISO(d);
+    const alvo = conteudo.querySelector(`.cal-grade [data-data="${iso}"]`);
+    if (alvo && iso.slice(0, 7) === estado.dataAgenda.slice(0, 7)) {
+      conteudo.querySelectorAll('.cal-grade .dia').forEach((b) => { b.tabIndex = -1; });
+      alvo.tabIndex = 0;
+      alvo.focus();
+    } else {
+      // outro mês: navega e devolve o foco ao dia
+      estado.dataAgenda = iso;
+      renderizar().then(() => conteudo.querySelector(`.cal-grade [data-data="${iso}"]`)?.focus());
+    }
+  });
+}
+
+// Ações de uma linha da agenda: Check-in em destaque leve; Editar/Faltou/Desmarcar como texto
+function acoesAgendamento(a, hoje) {
+  const agora = new Date();
+  const horaAgora = `${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}`;
+  const horarioPassou = a.data < hoje || (a.data === hoje && a.hora < horaAgora);
+  const nome = `${esc(a.paciente)} às ${esc(a.hora)}`;
+  const partes = [];
+  if (a.data === hoje && !a.senha_id && ['agendado', 'faltou'].includes(a.status)) partes.push(`<button class="btn pequeno claro" data-acao="checkin" data-id="${a.id}" aria-label="Check-in de ${nome}">Check-in</button>`);
+  if (!a.senha_id && a.status === 'agendado') partes.push(`<button class="btn pequeno link" data-acao="editarAgendamento" data-id="${a.id}" aria-label="Editar consulta de ${nome}">Editar</button>`);
+  if (a.status === 'agendado' && horarioPassou) partes.push(`<button class="btn pequeno link" data-acao="statusAgendamento" data-status="faltou" data-id="${a.id}" aria-label="Marcar falta de ${nome}">Faltou</button>`);
+  if (a.status === 'agendado') partes.push(`<button class="btn pequeno link perigo-texto" data-acao="statusAgendamento" data-status="cancelado" data-id="${a.id}" aria-label="Desmarcar consulta de ${nome}">Desmarcar</button>`);
+  if (['faltou', 'cancelado'].includes(a.status)) partes.push(`<button class="btn pequeno link" data-acao="statusAgendamento" data-status="agendado" data-id="${a.id}" aria-label="Reabrir consulta de ${nome}">Reabrir</button>`);
+  return partes.join('');
 }
 
 // Horários oferecidos: de agenda_inicio até agenda_fim, a cada agenda_intervalo minutos
@@ -546,6 +700,12 @@ function modalAgendamento(a = null) {
     return;
   }
   const profInicial = a?.profissional_id || Number(estado.filtroProf) || (profs.length === 1 ? profs[0].id : '');
+  // não se agenda no passado: data mínima = hoje (na edição, a data original continua válida)
+  const hoje = hojeISO();
+  const dataMin = a && a.data < hoje ? a.data : hoje;
+  const dataInicial = a?.data || (estado.dataAgenda < hoje ? hoje : estado.dataAgenda);
+  const horaAgora = () => { const t = new Date(); return `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`; };
+  const ehOriginal = (data, h) => !!a && data === a.data && h === a.hora;
   abrirModal({
     titulo: a ? 'Editar agendamento' : 'Novo agendamento',
     ok: a ? 'Salvar' : 'Agendar',
@@ -563,7 +723,7 @@ function modalAgendamento(a = null) {
             ${profs.map((p) => `<option value="${p.id}" data-detalhe="${esc(p.especialidade || '')}" ${p.id === Number(profInicial) ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}
           </select>
         </label>
-        <label>Data <input type="date" name="data" id="ag-data" required value="${esc(a?.data || estado.dataAgenda)}"></label>
+        <label>Data <input type="date" name="data" id="ag-data" required min="${dataMin}" value="${esc(dataInicial)}"></label>
       </div>
       <div class="campo-horarios">
         <span class="rotulo-campo">Horário <span id="ag-hora-escolhida" class="hora-escolhida"></span></span>
@@ -574,6 +734,8 @@ function modalAgendamento(a = null) {
       <label>Observações <textarea name="observacoes" rows="2" maxlength="500">${esc(a?.observacoes || '')}</textarea></label>`,
     aoConfirmar: async (d) => {
       if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(d.hora || '')) throw new Error('Escolha um horário livre ou informe um encaixe (hh:mm).');
+      const noPassado = d.data < hojeISO() || (d.data === hojeISO() && d.hora < horaAgora());
+      if (noPassado && !ehOriginal(d.data, d.hora)) throw new Error('Este horário já passou. Escolha outro horário ou outra data.');
       await api(a ? `/agendamentos/${a.id}` : '/agendamentos', { metodo: a ? 'PUT' : 'POST', corpo: d });
       avisar(`Agendado: ${dataBR(d.data)} às ${d.hora}.`, 'ok');
       estado.dataAgenda = d.data;
@@ -584,11 +746,20 @@ function modalAgendamento(a = null) {
   const elHora = $('#ag-hora');
   const elEncaixe = $('#ag-encaixe');
   const elHorarios = $('#ag-horarios');
-  const mostrarEscolha = () => { $('#ag-hora-escolhida').textContent = elHora.value ? `· ${elHora.value}` : ''; };
-  const escolher = (h) => {
+  const elEscolhida = $('#ag-hora-escolhida');
+  const mostrarEscolha = (aviso = '') => {
+    elEscolhida.textContent = elHora.value ? `· ${elHora.value}` : aviso ? `· ${aviso}` : '';
+    elEscolhida.classList.toggle('alerta', !elHora.value && !!aviso);
+  };
+  const escolher = (h, aviso = '') => {
     elHora.value = h;
-    elHorarios.querySelectorAll('.horario').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.h === h)));
-    mostrarEscolha();
+    elHorarios.querySelectorAll('.horario').forEach((b) => {
+      b.setAttribute('aria-checked', String(b.dataset.h === h));
+      b.tabIndex = -1;
+    });
+    // tabindex móvel: o horário marcado (ou o primeiro livre) é o único alcançável pelo Tab
+    (elHorarios.querySelector('.horario[aria-checked="true"]:not(:disabled)') || elHorarios.querySelector('.horario:not(:disabled)'))?.setAttribute('tabindex', '0');
+    mostrarEscolha(aviso);
   };
 
   let pedido = 0;
@@ -601,20 +772,38 @@ function modalAgendamento(a = null) {
     const ocupados = await api(`/agendamentos?data=${data}&profissional_id=${prof}`).catch(() => []);
     if (meu !== pedido) return;
     const mapa = Object.fromEntries(ocupados.filter((x) => x.status !== 'cancelado' && x.id !== a?.id).map((x) => [x.hora, x.paciente]));
-    const agora = new Date();
-    const horaAgora = `${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}`;
-    const passado = (h) => data < hojeISO() || (data === hojeISO() && h < horaAgora);
+    const agoraHm = horaAgora();
+    const diaPassado = data < hojeISO();
+    const passado = (h) => diaPassado || (data === hojeISO() && h < agoraHm);
     const horarios = horariosDaAgenda();
     const livres = horarios.filter((h) => !mapa[h] && !passado(h)).length;
+    elEncaixe.disabled = diaPassado && !a;
     elHorarios.innerHTML = horarios.map((h) => {
       const ocupado = mapa[h];
       const motivo = ocupado ? `Ocupado: ${ocupado}` : passado(h) ? 'Horário já passou' : 'Livre';
-      return `<button type="button" class="horario ${ocupado ? 'ocupado' : ''}" role="radio" data-h="${h}" aria-checked="${elHora.value === h}" title="${esc(motivo)}" ${ocupado || passado(h) ? 'disabled' : ''}>${h}</button>`;
-    }).join('') + (livres ? '' : '<p class="dica sem-horario">Nenhum horário livre neste dia. Use um encaixe ou escolha outra data.</p>');
+      return `<button type="button" class="horario ${ocupado ? 'ocupado' : ''}" role="radio" data-h="${h}" aria-checked="${elHora.value === h}"
+        aria-label="${h}, ${esc(motivo.toLowerCase())}" title="${esc(motivo)}" tabindex="-1" ${ocupado || passado(h) ? 'disabled' : ''}>${h}</button>`;
+    }).join('') + (livres ? '' : `<p class="dica sem-horario">${diaPassado ? 'Esta data já passou. Escolha outra data.' : 'Nenhum horário livre neste dia. Use um encaixe ou escolha outra data.'}</p>`);
     // horário atual fora da grade (ex.: encaixe salvo antes)
     if (elHora.value && !horarios.includes(elHora.value)) elEncaixe.value = elHora.value;
-    if (elHora.value && mapa[elHora.value]) escolher('');
+    // horário escolhido que deixou de valer (ocupado ou já passou) é limpo, com aviso
+    if (elHora.value && horarios.includes(elHora.value) && !ehOriginal(data, elHora.value) && (mapa[elHora.value] || passado(elHora.value))) {
+      escolher('', 'escolha outro horário');
+    } else {
+      escolher(elHora.value);
+    }
   }
+  // setas do teclado na grade de horários, pulando os indisponíveis
+  elHorarios.addEventListener('keydown', (e) => {
+    const livres = [...elHorarios.querySelectorAll('.horario:not(:disabled)')];
+    const i = livres.indexOf(document.activeElement);
+    if (i < 0) return;
+    const colunas = Math.max(1, Math.round(elHorarios.clientWidth / (livres[0].offsetWidth || 1)));
+    const passo = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -colunas, ArrowDown: colunas }[e.key];
+    if (passo === undefined) return;
+    e.preventDefault();
+    livres[Math.max(0, Math.min(livres.length - 1, i + passo))]?.focus();
+  });
 
   elHorarios.addEventListener('click', (e) => {
     const b = e.target.closest('.horario');
@@ -661,17 +850,21 @@ function renderEmitir() {
           <label class="linha-check"><input type="checkbox" name="prioridade"> Atendimento preferencial</label>
           <button class="btn grande" type="submit">Gerar senha</button>
         </form>
-        <p class="dica" style="margin-top:.8rem">Pacientes agendados: use o botão <strong>Check-in</strong> na Agenda.</p>
+        <p class="dica nota-rodape">Pacientes agendados: use o botão <strong>Check-in</strong> na Agenda ou em "Agendados hoje", no Atendimento do guichê.</p>
       </div>
-      <div class="cartao">
-        <h2>Resultado</h2>
-        <div id="resultado-emissao" class="resultado-senha"><p class="vazio-msg">A senha gerada aparece aqui.</p></div>
-        <h2 style="margin-top:1.5rem">Contingência: senha da recepção</h2>
-        <p class="dica" style="margin-bottom:.8rem">Use apenas se o totem estiver indisponível.</p>
-        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-          <button class="btn secundario" data-acao="senhaRecepcao" data-prioridade="0">Normal (N)</button>
-          <button class="btn secundario" data-acao="senhaRecepcao" data-prioridade="1">Preferencial (P)</button>
-        </div>
+      <div class="coluna-dir">
+        <section class="cartao">
+          <h2>Resultado</h2>
+          <div id="resultado-emissao" class="resultado-senha" aria-live="polite"><p class="vazio-msg">A senha gerada aparece aqui.</p></div>
+        </section>
+        <section class="cartao">
+          <h2>Contingência: senha da recepção</h2>
+          <p class="dica">Use apenas se o totem estiver indisponível.</p>
+          <div class="botoes-contingencia">
+            <button class="btn secundario" data-acao="senhaRecepcao" data-prioridade="0"><i class="ponto normal"></i>Normal (N)</button>
+            <button class="btn secundario" data-acao="senhaRecepcao" data-prioridade="1"><i class="ponto preferencial"></i>Preferencial (P)</button>
+          </div>
+        </section>
       </div>
     </div>`;
   $('#form-emitir').addEventListener('submit', (ev) => {
@@ -694,88 +887,115 @@ function mostrarResultado(s) {
   if (!el) return avisar(`Senha ${s.codigo} gerada.`, 'ok');
   el.innerHTML = `
     <div class="codigo-grande">${esc(s.codigo)}</div>
-    <p>${s.paciente ? `<strong>${esc(s.paciente)}</strong><br>` : ''}${esc(s.consultorio_nome || (s.fila === 'consultorio' ? 'Qualquer consultório' : 'Recepção'))}
-    ${s.prioridade ? ' · <span class="selo preferencial">Preferencial</span>' : ''}</p>`;
+    ${s.paciente ? `<p class="resultado-paciente">${esc(s.paciente)}</p>` : ''}
+    <p class="tipo"><i class="ponto ${tipoSenha(s)}"></i>Atendimento ${ROTULO_TIPO[tipoSenha(s)]}</p>
+    <p class="dica">${esc(s.consultorio_nome || (s.fila === 'consultorio' ? 'Qualquer consultório' : 'Recepção'))}</p>`;
 }
 
 // ===================== SENHAS DO DIA =====================
 async function renderSenhas() {
   const lista = await api(`/senhas?data=${estado.dataSenhas}${estado.filtroFila ? `&fila=${estado.filtroFila}` : ''}`);
   lista.sort((a, b) => b.id - a.id);
+  estado._senhas = lista;
   conteudo.innerHTML = `
     <div class="cabecalho">
-      <h1>Senhas do dia</h1>
+      <div>
+        <h1>Senhas do dia</h1>
+        <div class="subtitulo">Da mais recente para a mais antiga</div>
+      </div>
       <div class="ferramentas">
-        <select id="filtro-fila">
+        <input type="search" id="busca-senhas" class="campo-busca" placeholder="Senha ou paciente" aria-label="Buscar por senha ou nome do paciente" value="${esc(estado.buscaSenhas || '')}">
+        <select id="filtro-fila" aria-label="Fila">
           <option value="">Todas as filas</option>
           <option value="recepcao" ${estado.filtroFila === 'recepcao' ? 'selected' : ''}>Recepção (totem)</option>
           <option value="consultorio" ${estado.filtroFila === 'consultorio' ? 'selected' : ''}>Consultório</option>
         </select>
-        <input type="date" id="data-senhas" value="${estado.dataSenhas}">
+        <input type="date" id="data-senhas" value="${estado.dataSenhas}" max="${hojeISO()}" aria-label="Data das senhas">
       </div>
     </div>
     <div class="cartao">
       ${lista.length ? `
-      <div class="tabela-rolagem"><table class="tabela">
-        <thead><tr><th>Senha</th><th>Fila</th><th>Paciente</th><th>Status</th><th>Emitida</th><th>Chamada</th><th>Local</th><th>Por</th><th></th></tr></thead>
-        <tbody>${lista.map((s) => `
-          <tr>
-            <td class="codigo">${esc(s.codigo)}${s.prioridade ? ' <span class="selo preferencial">P</span>' : ''}</td>
-            <td>${s.fila === 'recepcao' ? 'Recepção' : 'Consultório'}</td>
-            <td>${esc(s.paciente || '')}${s.consultorio_nome ? `<div class="dica">${esc(s.consultorio_nome)}</div>` : ''}</td>
-            <td>${selo(s.status)}</td>
-            <td>${hora(s.criada_em)}</td>
-            <td>${hora(s.chamada_em)}${s.vezes_chamada > 1 ? ` (${s.vezes_chamada}x)` : ''}</td>
-            <td>${esc(s.local_nome || '')}</td>
-            <td>${esc(s.chamada_por_nome || '')}</td>
-            <td><div class="acoes">
-              ${estado.dataSenhas === hojeISO() && ['ausente', 'cancelada'].includes(s.status) ? `<button class="btn pequeno secundario" data-acao="status" data-status="aguardando" data-id="${s.id}">Voltar à fila</button>` : ''}
-            </div></td>
-          </tr>`).join('')}
-        </tbody>
-      </table></div>` : '<p class="vazio-msg">Nenhuma senha encontrada.</p>'}
+      <div class="tabela-rolagem"><table class="tabela tabela-senhas">
+        <colgroup><col class="c-senha"><col class="c-status"><col class="c-fila"><col><col class="c-emitida"><col class="c-chamada"><col class="c-acoes"></colgroup>
+        <thead><tr><th>Senha</th><th>Status</th><th>Fila</th><th>Paciente</th><th>Emitida</th><th>Chamada</th><th></th></tr></thead>
+        <tbody id="corpo-senhas"></tbody>
+      </table></div>
+      <p class="vazio-msg oculto" id="busca-vazia">Nenhuma senha corresponde à busca.</p>` : '<p class="vazio-msg">Nenhuma senha encontrada.</p>'}
     </div>`;
+  desenharLinhasSenhas();
+  $('#busca-senhas').addEventListener('input', (e) => { estado.buscaSenhas = e.target.value; desenharLinhasSenhas(); });
   $('#filtro-fila').addEventListener('change', (e) => { estado.filtroFila = e.target.value; renderizar(); });
   $('#data-senhas').addEventListener('change', (e) => { estado.dataSenhas = e.target.value || hojeISO(); renderizar(); });
 }
 
+// Linhas de Senhas do dia, filtradas no navegador pela busca (código ou nome do paciente)
+function desenharLinhasSenhas() {
+  const corpo = $('#corpo-senhas');
+  if (!corpo) return;
+  const sem = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const termo = sem(estado.buscaSenhas).trim();
+  const lista = estado._senhas.filter((s) => !termo || sem(s.codigo).includes(termo) || sem(s.paciente).includes(termo));
+  corpo.innerHTML = lista.map((s) => `
+    <tr>
+      <td class="codigo"><span class="senha-com-tipo"><i class="ponto ${tipoSenha(s)}" title="${ROTULO_TIPO[tipoSenha(s)]}"></i>${esc(s.codigo)}</span></td>
+      <td>${selo(s.status)}</td>
+      <td>${s.fila === 'recepcao' ? 'Recepção' : 'Consultório'}<div class="dica">${ROTULO_TIPO[tipoSenha(s)]}</div></td>
+      <td>${s.paciente ? esc(s.paciente) : '<span class="dica">—</span>'}${s.consultorio_nome ? `<div class="dica">${esc(s.consultorio_nome)}</div>` : ''}</td>
+      <td>${hora(s.criada_em)}</td>
+      <td>${s.chamada_em ? `${hora(s.chamada_em)}${s.vezes_chamada > 1 ? ` (${s.vezes_chamada}x)` : ''} · ${esc(s.local_nome || '')}${s.chamada_por_nome ? `<div class="dica">${esc(s.chamada_por_nome)}</div>` : ''}` : '<span class="dica">—</span>'}</td>
+      <td><div class="acoes">
+        ${estado.dataSenhas === hojeISO() && ['ausente', 'cancelada'].includes(s.status) ? `<button class="btn pequeno claro" data-acao="status" data-status="aguardando" data-id="${s.id}" aria-label="Voltar ${esc(s.codigo)} à fila">Voltar à fila</button>` : ''}
+      </div></td>
+    </tr>`).join('');
+  $('#busca-vazia')?.classList.toggle('oculto', lista.length > 0);
+}
+
 // ===================== RELATÓRIOS =====================
 async function renderRelatorios() {
-  const r = await api(`/relatorios?data=${estado.dataRelatorio}`);
+  const [r, pend] = await Promise.all([
+    api(`/relatorios?data=${estado.dataRelatorio}`),
+    api('/admin/pendentes').catch(() => ({ total: null })),
+  ]);
+  estado._pendentes = pend.total;
   const soma = (fila, status) => r.porStatus.filter((x) => (!fila || x.fila === fila) && (!status || status.includes(x.status))).reduce((t, x) => t + x.total, 0);
   const esp = (fila) => r.espera.find((e) => e.fila === fila) || {};
   const horas = [...new Set(r.porHora.map((h) => h.hora))];
   const max = Math.max(1, ...r.porHora.map((h) => h.emitidas));
   const agenda = Object.fromEntries(r.agenda.map((a) => [a.status, a.total]));
+  const indicador = (rotulo, valor) => `<div class="indicador"><span>${rotulo}</span><strong>${valor}</strong></div>`;
 
   conteudo.innerHTML = `
     <div class="cabecalho">
-      <h1>Relatórios</h1>
+      <div>
+        <h1>Relatórios</h1>
+        <div class="subtitulo">Movimento do dia escolhido</div>
+      </div>
       <div class="ferramentas">
-        <input type="date" id="data-rel" value="${estado.dataRelatorio}">
-        <button class="btn perigo" data-acao="encerrarDia">Encerrar senhas pendentes</button>
+        <input type="date" id="data-rel" value="${estado.dataRelatorio}" max="${hojeISO()}" aria-label="Data do relatório">
       </div>
     </div>
     <div class="indicadores">
-      <div class="indicador"><span>Senhas totem (recepção)</span><strong>${soma('recepcao')}</strong></div>
-      <div class="indicador"><span>Senhas consultório</span><strong>${soma('consultorio')}</strong></div>
-      <div class="indicador"><span>Finalizadas</span><strong>${soma(null, ['finalizada'])}</strong></div>
-      <div class="indicador"><span>Ausentes</span><strong>${soma(null, ['ausente'])}</strong></div>
-      <div class="indicador"><span>Ainda na fila</span><strong>${soma(null, ['aguardando'])}</strong></div>
-      <div class="indicador"><span>Espera média recepção</span><strong>${esp('recepcao').espera_media_min ?? 0} min</strong></div>
-      <div class="indicador"><span>Espera média consultório</span><strong>${esp('consultorio').espera_media_min ?? 0} min</strong></div>
-      <div class="indicador"><span>Agendados / faltas</span><strong>${Object.values(agenda).reduce((a, b) => a + b, 0)} / ${agenda.faltou || 0}</strong></div>
+      ${indicador('Senhas do totem', soma('recepcao'))}
+      ${indicador('Senhas do consultório', soma('consultorio'))}
+      ${indicador('Agendados / faltas', `${Object.values(agenda).reduce((a, b) => a + b, 0)} / ${agenda.faltou || 0}`)}
+      ${indicador('Ainda na fila', soma(null, ['aguardando']))}
+      ${indicador('Finalizadas', soma(null, ['finalizada']))}
+      ${indicador('Ausentes', soma(null, ['ausente']))}
+      ${indicador('Espera na recepção', `${esp('recepcao').espera_media_min ?? 0} min`)}
+      ${indicador('Espera no consultório', `${esp('consultorio').espera_media_min ?? 0} min`)}
     </div>
     <div class="grade duas">
       <div class="cartao">
-        <h2>Senhas emitidas por hora</h2>
-        ${horas.length ? `<table class="tabela"><tbody>${horas.map((h) => {
+        <h2>Senhas emitidas por hora
+          <span class="legenda"><span><i class="ponto recepcao"></i>Recepção</span><span><i class="ponto consultorio"></i>Consultório</span></span>
+        </h2>
+        ${horas.length ? `<table class="tabela tabela-horas"><tbody>${horas.map((h) => {
           const rec = r.porHora.find((x) => x.hora === h && x.fila === 'recepcao')?.emitidas || 0;
           const con = r.porHora.find((x) => x.hora === h && x.fila === 'consultorio')?.emitidas || 0;
-          return `<tr><td style="width:60px"><strong>${h}h</strong></td><td>
+          return `<tr><td class="h-hora"><strong>${h}h</strong></td><td>
             <div class="barra" style="width:${(rec / max) * 100}%" title="Recepção: ${rec}"></div>
-            <div class="barra consultorio" style="width:${(con / max) * 100}%;margin-top:3px" title="Consultório: ${con}"></div>
-          </td><td style="width:90px" class="dica">${rec} rec · ${con} cons</td></tr>`;
+            <div class="barra consultorio" style="width:${(con / max) * 100}%" title="Consultório: ${con}"></div>
+          </td><td class="h-totais" aria-label="${rec} na recepção, ${con} no consultório">${rec} · ${con}</td></tr>`;
         }).join('')}</tbody></table>` : '<p class="vazio-msg">Sem dados.</p>'}
       </div>
       <div class="cartao">
@@ -784,27 +1004,35 @@ async function renderRelatorios() {
           ${r.porUsuario.map((u) => `<tr><td>${esc(u.nome)}</td><td>${u.fila === 'recepcao' ? 'Recepção' : 'Consultório'}</td><td>${u.chamadas}</td></tr>`).join('')}
         </tbody></table>` : '<p class="vazio-msg">Sem dados.</p>'}
       </div>
-    </div>`;
+    </div>
+    <section class="cartao fechamento">
+      <div>
+        <h2>Fechamento do dia</h2>
+        <p class="dica">Cancela todas as senhas ainda aguardando, chamadas ou em atendimento de <strong>hoje e dos dias anteriores</strong>, independentemente da data escolhida acima. Elas saem da fila e da TV.</p>
+      </div>
+      <button class="btn perigo-contorno" data-acao="encerrarDia">
+        ${estado._pendentes ? `Encerrar ${estado._pendentes} pendente${estado._pendentes === 1 ? '' : 's'}` : 'Encerrar pendentes'}
+      </button>
+    </section>`;
   $('#data-rel').addEventListener('change', (e) => { estado.dataRelatorio = e.target.value || hojeISO(); renderizar(); });
 }
 
 // ===================== LOCAIS =====================
 async function renderLocais() {
-  await carregarLocais();
+  await Promise.all([carregarLocais(), carregarProfissionais()]);
   conteudo.innerHTML = `
     <div class="cabecalho">
-      <h1>Guichês e consultórios</h1>
+      <div><h1>Guichês e consultórios</h1><div class="subtitulo">Guichês chamam as senhas do totem; consultórios chamam as senhas emitidas pelo painel</div></div>
       <div class="ferramentas"><button class="btn" data-acao="editarLocal">+ Novo local</button></div>
     </div>
     <div class="cartao">
-      <p class="dica" style="margin-bottom:.8rem">Guichês chamam as senhas do totem (recepção). Consultórios chamam as senhas emitidas pelo painel.</p>
       <table class="tabela">
         <thead><tr><th>Nome</th><th>Tipo</th><th>Profissional</th><th>Situação</th><th></th></tr></thead>
         <tbody>${estado.locais.map((l) => `
           <tr>
             <td><strong>${esc(l.nome)}</strong></td>
             <td>${l.tipo === 'guiche' ? 'Guichê' : 'Consultório'}</td>
-            <td>${esc(l.profissional || '')}</td>
+            <td>${esc(estado.profissionais.filter((p) => p.ativo && p.consultorio_id === l.id).map((p) => p.nome).join(', ') || l.profissional || '') || '<span class="dica">—</span>'}</td>
             <td>${l.ativo ? 'Ativo' : '<span class="selo cancelado">Inativo</span>'}</td>
             <td><div class="acoes"><button class="btn pequeno secundario" data-acao="editarLocal" data-id="${l.id}">Editar</button></div></td>
           </tr>`).join('')}
@@ -839,11 +1067,10 @@ async function renderProfissionais() {
   await Promise.all([carregarProfissionais(), carregarLocais()]);
   conteudo.innerHTML = `
     <div class="cabecalho">
-      <div><h1>Profissionais</h1><div class="subtitulo">Médicos, dentistas e demais profissionais que atendem por agendamento</div></div>
+      <div><h1>Profissionais</h1><div class="subtitulo">Quem atende por agendamento. O consultório informado recebe a senha do paciente no check-in.</div></div>
       <div class="ferramentas"><button class="btn" data-acao="editarProfissional">+ Novo profissional</button></div>
     </div>
     <div class="cartao">
-      <p class="dica" style="margin-bottom:.8rem">O consultório informado é usado no check-in: a senha do paciente vai para a fila desse consultório.</p>
       ${estado.profissionais.length ? `<table class="tabela">
         <thead><tr><th>Nome</th><th>Especialidade</th><th>Consultório</th><th>Situação</th><th></th></tr></thead>
         <tbody>${estado.profissionais.map((p) => `
@@ -883,14 +1110,10 @@ async function renderUsuarios() {
   const podeEditar = (u) => estado.usuario.perfil === 'admin' || u.perfil === 'atendente';
   conteudo.innerHTML = `
     <div class="cabecalho">
-      <h1>Usuários</h1>
+      <div><h1>Usuários</h1><div class="subtitulo"><span><strong>Administrador</strong>: acesso total</span><span><strong>Gerente</strong>: relatórios, cadastros e atendentes</span><span><strong>Atendente</strong>: agenda, emissão e chamada de senhas</span></div></div>
       <div class="ferramentas"><button class="btn" data-acao="editarUsuario">+ Novo usuário</button></div>
     </div>
     <div class="cartao">
-      <p class="dica" style="margin-bottom:.8rem">
-        <strong>Administrador</strong>: acesso total. <strong>Gerente</strong>: relatórios, locais e atendentes.
-        <strong>Atendente</strong>: agenda, emissão e chamada de senhas.
-      </p>
       <table class="tabela">
         <thead><tr><th>Nome</th><th>Usuário</th><th>Perfil</th><th>Situação</th><th></th></tr></thead>
         <tbody>${lista.map((u) => `
@@ -937,9 +1160,14 @@ const opcoesHora = (atual) => Array.from({ length: 37 }, (_, i) => {
 async function renderConfig() {
   const c = await api('/admin/config');
   conteudo.innerHTML = `
-    <div class="cabecalho"><h1>Configurações</h1></div>
-    <form id="form-config" class="cartao modal-corpo">
-      <label>Nome da clínica <input name="nome_clinica" required maxlength="80" value="${esc(c.nome_clinica)}"></label>
+    <div class="cabecalho"><div><h1>Configurações</h1><div class="subtitulo">Valem para todos os computadores, TVs e totens da clínica</div></div></div>
+    <form id="form-config" class="cartao form-secoes">
+      <fieldset>
+        <legend>Clínica</legend>
+        <label>Nome da clínica <input name="nome_clinica" required maxlength="80" value="${esc(c.nome_clinica)}"></label>
+      </fieldset>
+      <fieldset>
+        <legend>TV de chamadas</legend>
       <label>Nome do paciente na TV (senhas de consultório)
         <select name="tv_nome_formato">
           <option value="abreviado" ${c.tv_nome_formato === 'abreviado' ? 'selected' : ''}>Abreviado — "Maria S." (recomendado / LGPD)</option>
@@ -949,10 +1177,15 @@ async function renderConfig() {
         </select>
       </label>
       <label class="linha-check"><input type="checkbox" name="tv_voz" ${c.tv_voz === '1' ? 'checked' : ''}> Anunciar chamadas por voz na TV</label>
-      <label>Mensagem do totem <input name="totem_mensagem" maxlength="120" value="${esc(c.totem_mensagem)}"></label>
-      <label class="linha-check"><input type="checkbox" name="totem_impressao" ${c.totem_impressao === '1' ? 'checked' : ''}> Imprimir senha no totem</label>
-      <h2 style="margin:1rem 0 0">Agenda</h2>
-      <p class="dica" style="margin-top:-.4rem">Horários oferecidos ao marcar uma consulta. Fora deles ainda é possível marcar um encaixe.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Totem</legend>
+        <label>Mensagem abaixo de "Bem-vindo(a)!" <input name="totem_mensagem" maxlength="120" value="${esc(c.totem_mensagem)}" placeholder="Escolha o tipo de atendimento"></label>
+        <label class="linha-check"><input type="checkbox" name="totem_impressao" ${c.totem_impressao === '1' ? 'checked' : ''}> Imprimir senha no totem</label>
+      </fieldset>
+      <fieldset>
+        <legend>Agenda</legend>
+        <p class="dica">Horários oferecidos ao marcar uma consulta. Fora deles ainda é possível marcar um encaixe.</p>
       <div class="grade formulario">
         <label>Primeiro horário <select name="agenda_inicio">${opcoesHora(c.agenda_inicio)}</select></label>
         <label>Último horário termina às <select name="agenda_fim">${opcoesHora(c.agenda_fim)}</select></label>
@@ -960,7 +1193,8 @@ async function renderConfig() {
           <select name="agenda_intervalo">${[10, 15, 20, 30, 40, 45, 60].map((m) => `<option value="${m}" ${Number(c.agenda_intervalo) === m ? 'selected' : ''}>${m} minutos</option>`).join('')}</select>
         </label>
       </div>
-      <div><button class="btn" type="submit">Salvar configurações</button></div>
+      </fieldset>
+      <div class="rodape-form"><button class="btn" type="submit">Salvar configurações</button></div>
     </form>`;
   $('#form-config').addEventListener('submit', (ev) => {
     ev.preventDefault();
@@ -985,6 +1219,13 @@ async function renderConfig() {
   });
 }
 
+// Chamar outra senha finaliza a atual. No guichê, avisa se a senha atual ainda não foi encaminhada.
+function confirmarTrocaDoAtual(proximoCodigo) {
+  const atual = estado._atual;
+  if (!atual || estado._filaAtual !== 'recepcao' || atual.status !== 'chamada') return true;
+  return confirmar(`${atual.codigo} ainda não foi encaminhada ao consultório.\nFinalizar ${atual.codigo} e chamar ${proximoCodigo || 'a próxima'}?`);
+}
+
 // ===================== ações (delegação de cliques) =====================
 const acoes = {
   aba: ({ id }) => {
@@ -1004,11 +1245,14 @@ const acoes = {
   }),
 
   proxima: () => executar(async () => {
+    if (!confirmarTrocaDoAtual(estado._proxima?.codigo)) return;
     const s = await api('/senhas/proxima', { metodo: 'POST', corpo: { local_id: estado.localId } });
     avisar(`Chamando ${s.codigo}`, 'ok');
     renderizar();
   }),
   chamar: ({ id }) => executar(async () => {
+    const alvo = estado._senhasFila?.find((x) => x.id === Number(id));
+    if (!confirmarTrocaDoAtual(alvo?.codigo)) return;
     const s = await api(`/senhas/${id}/chamar`, { metodo: 'POST', corpo: { local_id: estado.localId } });
     avisar(`Chamando ${s.codigo}`, 'ok');
     renderizar();
@@ -1020,8 +1264,19 @@ const acoes = {
   }),
   status: ({ id, status }) => executar(async () => {
     if (status === 'cancelada' && !confirmar('Cancelar esta senha?')) return;
-    await api(`/senhas/${id}/status`, { metodo: 'POST', corpo: { status } });
+    const s = await api(`/senhas/${id}/status`, { metodo: 'POST', corpo: { status } });
     renderizar();
+    if (['ausente', 'cancelada'].includes(status) && estado.aba === 'atendimento') {
+      const codigo = s?.codigo || 'Senha';
+      avisar(`${codigo} ${status === 'ausente' ? 'marcada como ausente' : 'cancelada'}.`, 'ok', {
+        rotulo: 'Desfazer',
+        aoClicar: () => executar(async () => {
+          await api(`/senhas/${id}/status`, { metodo: 'POST', corpo: { status: 'aguardando' } });
+          avisar(`${codigo} voltou para a fila.`, 'ok');
+          renderizar();
+        }),
+      });
+    }
   }),
   escolherLocal: ({ id }) => {
     estado.localId = Number(id) || null;
@@ -1047,7 +1302,10 @@ const acoes = {
   editarAgendamento: ({ id }) => modalAgendamento(estado._agenda.find((a) => a.id === Number(id))),
   checkin: ({ id }) => modalCheckin(estado._agenda.find((a) => a.id === Number(id))),
   statusAgendamento: ({ id, status }) => executar(async () => {
-    if (status === 'cancelado' && !confirmar('Cancelar este agendamento?')) return;
+    const ag = estado._agenda?.find((x) => x.id === Number(id));
+    const quem = ag ? ` de ${ag.paciente} às ${ag.hora}` : '';
+    if (status === 'cancelado' && !confirmar(`Desmarcar a consulta${quem}?`)) return;
+    if (status === 'faltou' && !confirmar(`Registrar falta na consulta${quem}?`)) return;
     await api(`/agendamentos/${id}/status`, { metodo: 'POST', corpo: { status } });
     renderizar();
   }),
@@ -1056,7 +1314,10 @@ const acoes = {
   editarLocal: ({ id }) => modalLocal(id ? estado.locais.find((l) => l.id === Number(id)) : null),
   editarUsuario: ({ id }) => modalUsuario(id ? estado._usuarios.find((u) => u.id === Number(id)) : null),
   encerrarDia: () => executar(async () => {
-    if (!confirmar('Cancelar todas as senhas ainda pendentes (aguardando/chamadas) até hoje?')) return;
+    const { total } = await api('/admin/pendentes');
+    if (!total) { avisar('Nenhuma senha pendente.', 'ok'); renderizar(); return; }
+    if (!confirmar(`Cancelar ${total} senha${total === 1 ? '' : 's'} pendente${total === 1 ? '' : 's'} (hoje e dias anteriores)?
+Elas sairão da fila e da TV.`)) return;
     const r = await api('/admin/encerrar-dia', { metodo: 'POST' });
     avisar(`${r.encerradas} senha(s) encerrada(s).`, 'ok');
     renderizar();
@@ -1071,4 +1332,5 @@ document.addEventListener('click', (ev) => {
 });
 
 iniciarSeletores();
+iniciarCamposData();
 iniciar();

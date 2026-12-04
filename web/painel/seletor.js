@@ -8,6 +8,11 @@ const CHECK = '<svg class="seletor-check" viewBox="0 0 24 24" fill="none" stroke
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let aberto = null; // { select, botao, painel }
+let contadorGrupo = 0;
+const remPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+
+/** Há um seletor aberto? (a tela não deve ser redesenhada por baixo dele) */
+export const seletorAberto = () => !!aberto;
 
 function textoSelecionado(select) {
   const op = select.options[select.selectedIndex];
@@ -20,6 +25,8 @@ function atualizarBotao(select) {
   const op = select.options[select.selectedIndex];
   const vazio = !op || op.value === '';
   botao.querySelector('.seletor-texto').textContent = textoSelecionado(select) || 'Selecione…';
+  // nome acessível = rótulo do campo + valor (ex.: "Ano: 2026")
+  if (botao.dataset.rotulo) botao.setAttribute('aria-label', `${botao.dataset.rotulo}: ${vazio ? 'nenhum selecionado' : textoSelecionado(select)}`);
   botao.classList.toggle('vazio', vazio);
   botao.disabled = select.disabled;
   if (!vazio) botao.classList.remove('invalido');
@@ -27,8 +34,8 @@ function atualizarBotao(select) {
 
 function montarOpcoes(select) {
   const opcao = (op) => `
-    <button type="button" class="seletor-opcao ${op.selected ? 'atual' : ''} ${op.value === '' ? 'nula' : ''}" role="option"
-      aria-selected="${op.selected}" data-indice="${op.index}" ${op.disabled ? 'disabled' : ''}>
+    <button type="button" class="seletor-opcao ${op.selected ? 'atual' : ''} ${op.value === '' ? 'nula' : ''} ${op.dataset.marca === 'hoje' ? 'hoje' : ''}" role="option"
+      aria-selected="${op.selected}" data-indice="${op.index}" ${op.disabled ? 'disabled' : ''}${op.dataset.marca === 'hoje' ? ` aria-description="atual"` : ''}>
       <span>${esc(op.textContent.trim())}${op.dataset.detalhe ? `<small>${esc(op.dataset.detalhe)}</small>` : ''}</span>${CHECK}
     </button>`;
   const partes = [];
@@ -39,7 +46,8 @@ function montarOpcoes(select) {
       fecharSoltas();
       const ops = [...filho.children].filter((o) => o.tagName === 'OPTION' && !(select.required && o.value === ''));
       if (!ops.length) continue;
-      partes.push(`<div class="seletor-grupo"><div class="seletor-grupo-titulo">${esc(filho.label)}</div><div class="seletor-grade">${ops.map(opcao).join('')}</div></div>`);
+      contadorGrupo += 1;
+      partes.push(`<div class="seletor-grupo" role="group" aria-labelledby="sg-${contadorGrupo}"><div class="seletor-grupo-titulo" id="sg-${contadorGrupo}">${esc(filho.label)}</div><div class="seletor-grade">${ops.map(opcao).join('')}</div></div>`);
     } else if (filho.tagName === 'OPTION' && !(select.required && filho.value === '')) {
       // num campo obrigatório, a opção vazia ("Selecione…") é só o texto inicial do botão
       soltas.push(opcao(filho));
@@ -52,10 +60,19 @@ function montarOpcoes(select) {
 function posicionar(botao, painel) {
   const r = botao.getBoundingClientRect();
   const margem = 8;
-  const minimo = painel.classList.contains('compacto') ? 380 : 260;
-  const largura = Math.min(Math.max(r.width, minimo), Math.min(560, window.innerWidth - margem * 2));
+  const rem = remPx();
+  const minimo = painel.classList.contains('compacto') ? 17 * rem : 16 * rem;
+  let largura = Math.min(Math.max(r.width, minimo), Math.min(35 * rem, window.innerWidth - margem * 2));
+  let esquerda = r.left;
+  // dentro do cartão do calendário da Agenda: não passa da largura do cartão (não cobre a tabela do dia)
+  const cartao = botao.closest('.calendario');
+  if (cartao) {
+    const c = cartao.getBoundingClientRect();
+    largura = Math.min(largura, c.width - 16);
+    esquerda = Math.min(Math.max(c.left + 8, r.right - largura), c.right - 8 - largura);
+  }
   painel.style.width = `${largura}px`;
-  painel.style.left = `${Math.max(margem, Math.min(r.left, window.innerWidth - largura - margem))}px`;
+  painel.style.left = `${Math.max(margem, Math.min(esquerda, window.innerWidth - largura - margem))}px`;
   const abaixo = window.innerHeight - r.bottom - margem * 2;
   const acima = r.top - margem * 2;
   const alturaConteudo = painel.scrollHeight;
@@ -77,6 +94,7 @@ function fechar({ focar = false } = {}) {
   botao.setAttribute('aria-expanded', 'false');
   aberto = null;
   if (focar) botao.focus();
+  document.dispatchEvent(new Event('ssc:painel-fechado'));
 }
 
 function abrir(select) {
@@ -85,10 +103,15 @@ function abrir(select) {
   const painel = document.createElement('div');
   painel.className = 'seletor-painel';
   painel.setAttribute('role', 'listbox');
+  painel.id = `lista-${select.id || select.name || 'seletor'}`;
+  if (botao.dataset.rotulo) painel.setAttribute('aria-label', botao.dataset.rotulo);
+  botao.setAttribute('aria-controls', painel.id);
   painel.innerHTML = montarOpcoes(select);
   // muitas opções curtas (ex.: horários): grade compacta com várias colunas
   const ops = [...select.options];
   if (ops.length > 8 && ops.every((o) => o.textContent.trim().length <= 10 && !o.dataset.detalhe)) painel.classList.add('compacto');
+  // anos: grade fixa de 3 colunas, igual à do calendário
+  if (select.dataset.tipo === 'ano') painel.classList.add('compacto', 'anos');
   document.body.appendChild(painel);
   posicionar(botao, painel);
   botao.setAttribute('aria-expanded', 'true');
@@ -107,9 +130,21 @@ function abrir(select) {
     fechar({ focar: true });
     if (mudou) select.dispatchEvent(new Event('change', { bubbles: true }));
   });
+  let busca = '';
+  let timerBusca;
   painel.addEventListener('keydown', (e) => {
     const ops = [...painel.querySelectorAll('.seletor-opcao:not(:disabled)')];
     const i = ops.indexOf(document.activeElement);
+    // busca por digitação: letras/números digitados em sequência levam à primeira opção que começa com eles
+    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && e.key !== ' ') {
+      clearTimeout(timerBusca);
+      busca += e.key.toLocaleLowerCase('pt-BR');
+      timerBusca = setTimeout(() => { busca = ''; }, 600);
+      const sem = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '');
+      const alvo = ops.find((o) => sem(o.textContent.trim().toLocaleLowerCase('pt-BR')).startsWith(sem(busca)));
+      if (alvo) { e.preventDefault(); alvo.focus(); }
+      return;
+    }
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar({ focar: true }); }
     else if (e.key === 'Tab') fechar({ focar: true });
     else if (['ArrowDown', 'ArrowRight'].includes(e.key)) { e.preventDefault(); ops[Math.min(ops.length - 1, i + 1)]?.focus(); }
@@ -128,7 +163,9 @@ function aprimorar(select) {
   botao.className = 'seletor-botao-campo';
   botao.setAttribute('aria-haspopup', 'listbox');
   botao.setAttribute('aria-expanded', 'false');
-  if (select.getAttribute('aria-label')) botao.setAttribute('aria-label', select.getAttribute('aria-label'));
+  // rótulo do campo: aria-label do select ou texto do <label> em volta
+  const rotulo = select.getAttribute('aria-label') || select.closest('label')?.firstChild?.textContent?.trim() || '';
+  if (rotulo) botao.dataset.rotulo = rotulo;
   if (select.id) botao.dataset.para = select.id;
   botao.innerHTML = `<span class="seletor-texto"></span>${CHEVRON}`;
   select.parentNode.insertBefore(caixa, select);

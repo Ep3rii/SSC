@@ -1,5 +1,5 @@
 // Totem de auto-atendimento: emite senhas da fila da recepção (paciente -> atendente)
-import { api, esc, avisar, relogio } from '/shared/util.js';
+import { api, esc, relogio } from '/shared/util.js';
 
 const $ = (s) => document.querySelector(s);
 let config = { nome_clinica: 'SSC', totem_impressao: true };
@@ -21,10 +21,30 @@ function mostrar(tela) {
   $('#resultado').classList.toggle('oculto', tela !== 'resultado');
 }
 
+let timerContagem;
 function voltar() {
   clearTimeout(timerVoltar);
+  clearInterval(timerContagem);
   mostrar('escolha');
-  document.querySelectorAll('.opcao').forEach((b) => { b.disabled = false; });
+  $('#resultado').classList.remove('erro');
+  $('#voltar').textContent = 'Concluir';
+  document.querySelectorAll('.opcao').forEach((b) => {
+    b.disabled = false;
+    const desc = b.querySelector('.descricao');
+    if (desc.dataset.original) desc.textContent = desc.dataset.original;
+  });
+}
+
+// Volta sozinho para o início depois de `segundos`, mostrando a contagem no botão
+function voltarEm(segundos) {
+  clearTimeout(timerVoltar);
+  clearInterval(timerContagem);
+  let resta = segundos;
+  const botao = $('#voltar');
+  const mostrarContagem = () => { botao.textContent = `Concluir (${resta})`; };
+  mostrarContagem();
+  timerContagem = setInterval(() => { resta -= 1; if (resta > 0) mostrarContagem(); }, 1000);
+  timerVoltar = setTimeout(voltar, segundos * 1000);
 }
 
 const tipoTexto = (s) => (s.prioridade ? 'Atendimento Preferencial' : 'Atendimento Normal');
@@ -45,18 +65,36 @@ function imprimir(s) {
 }
 
 async function emitir(prioridade) {
-  document.querySelectorAll('.opcao').forEach((b) => { b.disabled = true; });
+  document.querySelectorAll('.opcao').forEach((b) => {
+    b.disabled = true;
+    // o botão tocado mostra que a senha está sendo gerada
+    if (b.dataset.prioridade === prioridade) {
+      const desc = b.querySelector('.descricao');
+      desc.dataset.original ||= desc.textContent;
+      desc.textContent = 'Gerando sua senha…';
+    }
+  });
   try {
     const s = await api('/totem/senha', { metodo: 'POST', corpo: { prioridade } });
+    $('#senha-rotulo').textContent = 'SUA SENHA';
     $('#senha-codigo').textContent = s.codigo;
     $('#senha-tipo').textContent = tipoTexto(s);
+    $('#senha-tipo').className = `tipo ${s.prioridade ? 'preferencial' : 'normal'}`;
     $('#senha-info').textContent = aFrenteTexto(s.a_frente);
     mostrar('resultado');
     if (config.totem_impressao) setTimeout(() => imprimir(s), 100);
-    timerVoltar = setTimeout(voltar, 8000);
+    // sem impressão, o paciente precisa de mais tempo para memorizar o número
+    voltarEm(config.totem_impressao ? 12 : 20);
   } catch (e) {
-    avisar(e.message, 'erro');
-    setTimeout(voltar, 1500);
+    // erro em tela cheia, legível de pé, no lugar do aviso pequeno do painel
+    $('#resultado').classList.add('erro');
+    $('#senha-rotulo').textContent = 'NÃO FOI POSSÍVEL GERAR A SENHA';
+    $('#senha-codigo').textContent = '';
+    $('#senha-tipo').textContent = 'Por favor, procure a recepção.';
+    $('#senha-tipo').className = 'tipo erro';
+    $('#senha-info').textContent = e.message || '';
+    mostrar('resultado');
+    voltarEm(6);
   }
 }
 

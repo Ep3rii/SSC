@@ -31,6 +31,8 @@ body { display: flex; flex-direction: column; }
 .palco { flex: 1; display: grid; grid-template-columns: 1fr 27vw; min-height: 0; }
 
 .chamada-atual {
+  min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -41,17 +43,21 @@ body { display: flex; flex-direction: column; }
 }
 .chamada-atual .rotulo { font-size: 3.6vh; font-weight: 500; letter-spacing: .35em; margin-right: -.35em; color: var(--cinza); }
 .chamada-atual .codigo { font-size: 31vh; font-weight: 700; line-height: .95; color: var(--marinho); letter-spacing: .01em; }
-.chamada-atual .paciente { margin-top: 1vh; font-size: 6vh; font-weight: 500; line-height: 1.15; color: var(--marinho); }
+.chamada-atual .paciente { max-width: 90%; margin-top: 1vh; font-size: 6vh; font-weight: 500; line-height: 1.15; color: var(--marinho); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chamada-atual .traco { width: 7.3vw; height: .75vh; margin: 4.2vh 0 3.4vh; border-radius: 1vh; background: var(--verde); }
-.chamada-atual .local { font-size: 8.4vh; font-weight: 700; line-height: 1.1; color: var(--verde); }
+.chamada-atual .local { padding: 0 3vw; font-size: 8.4vh; font-weight: 700; line-height: 1.1; color: var(--verde); text-wrap: balance; }
+/* locais/nomes longos: versão compacta aplicada pelo tv.js quando o conteúdo não cabe */
+.chamada-atual.compacta .codigo { font-size: 25vh; }
+.chamada-atual.compacta .local { font-size: 6.5vh; }
+.chamada-atual.compacta .traco { margin: 2.5vh 0 2vh; }
 .chamada-atual .profissional { margin-top: 1.6vh; font-size: 3.9vh; color: var(--cinza); }
 .chamada-atual.vazio .simbolo { width: 14vh; opacity: .9; margin-bottom: 3vh; }
 .chamada-atual.vazio p { font-size: 4vh; color: var(--cinza); }
 .chamada-atual.nova .codigo { animation: pulsar .9s ease-in-out 3; }
 
-.ultimas { display: flex; flex-direction: column; min-height: 0; padding: 7.6vh 3.1vw 0; background: var(--nevoa); }
+.ultimas { display: flex; flex-direction: column; min-height: 0; padding: 5vh 3.1vw 2vh; background: var(--nevoa); overflow: hidden; }
 .ultimas h2 { margin-bottom: 3.3vh; font-size: 2.5vh; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--marinho); }
-.historico { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2.8vh; overflow: hidden; }
+.historico { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2.8vh; overflow: hidden; min-height: 0; flex: 1; }
 .historico li {
   position: relative;
   padding: 2.6vh 2vw 2.6vh 2.3vw;
@@ -70,9 +76,10 @@ body { display: flex; flex-direction: column; }
   background: var(--azul);
 }
 .historico li.preferencial::before { background: var(--verde); }
+.historico li.agendada::before { background: var(--marinho); }
 .historico .h-codigo { display: block; font-size: 6.2vh; font-weight: 700; line-height: 1.1; color: var(--marinho); }
-.historico .h-local, .historico .h-paciente { display: block; font-size: 2.9vh; color: var(--cinza); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.historico .h-paciente { font-size: 2.4vh; color: var(--marinho); }
+.historico .h-local { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 2.9vh; line-height: 1.2; color: var(--cinza); }
+.historico .h-paciente { display: block; font-size: 2.9vh; font-weight: 500; color: var(--marinho); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- rodapé ---------- */
 .rodape {
@@ -108,9 +115,11 @@ body { display: flex; flex-direction: column; }
 }
 .destaque .rotulo { font-size: 4.2vh; font-weight: 500; letter-spacing: .35em; margin-right: -.35em; color: var(--aqua); }
 .destaque .codigo { font-size: 34vh; font-weight: 700; line-height: .95; color: #fff; }
-.destaque .paciente { margin-top: 1vh; font-size: 8vh; font-weight: 700; line-height: 1.1; color: #fff; padding: 0 4vw; }
+.destaque .paciente { max-width: 92vw; margin-top: 1vh; font-size: 8vh; font-weight: 700; line-height: 1.1; color: #fff; padding: 0 4vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .destaque .traco { width: 8vw; height: .8vh; margin: 4vh 0 3vh; border-radius: 1vh; background: var(--aqua); }
-.destaque .local { font-size: 10vh; font-weight: 700; line-height: 1.1; color: var(--aqua); }
+.destaque .local { padding: 0 4vw; font-size: 10vh; font-weight: 700; line-height: 1.1; color: var(--aqua); text-wrap: balance; }
+.destaque.compacta .codigo { font-size: 28vh; }
+.destaque.compacta .local { font-size: 8vh; }
 .destaque .profissional { margin-top: 1.6vh; font-size: 4vh; color: #C9D6E5; }
 
 .ativar-som {
@@ -143,5 +152,5 @@ body { display: flex; flex-direction: column; }
   z-index: 60;
 }
 
-@keyframes pulsar { 50% { transform: scale(1.04); color: var(--azul); } }
+@keyframes pulsar { 50% { transform: scale(1.04); } }
 @keyframes entrar { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
