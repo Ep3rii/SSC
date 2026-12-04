@@ -1,0 +1,24 @@
+<!-- SSC - configuração do serviço do Windows (WinSW). %BASE% = pasta de instalação (C:\SSC). -->
+<service>
+  <id>SSC</id>
+  <name>SSC - Sistema de Senhas</name>
+  <description>Servidor do SSC - Sistema de Senhas de Consultórios/Clínicas (painel, TV e totem).</description>
+  <executable>%BASE%\node\node.exe</executable>
+  <arguments>--disable-warning=ExperimentalWarning "%BASE%\app\server\index.js"</arguments>
+  <workingdirectory>%BASE%</workingdirectory>
+  <env name="SSC_DATA_DIR" value="%BASE%\dados"/>
+  <env name="PORT" value="3000"/>
+  <env name="SSC_HTTPS" value="auto"/>
+  <env name="NODE_ENV" value="production"/>
+  <startmode>Automatic</startmode>
+  <onfailure action="restart" delay="5 sec"/>
+  <onfailure action="restart" delay="15 sec"/>
+  <onfailure action="restart" delay="60 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <stoptimeout>15 sec</stoptimeout>
+  <logpath>%BASE%\dados\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>8</keepFiles>
+  </log>
+</service>

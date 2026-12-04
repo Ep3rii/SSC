@@ -1,10 +1,10 @@
 // Gera os pacotes de instalação do SSC em dist/:
-//   - SSC-Windows-x64.zip : pacote único para Windows (Node.js embutido + instalador .bat)
+//   - SSC-Instalador-Windows.exe : instalador único para Windows (Node.js embutido, serviço do Windows, desinstalador)
 //   - SSC-Linux-x64.run   : instalador offline único para Linux x64    (sudo sh SSC-Linux-x64.run)
 //   - SSC-Linux-arm64.run : instalador offline único para Linux arm64
 //   - ssc-app.tar.gz      : aplicação com dependências (vai dentro dos .run)
 // Nenhum pacote depende do GitHub: podem ser entregues ao cliente por e-mail, link ou pen drive.
-// Uso (no Windows 10+): npm run empacotar   — requer Node.js 22.13+, npm e o tar.exe do Windows (abre o .zip do Node)
+// Uso: npm run empacotar   — requer Node.js 22.13+, npm, tar e o Docker (para compilar o instalador do Windows com o NSIS)
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -22,8 +22,6 @@ const log = (m) => console.log(`[empacotar] ${m}`);
 const TAR = process.platform === 'win32' ? path.join(process.env.SystemRoot || 'C:/Windows', 'System32', 'tar.exe') : 'tar';
 const tar = (args, cwd) => execFileSync(TAR, args, { cwd, stdio: 'inherit' });
 const npm = (args, cwd) => execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', args, { cwd, stdio: 'inherit', shell: process.platform === 'win32' });
-// .bat/.cmd precisam de CRLF; os textos ficam em ASCII para o cmd do Windows não se confundir com acentos
-const escreverWin = (arq, texto) => fs.writeFileSync(arq, texto.replace(/\r?\n/g, '\r\n'));
 
 async function baixar(url, destino) {
   const r = await fetch(url);
@@ -124,177 +122,124 @@ for (const arq of ['x64', 'arm64']) {
   fs.chmodSync(saida, 0o755);
 }
 
-// ---------- 3. pacote do Windows ----------
-// (só no Windows: o .zip do Node é aberto e o pacote é criado com o tar.exe do Windows)
-if (process.platform !== 'win32') {
-  log('fora do Windows: o SSC-Windows-x64.zip não é gerado (rode no Windows para gerá-lo).');
+// ---------- 3. instalador do Windows (.exe, NSIS) ----------
+// Monta a carga (Node.js + aplicação + serviço WinSW) e compila o instalador com o NSIS dentro do Docker
+// (imagem ssc-empacotador, criada a partir de scripts/instalador/Dockerfile). Os arquivos entram e saem do
+// container por tar no stdin/stdout: nada de pastas montadas (caminhos com acento quebram no Docker Desktop).
+const WINSW = {
+  url: 'https://github.com/winsw/winsw/releases/download/v2.12.0/WinSW-x64.exe',
+  sha256: '05b82d46ad331cc16bdc00de5c6332c1ef818df8ceefcd49c726553209b3a0da',
+};
+const INSTALADOR = path.join(RAIZ, 'scripts', 'instalador');
+const docker = (args, opcoes = {}) => execFileSync('docker', args, { stdio: 'inherit', ...opcoes });
+
+function dockerDisponivel() {
+  try { execFileSync('docker', ['version', '--format', '{{.Server.Version}}'], { stdio: 'pipe' }); return true; } catch { return false; }
+}
+
+if (!dockerDisponivel()) {
+  log('Docker indisponível: o SSC-Instalador-Windows.exe não é gerado (inicie o Docker e rode de novo).');
 } else {
-const { arquivo: arquivoNode, destino: zipNode } = await baixarNode('win-x64.zip');
-tar(['-xf', zipNode], TEMP);
-const pastaNode = path.join(TEMP, arquivoNode.replace(/\.zip$/, ''));
+  const { arquivo: arquivoNode, destino: zipNode } = await baixarNode('win-x64.zip');
+  const pastaZip = path.join(TEMP, 'node-win');
+  fs.mkdirSync(pastaZip, { recursive: true });
+  tar(['-xf', zipNode], pastaZip);
+  const pastaNode = path.join(pastaZip, arquivoNode.replace(/\.zip$/, ''));
 
-// pasta separada: no Windows "ssc" e "SSC" seriam a mesma pasta
-const TEMP_WIN = path.join(TEMP, 'windows');
-const WIN = path.join(TEMP_WIN, 'SSC');
-fs.mkdirSync(path.join(WIN, 'node'), { recursive: true });
-for (const f of ['node.exe', 'LICENSE']) fs.copyFileSync(path.join(pastaNode, f), path.join(WIN, 'node', f));
-// documentos legais também na raiz do pacote, à vista do cliente
-for (const f of ['LICENSE', 'TERMOS-DE-LICENCA.md']) fs.copyFileSync(path.join(RAIZ, f), path.join(WIN, f));
-fs.copyFileSync(path.join(APP, 'THIRD-PARTY-NOTICES.txt'), path.join(WIN, 'THIRD-PARTY-NOTICES.txt'));
-fs.cpSync(APP, path.join(WIN, 'app'), { recursive: true });
+  // WinSW (MIT): o binário oficial da versão fixada, conferido pelo SHA-256 (nunca executado aqui)
+  const winsw = path.join(TEMP, 'WinSW-x64.exe');
+  log('baixando WinSW 2.12.0…');
+  await baixar(WINSW.url, winsw);
+  if (createHash('sha256').update(fs.readFileSync(winsw)).digest('hex') !== WINSW.sha256) throw new Error('SHA-256 do WinSW não confere');
 
-// servidor (usado pela tarefa que inicia com o Windows e pelo "Iniciar SSC")
-escreverWin(path.join(WIN, 'ssc-servidor.cmd'), `@echo off
-rem SSC - inicia o servidor (usado pela tarefa "SSC" do Agendador de Tarefas)
-cd /d "%~dp0"
-if not exist "%~dp0dados" mkdir "%~dp0dados"
-set "SSC_DATA_DIR=%~dp0dados"
-if not defined PORT set "PORT=3000"
-"%~dp0node\\node.exe" --disable-warning=ExperimentalWarning "%~dp0app\\server\\index.js" >> "%~dp0dados\\servidor.log" 2>&1
+  const BUILD = path.join(TEMP, 'windows');
+  const CARGA = path.join(BUILD, 'payload');
+  fs.mkdirSync(path.join(CARGA, 'node'), { recursive: true });
+  for (const f of ['node.exe', 'LICENSE']) fs.copyFileSync(path.join(pastaNode, f), path.join(CARGA, 'node', f));
+  fs.cpSync(APP, path.join(CARGA, 'app'), { recursive: true });
+  fs.copyFileSync(winsw, path.join(CARGA, 'ssc-servico.exe'));
+  fs.copyFileSync(path.join(INSTALADOR, 'ssc-servico.xml'), path.join(CARGA, 'ssc-servico.xml'));
+  fs.copyFileSync(path.join(INSTALADOR, 'ssc.ico'), path.join(CARGA, 'ssc.ico'));
+  for (const f of ['LICENSE', 'TERMOS-DE-LICENCA.md']) fs.copyFileSync(path.join(RAIZ, f), path.join(CARGA, f));
+  fs.writeFileSync(path.join(CARGA, 'THIRD-PARTY-NOTICES.txt'), `${fs.readFileSync(path.join(APP, 'THIRD-PARTY-NOTICES.txt'), 'utf8')}
+${'-'.repeat(100)}
+
+WinSW 2.12.0 (serviço do Windows: C:\\SSC\\ssc-servico.exe) — licença MIT
+https://github.com/winsw/winsw
+
+MIT License
+
+Copyright (c) 2008-2020 Kohsuke Kawaguchi, Sun Microsystems, Inc., CloudBees, Inc., Oleg Nenashev and other contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 `);
-
-// instalação: copia para C:\\SSC, inicia com o Windows, libera o firewall e cria o atalho
-escreverWin(path.join(WIN, 'Instalar.bat'), `@echo off
-title Instalar SSC
-rem Pede permissao de administrador (necessaria para o firewall e para iniciar com o Windows)
-net session >nul 2>&1
-if errorlevel 1 (
-  powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath '%~f0' -Verb RunAs"
-  exit /b
-)
-set "ORIGEM=%~dp0"
-set "DESTINO=C:\\SSC"
-set "PORTA=3000"
-echo.
-echo  ===== Instalando o SSC ${VERSAO} em %DESTINO% =====
-echo.
-rem para o servidor anterior, se houver (atualizacao)
-schtasks /End /TN "SSC" >nul 2>&1
-timeout /t 2 /nobreak >nul
-rem copia os arquivos; a pasta "dados" (banco de dados) nunca e apagada
-robocopy "%ORIGEM%." "%DESTINO%" /E /NFL /NDL /NJH /NJS /NP /XD dados >nul
-if errorlevel 8 (
-  echo  ERRO: nao foi possivel copiar os arquivos para %DESTINO%.
-  pause
-  exit /b 1
-)
-if not exist "%DESTINO%\\dados" mkdir "%DESTINO%\\dados"
-rem dados dos pacientes: acesso somente para o sistema (servico) e para administradores
-icacls "%DESTINO%\\dados" /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" >nul
-rem inicia junto com o Windows, mesmo sem ninguem logado
-schtasks /Create /TN "SSC" /TR "\\"%DESTINO%\\ssc-servidor.cmd\\"" /SC ONSTART /RU SYSTEM /RL HIGHEST /F >nul
-if errorlevel 1 (
-  echo  ERRO: nao foi possivel criar a tarefa de inicializacao.
-  pause
-  exit /b 1
-)
-rem libera a porta para a TV, o totem e os outros computadores da rede
-netsh advfirewall firewall delete rule name="SSC" >nul 2>&1
-netsh advfirewall firewall add rule name="SSC" dir=in action=allow protocol=TCP localport=%PORTA% profile=any >nul
-rem atalho do painel na area de trabalho de todos os usuarios
-> "%PUBLIC%\\Desktop\\SSC - Painel.url" (
-  echo [InternetShortcut]
-  echo URL=http://localhost:%PORTA%/painel
-)
-schtasks /Run /TN "SSC" >nul
-echo  Iniciando o servidor...
-set /a TENTATIVAS=0
-:espera
-timeout /t 1 /nobreak >nul
-set /a TENTATIVAS+=1
-powershell -NoProfile -Command "try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 http://127.0.0.1:%PORTA%/api/config | Out-Null; exit 0 } catch { exit 1 }"
-if errorlevel 1 (
-  if %TENTATIVAS% lss 30 goto espera
-  echo  ERRO: o servidor nao respondeu. Veja %DESTINO%\\dados\\servidor.log
-  pause
-  exit /b 1
-)
-echo.
-echo  SSC instalado e no ar!
-echo.
-echo   Painel:  http://localhost:%PORTA%/painel   (usuario admin / senha admin123 - troque no 1o acesso)
-echo   Na TV, no totem e nos outros PCs use o IP deste computador:
-powershell -NoProfile -Command "Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } | ForEach-Object { '    http://' + $_.IPAddress + ':%PORTA%/painel    /tv    /totem' }"
-echo.
-echo   O SSC inicia sozinho junto com o Windows. Dados em: %DESTINO%\\dados
-echo   Backup automatico diario em %DESTINO%\\dados\\backups - copie para fora deste computador.
-echo   No primeiro acesso (admin / admin123) o sistema pede uma nova senha.
-echo   Uso sujeito aos Termos de Licenca (TERMOS-DE-LICENCA.md).
-echo   Atalho criado na area de trabalho: "SSC - Painel".
-echo.
-start "" "http://localhost:%PORTA%/painel"
-pause
-`);
-
-escreverWin(path.join(WIN, 'Desinstalar.bat'), `@echo off
-title Desinstalar SSC
-net session >nul 2>&1
-if errorlevel 1 (
-  powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath '%~f0' -Verb RunAs"
-  exit /b
-)
-echo  Removendo o SSC (os dados em C:\\SSC\\dados sao mantidos)...
-schtasks /End /TN "SSC" >nul 2>&1
-schtasks /Delete /TN "SSC" /F >nul 2>&1
-netsh advfirewall firewall delete rule name="SSC" >nul 2>&1
-del "%PUBLIC%\\Desktop\\SSC - Painel.url" >nul 2>&1
-echo  Pronto. Para apagar tudo, inclusive os dados, exclua a pasta C:\\SSC.
-pause
-`);
-
-// uso sem instalar (teste rápido): roda nesta janela, para ao fechar
-escreverWin(path.join(WIN, 'Iniciar SSC (sem instalar).bat'), `@echo off
-title SSC - Servidor (feche esta janela para parar)
-cd /d "%~dp0"
-if not exist "%~dp0dados" mkdir "%~dp0dados"
-set "SSC_DATA_DIR=%~dp0dados"
-if not defined PORT set "PORT=3000"
-start "" /b cmd /c "timeout /t 3 /nobreak >nul & start "" http://localhost:%PORT%/painel"
-"%~dp0node\\node.exe" --disable-warning=ExperimentalWarning "%~dp0app\\server\\index.js"
-pause
-`);
-
-fs.writeFileSync(path.join(WIN, 'LEIA-ME.txt'), `\uFEFFSSC ${VERSAO} — Sistema de Senhas de Consultórios/Clínicas (Windows)
+  fs.writeFileSync(path.join(CARGA, 'LEIA-ME.txt'), `\uFEFFSSC ${VERSAO} — Sistema de Senhas de Consultórios/Clínicas (Windows)
 =====================================================================
 
-INSTALAR
-  1. Extraia este .zip (botão direito > "Extrair tudo...").
-  2. Dê dois cliques em "Instalar.bat" e aceite o pedido de administrador.
-  3. Pronto: o painel abre no navegador.
-     Usuário: admin   Senha: admin123   (no primeiro acesso o sistema pede uma nova senha)
+O SSC está instalado em C:\\SSC e funciona como serviço do Windows ("SSC"):
+inicia sozinho junto com o computador, mesmo sem ninguém logado.
 
-O instalador:
-  - copia o SSC para C:\\SSC (o Node.js já vem junto, não precisa instalar nada);
-  - faz o SSC iniciar sozinho junto com o Windows;
-  - libera a porta 3000 no Firewall do Windows (para a TV, o totem e os outros PCs);
-  - cria o atalho "SSC - Painel" na área de trabalho.
+PRIMEIRO ACESSO
+  Usuário: admin. A senha inicial foi mostrada no fim da instalação e está em
+  C:\\SSC\\dados\\PRIMEIRO-ACESSO.txt (o arquivo é apagado quando o administrador troca a senha).
+  No primeiro login o sistema pede uma senha nova.
 
-ENDEREÇOS (troque IP pelo IP deste computador, mostrado no fim da instalação)
+ENDEREÇOS (troque IP pelo IP deste computador; use IP fixo)
   Painel: http://IP:3000/painel     TV: http://IP:3000/tv     Totem: http://IP:3000/totem
-  Use IP fixo neste computador.
+  Endereço seguro (HTTPS) e app instalável: https://IP:3443/painel
+  Para usar o HTTPS, cada aparelho confia uma vez no certificado da clínica: http://IP:3000/certificado
+  (neste computador isso já foi feito pelo instalador).
+
+SERVIÇO
+  Parar/iniciar: services.msc > "SSC - Sistema de Senhas", ou, como administrador:
+    C:\\SSC\\ssc-servico.exe stop   |   C:\\SSC\\ssc-servico.exe start
+  Registros: C:\\SSC\\dados\\logs
 
 ATUALIZAR
-  Baixe o pacote novo, extraia e rode "Instalar.bat" de novo. Os dados são mantidos.
+  Rode o instalador da versão nova. Os dados são mantidos.
 
 BACKUP
   O SSC faz backup automático todos os dias em C:\\SSC\\dados\\backups (últimos 14 dias).
   Copie essa pasta regularmente para fora deste computador (HD externo ou nuvem da clínica).
 
+DESINSTALAR
+  Configurações > Aplicativos > "SSC - Sistema de Senhas" > Desinstalar.
+  O desinstalador pergunta se os dados também devem ser apagados.
+
 LICENÇA E SEGURANÇA
   Uso sujeito aos Termos de Licença (TERMOS-DE-LICENCA.md) e à licença (LICENSE).
   Componentes de terceiros: THIRD-PARTY-NOTICES.txt.
   Segurança e privacidade: pasta app\\docs (SEGURANCA.md e PRIVACIDADE-LGPD.md).
+`.replace(/\r?\n/g, '\r\n'));
 
-DESINSTALAR
-  Rode C:\\SSC\\Desinstalar.bat (os dados são mantidos; apague C:\\SSC para remover tudo).
+  // script, ícone e termos (página de licença) ao lado da carga
+  fs.copyFileSync(path.join(INSTALADOR, 'ssc.nsi'), path.join(BUILD, 'ssc.nsi'));
+  fs.copyFileSync(path.join(INSTALADOR, 'ssc.ico'), path.join(BUILD, 'ssc.ico'));
+  const termos = fs.readFileSync(path.join(RAIZ, 'TERMOS-DE-LICENCA.md'), 'utf8')
+    .replace(/^#+\s*/gm, '').replace(/\*\*/g, '').replace(/`/g, '').replace(/\r?\n/g, '\r\n');
+  fs.writeFileSync(path.join(BUILD, 'termos.txt'), `\uFEFF${termos}`);
 
-TESTAR SEM INSTALAR
-  "Iniciar SSC (sem instalar).bat" roda o servidor só enquanto a janela estiver aberta.
+  // imagem do empacotador (só na primeira vez): Dockerfile pelo stdin, sem contexto de build
+  try { execFileSync('docker', ['image', 'inspect', 'ssc-empacotador'], { stdio: 'pipe' }); } catch {
+    log('criando a imagem Docker ssc-empacotador (NSIS)…');
+    docker(['build', '-t', 'ssc-empacotador', '-'], { input: fs.readFileSync(path.join(INSTALADOR, 'Dockerfile')), stdio: ['pipe', 'inherit', 'inherit'] });
+  }
 
-`);
-
-log('gerando SSC-Windows-x64.zip…');
-tar(['-a', '-cf', path.join(DIST, 'SSC-Windows-x64.zip'), 'SSC'], TEMP_WIN);
+  log('compilando SSC-Instalador-Windows.exe (NSIS no Docker)…');
+  const entrada = path.join(TEMP, 'instalador-entrada.tar');
+  tar(['-cf', entrada, '-C', BUILD, '.'], TEMP);
+  const saida = path.join(DIST, 'SSC-Instalador-Windows.exe');
+  const fd = fs.openSync(saida, 'w');
+  try {
+    execFileSync('docker', ['run', '-i', '--rm', 'ssc-empacotador', 'sh', '-c',
+      `tar -xf - && makensis -V2 -DVERSAO=${VERSAO} -DSAIDA=/tmp/saida.exe ssc.nsi >&2 && cat /tmp/saida.exe`],
+    { input: fs.readFileSync(entrada), stdio: ['pipe', fd, 'inherit'], maxBuffer: 1 << 30 });
+  } finally { fs.closeSync(fd); }
+  if (fs.statSync(saida).size < 1 << 20) throw new Error('o instalador gerado está vazio ou incompleto');
 }
 
 fs.rmSync(TEMP, { recursive: true, force: true });

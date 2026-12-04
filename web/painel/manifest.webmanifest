@@ -1,0 +1,59 @@
+{
+  "id": "/painel/",
+  "name": "SSC Painel",
+  "short_name": "SSC",
+  "description": "Atendimento, agenda e emissão de senhas",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "/painel/",
+  "scope": "/painel/",
+  "display": "standalone",
+  "display_override": [
+    "standalone"
+  ],
+  "orientation": "any",
+  "background_color": "#EEF3F8",
+  "theme_color": "#0B2A4A",
+  "icons": [
+    {
+      "src": "/shared/pwa/icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/shared/pwa/icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/shared/pwa/icone-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Atendimento",
+      "url": "/painel/?aba=atendimento",
+      "icons": [
+        {
+          "src": "/shared/pwa/icone-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Agenda",
+      "url": "/painel/?aba=agenda",
+      "icons": [
+        {
+          "src": "/shared/pwa/icone-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 // Totem de auto-atendimento: emite senhas da fila da recepção (paciente -> atendente)
 import { api, esc, relogio } from '/shared/util.js';
+import '/shared/pwa.js';
 
 const $ = (s) => document.querySelector(s);
 let config = { nome_clinica: 'SSC', totem_impressao: true };

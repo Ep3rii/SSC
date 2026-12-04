@@ -675,3 +675,43 @@ html { font-size: clamp(13px, min(0.62vw + 7px, 1.25vh + 5px), 22px); scrollbar-
 .form-secoes .duas-colunas > div { display: flex; flex-direction: column; gap: .8rem; }
 .form-secoes code { overflow-wrap: anywhere; }
 @media (max-width: 1100px) { .form-secoes .duas-colunas { grid-template-columns: 1fr; } }
+
+/* botão "Instalar app" (PWA) no menu lateral */
+.botao-app {
+  display: flex; align-items: center; gap: .9rem; min-height: 3rem; margin: 0 1.25rem .4rem; padding: 0 .75rem;
+  border: 1.5px dashed var(--verde); border-radius: var(--raio-pequeno); background: var(--verde-claro);
+  color: var(--verde-texto-claro); font-weight: 700; font-size: .88rem; text-align: left;
+}
+.botao-app svg { width: 1.5rem; height: 1.5rem; flex: none; }
+.botao-app:hover { background: #cdeee6; }
+.botao-app[hidden] { display: none; }
+
+/* login: aviso oficial de primeiro acesso */
+.primeiro-acesso { padding: 1rem 1.1rem; border-radius: var(--raio-pequeno); background: var(--verde-claro); border-left: 4px solid var(--verde-texto); color: var(--marinho); font-size: .88rem; line-height: 1.5; }
+.primeiro-acesso strong:first-child { display: block; margin-bottom: .3rem; color: var(--verde-texto-claro); }
+.primeiro-acesso p + p { margin-top: .4rem; }
+.primeiro-acesso code { white-space: nowrap; }
+.primeiro-acesso code { padding: .05rem .3rem; border-radius: .3rem; background: #fff; font-size: .85em; }
+
+/* ---------- auditoria ---------- */
+.filtros-aud { display: flex; flex-direction: column; gap: .9rem; padding: 1.2rem 1.6rem; }
+.atalhos-periodo { display: flex; gap: .4rem; flex-wrap: wrap; }
+.grade-filtros { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .8rem 1rem; align-items: end; }
+.filtros-aud .btn.link { align-self: flex-start; padding-left: 0; }
+.resumo-aud { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.indicador.alerta strong { color: var(--perigo); }
+.tabela-aud td { vertical-align: top; }
+.tabela-aud .nowrap { white-space: nowrap; }
+.tabela-aud tr.linha-alerta td { background: #FFF7F7; }
+.paginacao { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; flex-wrap: wrap; }
+.paginacao .btn + .btn { margin-left: .4rem; }
+.faixa-integridade { margin-bottom: 1.2rem; padding: .9rem 1.2rem; border-radius: var(--raio-pequeno); line-height: 1.5; }
+.faixa-integridade.ok { background: var(--verde-claro); color: var(--verde-texto-claro); border-left: 4px solid var(--verde-texto); }
+.faixa-integridade.problema { background: var(--perigo-claro); color: var(--perigo); border-left: 4px solid var(--perigo); }
+.selo.cat-acesso { background: var(--azul-claro); color: var(--azul); }
+.selo.cat-usuarios, .selo.cat-configuracoes { background: #EDE7F6; color: #5B3BA8; }
+.selo.cat-cadastros { background: var(--nevoa); color: var(--marinho); }
+.selo.cat-atendimento { background: var(--verde-claro); color: var(--verde-texto-claro); }
+.selo.cat-agenda { background: #FFF4DE; color: var(--alerta); }
+.selo.cat-sistema { background: var(--nevoa); color: var(--cinza); }
+@media (max-width: 1100px) { .grade-filtros, .resumo-aud { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

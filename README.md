@@ -10,6 +10,8 @@ Sistema de senhas para clínicas e consultórios, com **três telas** servidas p
 
 `IP` é o endereço do computador onde o SSC está instalado. O instalador mostra esse endereço no final.
 
+As três telas também funcionam pelo **endereço seguro** `https://IP:3443/…` e podem ser **instaladas como aplicativo** (PWA), depois que cada aparelho confia uma vez no certificado da clínica em `http://IP:3000/certificado`.
+
 ---
 
 ## Instalação
@@ -20,24 +22,24 @@ Os instaladores são **offline**: já trazem o Node.js e o SSC, não precisam de
 
 | Sistema | Pacote | Como instalar |
 |---|---|---|
-| **Windows 10 ou 11** (64 bits) | `SSC-Windows-x64.zip` | Extrair e dar dois cliques em `Instalar.bat` |
+| **Windows 10 ou 11** (64 bits) | `SSC-Instalador-Windows.exe` | Dois cliques e **Avançar** |
 | **Linux** (PC comum, 64 bits) | `SSC-Linux-x64.run` | `sudo sh SSC-Linux-x64.run` |
 | **Linux** (ARM, ex.: Raspberry Pi 4/5 com sistema 64 bits) | `SSC-Linux-arm64.run` | `sudo sh SSC-Linux-arm64.run` |
 
-### Windows: um único pacote
+### Windows: um único instalador
 
-1. Copie o **`SSC-Windows-x64.zip`** para o computador.
-2. Extraia o arquivo (botão direito › **Extrair tudo…**).
-3. Dê dois cliques em **`Instalar.bat`** e aceite o pedido de administrador.
+Dê dois cliques em **`SSC-Instalador-Windows.exe`**, aceite o pedido de administrador e os Termos de Licença, e clique em **Instalar**. O instalador:
 
-Pronto: o painel abre no navegador. O instalador:
+- copia o SSC para `C:\SSC` (o Node.js já vem junto);
+- registra o **serviço do Windows "SSC"**, que inicia sozinho com o computador, mesmo sem ninguém logado, e reinicia em caso de falha;
+- libera as portas 3000 e 3443 no Firewall do Windows (para a TV, o totem e os outros PCs);
+- confia no certificado HTTPS da clínica neste computador;
+- cria o atalho **"SSC - Painel"** na área de trabalho e no menu Iniciar;
+- mostra no final o **usuário e a senha inicial do administrador**.
 
-- copia o SSC para `C:\SSC`;
-- faz o SSC **iniciar sozinho com o Windows**, mesmo sem ninguém logado;
-- libera a porta 3000 no Firewall do Windows (para a TV, o totem e os outros PCs);
-- cria o atalho **"SSC - Painel"** na área de trabalho e mostra os endereços da rede.
+O SSC aparece em **Configurações › Aplicativos**, de onde pode ser desinstalado.
 
-> Na primeira vez, o Windows pode mostrar "O Windows protegeu o computador". Clique em **Mais informações › Executar assim mesmo**. O pacote não tem assinatura digital paga.
+> Na primeira vez, o Windows pode mostrar "O Windows protegeu o computador". Clique em **Mais informações › Executar assim mesmo**. O instalador não tem assinatura digital paga.
 
 ### Linux (Ubuntu, Debian, Mint, Fedora e derivados): um único comando
 
@@ -47,13 +49,18 @@ Copie o arquivo `.run` para o computador e, na pasta dele, rode:
 sudo sh SSC-Linux-x64.run
 ```
 
-O instalador coloca o Node.js só para o SSC (em `/opt/ssc`, sem mexer no resto do sistema), cria o serviço **`ssc`** (inicia junto com o computador e reinicia sozinho em caso de falha), guarda os dados em `/var/lib/ssc`, libera a porta no firewall (`ufw` ou `firewalld`, se estiverem ativos) e mostra os endereços no final.
+O instalador coloca o Node.js só para o SSC (em `/opt/ssc`, sem mexer no resto do sistema), cria o serviço **`ssc`** (inicia junto com o computador e reinicia sozinho em caso de falha), guarda os dados em `/var/lib/ssc`, libera as portas no firewall (`ufw` ou `firewalld`, se estiverem ativos) e mostra no final os endereços e o **usuário e a senha inicial do administrador**.
 
-Para usar outra porta: `sudo SSC_PORTA=8080 sh SSC-Linux-x64.run`
+Para usar outras portas: `sudo SSC_PORTA=8080 SSC_PORTA_HTTPS=8443 sh SSC-Linux-x64.run`
 
 ### Primeiro acesso
 
-Abra o painel e entre com o **usuário `admin` e a senha `admin123`**. O sistema **obriga** a criar uma senha nova nesse primeiro acesso (mínimo de 8 caracteres, com letras e números). Depois:
+Cada instalação gera uma **senha inicial aleatória** para o usuário **`admin`** (ex.: `aB3k-9xYp-Qr7m`). Ela aparece:
+
+- no **fim da instalação** (tela final no Windows, quadro destacado no terminal no Linux);
+- no arquivo **`PRIMEIRO-ACESSO.txt`** da pasta de dados (`C:\SSC\dados` ou `/var/lib/ssc`), que só administradores conseguem abrir.
+
+Entre no painel com esse usuário e senha. O sistema **obriga** a criar uma senha nova (mínimo de 8 caracteres, com letras e números) e então apaga o `PRIMEIRO-ACESSO.txt`. Enquanto isso não acontece, a tela de login mostra onde encontrar a senha inicial. Depois:
 
 1. **Configurações**: nome da clínica, como o nome do paciente aparece na TV e os horários da agenda.
 2. **Guichês e consultórios**: ajuste os nomes como devem aparecer na TV.
@@ -65,10 +72,10 @@ Abra o painel e entre com o **usuário `admin` e a senha `admin123`**. O sistema
 
 | | Windows | Linux |
 |---|---|---|
-| **Atualizar** | Extraia o pacote novo e rode `Instalar.bat` | Rode o `.run` da versão nova |
+| **Atualizar** | Rode o instalador da versão nova | Rode o `.run` da versão nova |
 | **Backup** (automático, diário) | Fica em `C:\SSC\dados\backups`. Copie para fora do computador | Fica em `/var/lib/ssc/backups`. Copie para fora do computador |
-| **Ver o serviço** | Agendador de Tarefas › tarefa **SSC** | `sudo systemctl status ssc` · logs: `journalctl -u ssc -f` |
-| **Desinstalar** | Rode `C:\SSC\Desinstalar.bat` (mantém os dados) | `sudo systemctl disable --now ssc && sudo rm -rf /opt/ssc /etc/systemd/system/ssc.service` (mantém os dados) |
+| **Ver o serviço** | *Serviços* (`services.msc`) › **SSC - Sistema de Senhas** · logs em `C:\SSC\dados\logs` | `sudo systemctl status ssc` · logs: `journalctl -u ssc -f` |
+| **Desinstalar** | *Configurações › Aplicativos* › **SSC - Sistema de Senhas** (pergunta se apaga os dados) | `sudo sh /opt/ssc/desinstalar.sh` (mantém os dados; `--apagar-dados` remove tudo) |
 
 As atualizações **preservam os dados**. Quando é preciso, o banco é atualizado sozinho ao iniciar a versão nova.
 
@@ -93,6 +100,8 @@ Para usar **duas TVs**, uma para cada fila:
 chrome.exe --kiosk --kiosk-printing "http://IP:3000/totem"
 ```
 Defina a impressora térmica (58 ou 80 mm) como **impressora padrão**. A impressão pode ser desligada em *Configurações*.
+
+**App instalável (PWA)**: abra `http://IP:3000/certificado` em cada aparelho, instale o certificado da clínica seguindo o passo a passo da página e use o endereço `https://IP:3443/…`. No Chrome ou no Edge aparece a opção de **instalar** (no painel, botão **Instalar app** no topo). A TV e o totem instalados abrem em tela cheia.
 
 **Painel**: abre em qualquer navegador, em cada PC. Cada computador escolhe o seu **local** (Guichê 1, Consultório 2…) no topo da tela de Atendimento, e a escolha fica salva nele.
 
@@ -128,7 +137,7 @@ A agenda é um calendário interno do painel, organizado por **profissional**. A
 
 | Perfil | Pode |
 |---|---|
-| **Administrador** | Tudo, inclusive configurações do sistema, criação de gerentes e administradores e a **Auditoria** (acessos e ações administrativas). |
+| **Administrador** | Tudo, inclusive configurações do sistema, criação de gerentes e administradores e a **Auditoria** (acessos, ações administrativas, atendimento, agenda e eventos do sistema, com filtros, exportação CSV e verificação de integridade). |
 | **Gerente** | Tudo o que o atendente faz, mais relatórios, profissionais, guichês e consultórios, cadastro de atendentes e encerramento de senhas pendentes. |
 | **Atendente** | Atendimento (chamar, rechamar, finalizar), agenda, check-in e emissão de senhas. |
 
@@ -150,9 +159,10 @@ Os principais controles do SSC:
 - **Sessões:** expiram em 7 dias.
 - **Perfis de acesso:** verificados pelo servidor em cada operação.
 - **Navegador:** cabeçalhos de segurança, com CSP sem scripts embutidos.
-- **Auditoria:** registro de acessos e ações administrativas.
+- **Auditoria:** acessos, ações administrativas, atendimento, agenda e sistema, com filtros, exportação CSV e cadeia de hashes contra adulteração.
 - **Backup:** automático, todos os dias.
-- **HTTPS:** opcional.
+- **HTTPS automático:** certificado próprio da clínica, renovado sozinho, e app instalável (PWA).
+- **Senha inicial aleatória** por instalação, com troca obrigatória.
 - **Instaladores:** reforçados no Windows e no Linux.
 
 Veja [SECURITY.md](SECURITY.md), que traz a política e como relatar vulnerabilidades, e [docs/SEGURANCA.md](docs/SEGURANCA.md), com os detalhes técnicos, a lista de verificação da clínica e como restaurar um backup.
@@ -183,12 +193,15 @@ O servidor mostra os endereços da rede local ao iniciar. Os dados ficam em `dat
 | `SSC_DATA_DIR` | `./data` | Pasta do banco de dados. |
 | `SSC_BACKUP_DIR` | `<SSC_DATA_DIR>/backups` | Pasta dos backups automáticos diários. |
 | `SSC_BACKUP_DIAS` | `14` | Quantos backups diários manter. |
-| `SSC_TLS_CERT`, `SSC_TLS_KEY` | — | Certificado e chave (PEM) para usar **HTTPS**. |
+| `SSC_HTTPS` | — | `auto` liga o HTTPS automático (certificado próprio da clínica). Os instaladores já ligam. |
+| `SSC_PORTA_HTTPS` | `3443` | Porta do HTTPS automático. |
+| `SSC_TLS_CERT`, `SSC_TLS_KEY` | — | Certificado e chave (PEM) próprios: o servidor passa a usar só **HTTPS**. |
+| `SSC_SENHA_INICIAL` | aleatória | Senha inicial do `admin` na criação do banco (útil em testes automáticos). |
 | `PORTA_PAINEL`, `PORTA_TV`, `PORTA_TOTEM` | — | Porta dedicada por tela. Exemplo: `PORTA_TV=8082` faz `http://IP:8082` abrir a TV. |
 
-**Gerar os instaladores**: `npm run empacotar`. O comando baixa o Node.js LTS oficial (conferido pelo SHA-256) e cria em `dist/`:
+**Gerar os instaladores**: `npm run empacotar` (precisa do **Docker** em execução). O comando baixa o Node.js LTS oficial e o WinSW 2.12.0 (ambos conferidos pelo SHA-256) e cria em `dist/`:
 
-- `SSC-Windows-x64.zip`: pacote único do Windows, com o Node.js embutido e os instaladores `.bat`. Só é gerado quando o comando roda no Windows 10 ou superior;
+- `SSC-Instalador-Windows.exe`: instalador único do Windows (NSIS), com o Node.js embutido, o serviço do Windows e o desinstalador. É compilado dentro do Docker (imagem `ssc-empacotador`, criada sozinha a partir de `scripts/instalador/Dockerfile`);
 - `SSC-Linux-x64.run` e `SSC-Linux-arm64.run`: instaladores offline do Linux (script `install.sh` + Node.js + SSC num arquivo só);
 - `ssc-app.tar.gz`: a aplicação com as dependências, que já vai dentro dos `.run`.
 
@@ -201,18 +214,22 @@ server/
   index.js        rotas da API, Socket.IO (tempo real) e servidor
   db.js           esquema SQLite, migrações, configurações e dados iniciais
   auth.js         senhas (scrypt), política de senhas, sessões, perfis e bloqueio de tentativas
-  seguranca.js    cabeçalhos HTTP de segurança e auditoria
+  seguranca.js    cabeçalhos HTTP de segurança e auditoria (cadeia de hashes, filtros, exportação)
+  https-local.js  HTTPS automático: autoridade certificadora da clínica e certificado do servidor
   manutencao.js   backup diário, anonimização (LGPD) e limpeza automática
 web/
   painel/         tela do PC (painel.js) e componentes de seletor e de data
   tv/             tela da TV
   totem/          tela do totem
-  shared/         CSS da marca (base.css), utilitários, logos (marca/) e fonte Poppins (fontes/)
+  certificado/    página para instalar o certificado da clínica em cada aparelho
+  shared/         CSS da marca (base.css), utilitários, logos (marca/), fonte Poppins (fontes/) e PWA (pwa.js, ícones)
+  sw.js           service worker (PWA), offline.html
 install.sh        instalador do Linux
 docs/             SEGURANCA.md (segurança) e PRIVACIDADE-LGPD.md (privacidade)
 .github/          verificação automática (GitHub Actions) e Dependabot
 scripts/
   empacotar.mjs   gera os pacotes de instalação
+  instalador/     instalador do Windows: script NSIS, serviço (WinSW), ícone e Dockerfile do empacotador
 ```
 
 ### Identidade visual

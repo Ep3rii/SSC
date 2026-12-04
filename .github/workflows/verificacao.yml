@@ -33,7 +33,7 @@ jobs:
           bash -n install.sh
       - name: Servidor sobe e responde, com os cabeçalhos de segurança
         run: |
-          export SSC_DATA_DIR="$(mktemp -d)" PORT=3999
+          export SSC_DATA_DIR="$(mktemp -d)" PORT=3999 SSC_SENHA_INICIAL='Ci-Teste-2026x' SSC_HTTPS=auto SSC_PORTA_HTTPS=3998
           node --disable-warning=ExperimentalWarning server/index.js & PID=$!
           for i in $(seq 1 20); do curl -fs -o /dev/null http://127.0.0.1:3999/api/config && break; sleep 1; done
           curl -fsSI http://127.0.0.1:3999/painel/ | tee cabecalhos.txt
@@ -41,7 +41,15 @@ jobs:
           grep -qi '^x-frame-options: deny' cabecalhos.txt
           # rotas protegidas exigem login
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3999/api/senhas)" = 401
+          # primeiro acesso: arquivo com a senha inicial e aviso no /api/config
+          grep -q 'Senha inicial: Ci-Teste-2026x' "$SSC_DATA_DIR/PRIMEIRO-ACESSO.txt"
+          curl -fs http://127.0.0.1:3999/api/config | grep -q '"primeiro_acesso":true'
+          # HTTPS automático, PWA e página do certificado
+          curl -fsk -o /dev/null https://127.0.0.1:3998/painel/
+          curl -fs -o /dev/null http://127.0.0.1:3999/sw.js
+          curl -fs http://127.0.0.1:3999/painel/manifest.webmanifest | grep -q '"display"'
+          curl -fs -o /dev/null http://127.0.0.1:3999/certificado/ssc-certificado-clinica.crt
           # a senha inicial obriga a troca antes de usar o sistema
-          TOKEN=$(curl -fs -X POST http://127.0.0.1:3999/api/auth/login -H 'Content-Type: application/json' -d '{"usuario":"admin","senha":"admin123"}' | sed -E 's/.*"token":"([a-f0-9]+)".*/\1/')
+          TOKEN=$(curl -fs -X POST http://127.0.0.1:3999/api/auth/login -H 'Content-Type: application/json' -d '{"usuario":"admin","senha":"Ci-Teste-2026x"}' | sed -E 's/.*"token":"([a-f0-9]+)".*/\1/')
           test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" http://127.0.0.1:3999/api/senhas)" = 403
           kill $PID
