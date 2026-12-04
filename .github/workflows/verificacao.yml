@@ -1,0 +1,47 @@
+# Verificação de segurança e integridade: a cada envio, pull request e toda segunda-feira
+name: Verificação
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Instalar dependências
+        run: npm ci --no-audit --no-fund
+      - name: Vulnerabilidades conhecidas nas dependências
+        run: npm audit --omit=dev --audit-level=moderate
+      - name: Sintaxe do servidor e das telas
+        run: |
+          for f in server/*.js; do node --check "$f"; done
+          for f in web/*/*.js scripts/*.mjs; do node --input-type=module --check < "$f"; done
+          bash -n install.sh
+      - name: Servidor sobe e responde, com os cabeçalhos de segurança
+        run: |
+          export SSC_DATA_DIR="$(mktemp -d)" PORT=3999
+          node --disable-warning=ExperimentalWarning server/index.js & PID=$!
+          for i in $(seq 1 20); do curl -fs -o /dev/null http://127.0.0.1:3999/api/config && break; sleep 1; done
+          curl -fsSI http://127.0.0.1:3999/painel/ | tee cabecalhos.txt
+          grep -qi '^content-security-policy:' cabecalhos.txt
+          grep -qi '^x-frame-options: deny' cabecalhos.txt
+          # rotas protegidas exigem login
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3999/api/senhas)" = 401
+          # a senha inicial obriga a troca antes de usar o sistema
+          TOKEN=$(curl -fs -X POST http://127.0.0.1:3999/api/auth/login -H 'Content-Type: application/json' -d '{"usuario":"admin","senha":"admin123"}' | sed -E 's/.*"token":"([a-f0-9]+)".*/\1/')
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" http://127.0.0.1:3999/api/senhas)" = 403
+          kill $PID

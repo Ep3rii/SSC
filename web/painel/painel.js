@@ -32,6 +32,7 @@ const ICONES = {
   locais: '<path d="M6 21V4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21M3.5 21h17M14.5 12.5h.01"/>',
   usuarios: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 4.6a3.5 3.5 0 0 1 0 6.8M21 20a6 6 0 0 0-3.5-5.5"/>',
   config: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/>',
+  auditoria: '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.6 7.5 9.5 4.3-.9 7.5-4.9 7.5-9.5V6Z"/><path d="m9 12 2 2 4-4"/>',
   profissionais: '<circle cx="12" cy="7.5" r="3.5"/><path d="M5 20.5a7 7 0 0 1 14 0M12 14.5v4M10 16.5h4"/>',
   guiche: '<rect x="3" y="4" width="18" height="12" rx="2.5"/><path d="M8 20h8M12 16v4"/>',
   abaixo: '<path d="m6 9 6 6 6-6"/>',
@@ -53,6 +54,7 @@ const ABAS = [
   { id: 'usuarios', nome: 'Usuários', nivel: 2, render: renderUsuarios },
   { grupo: 'Sistema', nivel: 3 },
   { id: 'config', nome: 'Configurações', nivel: 3, render: renderConfig },
+  { id: 'auditoria', nome: 'Auditoria', nivel: 3, render: renderAuditoria },
 ];
 
 const pode = (perfil) => NIVEL[estado.usuario?.perfil] >= NIVEL[perfil];
@@ -61,6 +63,7 @@ const conteudo = $('#conteudo');
 // ===================== utilidades de UI =====================
 function tratarErro(e) {
   if (e.status === 401) { sairLocal(); avisar(e.message, 'erro'); return; }
+  if (e.codigo === 'TROCAR_SENHA') { trocaDeSenhaObrigatoria(); return; }
   avisar(e.message || 'Erro inesperado.', 'erro');
 }
 
@@ -69,13 +72,16 @@ async function executar(fn) {
 }
 
 let aoConfirmarModal = null;
+let modalObrigatorio = false;
 let focoAntesDoModal = null;
 let chaveAntesDoModal = null;
 const modalAberto = () => !$('#modal').classList.contains('oculto');
 const FOCAVEIS = 'button:not(:disabled), [href], input:not([type=hidden]):not(:disabled):not(.data-nativo):not(.seletor-nativo), select:not(:disabled):not(.seletor-nativo), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
-function abrirModal({ titulo, corpo, ok = 'Salvar', aoConfirmar, largo = false }) {
+function abrirModal({ titulo, corpo, ok = 'Salvar', aoConfirmar, largo = false, obrigatorio = false }) {
   if (!modalAberto()) { focoAntesDoModal = document.activeElement; chaveAntesDoModal = chaveDoFoco(); }
+  modalObrigatorio = obrigatorio;
+  $('#modal-form [data-acao="fecharModal"]').classList.toggle('oculto', obrigatorio);
   $('#modal-form').classList.toggle('largo', largo);
   $('#modal-titulo').textContent = titulo;
   $('#modal-corpo').innerHTML = corpo;
@@ -85,8 +91,9 @@ function abrirModal({ titulo, corpo, ok = 'Salvar', aoConfirmar, largo = false }
   // os seletores e campos de data são trocados por botões logo após a inserção: foca depois disso
   queueMicrotask(() => $('#modal-corpo').querySelector('input:not([type=hidden]):not([readonly]):not(.data-nativo):not([type=checkbox]), .seletor-botao-campo, .data-botao, textarea')?.focus());
 }
-function fecharModal() {
-  if (!modalAberto()) return;
+function fecharModal({ forcar = false } = {}) {
+  if (!modalAberto() || (modalObrigatorio && !forcar)) return;
+  modalObrigatorio = false;
   $('#modal').classList.add('oculto');
   aoConfirmarModal = null;
   const voltar = focoAntesDoModal;
@@ -157,7 +164,6 @@ $('#form-login').addEventListener('submit', (ev) => {
     token.set(r.token);
     estado.usuario = r.usuario;
     ev.target.reset();
-    if (dados.senha === 'admin123') avisar('Você está usando a senha padrão. Troque-a em "Trocar senha".', 'erro');
     entrar();
   });
 });
@@ -170,6 +176,7 @@ async function entrar() {
   const partes = estado.usuario.nome.trim().split(/\s+/);
   $('#usuario-iniciais').textContent = ((partes[0]?.[0] || '') + (partes.length > 1 ? partes[partes.length - 1][0] : '')).toUpperCase();
   $('#app-clinica').textContent = estado.config.nome_clinica || '';
+  if (estado.usuario.trocar_senha) { trocaDeSenhaObrigatoria(); return; }
   await Promise.all([carregarLocais(), carregarProfissionais()]);
   if (!ABAS.some((a) => a.id === estado.aba && pode(nivelNome(a.nivel)))) estado.aba = 'atendimento';
   montarMenu();
@@ -178,6 +185,42 @@ async function entrar() {
 }
 
 const nivelNome = (n) => Object.keys(NIVEL).find((k) => NIVEL[k] === (n || 1));
+
+// ---------- senhas ----------
+const REGRA_SENHA = 'Mínimo de 8 caracteres, com letras e números. Não use seu nome, seu usuário nem senhas óbvias.';
+// o campo (oculto) de usuário ajuda gerenciadores de senha e leitores de tela
+const camposNovaSenha = () => `
+  <input type="text" name="_usuario" value="${esc(estado.usuario?.usuario || '')}" autocomplete="username" hidden>
+  <label>Nova senha <input name="nova" type="password" minlength="8" maxlength="128" required autocomplete="new-password"></label>
+  <label>Repita a nova senha <input name="confirmacao" type="password" minlength="8" maxlength="128" required autocomplete="new-password"></label>
+  <p class="dica">${REGRA_SENHA}</p>`;
+async function salvarNovaSenha(d) {
+  if (d.nova !== d.confirmacao) throw new Error('As duas senhas novas não são iguais.');
+  await api('/auth/trocar-senha', { metodo: 'POST', corpo: { atual: d.atual, nova: d.nova } });
+}
+
+// Primeiro acesso (ou senha redefinida por outra pessoa): só continua depois de criar a própria senha
+function trocaDeSenhaObrigatoria() {
+  if (modalObrigatorio) return;
+  abrirModal({
+    titulo: 'Crie a sua senha',
+    ok: 'Salvar e continuar',
+    obrigatorio: true,
+    corpo: `
+      <p>${estado.usuario?.usuario === 'admin' ? 'Este é o primeiro acesso com a senha inicial.' : 'A sua senha foi definida por outra pessoa.'}
+      Por segurança, crie agora uma senha que só você conheça.</p>
+      <label>Senha atual <input name="atual" type="password" required autocomplete="current-password"></label>
+      ${camposNovaSenha()}
+      <button type="button" class="btn link" data-acao="sair">Sair sem trocar</button>`,
+    aoConfirmar: async (d) => {
+      await salvarNovaSenha(d);
+      estado.usuario.trocar_senha = false;
+      fecharModal({ forcar: true });
+      avisar('Senha criada. Bem-vindo(a)!', 'ok');
+      entrar();
+    },
+  });
+}
 
 function sairLocal() {
   token.limpar();
@@ -1135,13 +1178,14 @@ function modalUsuario(u = null) {
     titulo: u ? 'Editar usuário' : 'Novo usuário',
     corpo: `
       <label>Nome <input name="nome" required maxlength="80" value="${esc(u?.nome || '')}"></label>
-      <label>Usuário (login) <input name="usuario" required maxlength="40" value="${esc(u?.usuario || '')}" ${u ? 'readonly' : ''}></label>
+      <label>Usuário (login) <input name="usuario" required minlength="3" maxlength="40" pattern="[\\p{L}\\p{N}._\\-]+" title="Letras, números, ponto, hífen ou sublinhado, sem espaços" value="${esc(u?.usuario || '')}" ${u ? 'readonly' : ''} autocomplete="off"></label>
       <label>Perfil
         <select name="perfil">${perfis.map((p) => `<option value="${p}" ${u?.perfil === p ? 'selected' : ''}>${ROTULO_PERFIL[p]}</option>`).join('')}</select>
       </label>
-      <label>${u ? 'Nova senha <span class="dica">(deixe em branco para manter)</span>' : 'Senha'}
-        <input name="senha" type="password" minlength="6" ${u ? '' : 'required'} autocomplete="new-password">
+      <label>${u ? 'Nova senha <span class="dica">(deixe em branco para manter)</span>' : 'Senha provisória'}
+        <input name="senha" type="password" minlength="8" maxlength="128" ${u ? '' : 'required'} autocomplete="new-password">
       </label>
+      <p class="dica">${REGRA_SENHA} No primeiro acesso, a pessoa será obrigada a criar a própria senha.</p>
       ${u ? `<label class="linha-check"><input type="checkbox" name="ativo" ${u.ativo ? 'checked' : ''}> Ativo</label>` : ''}`,
     aoConfirmar: async (d) => {
       await api(u ? `/usuarios/${u.id}` : '/usuarios', { metodo: u ? 'PUT' : 'POST', corpo: d });
@@ -1149,6 +1193,39 @@ function modalUsuario(u = null) {
       renderizar();
     },
   });
+}
+
+// ===================== AUDITORIA (administrador) =====================
+const ROTULO_ACAO = {
+  login: 'Entrou no sistema', logout: 'Saiu do sistema', login_falhou: 'Tentativa de login falhou', login_bloqueado: 'Login bloqueado (muitas tentativas)',
+  senha_trocada: 'Trocou a própria senha', usuario_criado: 'Criou usuário', usuario_alterado: 'Alterou usuário',
+  config_alterada: 'Alterou configurações', local_criado: 'Criou local', local_alterado: 'Alterou local',
+  profissional_criado: 'Criou profissional', profissional_alterado: 'Alterou profissional', senhas_encerradas: 'Encerrou senhas pendentes',
+};
+async function renderAuditoria() {
+  estado.dataAuditoria ||= hojeISO();
+  const lista = await api(`/admin/auditoria?data=${estado.dataAuditoria}`);
+  const alerta = (a) => ['login_falhou', 'login_bloqueado'].includes(a);
+  conteudo.innerHTML = `
+    <div class="cabecalho">
+      <div><h1>Auditoria</h1><div class="subtitulo">Acessos e ações administrativas. Dados de pacientes não são registrados aqui.</div></div>
+      <div class="ferramentas"><input type="date" id="data-auditoria" value="${estado.dataAuditoria}" max="${hojeISO()}" aria-label="Data da auditoria"></div>
+    </div>
+    <div class="cartao">
+      ${lista.length ? `<div class="tabela-rolagem"><table class="tabela">
+        <thead><tr><th>Hora</th><th>Usuário</th><th>Ação</th><th>Detalhe</th><th>Endereço</th></tr></thead>
+        <tbody>${lista.map((r) => `
+          <tr>
+            <td>${esc(r.quando.slice(11, 19))}</td>
+            <td>${esc(r.usuario || '—')}</td>
+            <td>${alerta(r.acao) ? `<span class="selo cancelada">${esc(ROTULO_ACAO[r.acao] || r.acao)}</span>` : esc(ROTULO_ACAO[r.acao] || r.acao)}</td>
+            <td>${esc(r.detalhe || '')}</td>
+            <td class="dica">${esc(String(r.ip || '').replace(/^::ffff:/, ''))}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table></div>` : '<p class="vazio-msg">Nenhum registro neste dia.</p>'}
+    </div>`;
+  $('#data-auditoria').addEventListener('change', (e) => { estado.dataAuditoria = e.target.value || hojeISO(); renderizar(); });
 }
 
 // ===================== CONFIGURAÇÕES =====================
@@ -1160,7 +1237,7 @@ const opcoesHora = (atual) => Array.from({ length: 37 }, (_, i) => {
 async function renderConfig() {
   const c = await api('/admin/config');
   conteudo.innerHTML = `
-    <div class="cabecalho"><div><h1>Configurações</h1><div class="subtitulo">Valem para todos os computadores, TVs e totens da clínica</div></div></div>
+    <div class="cabecalho"><div><h1>Configurações</h1><div class="subtitulo">Valem para todos os computadores, TVs e totens da clínica · SSC versão ${esc(c._versao || '')}</div></div></div>
     <form id="form-config" class="cartao form-secoes">
       <fieldset>
         <legend>Clínica</legend>
@@ -1194,6 +1271,19 @@ async function renderConfig() {
         </label>
       </div>
       </fieldset>
+      <fieldset class="secao-larga">
+        <legend>Privacidade (LGPD) e backup</legend>
+        <div class="duas-colunas">
+        <div>
+        <label>Apagar nomes e contatos de pacientes depois de
+          <select name="retencao_dias">${[[90, '90 dias'], [180, '6 meses'], [365, '1 ano'], [730, '2 anos'], [1825, '5 anos'], [0, 'Nunca apagar']]
+            .map(([v, t]) => `<option value="${v}" ${Number(c.retencao_dias) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+        </label>
+        <p class="dica">Senhas e agendamentos mais antigos que o prazo ficam sem o nome, o telefone, o documento e as observações. Os números dos relatórios continuam.</p>
+        </div>
+        <p class="dica">Backup automático diário: ${c._backup?.ultimo ? `último em <strong>${dataBR(c._backup.ultimo)}</strong>` : '<strong>ainda não feito</strong>'}, guardando os últimos ${c._backup?.dias || 14} dias em <code>${esc(c._backup?.pasta || '')}</code>. Copie essa pasta para fora deste computador regularmente.</p>
+        </div>
+      </fieldset>
       <div class="rodape-form"><button class="btn" type="submit">Salvar configurações</button></div>
     </form>`;
   $('#form-config').addEventListener('submit', (ev) => {
@@ -1211,6 +1301,7 @@ async function renderConfig() {
           agenda_inicio: f.agenda_inicio.value,
           agenda_fim: f.agenda_fim.value,
           agenda_intervalo: f.agenda_intervalo.value,
+          retencao_dias: f.retencao_dias.value,
         },
       });
       estado.config = await api('/config');
@@ -1235,13 +1326,14 @@ const acoes = {
     renderizar();
   },
   fecharModal,
-  sair: () => executar(async () => { await api('/auth/logout', { metodo: 'POST' }).catch(() => {}); sairLocal(); }),
+  sair: () => executar(async () => { await api('/auth/logout', { metodo: 'POST' }).catch(() => {}); fecharModal({ forcar: true }); sairLocal(); }),
   trocarSenha: () => abrirModal({
     titulo: 'Trocar minha senha',
     corpo: `
       <label>Senha atual <input name="atual" type="password" required autocomplete="current-password"></label>
-      <label>Nova senha <input name="nova" type="password" minlength="6" required autocomplete="new-password"></label>`,
-    aoConfirmar: async (d) => { await api('/auth/trocar-senha', { metodo: 'POST', corpo: d }); avisar('Senha alterada.', 'ok'); },
+      ${camposNovaSenha()}
+      <p class="dica">Os outros computadores em que você estiver conectado serão desconectados.</p>`,
+    aoConfirmar: async (d) => { await salvarNovaSenha(d); avisar('Senha alterada.', 'ok'); },
   }),
 
   proxima: () => executar(async () => {

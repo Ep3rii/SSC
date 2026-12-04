@@ -106,6 +106,26 @@ if (!temColuna('agendamentos', 'profissional_id')) {
 }
 db.exec('CREATE INDEX IF NOT EXISTS idx_agendamentos_prof ON agendamentos (profissional_id, data)');
 
+// Segurança: usuário obrigado a trocar a senha no próximo acesso (senha inicial ou definida por outra pessoa)
+if (!temColuna('usuarios', 'trocar_senha')) {
+  db.exec('ALTER TABLE usuarios ADD COLUMN trocar_senha INTEGER NOT NULL DEFAULT 0');
+}
+
+// Auditoria: quem fez o quê e quando (sem dados de pacientes)
+db.exec(`
+CREATE TABLE IF NOT EXISTS auditoria (
+  id          INTEGER PRIMARY KEY,
+  quando      TEXT NOT NULL,
+  usuario_id  INTEGER,
+  usuario     TEXT,
+  acao        TEXT NOT NULL,
+  detalhe     TEXT,
+  ip          TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_auditoria_quando ON auditoria (quando);
+CREATE INDEX IF NOT EXISTS idx_sessoes_criado ON sessoes (criado_em);
+`);
+
 // ---------- datas no horário local ----------
 const pad = (n) => String(n).padStart(2, '0');
 function hoje(d = new Date()) {
@@ -125,6 +145,7 @@ const CONFIG_PADRAO = {
   agenda_inicio: '07:00',   // horários oferecidos no agendamento
   agenda_fim: '18:00',
   agenda_intervalo: '30',   // minutos entre um horário e outro
+  retencao_dias: '365',     // LGPD: depois disso, nomes e contatos de pacientes são anonimizados (0 = nunca)
 };
 
 for (const [chave, valor] of Object.entries(CONFIG_PADRAO)) {
@@ -148,9 +169,9 @@ function setConfig(valores) {
 function seed(hashSenha) {
   const { n } = db.prepare('SELECT COUNT(*) AS n FROM usuarios').get();
   if (n === 0) {
-    db.prepare('INSERT INTO usuarios (nome, usuario, senha_hash, perfil) VALUES (?, ?, ?, ?)')
+    db.prepare('INSERT INTO usuarios (nome, usuario, senha_hash, perfil, trocar_senha) VALUES (?, ?, ?, ?, 1)')
       .run('Administrador', 'admin', hashSenha('admin123'), 'admin');
-    console.log('[SSC] Usuário inicial criado: admin / admin123  (troque a senha no primeiro acesso!)');
+    console.log('[SSC] Usuário inicial criado: admin / admin123  (a troca da senha é obrigatória no primeiro acesso)');
   }
   const { l } = db.prepare('SELECT COUNT(*) AS l FROM locais').get();
   if (l === 0) {

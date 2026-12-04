@@ -108,7 +108,8 @@ if ! id ssc >/dev/null 2>&1; then
 fi
 mkdir -p "$DADOS"
 chown -R ssc: "$DADOS"
-chmod 750 "$DADOS"
+chmod 700 "$DADOS"
+find "$DADOS" -type f -exec chmod 600 {} + 2>/dev/null || true
 
 NODE_BIN="$PREFIXO/node/bin/node"
 SERVIDOR="$PREFIXO/app/server/index.js"
@@ -131,6 +132,21 @@ Environment=SSC_DATA_DIR=$DADOS
 ExecStart=$NODE_BIN --disable-warning=ExperimentalWarning $SERVIDOR
 Restart=always
 RestartSec=3
+# isolamento: sem privilégios extras, sistema somente leitura (exceto a pasta de dados),
+# sem acesso às pastas pessoais e arquivos criados só para o próprio serviço
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=$DADOS
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 
 [Install]
 WantedBy=multi-user.target
@@ -139,7 +155,8 @@ UNIT
   systemctl enable --now ssc >/dev/null 2>&1
   ok "serviço 'ssc' ativo (inicia junto com o computador)"
 else
-  # sem systemd (ex.: contêiner): inicia em segundo plano agora
+  # sem systemd (ex.: contêiner): inicia em segundo plano agora (arquivos criados só para o serviço)
+  umask 077
   if command -v runuser >/dev/null 2>&1; then
     runuser -u ssc -- env PORT="$PORTA" SSC_DATA_DIR="$DADOS" nohup "$NODE_BIN" --disable-warning=ExperimentalWarning "$SERVIDOR" >>"$DADOS/servidor.log" 2>&1 &
   else
@@ -167,11 +184,12 @@ IP="${IP:-IP-DESTE-COMPUTADOR}"
 echo
 ok "SSC $VERSAO no ar!"
 echo
-echo "   Painel:  http://$IP:$PORTA/painel   (usuário admin / senha admin123 — troque no 1º acesso)"
+echo "   Painel:  http://$IP:$PORTA/painel   (1º acesso: usuário admin / senha admin123 — o sistema pede uma nova senha)"
 echo "   TV:      http://$IP:$PORTA/tv"
 echo "   Totem:   http://$IP:$PORTA/totem"
 echo
-echo "   Dados:   $DADOS   (faça backup desta pasta)"
+echo "   Dados:   $DADOS   (backup automático diário em $DADOS/backups; copie para fora deste computador)"
+echo "   Licença: uso sujeito aos Termos de Licença ($PREFIXO/app/TERMOS-DE-LICENCA.md)"
 [ "$TEM_SYSTEMD" = 1 ] && echo "   Serviço: sudo systemctl status ssc  |  logs: journalctl -u ssc -f"
 echo "   Atualizar: rode o instalador da versão nova (os dados são mantidos)."
 echo

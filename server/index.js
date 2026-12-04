@@ -4,20 +4,38 @@
 //   /tv      -> chamada de senhas (TV)
 //   /totem   -> auto-atendimento para emissão de senhas
 const express = require('express');
+const fs = require('fs');
 const http = require('http');
+const https = require('https');
 const path = require('path');
 const os = require('os');
 const { Server } = require('socket.io');
 const { db, hoje, agora, getConfig, setConfig, seed } = require('./db');
 const auth = require('./auth');
 const { exigir, HttpError, NIVEL } = auth;
+const seguranca = require('./seguranca');
+const manutencao = require('./manutencao');
+const VERSAO = require('../package.json').version;
+const { registrar } = seguranca;
 
 seed(auth.hashSenha);
+// Instalações antigas: quem ainda usa a senha inicial é obrigado a trocá-la no próximo acesso
+for (const u of db.prepare('SELECT id, senha_hash FROM usuarios WHERE trocar_senha = 0').all()) {
+  if (auth.verificarSenha('admin123', u.senha_hash)) db.prepare('UPDATE usuarios SET trocar_senha = 1 WHERE id = ?').run(u.id);
+}
+
+// HTTPS opcional: SSC_TLS_CERT e SSC_TLS_KEY apontam para o certificado e a chave (PEM)
+const TLS = process.env.SSC_TLS_CERT && process.env.SSC_TLS_KEY
+  ? { cert: fs.readFileSync(process.env.SSC_TLS_CERT), key: fs.readFileSync(process.env.SSC_TLS_KEY) }
+  : null;
 
 const app = express();
+app.disable('x-powered-by');
+app.use(seguranca.cabecalhos({ https: !!TLS }));
 app.use(express.json({ limit: '100kb' }));
-const server = http.createServer(app);
-const io = new Server(server);
+const server = TLS ? https.createServer(TLS, app) : http.createServer(app);
+// Tempo real só para páginas deste mesmo servidor
+const io = new Server(server, { serveClient: true, maxHttpBufferSize: 1e5 });
 
 const WEB = path.join(__dirname, '..', 'web');
 
@@ -154,34 +172,46 @@ app.post('/api/totem/senha', (req, res) => {
 });
 
 // ===================== autenticação =====================
+const minutos = (seg) => Math.max(1, Math.ceil(seg / 60));
+
 app.post('/api/auth/login', (req, res) => {
   const usuario = txt(req.body?.usuario, 60);
-  const senha = String(req.body?.senha || '');
-  const chave = `${req.ip}|${(usuario || '').toLowerCase()}`;
-  if (auth.loginBloqueado(chave)) throw new HttpError(429, 'Muitas tentativas. Aguarde 1 minuto.');
-  const u = usuario && db.prepare('SELECT * FROM usuarios WHERE usuario = ? AND ativo = 1').get(usuario);
-  if (!u || !auth.verificarSenha(senha, u.senha_hash)) {
-    auth.registrarFalha(chave);
+  const senha = String(req.body?.senha || '').slice(0, 200);
+  const espera = auth.bloqueioRestante(req.ip, usuario);
+  if (espera) throw new HttpError(429, `Muitas tentativas. Aguarde ${minutos(espera)} minuto(s).`);
+  const u = usuario ? db.prepare('SELECT * FROM usuarios WHERE usuario = ? AND ativo = 1').get(usuario) : null;
+  if (!auth.verificarLogin(u, senha)) {
+    const bloqueio = auth.registrarFalha(req.ip, usuario);
+    registrar(req, bloqueio ? 'login_bloqueado' : 'login_falhou', `usuário informado: ${usuario || '(vazio)'}`, null);
     throw new HttpError(401, 'Usuário ou senha inválidos.');
   }
-  auth.limparFalhas(chave);
+  auth.limparFalhas(req.ip, usuario);
   const token = auth.criarSessao(u.id);
-  res.json({ token, usuario: { id: u.id, nome: u.nome, usuario: u.usuario, perfil: u.perfil } });
+  registrar(req, 'login', '', u);
+  res.json({ token, usuario: { id: u.id, nome: u.nome, usuario: u.usuario, perfil: u.perfil, trocar_senha: !!u.trocar_senha } });
 });
 
-app.post('/api/auth/logout', exigir(), (req, res) => {
+app.post('/api/auth/logout', exigir('atendente', { permitirTrocaPendente: true }), (req, res) => {
   auth.encerrarSessao(req.token);
+  registrar(req, 'logout');
   res.json({ ok: true });
 });
 
-app.get('/api/auth/me', exigir(), (req, res) => res.json(req.usuario));
+app.get('/api/auth/me', exigir('atendente', { permitirTrocaPendente: true }), (req, res) => {
+  res.json({ ...req.usuario, trocar_senha: !!req.usuario.trocar_senha });
+});
 
-app.post('/api/auth/trocar-senha', exigir(), (req, res) => {
+app.post('/api/auth/trocar-senha', exigir('atendente', { permitirTrocaPendente: true }), (req, res) => {
   const { atual, nova } = req.body || {};
   const u = db.prepare('SELECT * FROM usuarios WHERE id = ?').get(req.usuario.id);
-  if (!auth.verificarSenha(atual || '', u.senha_hash)) throw new HttpError(400, 'Senha atual incorreta.');
-  if (!nova || String(nova).length < 6) throw new HttpError(400, 'A nova senha deve ter ao menos 6 caracteres.');
-  db.prepare('UPDATE usuarios SET senha_hash = ? WHERE id = ?').run(auth.hashSenha(nova), u.id);
+  if (!auth.verificarSenha(String(atual || '').slice(0, 200), u.senha_hash)) throw new HttpError(400, 'Senha atual incorreta.');
+  const problema = auth.problemaNaSenha(nova, { usuario: u.usuario, nome: u.nome });
+  if (problema) throw new HttpError(400, problema);
+  if (auth.verificarSenha(nova, u.senha_hash)) throw new HttpError(400, 'A nova senha deve ser diferente da atual.');
+  db.prepare('UPDATE usuarios SET senha_hash = ?, trocar_senha = 0 WHERE id = ?').run(auth.hashSenha(nova), u.id);
+  // por segurança, encerra as sessões abertas em outros computadores
+  auth.encerrarOutrasSessoes(u.id, req.token);
+  registrar(req, 'senha_trocada');
   res.json({ ok: true });
 });
 
@@ -200,6 +230,7 @@ function dadosLocal(body) {
 app.post('/api/locais', exigir('gerente'), (req, res) => {
   const d = dadosLocal(req.body || {});
   const r = db.prepare('INSERT INTO locais (nome, tipo, profissional, ativo) VALUES (?, ?, ?, ?)').run(d.nome, d.tipo, d.profissional, d.ativo);
+  registrar(req, 'local_criado', `${d.nome} (id ${r.lastInsertRowid})`);
   notificar();
   res.json(db.prepare('SELECT * FROM locais WHERE id = ?').get(r.lastInsertRowid));
 });
@@ -208,6 +239,7 @@ app.put('/api/locais/:id', exigir('gerente'), (req, res) => {
   const d = dadosLocal(req.body || {});
   const r = db.prepare('UPDATE locais SET nome = ?, tipo = ?, profissional = ?, ativo = ? WHERE id = ?').run(d.nome, d.tipo, d.profissional, d.ativo, int(req.params.id));
   if (!r.changes) throw new HttpError(404, 'Local não encontrado.');
+  registrar(req, 'local_alterado', `${d.nome} (id ${int(req.params.id)})${d.ativo ? '' : ', inativo'}`);
   notificar();
   res.json(db.prepare('SELECT * FROM locais WHERE id = ?').get(int(req.params.id)));
 });
@@ -235,6 +267,7 @@ app.post('/api/profissionais', exigir('gerente'), (req, res) => {
   const d = dadosProfissional(req.body || {});
   const r = db.prepare('INSERT INTO profissionais (nome, especialidade, consultorio_id, ativo) VALUES (?, ?, ?, ?)')
     .run(d.nome, d.especialidade, d.consultorio_id, d.ativo);
+  registrar(req, 'profissional_criado', `${d.nome} (id ${r.lastInsertRowid})`);
   notificar('agenda');
   res.json(db.prepare(`${SQL_PROF} WHERE p.id = ?`).get(r.lastInsertRowid));
 });
@@ -245,6 +278,7 @@ app.put('/api/profissionais/:id', exigir('gerente'), (req, res) => {
   const r = db.prepare('UPDATE profissionais SET nome = ?, especialidade = ?, consultorio_id = ?, ativo = ? WHERE id = ?')
     .run(d.nome, d.especialidade, d.consultorio_id, d.ativo, id);
   if (!r.changes) throw new HttpError(404, 'Profissional não encontrado.');
+  registrar(req, 'profissional_alterado', `${d.nome} (id ${id})${d.ativo ? '' : ', inativo'}`);
   // Agendamentos ainda não atendidos passam a usar o consultório atual do profissional
   db.prepare("UPDATE agendamentos SET consultorio_id = ? WHERE profissional_id = ? AND senha_id IS NULL AND status = 'agendado'").run(d.consultorio_id, id);
   notificar('agenda');
@@ -471,10 +505,14 @@ app.post('/api/usuarios', exigir('gerente'), (req, res) => {
   if (!podeGerenciar(req.usuario, perfil)) throw new HttpError(403, 'Você só pode cadastrar atendentes.');
   const nome = exigirCampo(txt(b.nome, 80), 'o nome');
   const usuario = exigirCampo(txt(b.usuario, 40), 'o usuário');
-  if (!b.senha || String(b.senha).length < 6) throw new HttpError(400, 'A senha deve ter ao menos 6 caracteres.');
+  if (!/^[\p{L}\p{N}._-]{3,40}$/u.test(usuario)) throw new HttpError(400, 'O usuário deve ter de 3 a 40 letras, números, ponto, hífen ou sublinhado, sem espaços.');
+  const problema = auth.problemaNaSenha(b.senha, { usuario, nome });
+  if (problema) throw new HttpError(400, problema);
   if (db.prepare('SELECT 1 FROM usuarios WHERE usuario = ?').get(usuario)) throw new HttpError(400, 'Este usuário já existe.');
-  const r = db.prepare('INSERT INTO usuarios (nome, usuario, senha_hash, perfil) VALUES (?, ?, ?, ?)')
+  // a senha foi definida por outra pessoa: o novo usuário cria a sua no primeiro acesso
+  const r = db.prepare('INSERT INTO usuarios (nome, usuario, senha_hash, perfil, trocar_senha) VALUES (?, ?, ?, ?, 1)')
     .run(nome, usuario, auth.hashSenha(b.senha), perfil);
+  registrar(req, 'usuario_criado', `${usuario} (${perfil})`);
   res.json({ id: Number(r.lastInsertRowid) });
 });
 
@@ -487,12 +525,24 @@ app.put('/api/usuarios/:id', exigir('gerente'), (req, res) => {
   const ativo = b.ativo === false || b.ativo === 0 ? 0 : 1;
   if (alvo.id === req.usuario.id && (!ativo || perfil !== alvo.perfil)) throw new HttpError(400, 'Você não pode desativar ou alterar o perfil do próprio usuário.');
   const nome = exigirCampo(txt(b.nome, 80), 'o nome');
+  if (b.senha) {
+    const problema = auth.problemaNaSenha(b.senha, { usuario: alvo.usuario, nome });
+    if (problema) throw new HttpError(400, problema);
+  }
   db.prepare('UPDATE usuarios SET nome = ?, perfil = ?, ativo = ? WHERE id = ?').run(nome, perfil, ativo, alvo.id);
   if (b.senha) {
-    if (String(b.senha).length < 6) throw new HttpError(400, 'A senha deve ter ao menos 6 caracteres.');
-    db.prepare('UPDATE usuarios SET senha_hash = ? WHERE id = ?').run(auth.hashSenha(b.senha), alvo.id);
+    // senha redefinida por outra pessoa: troca obrigatória no próximo acesso
+    const outraPessoa = alvo.id !== req.usuario.id;
+    db.prepare('UPDATE usuarios SET senha_hash = ?, trocar_senha = ? WHERE id = ?').run(auth.hashSenha(b.senha), outraPessoa ? 1 : 0, alvo.id);
   }
-  if (!ativo || b.senha) db.prepare('DELETE FROM sessoes WHERE usuario_id = ?').run(alvo.id);
+  if (!ativo || b.senha) db.prepare('DELETE FROM sessoes WHERE usuario_id = ? AND token <> ?').run(alvo.id, req.token);
+  const mudancas = [
+    perfil !== alvo.perfil && `perfil ${alvo.perfil} → ${perfil}`,
+    ativo !== alvo.ativo && (ativo ? 'reativado' : 'desativado'),
+    b.senha && 'senha redefinida',
+    nome !== alvo.nome && 'nome alterado',
+  ].filter(Boolean).join(', ');
+  registrar(req, 'usuario_alterado', `${alvo.usuario}${mudancas ? `: ${mudancas}` : ''}`);
   res.json({ ok: true });
 });
 
@@ -518,7 +568,10 @@ app.get('/api/relatorios', exigir('gerente'), (req, res) => {
 });
 
 // ===================== configurações (admin) =====================
-app.get('/api/admin/config', exigir('admin'), (req, res) => res.json(getConfig()));
+app.get('/api/admin/config', exigir('admin'), (req, res) => {
+  const backup = manutencao.ultimoBackup();
+  res.json({ ...getConfig(), _versao: VERSAO, _backup: { ultimo: backup?.data || null, pasta: manutencao.PASTA_BACKUP, dias: manutencao.BACKUP_DIAS } });
+});
 
 app.put('/api/admin/config', exigir('admin'), (req, res) => {
   const b = req.body || {};
@@ -531,7 +584,19 @@ app.put('/api/admin/config', exigir('admin'), (req, res) => {
   if (b.agenda_intervalo !== undefined && ![10, 15, 20, 30, 40, 45, 60].includes(Number(b.agenda_intervalo))) {
     throw new HttpError(400, 'Intervalo da agenda inválido.');
   }
+  if (b.retencao_dias !== undefined && ![0, 90, 180, 365, 730, 1825].includes(Number(b.retencao_dias))) {
+    throw new HttpError(400, 'Prazo de retenção inválido.');
+  }
+  if (b.tv_nome_formato !== undefined && !['abreviado', 'completo', 'oculto', 'campainha'].includes(b.tv_nome_formato)) {
+    throw new HttpError(400, 'Formato do nome na TV inválido.');
+  }
+  for (const chave of ['nome_clinica', 'totem_mensagem']) if (b[chave] !== undefined) b[chave] = txt(b[chave], chave === 'nome_clinica' ? 80 : 120) || '';
+  const antes = getConfig();
   setConfig(b);
+  const depois = getConfig();
+  const mudou = Object.keys(depois).filter((k) => antes[k] !== depois[k]);
+  if (mudou.length) registrar(req, 'config_alterada', mudou.join(', '));
+  if (antes.retencao_dias !== depois.retencao_dias) manutencao.executar();
   io.emit('config');
   res.json(getConfig());
 });
@@ -546,8 +611,16 @@ app.get('/api/admin/pendentes', exigir('gerente'), (req, res) => {
 app.post('/api/admin/encerrar-dia', exigir('gerente'), (req, res) => {
   const r = db.prepare("UPDATE senhas SET status = 'cancelada', finalizada_em = ? WHERE data <= ? AND status IN ('aguardando','chamada','em_atendimento')")
     .run(agora(), hoje());
+  registrar(req, 'senhas_encerradas', `${Number(r.changes)} senha(s) pendente(s)`);
   notificar();
   res.json({ encerradas: Number(r.changes) });
+});
+
+// Auditoria (somente administrador): ações administrativas e de segurança de um dia
+app.get('/api/admin/auditoria', exigir('admin'), (req, res) => {
+  const data = txt(req.query.data, 10) || hoje();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new HttpError(400, 'Data inválida.');
+  res.json(seguranca.listarAuditoria(data));
 });
 
 // ===================== erros =====================
@@ -557,12 +630,15 @@ app.use('/api', (req, res) => res.status(404).json({ erro: 'Rota não encontrada
 app.use((err, req, res, next) => {
   const status = err.status || (err.type === 'entity.parse.failed' ? 400 : 500);
   if (status === 500) console.error(err);
-  res.status(status).json({ erro: status === 500 ? 'Erro interno do servidor.' : err.message });
+  res.status(status).json({ erro: status === 500 ? 'Erro interno do servidor.' : err.message, ...(err.codigo ? { codigo: err.codigo } : {}) });
 });
 
 // ===================== inicialização =====================
 const PORTA = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
+
+manutencao.iniciar();
+const PROTOCOLO = TLS ? 'https' : 'http';
 
 server.listen(PORTA, HOST, () => {
   const ips = Object.values(os.networkInterfaces()).flat()
@@ -570,9 +646,9 @@ server.listen(PORTA, HOST, () => {
   const base = ips[0] || 'localhost';
   console.log('\n  SSC - Sistema de Senhas de Consultórios/Clínicas');
   console.log(`  Servidor na porta ${PORTA}. Endereços na rede local:`);
-  console.log(`    Painel (PC):  http://${base}:${PORTA}/painel`);
-  console.log(`    TV:           http://${base}:${PORTA}/tv`);
-  console.log(`    Totem:        http://${base}:${PORTA}/totem`);
+  console.log(`    Painel (PC):  ${PROTOCOLO}://${base}:${PORTA}/painel`);
+  console.log(`    TV:           ${PROTOCOLO}://${base}:${PORTA}/tv`);
+  console.log(`    Totem:        ${PROTOCOLO}://${base}:${PORTA}/totem`);
   if (ips.length > 1) console.log(`  (outros IPs desta máquina: ${ips.slice(1).join(', ')})`);
   console.log('');
 });
@@ -584,7 +660,7 @@ for (const [variavel, tela] of [['PORTA_PAINEL', 'painel'], ['PORTA_TV', 'tv'], 
   http.createServer((req, res) => {
     const host = (req.headers.host || 'localhost').replace(/:\d+$/, '');
     const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
-    res.writeHead(302, { Location: `http://${host}:${PORTA}/${tela}${qs}` });
+    res.writeHead(302, { Location: `${PROTOCOLO}://${host}:${PORTA}/${tela}${qs}` });
     res.end();
   }).listen(p, HOST, () => console.log(`  Porta dedicada ${p} -> /${tela}`));
 }

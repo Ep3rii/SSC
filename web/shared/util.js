@@ -11,7 +11,7 @@ export const token = {
 };
 
 export class ErroApi extends Error {
-  constructor(status, message) { super(message); this.status = status; }
+  constructor(status, message, codigo) { super(message); this.status = status; this.codigo = codigo; }
 }
 
 export async function api(caminho, { metodo = 'GET', corpo } = {}) {
@@ -26,7 +26,7 @@ export async function api(caminho, { metodo = 'GET', corpo } = {}) {
     throw new ErroApi(0, 'Sem conexão com o servidor.');
   }
   const dados = await resp.json().catch(() => ({}));
-  if (!resp.ok) throw new ErroApi(resp.status, dados.erro || `Erro ${resp.status}`);
+  if (!resp.ok) throw new ErroApi(resp.status, dados.erro || `Erro ${resp.status}`, dados.codigo);
   return dados;
 }
 
