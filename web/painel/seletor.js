@@ -64,12 +64,13 @@ function posicionar(botao, painel) {
   const minimo = painel.classList.contains('compacto') ? 17 * rem : 16 * rem;
   let largura = Math.min(Math.max(r.width, minimo), Math.min(35 * rem, window.innerWidth - margem * 2));
   let esquerda = r.left;
-  // dentro do cartão do calendário da Agenda: não passa da largura do cartão (não cobre a tabela do dia)
+  // dentro do cartão do calendário da Agenda: ocupa a largura do cartão, centralizado sobre os dias
+  // (como a escolha de mês/ano do calendário dos campos de data), sem cobrir a tabela do dia
   const cartao = botao.closest('.calendario');
   if (cartao) {
     const c = cartao.getBoundingClientRect();
-    largura = Math.min(largura, c.width - 16);
-    esquerda = Math.min(Math.max(c.left + 8, r.right - largura), c.right - 8 - largura);
+    largura = Math.max(Math.min(c.width - 16, 26 * rem), Math.min(largura, c.width - 16));
+    esquerda = c.left + (c.width - largura) / 2;
   }
   painel.style.width = `${largura}px`;
   painel.style.left = `${Math.max(margem, Math.min(esquerda, window.innerWidth - largura - margem))}px`;
@@ -111,7 +112,12 @@ function abrir(select) {
   const ops = [...select.options];
   if (ops.length > 8 && ops.every((o) => o.textContent.trim().length <= 10 && !o.dataset.detalhe)) painel.classList.add('compacto');
   // anos: grade fixa de 3 colunas, igual à do calendário
-  if (select.dataset.tipo === 'ano') painel.classList.add('compacto', 'anos');
+  if (select.dataset.tipo === 'ano' || select.dataset.tipo === 'mes') painel.classList.add('compacto', 'anos');
+  // grade compacta: a coluna mínima cabe o maior rótulo com folga (ex.: "Fevereiro" não encosta na borda)
+  if (painel.classList.contains('compacto')) {
+    const maior = Math.max(...ops.map((o) => o.textContent.trim().length));
+    painel.style.setProperty('--coluna-min', `calc(${maior}ch + 1.6rem)`);
+  }
   document.body.appendChild(painel);
   posicionar(botao, painel);
   botao.setAttribute('aria-expanded', 'true');
