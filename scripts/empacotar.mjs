@@ -223,10 +223,37 @@ LICENÇA E SEGURANÇA
     .replace(/^#+\s*/gm, '').replace(/\*\*/g, '').replace(/`/g, '').replace(/\r?\n/g, '\r\n');
   fs.writeFileSync(path.join(BUILD, 'termos.txt'), `\uFEFF${termos}`);
 
-  // imagem do empacotador (só na primeira vez): Dockerfile pelo stdin, sem contexto de build
-  try { execFileSync('docker', ['image', 'inspect', 'ssc-empacotador'], { stdio: 'pipe' }); } catch {
-    log('criando a imagem Docker ssc-empacotador (NSIS)…');
-    docker(['build', '-t', 'ssc-empacotador', '-'], { input: fs.readFileSync(path.join(INSTALADOR, 'Dockerfile')), stdio: ['pipe', 'inherit', 'inherit'] });
+  // imagem do empacotador: Dockerfile pelo stdin, sem contexto de build. A tag leva o hash do Dockerfile,
+  // então a imagem é recriada sozinha quando ele muda.
+  const dockerfile = fs.readFileSync(path.join(INSTALADOR, 'Dockerfile'));
+  const IMAGEM = `ssc-empacotador:${createHash('sha256').update(dockerfile).digest('hex').slice(0, 12)}`;
+  try { execFileSync('docker', ['image', 'inspect', IMAGEM], { stdio: 'pipe' }); } catch {
+    log(`criando a imagem Docker ${IMAGEM} (NSIS + jsign)…`);
+    docker(['build', '-t', IMAGEM, '-'], { input: dockerfile, stdio: ['pipe', 'inherit', 'inherit'] });
+  }
+
+  // assinatura digital (opcional): ver scripts/instalador/assinar.sh e o README
+  const ASSINAR = Boolean(process.env.SSC_ASSINATURA_TIPO || process.env.SSC_ASSINATURA_PFX);
+  const envAssinatura = [];
+  if (ASSINAR) {
+    fs.copyFileSync(path.join(INSTALADOR, 'assinar.sh'), path.join(BUILD, 'assinar.sh'));
+    if (process.env.SSC_ASSINATURA_PFX) {
+      // arquivo .pfx: vai para dentro do container pelo tar (nunca para o dist/)
+      fs.mkdirSync(path.join(BUILD, 'assinatura'), { recursive: true });
+      fs.copyFileSync(process.env.SSC_ASSINATURA_PFX, path.join(BUILD, 'assinatura', 'chave.pfx'));
+    }
+    if (process.env.SSC_ASSINATURA_CERTFILE && fs.existsSync(process.env.SSC_ASSINATURA_CERTFILE)) {
+      fs.mkdirSync(path.join(BUILD, 'assinatura'), { recursive: true });
+      fs.copyFileSync(process.env.SSC_ASSINATURA_CERTFILE, path.join(BUILD, 'assinatura', 'cadeia.pem'));
+    }
+    // só os nomes vão na linha de comando; os valores são herdados do ambiente (senhas não aparecem)
+    for (const v of ['SSC_ASSINATURA_TIPO', 'SSC_ASSINATURA_KEYSTORE', 'SSC_ASSINATURA_ALIAS', 'SSC_ASSINATURA_SENHA', 'SSC_ASSINATURA_TIMESTAMP']) {
+      if (process.env[v]) envAssinatura.push('-e', v);
+    }
+    if (process.env.SSC_ASSINATURA_CERTFILE) envAssinatura.push('-e', 'SSC_ASSINATURA_CERTFILE=assinatura/cadeia.pem');
+    log(`assinatura digital: ligada (${process.env.SSC_ASSINATURA_TIPO || 'PKCS12'})`);
+  } else {
+    log('assinatura digital: desligada (defina SSC_ASSINATURA_PFX ou SSC_ASSINATURA_TIPO para assinar)');
   }
 
   log('compilando SSC-Instalador-Windows.exe (NSIS no Docker)…');
@@ -235,10 +262,11 @@ LICENÇA E SEGURANÇA
   const saida = path.join(DIST, 'SSC-Instalador-Windows.exe');
   const fd = fs.openSync(saida, 'w');
   try {
-    execFileSync('docker', ['run', '-i', '--rm', 'ssc-empacotador', 'sh', '-c',
-      `tar -xf - && makensis -V2 -DVERSAO=${VERSAO} -DSAIDA=/tmp/saida.exe ssc.nsi >&2 && cat /tmp/saida.exe`],
+    const assinarServico = ASSINAR ? 'sh assinar.sh payload/ssc-servico.exe && ' : '';
+    execFileSync('docker', ['run', '-i', '--rm', ...envAssinatura, IMAGEM, 'sh', '-c',
+      `tar -xf - && ${assinarServico}makensis -V2 -DVERSAO=${VERSAO} ${ASSINAR ? '-DASSINAR ' : ''}-DSAIDA=/tmp/saida.exe ssc.nsi >&2 && cat /tmp/saida.exe`],
     { input: fs.readFileSync(entrada), stdio: ['pipe', fd, 'inherit'], maxBuffer: 1 << 30 });
-  } finally { fs.closeSync(fd); }
+  } finally { fs.closeSync(fd); fs.rmSync(path.join(BUILD, 'assinatura'), { recursive: true, force: true }); fs.rmSync(entrada, { force: true }); }
   if (fs.statSync(saida).size < 1 << 20) throw new Error('o instalador gerado está vazio ou incompleto');
 }
 

@@ -205,6 +205,16 @@ O servidor mostra os endereços da rede local ao iniciar. Os dados ficam em `dat
 - `SSC-Linux-x64.run` e `SSC-Linux-arm64.run`: instaladores offline do Linux (script `install.sh` + Node.js + SSC num arquivo só);
 - `ssc-app.tar.gz`: a aplicação com as dependências, que já vai dentro dos `.run`.
 
+**Assinatura digital do instalador do Windows** (evita o aviso "Editor desconhecido"): o `npm run empacotar` assina o instalador, o desinstalador e o serviço (Authenticode SHA-256 com carimbo de tempo, pelo [jsign](https://github.com/ebourg/jsign) dentro do Docker) quando recebe a chave por variáveis de ambiente:
+
+| Onde está a chave | Variáveis |
+|---|---|
+| Arquivo `.pfx` | `SSC_ASSINATURA_PFX=C:\caminho\chave.pfx` e `SSC_ASSINATURA_SENHA` |
+| Azure Trusted Signing (Artifact Signing) | `SSC_ASSINATURA_TIPO=TRUSTEDSIGNING`, `SSC_ASSINATURA_KEYSTORE=<região>.codesigning.azure.net`, `SSC_ASSINATURA_ALIAS=<conta>/<perfil>`, `SSC_ASSINATURA_SENHA=<token de acesso>` |
+| SSL.com eSigner, DigiCert ONE, Azure Key Vault, Google Cloud KMS, AWS KMS | `SSC_ASSINATURA_TIPO` (`ESIGNER`, `DIGICERTONE`, `AZUREKEYVAULT`, `GOOGLECLOUD`, `AWS`), `SSC_ASSINATURA_KEYSTORE`, `SSC_ASSINATURA_ALIAS`, `SSC_ASSINATURA_SENHA` e, se o serviço pedir, `SSC_ASSINATURA_CERTFILE` (conforme a [documentação do jsign](https://ebourg.github.io/jsign/)) |
+
+Opcional: `SSC_ASSINATURA_TIMESTAMP` (padrão: `http://timestamp.digicert.com`). As senhas e tokens só passam pelo ambiente, nunca por arquivos ou pela linha de comando. Sem essas variáveis, o instalador sai sem assinatura.
+
 Anexe os pacotes ao release da versão no GitHub. Como o repositório é privado, faça o download logado e entregue os arquivos ao cliente. O `install.sh` também funciona sozinho, baixando tudo da internet (`curl … | sudo bash`), mas só quando o repositório estiver acessível publicamente.
 
 ### Estrutura
