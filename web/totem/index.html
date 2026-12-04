@@ -5,41 +5,53 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
   <title>SSC - Totem</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/shared/fontes/poppins-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/shared/base.css">
   <link rel="stylesheet" href="/totem/totem.css">
 </head>
 <body>
   <div class="tela">
     <header class="topo">
-      <h1 id="nome-clinica">SSC</h1>
+      <img src="/shared/marca/ssc-logo-horizontal-cor.svg" alt="SSC" class="logo">
       <div class="relogio" id="relogio"></div>
     </header>
 
     <main id="escolha" class="conteudo">
-      <p class="mensagem" id="mensagem">Toque na opção desejada para retirar sua senha</p>
+      <div class="boas-vindas">
+        <h1>Bem-vindo(a)!</h1>
+        <p class="mensagem" id="mensagem">Escolha o tipo de atendimento</p>
+      </div>
       <div class="opcoes">
         <button class="opcao normal" data-prioridade="normal">
-          <span class="titulo">Atendimento</span>
+          <span class="titulo">Atendimento Normal</span>
           <span class="descricao">Consultas, exames e informações</span>
         </button>
         <button class="opcao preferencial" data-prioridade="preferencial">
           <span class="titulo">Preferencial</span>
-          <span class="descricao">Idosos (60+), gestantes, lactantes, pessoas com deficiência, autistas e pessoas com crianças de colo</span>
+          <span class="descricao">Idosos 60+, gestantes, lactantes, PcD, autistas e pessoas com criança de colo</span>
         </button>
       </div>
     </main>
 
-    <main id="resultado" class="conteudo oculto">
-      <p class="mensagem">Sua senha é</p>
+    <main id="resultado" class="conteudo resultado oculto">
+      <p class="rotulo">SUA SENHA</p>
       <div class="senha" id="senha-codigo">N001</div>
+      <p class="tipo" id="senha-tipo"></p>
       <p class="info" id="senha-info"></p>
-      <p class="instrucao">Aguarde ser chamado(a) na TV e dirija-se ao guichê indicado.</p>
-      <button class="btn grande secundario" id="voltar">Concluir</button>
+      <button class="btn grande" id="voltar">Concluir</button>
     </main>
+
+    <footer class="rodape">
+      <img src="/shared/marca/ssc-icone-totem-cor.svg" alt="" class="icone">
+      <p><strong id="rodape-titulo">Retire sua senha na saída abaixo</strong><br>e acompanhe a chamada na TV.</p>
+    </footer>
   </div>
 
-  <!-- Área impressa (impressora térmica 58/80mm) -->
-  <div id="impressao" class="impressao"></div>
+  <!-- Área impressa (impressora térmica 80 mm, só preto). O logo fica no HTML para já estar carregado na hora de imprimir. -->
+  <div class="impressao">
+    <img src="/shared/marca/ssc-logo-horizontal-preto.svg" alt="SSC" class="i-logo">
+    <div id="impressao"></div>
+  </div>
 
   <script src="/socket.io/socket.io.js"></script>
   <script type="module" src="/totem/totem.js"></script>

@@ -1,18 +1,41 @@
+/* SSC — identidade visual v1.1 (ver web/shared/marca e o guia de marca) */
+@font-face { font-family: "Poppins"; font-weight: 400; font-style: normal; font-display: swap; src: url("/shared/fontes/poppins-400.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 500; font-style: normal; font-display: swap; src: url("/shared/fontes/poppins-500.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 700; font-style: normal; font-display: swap; src: url("/shared/fontes/poppins-700.woff2") format("woff2"); }
+
 :root {
-  --primaria: #0e7490;
-  --primaria-escura: #155e75;
-  --primaria-clara: #e0f2fe;
-  --destaque: #f59e0b;
-  --perigo: #dc2626;
-  --sucesso: #16a34a;
-  --texto: #0f172a;
-  --texto-suave: #64748b;
-  --borda: #e2e8f0;
-  --fundo: #f1f5f9;
+  /* paleta da marca */
+  --marinho: #0B2A4A;   /* primária: textos e fundos */
+  --azul: #1F5FD6;      /* Azul Chamada: ações e destaques, senha normal */
+  --verde: #0FA08A;     /* Verde-água Cuidado: botões principais, local, preferencial */
+  --aqua: #2DD4BF;      /* Aqua Sinal: destaque em fundo escuro */
+  --noite: #071A30;     /* fundo de TV e telas escuras */
+  --nevoa: #EEF3F8;     /* fundo claro de telas */
+  --cinza: #5B6B80;     /* textos de apoio */
+
+  /* derivados */
+  --verde-escuro: #0B8A76;
+  --verde-claro: #E1F4F0;
+  --azul-claro: #E6EEFC;
+  --perigo: #C62828;
+  --perigo-claro: #FDECEC;
+  --alerta: #B45309;
+  --alerta-claro: #FEF3E2;
+
+  /* aliases usados pelas telas */
+  --primaria: var(--verde);
+  --primaria-escura: var(--verde-escuro);
+  --primaria-clara: var(--verde-claro);
+  --texto: var(--marinho);
+  --texto-suave: var(--cinza);
+  --borda: #DDE5EE;
+  --fundo: var(--nevoa);
   --branco: #ffffff;
-  --raio: 10px;
-  --sombra: 0 1px 3px rgba(15, 23, 42, .08), 0 4px 12px rgba(15, 23, 42, .06);
-  --fonte: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --raio: 1.25rem;
+  --raio-pequeno: .75rem;
+  --sombra: 0 1px 2px rgba(11, 42, 74, .04), 0 6px 20px rgba(11, 42, 74, .05);
+  --fonte: "Poppins", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -20,57 +43,67 @@
 html, body {
   margin: 0;
   font-family: var(--fonte);
+  font-weight: 400;
   color: var(--texto);
   background: var(--fundo);
   -webkit-font-smoothing: antialiased;
 }
 
 h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-weight: 700; color: var(--marinho); }
+strong, b { font-weight: 700; }
 
-button {
-  font: inherit;
-  cursor: pointer;
-}
+button { font: inherit; cursor: pointer; }
 
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: .4rem;
-  padding: .55rem 1rem;
+  gap: .45rem;
+  padding: .6rem 1.1rem;
   border: 1px solid transparent;
-  border-radius: 8px;
-  background: var(--primaria);
+  border-radius: var(--raio-pequeno);
+  background: var(--verde);
   color: #fff;
-  font-weight: 600;
+  font-weight: 500;
   font-size: .9rem;
   white-space: nowrap;
-  transition: background .15s, opacity .15s;
+  transition: background .15s, color .15s, opacity .15s;
 }
-.btn:hover { background: var(--primaria-escura); }
-.btn:disabled { opacity: .5; cursor: not-allowed; }
-.btn.secundario { background: var(--branco); color: var(--texto); border-color: var(--borda); }
-.btn.secundario:hover { background: var(--fundo); }
+.btn:hover { background: var(--verde-escuro); }
+.btn:focus-visible { outline: 3px solid var(--aqua); outline-offset: 2px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+/* ação secundária: mesmo verde, em tom claro */
+.btn.claro { background: var(--verde-claro); color: var(--verde-escuro); font-weight: 700; }
+.btn.claro:hover { background: #cdeee6; }
+.btn.secundario { background: var(--branco); color: var(--marinho); border-color: var(--borda); }
+.btn.secundario:hover { background: var(--nevoa); }
+.btn.azul { background: var(--azul); }
+.btn.azul:hover { background: #1a51b8; }
+.btn.marinho { background: var(--marinho); }
+.btn.marinho:hover { background: var(--noite); }
 .btn.perigo { background: var(--perigo); }
-.btn.perigo:hover { background: #b91c1c; }
-.btn.sucesso { background: var(--sucesso); }
-.btn.sucesso:hover { background: #15803d; }
-.btn.alerta { background: var(--destaque); color: #1f2937; }
-.btn.pequeno { padding: .3rem .6rem; font-size: .8rem; }
-.btn.grande { padding: .9rem 1.6rem; font-size: 1.1rem; }
+.btn.perigo:hover { background: #a52020; }
+.btn.sucesso { background: var(--verde); }
+.btn.alerta { background: var(--azul); }
+.btn.alerta:hover { background: #1a51b8; }
+.btn.link { background: none; color: var(--cinza); padding: .4rem .6rem; }
+.btn.link:hover { color: var(--marinho); background: none; text-decoration: underline; }
+.btn.pequeno { padding: .32rem .7rem; font-size: .8rem; border-radius: .6rem; }
+.btn.grande { padding: .95rem 1.6rem; font-size: 1.05rem; font-weight: 700; }
 
 input, select, textarea {
   font: inherit;
   width: 100%;
-  padding: .55rem .7rem;
+  padding: .6rem .8rem;
   border: 1px solid var(--borda);
-  border-radius: 8px;
+  border-radius: var(--raio-pequeno);
   background: var(--branco);
-  color: var(--texto);
+  color: var(--marinho);
 }
 input:focus, select:focus, textarea:focus {
-  outline: 2px solid var(--primaria-clara);
-  border-color: var(--primaria);
+  outline: 3px solid var(--verde-claro);
+  border-color: var(--verde);
 }
 
 label {
@@ -78,45 +111,50 @@ label {
   flex-direction: column;
   gap: .3rem;
   font-size: .85rem;
-  font-weight: 600;
-  color: var(--texto-suave);
+  font-weight: 500;
+  color: var(--cinza);
 }
 
 .selo {
   display: inline-block;
-  padding: .15rem .55rem;
+  padding: .18rem .65rem;
   border-radius: 999px;
   font-size: .75rem;
   font-weight: 700;
-  background: var(--fundo);
-  color: var(--texto-suave);
+  background: var(--nevoa);
+  color: var(--cinza);
+  white-space: nowrap;
 }
-.selo.preferencial { background: #fef3c7; color: #92400e; }
-.selo.aguardando, .selo.agendado { background: #e0f2fe; color: #075985; }
-.selo.chamada, .selo.chegou { background: #fef9c3; color: #854d0e; }
-.selo.em_atendimento { background: #ede9fe; color: #5b21b6; }
-.selo.finalizada, .selo.atendido { background: #dcfce7; color: #166534; }
-.selo.ausente, .selo.faltou { background: #ffedd5; color: #9a3412; }
-.selo.cancelada, .selo.cancelado { background: #fee2e2; color: #991b1b; }
+.selo.preferencial, .selo.finalizada, .selo.atendido { background: var(--verde-claro); color: var(--verde-escuro); }
+.selo.aguardando, .selo.agendado, .selo.chamada, .selo.chegou { background: var(--azul-claro); color: var(--azul); }
+.selo.em_atendimento { background: var(--marinho); color: #fff; }
+.selo.ausente, .selo.faltou { background: var(--alerta-claro); color: var(--alerta); }
+.selo.cancelada, .selo.cancelado { background: var(--perigo-claro); color: var(--perigo); }
+
+/* ponto colorido por tipo de senha: normal azul, preferencial verde, agendada marinho */
+.ponto { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: var(--azul); flex: none; }
+.ponto.preferencial { background: var(--verde); }
+.ponto.agendada { background: var(--marinho); }
 
 .aviso {
   position: fixed;
   bottom: 1.25rem;
   left: 50%;
   transform: translateX(-50%);
-  padding: .75rem 1.25rem;
-  border-radius: 8px;
-  background: var(--texto);
+  padding: .8rem 1.3rem;
+  border-radius: var(--raio-pequeno);
+  background: var(--marinho);
   color: #fff;
-  box-shadow: var(--sombra);
+  box-shadow: 0 10px 30px rgba(7, 26, 48, .25);
   z-index: 1000;
-  font-weight: 600;
+  font-weight: 500;
   animation: surgir .2s ease-out;
 }
 .aviso.erro { background: var(--perigo); }
-.aviso.ok { background: var(--sucesso); }
+.aviso.ok { background: var(--verde); }
 
 @keyframes surgir {
   from { opacity: 0; transform: translate(-50%, 10px); }
   to   { opacity: 1; transform: translate(-50%, 0); }
 }
+.oculto { display: none !important; }

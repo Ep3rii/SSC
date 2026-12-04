@@ -1,5 +1,6 @@
 // Painel (PC): agenda, emissão de senhas para consultório, chamadas e administração
 import { api, esc, avisar, token, hojeISO, hora, dataBR, minutosDesde, selo } from '/shared/util.js';
+import { iniciarSeletores } from '/painel/seletor.js';
 
 const $ = (s) => document.querySelector(s);
 const NIVEL = { atendente: 1, gerente: 2, admin: 3 };
@@ -15,20 +16,42 @@ const estado = {
   dataSenhas: hojeISO(),
   filtroFila: '',
   dataRelatorio: hojeISO(),
+  online: true,
+  profissionais: [],
+  filtroProf: '',
 };
+
+// Ícones de traço do menu (24x24, cor herdada)
+const ICONES = {
+  atendimento: '<path d="M4 7h16M4 12h16M4 17h10"/>',
+  agenda: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  emitir: '<path d="M4 7.5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2V10a2 2 0 0 0 0 4v2.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V14a2 2 0 0 0 0-4Z"/><path d="M12 9.5v5M9.5 12h5"/>',
+  senhas: '<path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/>',
+  relatorios: '<path d="M5 20v-6M12 20V5M19 20v-9"/>',
+  locais: '<path d="M6 21V4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21M3.5 21h17M14.5 12.5h.01"/>',
+  usuarios: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 4.6a3.5 3.5 0 0 1 0 6.8M21 20a6 6 0 0 0-3.5-5.5"/>',
+  config: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/>',
+  profissionais: '<circle cx="12" cy="7.5" r="3.5"/><path d="M5 20.5a7 7 0 0 1 14 0M12 14.5v4M10 16.5h4"/>',
+  guiche: '<rect x="3" y="4" width="18" height="12" rx="2.5"/><path d="M8 20h8M12 16v4"/>',
+  abaixo: '<path d="m6 9 6 6 6-6"/>',
+  anterior: '<path d="m15 6-6 6 6 6"/>',
+  proximo: '<path d="m9 6 6 6-6 6"/>',
+};
+const icone = (id) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[id]}</svg>`;
 
 const ABAS = [
   { grupo: 'Operação' },
-  { id: 'atendimento', nome: 'Atendimento', icone: '📣', nivel: 1, render: renderAtendimento, aoVivo: true },
-  { id: 'agenda', nome: 'Agenda', icone: '📅', nivel: 1, render: renderAgenda, aoVivo: true },
-  { id: 'emitir', nome: 'Emitir senha', icone: '🎟️', nivel: 1, render: renderEmitir },
-  { id: 'senhas', nome: 'Senhas do dia', icone: '📋', nivel: 1, render: renderSenhas, aoVivo: true },
+  { id: 'atendimento', nome: 'Atendimento', nivel: 1, render: renderAtendimento, aoVivo: true },
+  { id: 'agenda', nome: 'Agenda', nivel: 1, render: renderAgenda, aoVivo: true },
+  { id: 'emitir', nome: 'Emitir senha', nivel: 1, render: renderEmitir },
+  { id: 'senhas', nome: 'Senhas do dia', nivel: 1, render: renderSenhas, aoVivo: true },
   { grupo: 'Gestão', nivel: 2 },
-  { id: 'relatorios', nome: 'Relatórios', icone: '📊', nivel: 2, render: renderRelatorios },
-  { id: 'locais', nome: 'Guichês e consultórios', icone: '🚪', nivel: 2, render: renderLocais },
-  { id: 'usuarios', nome: 'Usuários', icone: '👥', nivel: 2, render: renderUsuarios },
+  { id: 'relatorios', nome: 'Relatórios', nivel: 2, render: renderRelatorios },
+  { id: 'profissionais', nome: 'Profissionais', nivel: 2, render: renderProfissionais },
+  { id: 'locais', nome: 'Guichês e consultórios', nivel: 2, render: renderLocais },
+  { id: 'usuarios', nome: 'Usuários', nivel: 2, render: renderUsuarios },
   { grupo: 'Sistema', nivel: 3 },
-  { id: 'config', nome: 'Configurações', icone: '⚙️', nivel: 3, render: renderConfig },
+  { id: 'config', nome: 'Configurações', nivel: 3, render: renderConfig },
 ];
 
 const pode = (perfil) => NIVEL[estado.usuario?.perfil] >= NIVEL[perfil];
@@ -45,7 +68,8 @@ async function executar(fn) {
 }
 
 let aoConfirmarModal = null;
-function abrirModal({ titulo, corpo, ok = 'Salvar', aoConfirmar }) {
+function abrirModal({ titulo, corpo, ok = 'Salvar', aoConfirmar, largo = false }) {
+  $('#modal-form').classList.toggle('largo', largo);
   $('#modal-titulo').textContent = titulo;
   $('#modal-corpo').innerHTML = corpo;
   $('#modal-ok').textContent = ok;
@@ -80,7 +104,7 @@ function confirmar(msg) { return window.confirm(msg); }
 const opcoesConsultorio = (selecionado, { qualquer = false } = {}) => [
   qualquer ? '<option value="">Qualquer consultório</option>' : '<option value="">— não definido —</option>',
   ...estado.locais.filter((l) => l.tipo === 'consultorio' && l.ativo).map((l) =>
-    `<option value="${l.id}" ${Number(selecionado) === l.id ? 'selected' : ''}>${esc(l.nome)}${l.profissional ? ` — ${esc(l.profissional)}` : ''}</option>`),
+    `<option value="${l.id}" data-detalhe="${esc(estado.profissionais.filter((p) => p.ativo && p.consultorio_id === l.id).map((p) => p.nome).join(', ') || l.profissional || '')}" ${Number(selecionado) === l.id ? 'selected' : ''}>${esc(l.nome)}</option>`),
 ].join('');
 
 const localAtual = () => estado.locais.find((l) => l.id === estado.localId && l.ativo) || null;
@@ -118,8 +142,10 @@ async function entrar() {
   $('#tela-app').classList.remove('oculto');
   $('#usuario-nome').textContent = estado.usuario.nome;
   $('#usuario-perfil').textContent = ROTULO_PERFIL[estado.usuario.perfil];
+  const partes = estado.usuario.nome.trim().split(/\s+/);
+  $('#usuario-iniciais').textContent = ((partes[0]?.[0] || '') + (partes.length > 1 ? partes[partes.length - 1][0] : '')).toUpperCase();
   $('#app-clinica').textContent = estado.config.nome_clinica || '';
-  await carregarLocais();
+  await Promise.all([carregarLocais(), carregarProfissionais()]);
   if (!ABAS.some((a) => a.id === estado.aba && pode(nivelNome(a.nivel)))) estado.aba = 'atendimento';
   montarMenu();
   renderizar();
@@ -140,11 +166,28 @@ async function carregarLocais() {
   estado.locais = await api(`/locais${pode('gerente') ? '?todos=1' : ''}`);
 }
 
-function montarMenu() {
-  $('#menu').innerHTML = ABAS.filter((a) => pode(nivelNome(a.nivel))).map((a) => (a.grupo
-    ? `<div class="grupo">${esc(a.grupo)}</div>`
-    : `<button data-acao="aba" data-id="${a.id}" class="${a.id === estado.aba ? 'ativo' : ''}">${a.icone} ${esc(a.nome)}</button>`)).join('');
+async function carregarProfissionais() {
+  estado.profissionais = await api(`/profissionais${pode('gerente') ? '?todos=1' : ''}`);
 }
+
+function montarMenu() {
+  $('#menu').innerHTML = ABAS.filter((a) => pode(nivelNome(a.nivel))).map((a, i) => (a.grupo
+    ? (i ? `<div class="grupo" role="separator" title="${esc(a.grupo)}"></div>` : '')
+    : `<button data-acao="aba" data-id="${a.id}" class="${a.id === estado.aba ? 'ativo' : ''}" title="${esc(a.nome)}" aria-label="${esc(a.nome)}">${icone(a.id)}<span class="rotulo">${esc(a.nome)}</span></button>`)).join('');
+}
+
+// Menu lateral recolhido: abre após 0,3 s com o mouse em cima, ou na hora ao navegar pelo teclado / tocar no símbolo
+(function menuLateral() {
+  const lateral = $('#lateral');
+  let timer;
+  const abrir = () => lateral.classList.add('aberta');
+  const fechar = () => { clearTimeout(timer); lateral.classList.remove('aberta'); };
+  lateral.addEventListener('mouseenter', () => { clearTimeout(timer); timer = setTimeout(abrir, 300); });
+  lateral.addEventListener('mouseleave', fechar);
+  lateral.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) abrir(); });
+  lateral.addEventListener('focusout', (e) => { if (!lateral.contains(e.relatedTarget)) fechar(); });
+  lateral.querySelector('.marca').addEventListener('click', () => lateral.classList.toggle('aberta'));
+}());
 
 async function renderizar() {
   const aba = ABAS.find((a) => a.id === estado.aba);
@@ -162,9 +205,17 @@ function conectarSocket() {
   if (socket) return;
   socket = io();
   const status = $('#status-conexao');
-  socket.on('connect', () => { status.textContent = '● conectado'; status.classList.remove('off'); });
-  socket.on('disconnect', () => { status.textContent = '● sem conexão'; status.classList.add('off'); });
-  socket.on('atualizacao', () => {
+  const marcar = (online) => {
+    estado.online = online;
+    status.classList.toggle('off', !online);
+    status.title = online ? 'Conectado ao servidor' : 'Sem conexão com o servidor';
+    const el = document.getElementById('conexao-header');
+    if (el) el.outerHTML = conexaoHtml();
+  };
+  socket.on('connect', () => marcar(true));
+  socket.on('disconnect', () => marcar(false));
+  socket.on('atualizacao', ({ fila } = {}) => {
+    if (fila === 'agenda') carregarProfissionais().catch(() => {});
     const aba = ABAS.find((a) => a.id === estado.aba);
     if (!aba?.aoVivo || !estado.usuario) return;
     clearTimeout(timerRender);
@@ -177,31 +228,63 @@ function conectarSocket() {
 setInterval(() => { if (estado.usuario && estado.aba === 'atendimento') renderizar(); }, 30000);
 
 // ===================== ATENDIMENTO =====================
+const tipoSenha = (s) => (s.prioridade ? 'preferencial' : s.agendamento_id ? 'agendada' : 'normal');
+const ROTULO_TIPO = { normal: 'Normal', preferencial: 'Preferencial', agendada: 'Agendada' };
+const minutosEntre = (a, b) => Math.max(0, Math.round((new Date(b.replace(' ', 'T')) - new Date(a.replace(' ', 'T'))) / 60000));
+
+// Seletor "Meu local": botão com o local atual que abre um painel com guichês e consultórios
+function opcoesLocal() {
+  const grupo = (tipo, titulo, dica) => {
+    const locais = estado.locais.filter((l) => l.tipo === tipo && l.ativo);
+    if (!locais.length) return '';
+    return `<div class="grupo-local">
+      <div class="grupo-titulo">${titulo}<span>${dica}</span></div>
+      <div class="opcoes-local">${locais.map((l) => {
+        const profs = estado.profissionais.filter((p) => p.ativo && p.consultorio_id === l.id).map((p) => p.nome);
+        const detalhe = tipo === 'guiche' ? 'Recepção' : (profs.join(', ') || l.profissional || 'Consultório');
+        return `<button type="button" class="opcao-local ${l.id === estado.localId ? 'atual' : ''}" data-acao="escolherLocal" data-id="${l.id}" ${l.id === estado.localId ? 'aria-current="true"' : ''}>
+          ${icone(tipo === 'guiche' ? 'guiche' : 'locais')}
+          <span><strong>${esc(l.nome)}</strong><small>${esc(detalhe)}</small></span>
+        </button>`;
+      }).join('')}</div>
+    </div>`;
+  };
+  return grupo('guiche', 'Guichês', 'chamam as senhas do totem') + grupo('consultorio', 'Consultórios', 'chamam as senhas emitidas no painel');
+}
+
+function seletorLocal() {
+  const local = localAtual();
+  return `<div class="seletor-local">
+    <button type="button" class="seletor-botao" id="btn-local" aria-haspopup="true" aria-expanded="false" title="Trocar o local deste computador">
+      ${icone(local?.tipo === 'guiche' ? 'guiche' : 'locais')}
+      <span>${local ? esc(local.nome) : 'Escolher meu local'}</span>
+      ${icone('abaixo')}
+    </button>
+    <div class="seletor-menu oculto" id="menu-local">${opcoesLocal()}</div>
+  </div>`;
+}
+
+const conexaoHtml = () => `<span class="conexao-tv ${estado.online ? '' : 'off'}" id="conexao-header"><i class="ponto"></i>${estado.online ? 'Conectado' : 'Sem conexão'}</span>`;
+
 async function renderAtendimento() {
   const local = localAtual();
-  const opcoesLocais = ['guiche', 'consultorio'].map((tipo) => `
-    <optgroup label="${tipo === 'guiche' ? 'Guichês (recepção)' : 'Consultórios'}">
-      ${estado.locais.filter((l) => l.tipo === tipo && l.ativo).map((l) => `<option value="${l.id}" ${l.id === estado.localId ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}
-    </optgroup>`).join('');
-
-  let html = `
-    <div class="cabecalho">
-      <h1>Atendimento</h1>
-      <div class="ferramentas">
-        <label style="flex-direction:row;align-items:center;gap:.5rem">Meu local:
-          <select id="sel-local"><option value="">Selecione…</option>${opcoesLocais}</select>
-        </label>
-      </div>
-    </div>`;
-
   if (!local) {
-    conteudo.innerHTML = `${html}<div class="cartao vazio-msg">Selecione o guichê ou consultório em que você está atendendo.</div>`;
+    conteudo.innerHTML = `
+      <div class="cabecalho"><div><h1>Atendimento</h1><div class="subtitulo">${conexaoHtml()}</div></div></div>
+      <section class="cartao escolha-local">
+        <h2>Em qual local você está atendendo?</h2>
+        <p class="dica" style="margin-bottom:1.2rem">A escolha fica salva neste computador. Para trocar depois, clique no nome do local no topo da tela.</p>
+        ${opcoesLocal() || '<p class="vazio-msg">Nenhum guichê ou consultório ativo. Cadastre em "Guichês e consultórios".</p>'}
+      </section>`;
     ligarSeletorLocal();
     return;
   }
 
   const fila = local.tipo === 'guiche' ? 'recepcao' : 'consultorio';
-  const senhas = await api(`/senhas?fila=${fila}&status=aguardando,chamada,em_atendimento`);
+  const [senhas, agenda] = await Promise.all([
+    api(`/senhas?fila=${fila}`),
+    api(`/agendamentos?data=${hojeISO()}`),
+  ]);
   const atual = senhas.find((s) => s.local_id === local.id && ['chamada', 'em_atendimento'].includes(s.status));
   let aguardando = senhas.filter((s) => s.status === 'aguardando');
   let outras = 0;
@@ -210,62 +293,125 @@ async function renderAtendimento() {
     outras = aguardando.length - minhas.length;
     aguardando = minhas;
   }
+  const doLocal = senhas.filter((s) => s.local_id === local.id && s.chamada_em);
+  const atendidos = doLocal.filter((s) => s.status === 'finalizada').length;
+  const esperaMedia = doLocal.length
+    ? Math.round(doLocal.reduce((t, s) => t + minutosEntre(s.criada_em, s.chamada_em), 0) / doLocal.length)
+    : null;
+  const agendados = agenda
+    .filter((a) => ['agendado', 'chegou'].includes(a.status))
+    .filter((a) => fila === 'recepcao' || !a.consultorio_id || a.consultorio_id === local.id);
+  const proxima = aguardando[0];
 
-  html += atual ? `
-    <div class="atual">
+  const blocoAtual = atual ? `
+      <div class="topo-atual">
+        <h2>${atual.status === 'chamada' ? `Chamada${atual.vezes_chamada > 1 ? ` (${atual.vezes_chamada}x)` : ''}` : 'Em atendimento'}</h2>
+        <span class="cronometro"><i class="ponto"></i><span id="cronometro" data-desde="${esc(atual.chamada_em)}">00:00</span></span>
+      </div>
+      <div class="codigo-gigante">${esc(atual.codigo)}</div>
+      ${atual.paciente ? `<div class="paciente-atual">${esc(atual.paciente)}</div>` : ''}
+      <div class="detalhes-atual">
+        <div><span>Tipo</span><strong>${ROTULO_TIPO[tipoSenha(atual)]}</strong></div>
+        <div><span>Chegada</span><strong>${hora(atual.criada_em)}</strong></div>
+        <div><span>Espera</span><strong>${minutosEntre(atual.criada_em, atual.chamada_em)} min</strong></div>
+      </div>` : `
+      <div class="topo-atual"><h2>Em atendimento</h2></div>
+      <div class="vazio-atual"><strong>Nenhuma senha</strong>${esc(local.nome)} está livre.</div>`;
+
+  const acoesAtual = atual ? `
+      <div class="acoes-atual">
+        <button class="btn claro" data-acao="rechamar" data-id="${atual.id}">Rechamar</button>
+        <button class="btn claro" data-acao="status" data-status="finalizada" data-id="${atual.id}">Finalizar</button>
+        ${atual.status === 'chamada' ? `<button class="btn claro largo" data-acao="status" data-status="em_atendimento" data-id="${atual.id}">Iniciar atendimento</button>` : ''}
+        ${fila === 'recepcao' ? `<button class="btn azul largo" data-acao="encaminhar" data-id="${atual.id}">Encaminhar ao consultório</button>` : ''}
+      </div>
+      <div class="rodape-atual">
+        <button class="btn link" data-acao="status" data-status="ausente" data-id="${atual.id}">Marcar como ausente</button>
+      </div>` : '';
+
+  conteudo.innerHTML = `
+    <div class="cabecalho">
       <div>
-        <div class="codigo-grande">${esc(atual.codigo)}</div>
-        <div class="detalhes">
-          ${atual.paciente ? `<strong>${esc(atual.paciente)}</strong> · ` : ''}
-          ${atual.prioridade ? 'Preferencial · ' : ''}${atual.status === 'chamada' ? `Chamada ${atual.vezes_chamada}x às ${hora(atual.chamada_em)}` : 'Em atendimento'}
-        </div>
+        <h1>Atendimento</h1>
+        <div class="subtitulo">${seletorLocal()}${local.profissional ? `<span>${esc(local.profissional)}</span>` : ''}${conexaoHtml()}</div>
       </div>
-      <div class="botoes">
-        <button class="btn secundario" data-acao="rechamar" data-id="${atual.id}">🔁 Chamar novamente</button>
-        ${atual.status === 'chamada' ? `<button class="btn secundario" data-acao="status" data-status="em_atendimento" data-id="${atual.id}">▶ Iniciar atendimento</button>` : ''}
-        ${fila === 'recepcao' ? `<button class="btn alerta" data-acao="encaminhar" data-id="${atual.id}">➜ Encaminhar ao consultório</button>` : ''}
-        <button class="btn sucesso" data-acao="status" data-status="finalizada" data-id="${atual.id}">✔ Finalizar</button>
-        <button class="btn perigo" data-acao="status" data-status="ausente" data-id="${atual.id}">Ausente</button>
+      <div class="numeros">
+        <div><strong>${aguardando.length}</strong><span>Na fila</span></div>
+        <div><strong>${atendidos}</strong><span>Atendidos hoje</span></div>
+        <div><strong>${esperaMedia === null ? '—' : `${esperaMedia} min`}</strong><span>Espera média</span></div>
       </div>
-    </div>` : `<div class="atual livre"><div>Nenhuma senha em atendimento em <strong>${esc(local.nome)}</strong>.</div></div>`;
-
-  html += `
-    <div class="chamar-proxima">
-      <button class="btn grande" data-acao="proxima" ${aguardando.length ? '' : 'disabled'}>📣 Chamar próxima senha</button>
-      <span class="contagem">${aguardando.length} aguardando${outras ? ` · ${outras} para outros consultórios` : ''}</span>
     </div>
-    <div class="cartao">
-      <h2>Fila ${fila === 'recepcao' ? 'da recepção (totem)' : `do ${esc(local.nome)}`}</h2>
-      ${aguardando.length ? `
-      <div class="tabela-rolagem"><table class="tabela">
-        <thead><tr><th>Senha</th>${fila === 'consultorio' ? '<th>Paciente</th>' : ''}<th>Tipo</th><th>Emitida</th><th>Espera</th><th></th></tr></thead>
-        <tbody>${aguardando.map((s) => `
-          <tr>
-            <td class="codigo">${esc(s.codigo)}</td>
-            ${fila === 'consultorio' ? `<td>${esc(s.paciente || '')}</td>` : ''}
-            <td>${s.prioridade ? '<span class="selo preferencial">Preferencial</span>' : 'Normal'}</td>
-            <td>${hora(s.criada_em)}</td>
-            <td>${minutosDesde(s.criada_em)} min</td>
-            <td><div class="acoes">
-              <button class="btn pequeno" data-acao="chamar" data-id="${s.id}">Chamar</button>
-              <button class="btn pequeno secundario" data-acao="status" data-status="cancelada" data-id="${s.id}">Cancelar</button>
-            </div></td>
-          </tr>`).join('')}
-        </tbody>
-      </table></div>` : '<p class="vazio-msg">Ninguém aguardando no momento.</p>'}
+    <div class="atendimento">
+      <section class="cartao painel-atual">
+        ${blocoAtual}
+        <button class="btn btn-chamar" data-acao="proxima" ${proxima ? '' : 'disabled'}>
+          Chamar próxima
+          <small>${proxima ? `${esc(proxima.codigo)} · ${ROTULO_TIPO[tipoSenha(proxima)]}` : 'Ninguém aguardando'}</small>
+        </button>
+        ${acoesAtual}
+      </section>
+      <div class="coluna-dir">
+        <section class="cartao">
+          <h2>Fila de espera <span class="contador">${aguardando.length} ${aguardando.length === 1 ? 'pessoa' : 'pessoas'}${outras ? ` · ${outras} p/ outros consultórios` : ''}</span></h2>
+          ${aguardando.length ? `<ul class="lista-fila">${aguardando.map((s, i) => `
+            <li class="${i === 0 ? 'proxima' : ''}">
+              <i class="ponto ${tipoSenha(s)}"></i>
+              <span class="f-codigo">${esc(s.codigo)}</span>
+              <span class="f-tipo">${ROTULO_TIPO[tipoSenha(s)]}${s.paciente ? `<small>${esc(s.paciente)}</small>` : ''}</span>
+              <span>${i === 0 ? '<span class="selo-proxima">Próxima</span>' : ''}</span>
+              <span class="f-hora" title="Espera: ${minutosDesde(s.criada_em)} min">${hora(s.criada_em)}</span>
+              <span class="f-acoes">
+                <button class="btn pequeno" data-acao="chamar" data-id="${s.id}">Chamar</button>
+                <button class="btn pequeno secundario" data-acao="status" data-status="cancelada" data-id="${s.id}" title="Cancelar senha">✕</button>
+              </span>
+            </li>`).join('')}</ul>` : '<p class="vazio-msg">Ninguém aguardando no momento.</p>'}
+        </section>
+        <section class="cartao">
+          <h2>Agendados hoje <span class="contador">${agendados.length} ${agendados.length === 1 ? 'consulta' : 'consultas'}</span></h2>
+          ${agendados.length ? `<div class="lista-agenda">${agendados.map((a) => `
+            <span class="a-hora">${esc(a.hora)}</span>
+            <span class="a-nome">${esc(a.paciente)}</span>
+            <span class="a-extra">${a.senha_codigo ? `Senha ${esc(a.senha_codigo)}` : esc(a.profissional_nome || '')}</span>
+            <span class="a-status ${a.status}">${a.status === 'chegou' ? 'Chegou' : 'Agendado'}</span>`).join('')}</div>`
+            : '<p class="vazio-msg">Nenhuma consulta pendente hoje.</p>'}
+        </section>
+      </div>
     </div>`;
-
-  conteudo.innerHTML = html;
   ligarSeletorLocal();
+  atualizarCronometro();
 }
+
+// Cronômetro do atendimento atual (tempo desde a chamada)
+function atualizarCronometro() {
+  const el = document.getElementById('cronometro');
+  if (!el) return;
+  const seg = Math.max(0, Math.floor((Date.now() - new Date(el.dataset.desde.replace(' ', 'T')).getTime()) / 1000));
+  const h = Math.floor(seg / 3600);
+  const mmss = `${String(Math.floor((seg % 3600) / 60)).padStart(2, '0')}:${String(seg % 60).padStart(2, '0')}`;
+  el.textContent = h ? `${h}:${mmss}` : mmss;
+}
+setInterval(atualizarCronometro, 1000);
 
 function ligarSeletorLocal() {
-  $('#sel-local')?.addEventListener('change', (e) => {
-    estado.localId = Number(e.target.value) || null;
-    localStorage.setItem('ssc_local', estado.localId || '');
-    renderizar();
-  });
+  const btn = $('#btn-local');
+  const menu = $('#menu-local');
+  if (!btn) return;
+  const alternar = (abrir) => {
+    menu.classList.toggle('oculto', !abrir);
+    btn.setAttribute('aria-expanded', String(abrir));
+    if (abrir) menu.querySelector('.opcao-local.atual, .opcao-local')?.focus();
+  };
+  btn.addEventListener('click', () => alternar(menu.classList.contains('oculto')));
+  menu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { alternar(false); btn.focus(); } });
 }
+// fecha o seletor de local ao clicar fora dele
+document.addEventListener('click', (e) => {
+  const menu = document.getElementById('menu-local');
+  if (menu && !menu.classList.contains('oculto') && !e.target.closest('.seletor-local')) {
+    menu.classList.add('oculto');
+    document.getElementById('btn-local')?.setAttribute('aria-expanded', 'false');
+  }
+});
 
 async function modalEncaminhar(senhaId) {
   const senha = (await api('/senhas?fila=recepcao')).find((s) => s.id === senhaId);
@@ -277,7 +423,7 @@ async function modalEncaminhar(senhaId) {
       <label>Paciente agendado hoje
         <select name="agendamento_id" id="enc-agendamento">
           <option value="">— Sem agendamento (encaixe/avulso) —</option>
-          ${agenda.map((a) => `<option value="${a.id}">${esc(a.hora)} · ${esc(a.paciente)}${a.consultorio_nome ? ` · ${esc(a.consultorio_nome)}` : ''}</option>`).join('')}
+          ${agenda.map((a) => `<option value="${a.id}">${esc(a.hora)} · ${esc(a.paciente)}${a.profissional_nome ? ` · ${esc(a.profissional_nome)}` : ''}</option>`).join('')}
         </select>
       </label>
       <div id="enc-avulso" class="modal-corpo">
@@ -300,71 +446,192 @@ async function modalEncaminhar(senhaId) {
   sel.addEventListener('change', () => $('#enc-avulso').classList.toggle('oculto', !!sel.value));
 }
 
-// ===================== AGENDA =====================
+// ===================== AGENDA (calendário interno) =====================
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const dataLocal = (iso) => new Date(`${iso}T12:00:00`);
+const diaPorExtenso = (iso) => dataLocal(iso).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+
 async function renderAgenda() {
-  const lista = await api(`/agendamentos?data=${estado.dataAgenda}`);
-  const ehHoje = estado.dataAgenda === hojeISO();
+  const sel = dataLocal(estado.dataAgenda);
+  const primeiro = new Date(sel.getFullYear(), sel.getMonth(), 1, 12);
+  const inicio = new Date(primeiro); inicio.setDate(1 - primeiro.getDay());
+  const fim = new Date(inicio); fim.setDate(inicio.getDate() + 41);
+  const filtro = estado.filtroProf ? `&profissional_id=${estado.filtroProf}` : '';
+  const lista = await api(`/agendamentos?de=${hojeISO(inicio)}&ate=${hojeISO(fim)}${filtro}`);
+  const porDia = {};
+  for (const a of lista) if (a.status !== 'cancelado') (porDia[a.data] ||= []).push(a);
+  const doDia = lista.filter((a) => a.data === estado.dataAgenda);
+  const hoje = hojeISO();
+
+  const celulas = Array.from({ length: 42 }, (_, i) => {
+    const d = new Date(inicio); d.setDate(inicio.getDate() + i);
+    const iso = hojeISO(d);
+    const n = porDia[iso]?.length || 0;
+    const classes = ['dia', d.getMonth() !== sel.getMonth() && 'fora', iso === hoje && 'hoje', iso === estado.dataAgenda && 'selecionado', d.getDay() === 0 && 'domingo'].filter(Boolean).join(' ');
+    return `<button class="${classes}" data-acao="diaCalendario" data-data="${iso}" aria-label="${diaPorExtenso(iso)}${n ? `, ${n} agendamento(s)` : ''}" ${iso === estado.dataAgenda ? 'aria-current="date"' : ''}>
+      <span class="num">${d.getDate()}</span>${n ? `<span class="qtd">${n}</span>` : ''}</button>`;
+  }).join('');
+
   conteudo.innerHTML = `
     <div class="cabecalho">
-      <h1>Agenda</h1>
+      <div>
+        <h1>Agenda</h1>
+        <div class="subtitulo">Consultas marcadas por profissional</div>
+      </div>
       <div class="ferramentas">
-        <button class="btn secundario" data-acao="diaAgenda" data-delta="-1">◀</button>
-        <input type="date" id="data-agenda" value="${estado.dataAgenda}">
-        <button class="btn secundario" data-acao="diaAgenda" data-delta="1">▶</button>
-        <button class="btn secundario" data-acao="diaAgenda" data-delta="0">Hoje</button>
+        <select id="filtro-prof" aria-label="Filtrar por profissional">
+          <option value="">Todos os profissionais</option>
+          ${estado.profissionais.filter((p) => p.ativo).map((p) => `<option value="${p.id}" data-detalhe="${esc(p.especialidade || '')}" ${Number(estado.filtroProf) === p.id ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}
+        </select>
         <button class="btn" data-acao="novoAgendamento">+ Novo agendamento</button>
       </div>
     </div>
-    <div class="cartao">
-      <h2>${dataBR(estado.dataAgenda)} · ${lista.length} agendamento(s)</h2>
-      ${lista.length ? `
-      <div class="tabela-rolagem"><table class="tabela">
-        <thead><tr><th>Hora</th><th>Paciente</th><th>Telefone</th><th>Consultório</th><th>Status</th><th>Senha</th><th></th></tr></thead>
-        <tbody>${lista.map((a) => `
-          <tr>
-            <td><strong>${esc(a.hora)}</strong></td>
-            <td>${esc(a.paciente)}${a.observacoes ? `<div class="dica">${esc(a.observacoes)}</div>` : ''}</td>
-            <td>${esc(a.telefone || '')}</td>
-            <td>${esc(a.consultorio_nome || '—')}</td>
-            <td>${selo(a.status)}</td>
-            <td>${a.senha_codigo ? `<span class="codigo">${esc(a.senha_codigo)}</span> ${selo(a.senha_status)}` : ''}</td>
-            <td><div class="acoes">
-              ${ehHoje && !a.senha_id && ['agendado', 'faltou'].includes(a.status) ? `<button class="btn pequeno sucesso" data-acao="checkin" data-id="${a.id}">Check-in</button>` : ''}
-              ${!a.senha_id ? `<button class="btn pequeno secundario" data-acao="editarAgendamento" data-id="${a.id}">Editar</button>` : ''}
-              ${a.status === 'agendado' ? `<button class="btn pequeno secundario" data-acao="statusAgendamento" data-status="faltou" data-id="${a.id}">Faltou</button>
-                <button class="btn pequeno secundario" data-acao="statusAgendamento" data-status="cancelado" data-id="${a.id}">Cancelar</button>` : ''}
-              ${['faltou', 'cancelado'].includes(a.status) ? `<button class="btn pequeno secundario" data-acao="statusAgendamento" data-status="agendado" data-id="${a.id}">Reabrir</button>` : ''}
-            </div></td>
-          </tr>`).join('')}
-        </tbody>
-      </table></div>` : '<p class="vazio-msg">Nenhum agendamento neste dia.</p>'}
+    <div class="agenda">
+      <section class="cartao calendario">
+        <div class="cal-topo">
+          <button class="btn secundario icone-btn" data-acao="mesAgenda" data-delta="-1" aria-label="Mês anterior">${icone('anterior')}</button>
+          <h2>${MESES[sel.getMonth()]} ${sel.getFullYear()}</h2>
+          <button class="btn secundario icone-btn" data-acao="mesAgenda" data-delta="1" aria-label="Próximo mês">${icone('proximo')}</button>
+        </div>
+        <div class="cal-grade">
+          ${SEMANA.map((s) => `<span class="sem">${s}</span>`).join('')}
+          ${celulas}
+        </div>
+        <button class="btn claro cal-hoje" data-acao="diaCalendario" data-data="${hoje}">Ir para hoje</button>
+      </section>
+      <section class="cartao dia-agenda">
+        <h2><span class="dia-titulo">${diaPorExtenso(estado.dataAgenda)}</span><span class="contador">${doDia.filter((a) => a.status !== 'cancelado').length} agendamento(s)</span></h2>
+        ${doDia.length ? `
+        <div class="tabela-rolagem"><table class="tabela">
+          <thead><tr><th>Hora</th><th>Paciente</th><th>Profissional</th><th>Status</th><th>Senha</th><th></th></tr></thead>
+          <tbody>${doDia.map((a) => `
+            <tr class="${a.status === 'cancelado' ? 'riscado' : ''}">
+              <td><strong>${esc(a.hora)}</strong></td>
+              <td>${esc(a.paciente)}${a.telefone ? `<div class="dica">${esc(a.telefone)}</div>` : ''}${a.observacoes ? `<div class="dica">${esc(a.observacoes)}</div>` : ''}</td>
+              <td>${esc(a.profissional_nome || '—')}${a.consultorio_nome ? `<div class="dica">${esc(a.consultorio_nome)}</div>` : ''}</td>
+              <td>${selo(a.status)}</td>
+              <td>${a.senha_codigo ? `<span class="codigo">${esc(a.senha_codigo)}</span><div>${selo(a.senha_status)}</div>` : ''}</td>
+              <td><div class="acoes">
+                ${estado.dataAgenda === hoje && !a.senha_id && ['agendado', 'faltou'].includes(a.status) ? `<button class="btn pequeno" data-acao="checkin" data-id="${a.id}">Check-in</button>` : ''}
+                ${!a.senha_id && a.status !== 'cancelado' ? `<button class="btn pequeno secundario" data-acao="editarAgendamento" data-id="${a.id}">Editar</button>` : ''}
+                ${a.status === 'agendado' ? `<button class="btn pequeno secundario" data-acao="statusAgendamento" data-status="faltou" data-id="${a.id}">Faltou</button>
+                  <button class="btn pequeno secundario" data-acao="statusAgendamento" data-status="cancelado" data-id="${a.id}">Cancelar</button>` : ''}
+                ${['faltou', 'cancelado'].includes(a.status) ? `<button class="btn pequeno secundario" data-acao="statusAgendamento" data-status="agendado" data-id="${a.id}">Reabrir</button>` : ''}
+              </div></td>
+            </tr>`).join('')}
+          </tbody>
+        </table></div>` : `<div class="vazio-msg">Nenhum agendamento neste dia.<br><button class="btn claro" style="margin-top:1rem" data-acao="novoAgendamento">+ Agendar neste dia</button></div>`}
+      </section>
     </div>`;
   estado._agenda = lista;
-  $('#data-agenda').addEventListener('change', (e) => { estado.dataAgenda = e.target.value || hojeISO(); renderizar(); });
+  $('#filtro-prof').addEventListener('change', (e) => { estado.filtroProf = e.target.value; renderizar(); });
+}
+
+// Horários oferecidos: de agenda_inicio até agenda_fim, a cada agenda_intervalo minutos
+function horariosDaAgenda() {
+  const min = (h) => { const [a, b] = h.split(':').map(Number); return a * 60 + b; };
+  const ini = min(estado.config.agenda_inicio || '07:00');
+  const fim = min(estado.config.agenda_fim || '18:00');
+  const passo = Number(estado.config.agenda_intervalo) || 30;
+  const lista = [];
+  for (let t = ini; t < fim; t += passo) lista.push(`${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`);
+  return lista;
 }
 
 function modalAgendamento(a = null) {
+  const profs = estado.profissionais.filter((p) => p.ativo || p.id === a?.profissional_id);
+  if (!profs.length) {
+    avisar(pode('gerente') ? 'Cadastre um profissional antes (menu Profissionais).' : 'Nenhum profissional cadastrado. Peça ao gerente para cadastrar.', 'erro');
+    return;
+  }
+  const profInicial = a?.profissional_id || Number(estado.filtroProf) || (profs.length === 1 ? profs[0].id : '');
   abrirModal({
     titulo: a ? 'Editar agendamento' : 'Novo agendamento',
+    ok: a ? 'Salvar' : 'Agendar',
+    largo: true,
     corpo: `
       <label>Nome do paciente <input name="paciente" required maxlength="120" value="${esc(a?.paciente || '')}"></label>
       <div class="grade formulario">
-        <label>Telefone <input name="telefone" maxlength="30" value="${esc(a?.telefone || '')}"></label>
+        <label>Telefone <input name="telefone" maxlength="30" inputmode="tel" value="${esc(a?.telefone || '')}"></label>
         <label>Documento (CPF/cartão) <input name="documento" maxlength="30" value="${esc(a?.documento || '')}"></label>
       </div>
       <div class="grade formulario">
-        <label>Data <input type="date" name="data" required value="${esc(a?.data || estado.dataAgenda)}"></label>
-        <label>Horário <input type="time" name="hora" required value="${esc(a?.hora || '')}"></label>
+        <label>Profissional
+          <select name="profissional_id" id="ag-prof" required>
+            <option value="">Selecione…</option>
+            ${profs.map((p) => `<option value="${p.id}" data-detalhe="${esc(p.especialidade || '')}" ${p.id === Number(profInicial) ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}
+          </select>
+        </label>
+        <label>Data <input type="date" name="data" id="ag-data" required value="${esc(a?.data || estado.dataAgenda)}"></label>
       </div>
-      <label>Consultório <select name="consultorio_id">${opcoesConsultorio(a?.consultorio_id)}</select></label>
+      <div class="campo-horarios">
+        <span class="rotulo-campo">Horário <span id="ag-hora-escolhida" class="hora-escolhida"></span></span>
+        <input type="hidden" name="hora" id="ag-hora" value="${esc(a?.hora || '')}">
+        <div id="ag-horarios" class="horarios" role="radiogroup" aria-label="Horários disponíveis"></div>
+        <label class="encaixe">Encaixe em outro horário <input id="ag-encaixe" placeholder="hh:mm" inputmode="numeric" maxlength="5" autocomplete="off"></label>
+      </div>
       <label>Observações <textarea name="observacoes" rows="2" maxlength="500">${esc(a?.observacoes || '')}</textarea></label>`,
     aoConfirmar: async (d) => {
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(d.hora || '')) throw new Error('Escolha um horário livre ou informe um encaixe (hh:mm).');
       await api(a ? `/agendamentos/${a.id}` : '/agendamentos', { metodo: a ? 'PUT' : 'POST', corpo: d });
-      avisar('Agendamento salvo.', 'ok');
+      avisar(`Agendado: ${dataBR(d.data)} às ${d.hora}.`, 'ok');
       estado.dataAgenda = d.data;
       if (estado.aba === 'agenda') renderizar();
     },
   });
+
+  const elHora = $('#ag-hora');
+  const elEncaixe = $('#ag-encaixe');
+  const elHorarios = $('#ag-horarios');
+  const mostrarEscolha = () => { $('#ag-hora-escolhida').textContent = elHora.value ? `· ${elHora.value}` : ''; };
+  const escolher = (h) => {
+    elHora.value = h;
+    elHorarios.querySelectorAll('.horario').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.h === h)));
+    mostrarEscolha();
+  };
+
+  let pedido = 0;
+  async function carregarHorarios() {
+    const prof = $('#ag-prof').value;
+    const data = $('#ag-data').value;
+    if (!prof || !data) { elHorarios.innerHTML = '<p class="dica">Escolha o profissional e a data para ver os horários livres.</p>'; return; }
+    const meu = ++pedido;
+    elHorarios.innerHTML = '<p class="dica">Carregando horários…</p>';
+    const ocupados = await api(`/agendamentos?data=${data}&profissional_id=${prof}`).catch(() => []);
+    if (meu !== pedido) return;
+    const mapa = Object.fromEntries(ocupados.filter((x) => x.status !== 'cancelado' && x.id !== a?.id).map((x) => [x.hora, x.paciente]));
+    const agora = new Date();
+    const horaAgora = `${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}`;
+    const passado = (h) => data < hojeISO() || (data === hojeISO() && h < horaAgora);
+    const horarios = horariosDaAgenda();
+    const livres = horarios.filter((h) => !mapa[h] && !passado(h)).length;
+    elHorarios.innerHTML = horarios.map((h) => {
+      const ocupado = mapa[h];
+      const motivo = ocupado ? `Ocupado: ${ocupado}` : passado(h) ? 'Horário já passou' : 'Livre';
+      return `<button type="button" class="horario ${ocupado ? 'ocupado' : ''}" role="radio" data-h="${h}" aria-checked="${elHora.value === h}" title="${esc(motivo)}" ${ocupado || passado(h) ? 'disabled' : ''}>${h}</button>`;
+    }).join('') + (livres ? '' : '<p class="dica sem-horario">Nenhum horário livre neste dia. Use um encaixe ou escolha outra data.</p>');
+    // horário atual fora da grade (ex.: encaixe salvo antes)
+    if (elHora.value && !horarios.includes(elHora.value)) elEncaixe.value = elHora.value;
+    if (elHora.value && mapa[elHora.value]) escolher('');
+  }
+
+  elHorarios.addEventListener('click', (e) => {
+    const b = e.target.closest('.horario');
+    if (!b || b.disabled) return;
+    elEncaixe.value = '';
+    escolher(b.dataset.h);
+  });
+  elEncaixe.addEventListener('input', () => {
+    let v = elEncaixe.value.replace(/\D/g, '').slice(0, 4);
+    if (v.length > 2) v = `${v.slice(0, 2)}:${v.slice(2)}`;
+    elEncaixe.value = v;
+    escolher(/^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : '');
+  });
+  $('#ag-prof').addEventListener('change', carregarHorarios);
+  $('#ag-data').addEventListener('change', carregarHorarios);
+  mostrarEscolha();
+  carregarHorarios();
 }
 
 function modalCheckin(a) {
@@ -372,7 +639,7 @@ function modalCheckin(a) {
     titulo: `Check-in: ${a.paciente}`,
     ok: 'Gerar senha',
     corpo: `
-      <p>Consultório: <strong>${esc(a.consultorio_nome || 'qualquer')}</strong> · Horário ${esc(a.hora)}</p>
+      <p>Horário <strong>${esc(a.hora)}</strong> · ${esc(a.profissional_nome || 'Sem profissional')}${a.consultorio_nome ? ` · ${esc(a.consultorio_nome)}` : ' · qualquer consultório'}</p>
       <label class="linha-check"><input type="checkbox" name="prioridade"> Atendimento preferencial</label>`,
     aoConfirmar: async (d) => {
       const s = await api(`/agendamentos/${a.id}/checkin`, { metodo: 'POST', corpo: { prioridade: d.prioridade } });
@@ -557,11 +824,53 @@ function modalLocal(l = null) {
           <option value="consultorio" ${l?.tipo === 'consultorio' ? 'selected' : ''}>Consultório</option>
         </select>
       </label>
-      <label>Profissional (opcional, só consultórios) <input name="profissional" maxlength="80" value="${esc(l?.profissional || '')}" placeholder="Ex.: Dra. Ana Souza"></label>
+      <label>Profissional exibido na TV (opcional, só consultórios) <span class="dica">Para a agenda, cadastre em "Profissionais".</span><input name="profissional" maxlength="80" value="${esc(l?.profissional || '')}" placeholder="Ex.: Dra. Ana Souza"></label>
       <label class="linha-check"><input type="checkbox" name="ativo" ${!l || l.ativo ? 'checked' : ''}> Ativo</label>`,
     aoConfirmar: async (d) => {
       await api(l ? `/locais/${l.id}` : '/locais', { metodo: l ? 'PUT' : 'POST', corpo: d });
       avisar('Local salvo.', 'ok');
+      renderizar();
+    },
+  });
+}
+
+// ===================== PROFISSIONAIS =====================
+async function renderProfissionais() {
+  await Promise.all([carregarProfissionais(), carregarLocais()]);
+  conteudo.innerHTML = `
+    <div class="cabecalho">
+      <div><h1>Profissionais</h1><div class="subtitulo">Médicos, dentistas e demais profissionais que atendem por agendamento</div></div>
+      <div class="ferramentas"><button class="btn" data-acao="editarProfissional">+ Novo profissional</button></div>
+    </div>
+    <div class="cartao">
+      <p class="dica" style="margin-bottom:.8rem">O consultório informado é usado no check-in: a senha do paciente vai para a fila desse consultório.</p>
+      ${estado.profissionais.length ? `<table class="tabela">
+        <thead><tr><th>Nome</th><th>Especialidade</th><th>Consultório</th><th>Situação</th><th></th></tr></thead>
+        <tbody>${estado.profissionais.map((p) => `
+          <tr>
+            <td><strong>${esc(p.nome)}</strong></td>
+            <td>${esc(p.especialidade || '')}</td>
+            <td>${esc(p.consultorio_nome || 'Qualquer consultório')}</td>
+            <td>${p.ativo ? 'Ativo' : '<span class="selo cancelado">Inativo</span>'}</td>
+            <td><div class="acoes"><button class="btn pequeno secundario" data-acao="editarProfissional" data-id="${p.id}">Editar</button></div></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>` : '<p class="vazio-msg">Nenhum profissional cadastrado.</p>'}
+    </div>`;
+}
+
+function modalProfissional(p = null) {
+  abrirModal({
+    titulo: p ? 'Editar profissional' : 'Novo profissional',
+    corpo: `
+      <label>Nome <input name="nome" required maxlength="80" value="${esc(p?.nome || '')}" placeholder="Ex.: Dra. Ana Souza"></label>
+      <label>Especialidade / função <input name="especialidade" maxlength="60" value="${esc(p?.especialidade || '')}" placeholder="Ex.: Clínico geral, Dentista, Psicóloga"></label>
+      <label>Consultório onde atende <select name="consultorio_id">${opcoesConsultorio(p?.consultorio_id, { qualquer: true })}</select></label>
+      <label class="linha-check"><input type="checkbox" name="ativo" ${!p || p.ativo ? 'checked' : ''}> Ativo</label>`,
+    aoConfirmar: async (d) => {
+      await api(p ? `/profissionais/${p.id}` : '/profissionais', { metodo: p ? 'PUT' : 'POST', corpo: d });
+      avisar('Profissional salvo.', 'ok');
+      await carregarProfissionais();
       renderizar();
     },
   });
@@ -620,22 +929,37 @@ function modalUsuario(u = null) {
 }
 
 // ===================== CONFIGURAÇÕES =====================
+// Horas cheias e meias de 05:00 a 23:00
+const opcoesHora = (atual) => Array.from({ length: 37 }, (_, i) => {
+  const h = `${String(5 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`;
+  return `<option value="${h}" ${h === atual ? 'selected' : ''}>${h}</option>`;
+}).join('');
 async function renderConfig() {
   const c = await api('/admin/config');
   conteudo.innerHTML = `
     <div class="cabecalho"><h1>Configurações</h1></div>
-    <form id="form-config" class="cartao modal-corpo" style="max-width:640px">
+    <form id="form-config" class="cartao modal-corpo">
       <label>Nome da clínica <input name="nome_clinica" required maxlength="80" value="${esc(c.nome_clinica)}"></label>
       <label>Nome do paciente na TV (senhas de consultório)
         <select name="tv_nome_formato">
           <option value="abreviado" ${c.tv_nome_formato === 'abreviado' ? 'selected' : ''}>Abreviado — "Maria S." (recomendado / LGPD)</option>
           <option value="completo" ${c.tv_nome_formato === 'completo' ? 'selected' : ''}>Completo</option>
           <option value="oculto" ${c.tv_nome_formato === 'oculto' ? 'selected' : ''}>Não exibir (somente a senha)</option>
+          <option value="campainha" ${c.tv_nome_formato === 'campainha' ? 'selected' : ''}>Apenas campainha (somente a senha na tela, sem voz)</option>
         </select>
       </label>
       <label class="linha-check"><input type="checkbox" name="tv_voz" ${c.tv_voz === '1' ? 'checked' : ''}> Anunciar chamadas por voz na TV</label>
       <label>Mensagem do totem <input name="totem_mensagem" maxlength="120" value="${esc(c.totem_mensagem)}"></label>
       <label class="linha-check"><input type="checkbox" name="totem_impressao" ${c.totem_impressao === '1' ? 'checked' : ''}> Imprimir senha no totem</label>
+      <h2 style="margin:1rem 0 0">Agenda</h2>
+      <p class="dica" style="margin-top:-.4rem">Horários oferecidos ao marcar uma consulta. Fora deles ainda é possível marcar um encaixe.</p>
+      <div class="grade formulario">
+        <label>Primeiro horário <select name="agenda_inicio">${opcoesHora(c.agenda_inicio)}</select></label>
+        <label>Último horário termina às <select name="agenda_fim">${opcoesHora(c.agenda_fim)}</select></label>
+        <label>Duração de cada consulta
+          <select name="agenda_intervalo">${[10, 15, 20, 30, 40, 45, 60].map((m) => `<option value="${m}" ${Number(c.agenda_intervalo) === m ? 'selected' : ''}>${m} minutos</option>`).join('')}</select>
+        </label>
+      </div>
       <div><button class="btn" type="submit">Salvar configurações</button></div>
     </form>`;
   $('#form-config').addEventListener('submit', (ev) => {
@@ -650,8 +974,12 @@ async function renderConfig() {
           tv_voz: f.tv_voz.checked ? '1' : '0',
           totem_mensagem: f.totem_mensagem.value,
           totem_impressao: f.totem_impressao.checked ? '1' : '0',
+          agenda_inicio: f.agenda_inicio.value,
+          agenda_fim: f.agenda_fim.value,
+          agenda_intervalo: f.agenda_intervalo.value,
         },
       });
+      estado.config = await api('/config');
       avisar('Configurações salvas.', 'ok');
     });
   });
@@ -695,19 +1023,24 @@ const acoes = {
     await api(`/senhas/${id}/status`, { metodo: 'POST', corpo: { status } });
     renderizar();
   }),
+  escolherLocal: ({ id }) => {
+    estado.localId = Number(id) || null;
+    localStorage.setItem('ssc_local', estado.localId || '');
+    renderizar();
+  },
   encaminhar: ({ id }) => executar(() => modalEncaminhar(Number(id))),
   senhaRecepcao: ({ prioridade }) => executar(async () => {
     const s = await api('/senhas', { metodo: 'POST', corpo: { fila: 'recepcao', prioridade: prioridade === '1' } });
     mostrarResultado(s);
   }),
 
-  diaAgenda: ({ delta }) => {
-    if (delta === '0') estado.dataAgenda = hojeISO();
-    else {
-      const d = new Date(`${estado.dataAgenda}T12:00:00`);
-      d.setDate(d.getDate() + Number(delta));
-      estado.dataAgenda = hojeISO(d);
-    }
+  diaCalendario: ({ data }) => { estado.dataAgenda = data; renderizar(); },
+  mesAgenda: ({ delta }) => {
+    const d = dataLocal(estado.dataAgenda);
+    const alvo = new Date(d.getFullYear(), d.getMonth() + Number(delta), 1, 12);
+    // mantém o dia, limitado ao último dia do mês de destino
+    alvo.setDate(Math.min(d.getDate(), new Date(alvo.getFullYear(), alvo.getMonth() + 1, 0).getDate()));
+    estado.dataAgenda = hojeISO(alvo);
     renderizar();
   },
   novoAgendamento: () => modalAgendamento(),
@@ -719,6 +1052,7 @@ const acoes = {
     renderizar();
   }),
 
+  editarProfissional: ({ id }) => modalProfissional(id ? estado.profissionais.find((p) => p.id === Number(id)) : null),
   editarLocal: ({ id }) => modalLocal(id ? estado.locais.find((l) => l.id === Number(id)) : null),
   editarUsuario: ({ id }) => modalUsuario(id ? estado._usuarios.find((u) => u.id === Number(id)) : null),
   encerrarDia: () => executar(async () => {
@@ -736,4 +1070,5 @@ document.addEventListener('click', (ev) => {
   if (fn) { ev.preventDefault(); fn(el.dataset, el); }
 });
 
+iniciarSeletores();
 iniciar();

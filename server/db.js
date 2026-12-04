@@ -35,12 +35,22 @@ CREATE TABLE IF NOT EXISTS locais (
   ativo        INTEGER NOT NULL DEFAULT 1
 );
 
+-- Profissionais atendidos por agendamento (médico, dentista, psicólogo...)
+CREATE TABLE IF NOT EXISTS profissionais (
+  id              INTEGER PRIMARY KEY,
+  nome            TEXT NOT NULL,
+  especialidade   TEXT,
+  consultorio_id  INTEGER REFERENCES locais(id),
+  ativo           INTEGER NOT NULL DEFAULT 1
+);
+
 CREATE TABLE IF NOT EXISTS agendamentos (
   id              INTEGER PRIMARY KEY,
   paciente        TEXT NOT NULL,
   telefone        TEXT,
   documento       TEXT,
   consultorio_id  INTEGER REFERENCES locais(id),
+  profissional_id INTEGER REFERENCES profissionais(id),
   data            TEXT NOT NULL,
   hora            TEXT NOT NULL,
   observacoes     TEXT,
@@ -83,6 +93,19 @@ CREATE TABLE IF NOT EXISTS config (
 );
 `);
 
+// ---------- migrações de bancos antigos ----------
+const temColuna = (tabela, coluna) => db.prepare(`PRAGMA table_info(${tabela})`).all().some((c) => c.name === coluna);
+if (!temColuna('agendamentos', 'profissional_id')) {
+  db.exec('ALTER TABLE agendamentos ADD COLUMN profissional_id INTEGER REFERENCES profissionais(id)');
+  // O agendamento era por consultório: cada consultório com profissional informado vira um profissional
+  const locais = db.prepare("SELECT id, profissional FROM locais WHERE tipo = 'consultorio' AND profissional IS NOT NULL AND trim(profissional) <> ''").all();
+  for (const l of locais) {
+    const r = db.prepare('INSERT INTO profissionais (nome, consultorio_id) VALUES (?, ?)').run(l.profissional.trim(), l.id);
+    db.prepare('UPDATE agendamentos SET profissional_id = ? WHERE consultorio_id = ? AND profissional_id IS NULL').run(r.lastInsertRowid, l.id);
+  }
+}
+db.exec('CREATE INDEX IF NOT EXISTS idx_agendamentos_prof ON agendamentos (profissional_id, data)');
+
 // ---------- datas no horário local ----------
 const pad = (n) => String(n).padStart(2, '0');
 function hoje(d = new Date()) {
@@ -95,10 +118,13 @@ function agora(d = new Date()) {
 // ---------- configurações ----------
 const CONFIG_PADRAO = {
   nome_clinica: 'SSC - Clínica',
-  tv_nome_formato: 'abreviado', // completo | abreviado | oculto
+  tv_nome_formato: 'abreviado', // completo | abreviado | oculto | campainha
   tv_voz: '1',
   totem_mensagem: 'Toque na opção desejada para retirar sua senha',
   totem_impressao: '1',
+  agenda_inicio: '07:00',   // horários oferecidos no agendamento
+  agenda_fim: '18:00',
+  agenda_intervalo: '30',   // minutos entre um horário e outro
 };
 
 for (const [chave, valor] of Object.entries(CONFIG_PADRAO)) {

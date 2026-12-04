@@ -37,11 +37,14 @@ const SQL_SENHA = `
   SELECT s.*,
          l.nome AS local_nome, l.tipo AS local_tipo,
          c.nome AS consultorio_nome, c.profissional AS consultorio_profissional,
-         u.nome AS chamada_por_nome
+         u.nome AS chamada_por_nome,
+         pr.nome AS agenda_profissional
     FROM senhas s
     LEFT JOIN locais l   ON l.id = s.local_id
     LEFT JOIN locais c   ON c.id = s.consultorio_id
-    LEFT JOIN usuarios u ON u.id = s.chamada_por`;
+    LEFT JOIN usuarios u ON u.id = s.chamada_por
+    LEFT JOIN agendamentos ag  ON ag.id = s.agendamento_id
+    LEFT JOIN profissionais pr ON pr.id = ag.profissional_id`;
 
 const buscarSenha = (id) => db.prepare(`${SQL_SENHA} WHERE s.id = ?`).get(id);
 
@@ -77,7 +80,8 @@ function notificar(fila) {
 }
 
 function formatarNome(nome, formato) {
-  if (!nome || formato === 'oculto') return null;
+  // 'oculto' e 'campainha': a TV mostra só a senha, sem o nome
+  if (!nome || formato === 'oculto' || formato === 'campainha') return null;
   if (formato === 'completo') return nome;
   const partes = nome.trim().split(/\s+/);
   if (partes.length === 1) return partes[0];
@@ -92,9 +96,9 @@ function chamadaPublica(s, cfg = getConfig()) {
     fila: s.fila,
     prioridade: s.prioridade,
     paciente: s.fila === 'consultorio' ? formatarNome(s.paciente, cfg.tv_nome_formato) : null,
-    primeiro_nome: s.fila === 'consultorio' && cfg.tv_nome_formato !== 'oculto' && s.paciente ? s.paciente.trim().split(/\s+/)[0] : null,
+    primeiro_nome: s.fila === 'consultorio' && !['oculto', 'campainha'].includes(cfg.tv_nome_formato) && s.paciente ? s.paciente.trim().split(/\s+/)[0] : null,
     local: s.local_nome,
-    profissional: s.local_tipo === 'consultorio' ? s.consultorio_profissional : null,
+    profissional: s.local_tipo === 'consultorio' ? (s.agenda_profissional || s.consultorio_profissional) : null,
     chamada_em: s.chamada_em,
     vezes_chamada: s.vezes_chamada,
   };
@@ -114,9 +118,13 @@ app.get('/api/config', (req, res) => {
   const cfg = getConfig();
   res.json({
     nome_clinica: cfg.nome_clinica,
-    tv_voz: cfg.tv_voz === '1',
+    // 'Apenas campainha': a TV toca só a campainha, sem anunciar por voz
+    tv_voz: cfg.tv_voz === '1' && cfg.tv_nome_formato !== 'campainha',
     totem_mensagem: cfg.totem_mensagem,
     totem_impressao: cfg.totem_impressao === '1',
+    agenda_inicio: cfg.agenda_inicio,
+    agenda_fim: cfg.agenda_fim,
+    agenda_intervalo: Number(cfg.agenda_intervalo) || 30,
   });
 });
 
@@ -201,6 +209,45 @@ app.put('/api/locais/:id', exigir('gerente'), (req, res) => {
   if (!r.changes) throw new HttpError(404, 'Local não encontrado.');
   notificar();
   res.json(db.prepare('SELECT * FROM locais WHERE id = ?').get(int(req.params.id)));
+});
+
+// ===================== profissionais =====================
+const SQL_PROF = `SELECT p.*, l.nome AS consultorio_nome FROM profissionais p LEFT JOIN locais l ON l.id = p.consultorio_id`;
+
+app.get('/api/profissionais', exigir(), (req, res) => {
+  const todos = req.query.todos === '1' && NIVEL[req.usuario.perfil] >= NIVEL.gerente;
+  res.json(db.prepare(`${SQL_PROF} ${todos ? '' : 'WHERE p.ativo = 1'} ORDER BY p.nome`).all());
+});
+
+function dadosProfissional(b) {
+  const d = {
+    nome: exigirCampo(txt(b.nome, 80), 'o nome'),
+    especialidade: txt(b.especialidade, 60),
+    consultorio_id: int(b.consultorio_id),
+    ativo: b.ativo === false || b.ativo === 0 ? 0 : 1,
+  };
+  if (d.consultorio_id) buscarLocal(d.consultorio_id, 'consultorio');
+  return d;
+}
+
+app.post('/api/profissionais', exigir('gerente'), (req, res) => {
+  const d = dadosProfissional(req.body || {});
+  const r = db.prepare('INSERT INTO profissionais (nome, especialidade, consultorio_id, ativo) VALUES (?, ?, ?, ?)')
+    .run(d.nome, d.especialidade, d.consultorio_id, d.ativo);
+  notificar('agenda');
+  res.json(db.prepare(`${SQL_PROF} WHERE p.id = ?`).get(r.lastInsertRowid));
+});
+
+app.put('/api/profissionais/:id', exigir('gerente'), (req, res) => {
+  const d = dadosProfissional(req.body || {});
+  const id = int(req.params.id);
+  const r = db.prepare('UPDATE profissionais SET nome = ?, especialidade = ?, consultorio_id = ?, ativo = ? WHERE id = ?')
+    .run(d.nome, d.especialidade, d.consultorio_id, d.ativo, id);
+  if (!r.changes) throw new HttpError(404, 'Profissional não encontrado.');
+  // Agendamentos ainda não atendidos passam a usar o consultório atual do profissional
+  db.prepare("UPDATE agendamentos SET consultorio_id = ? WHERE profissional_id = ? AND senha_id IS NULL AND status = 'agendado'").run(d.consultorio_id, id);
+  notificar('agenda');
+  res.json(db.prepare(`${SQL_PROF} WHERE p.id = ?`).get(id));
 });
 
 // ===================== senhas =====================
@@ -302,14 +349,32 @@ app.post('/api/senhas/:id/status', exigir(), (req, res) => {
 
 // ===================== agendamentos =====================
 const SQL_AGENDA = `
-  SELECT a.*, c.nome AS consultorio_nome, c.profissional AS consultorio_profissional, s.codigo AS senha_codigo, s.status AS senha_status
+  SELECT a.*, c.nome AS consultorio_nome,
+         p.nome AS profissional_nome, p.especialidade AS profissional_especialidade,
+         s.codigo AS senha_codigo, s.status AS senha_status
     FROM agendamentos a
-    LEFT JOIN locais c ON c.id = a.consultorio_id
-    LEFT JOIN senhas s ON s.id = a.senha_id`;
+    LEFT JOIN locais c        ON c.id = a.consultorio_id
+    LEFT JOIN profissionais p ON p.id = a.profissional_id
+    LEFT JOIN senhas s        ON s.id = a.senha_id`;
 
+const DATA_ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+// ?data=AAAA-MM-DD (um dia) ou ?de=...&ate=... (período, para o calendário); ?profissional_id= filtra
 app.get('/api/agendamentos', exigir(), (req, res) => {
-  const data = txt(req.query.data, 10) || hoje();
-  res.json(db.prepare(`${SQL_AGENDA} WHERE a.data = ? ORDER BY a.hora, a.id`).all(data));
+  const de = txt(req.query.de, 10);
+  const ate = txt(req.query.ate, 10);
+  const filtros = [];
+  const params = [];
+  if (de && ate) {
+    if (!DATA_ISO.test(de) || !DATA_ISO.test(ate)) throw new HttpError(400, 'Período inválido.');
+    filtros.push('a.data BETWEEN ? AND ?');
+    params.push(de, ate);
+  } else {
+    filtros.push('a.data = ?');
+    params.push(txt(req.query.data, 10) || hoje());
+  }
+  if (int(req.query.profissional_id)) { filtros.push('a.profissional_id = ?'); params.push(int(req.query.profissional_id)); }
+  res.json(db.prepare(`${SQL_AGENDA} WHERE ${filtros.join(' AND ')} ORDER BY a.data, a.hora, a.id`).all(...params));
 });
 
 function dadosAgendamento(b) {
@@ -317,30 +382,42 @@ function dadosAgendamento(b) {
     paciente: exigirCampo(txt(b.paciente, 120), 'o nome do paciente'),
     telefone: txt(b.telefone, 30),
     documento: txt(b.documento, 30),
-    consultorio_id: int(b.consultorio_id),
+    profissional_id: exigirCampo(int(b.profissional_id), 'o profissional'),
+    consultorio_id: null,
     data: exigirCampo(txt(b.data, 10), 'a data'),
     hora: exigirCampo(txt(b.hora, 5), 'o horário'),
     observacoes: txt(b.observacoes, 500),
   };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.data)) throw new HttpError(400, 'Data inválida.');
-  if (!/^\d{2}:\d{2}$/.test(d.hora)) throw new HttpError(400, 'Horário inválido.');
-  if (d.consultorio_id) buscarLocal(d.consultorio_id, 'consultorio');
+  if (!DATA_ISO.test(d.data)) throw new HttpError(400, 'Data inválida.');
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(d.hora)) throw new HttpError(400, 'Horário inválido.');
+  const prof = db.prepare('SELECT * FROM profissionais WHERE id = ?').get(d.profissional_id);
+  if (!prof) throw new HttpError(400, 'Profissional não encontrado.');
+  // O consultório vem do cadastro do profissional (usado no check-in para gerar a senha)
+  d.consultorio_id = prof.consultorio_id;
   return d;
+}
+
+function verificarHorarioLivre(d, ignorarId = 0) {
+  const ocupado = db.prepare(`SELECT paciente FROM agendamentos
+     WHERE profissional_id = ? AND data = ? AND hora = ? AND status <> 'cancelado' AND id <> ?`).get(d.profissional_id, d.data, d.hora, ignorarId);
+  if (ocupado) throw new HttpError(409, `Este horário já está ocupado (${ocupado.paciente}).`);
 }
 
 app.post('/api/agendamentos', exigir(), (req, res) => {
   const d = dadosAgendamento(req.body || {});
-  const r = db.prepare(`INSERT INTO agendamentos (paciente, telefone, documento, consultorio_id, data, hora, observacoes, criado_por)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
-    .run(d.paciente, d.telefone, d.documento, d.consultorio_id, d.data, d.hora, d.observacoes, req.usuario.id);
+  verificarHorarioLivre(d);
+  const r = db.prepare(`INSERT INTO agendamentos (paciente, telefone, documento, profissional_id, consultorio_id, data, hora, observacoes, criado_por)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(d.paciente, d.telefone, d.documento, d.profissional_id, d.consultorio_id, d.data, d.hora, d.observacoes, req.usuario.id);
   notificar('agenda');
   res.json(db.prepare(`${SQL_AGENDA} WHERE a.id = ?`).get(r.lastInsertRowid));
 });
 
 app.put('/api/agendamentos/:id', exigir(), (req, res) => {
   const d = dadosAgendamento(req.body || {});
-  const r = db.prepare(`UPDATE agendamentos SET paciente = ?, telefone = ?, documento = ?, consultorio_id = ?, data = ?, hora = ?, observacoes = ? WHERE id = ?`)
-    .run(d.paciente, d.telefone, d.documento, d.consultorio_id, d.data, d.hora, d.observacoes, int(req.params.id));
+  verificarHorarioLivre(d, int(req.params.id));
+  const r = db.prepare(`UPDATE agendamentos SET paciente = ?, telefone = ?, documento = ?, profissional_id = ?, consultorio_id = ?, data = ?, hora = ?, observacoes = ? WHERE id = ?`)
+    .run(d.paciente, d.telefone, d.documento, d.profissional_id, d.consultorio_id, d.data, d.hora, d.observacoes, int(req.params.id));
   if (!r.changes) throw new HttpError(404, 'Agendamento não encontrado.');
   notificar('agenda');
   res.json(db.prepare(`${SQL_AGENDA} WHERE a.id = ?`).get(int(req.params.id)));
@@ -361,9 +438,10 @@ app.post('/api/agendamentos/:id/checkin', exigir(), (req, res) => {
   if (!a) throw new HttpError(404, 'Agendamento não encontrado.');
   if (a.senha_id) throw new HttpError(400, 'Este paciente já fez check-in.');
   if (['cancelado', 'atendido'].includes(a.status)) throw new HttpError(400, 'Agendamento encerrado.');
+  const prof = a.profissional_id ? db.prepare('SELECT consultorio_id FROM profissionais WHERE id = ?').get(a.profissional_id) : null;
   const s = criarSenha({
     fila: 'consultorio', prioridade: req.body?.prioridade ? 1 : 0, origem: 'painel', paciente: a.paciente,
-    consultorioId: a.consultorio_id, agendamentoId: a.id, senhaOrigemId: int(req.body?.senha_origem_id), usuarioId: req.usuario.id,
+    consultorioId: prof ? prof.consultorio_id : a.consultorio_id, agendamentoId: a.id, senhaOrigemId: int(req.body?.senha_origem_id), usuarioId: req.usuario.id,
   });
   db.prepare("UPDATE agendamentos SET status = 'chegou', senha_id = ? WHERE id = ?").run(s.id, a.id);
   if (req.body?.senha_origem_id) {
@@ -441,7 +519,17 @@ app.get('/api/relatorios', exigir('gerente'), (req, res) => {
 app.get('/api/admin/config', exigir('admin'), (req, res) => res.json(getConfig()));
 
 app.put('/api/admin/config', exigir('admin'), (req, res) => {
-  setConfig(req.body || {});
+  const b = req.body || {};
+  const hhmm = /^([01]\d|2[0-3]):[0-5]\d$/;
+  if (b.agenda_inicio !== undefined || b.agenda_fim !== undefined) {
+    if (!hhmm.test(b.agenda_inicio) || !hhmm.test(b.agenda_fim) || b.agenda_inicio >= b.agenda_fim) {
+      throw new HttpError(400, 'Horário da agenda inválido: o início deve ser antes do fim.');
+    }
+  }
+  if (b.agenda_intervalo !== undefined && ![10, 15, 20, 30, 40, 45, 60].includes(Number(b.agenda_intervalo))) {
+    throw new HttpError(400, 'Intervalo da agenda inválido.');
+  }
+  setConfig(b);
   io.emit('config');
   res.json(getConfig());
 });

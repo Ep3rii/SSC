@@ -3,7 +3,7 @@
 //   ?fila=recepcao | ?fila=consultorio  -> mostra só uma fila (para usar duas TVs)
 //   ?som=auto  -> não exibe o aviso "ativar som" (use com Chrome em modo quiosque)
 //   ?som=off   -> TV muda (sem campainha nem voz)
-import { api, esc, relogio } from '/shared/util.js';
+import { api, esc } from '/shared/util.js';
 
 const params = new URLSearchParams(location.search);
 const filaUnica = ['recepcao', 'consultorio'].includes(params.get('fila')) ? params.get('fila') : null;
@@ -11,49 +11,52 @@ const modoSom = params.get('som') || 'manual';
 let config = { tv_voz: true };
 
 const $ = (s) => document.querySelector(s);
-relogio($('#relogio'), { comData: true });
 
-if (filaUnica) {
-  $('#colunas').classList.add('unica');
-  document.querySelectorAll('.coluna').forEach((c) => c.classList.toggle('oculta', c.dataset.fila !== filaUnica));
+// ---------------- relógio: "sex, 04 dez" + "14:35" ----------------
+const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+function tique() {
+  const d = new Date();
+  $('#data').textContent = `${DIAS[d.getDay()]}, ${String(d.getDate()).padStart(2, '0')} ${MESES[d.getMonth()]}`;
+  $('#hora').textContent = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 }
+tique();
+setInterval(tique, 1000);
 
 // ---------------- renderização ----------------
 function blocoChamada(c) {
-  const partes = [];
-  if (c.paciente) partes.push(`<div class="paciente">${esc(c.paciente)}</div>`);
-  partes.push(`<div class="codigo">${esc(c.codigo)}</div>`);
-  partes.push(`<div class="local">${esc(c.local || '')}</div>`);
-  if (c.profissional) partes.push(`<div class="profissional">${esc(c.profissional)}</div>`);
-  return partes.join('');
+  return `
+    <div class="rotulo">SENHA</div>
+    <div class="codigo">${esc(c.codigo)}</div>
+    ${c.paciente ? `<div class="paciente">${esc(c.paciente)}</div>` : ''}
+    <div class="traco"></div>
+    <div class="local">${esc(c.local || '')}</div>
+    ${c.profissional ? `<div class="profissional">${esc(c.profissional)}</div>` : ''}`;
 }
 
-let ultimoIdExibido = {};
+let ultimaChave = null;
 function renderizar(estado) {
-  for (const fila of ['recepcao', 'consultorio']) {
-    const coluna = document.querySelector(`.coluna[data-fila="${fila}"]`);
-    const [atual, ...anteriores] = estado[fila] || [];
-    const elAtual = coluna.querySelector('.atual');
-    if (atual) {
-      elAtual.className = 'atual';
-      elAtual.innerHTML = blocoChamada(atual);
-      const chave = `${atual.id}-${atual.vezes_chamada}`;
-      if (ultimoIdExibido[fila] && ultimoIdExibido[fila] !== chave) {
-        void elAtual.offsetWidth;
-        elAtual.classList.add('piscar');
-      }
-      ultimoIdExibido[fila] = chave;
-    } else {
-      elAtual.className = 'atual vazio';
-      elAtual.innerHTML = '<p>Aguardando chamadas</p>';
-    }
-    coluna.querySelector('.historico').innerHTML = anteriores.slice(0, 5).map((c) => `
-      <li>
-        <span class="h-codigo">${esc(c.codigo)}</span>
-        <span class="h-nome">${esc(c.paciente || '')}</span>
-        <span class="h-local">${esc(c.local || '')}</span>
-      </li>`).join('');
+  const filas = filaUnica ? [filaUnica] : ['recepcao', 'consultorio'];
+  const chamadas = filas.flatMap((f) => estado[f] || [])
+    .sort((a, b) => (b.chamada_em || '').localeCompare(a.chamada_em || '') || b.id - a.id);
+  const [atual, ...anteriores] = chamadas;
+  const el = $('#atual');
+  if (atual) {
+    const chave = `${atual.id}-${atual.vezes_chamada}`;
+    el.className = 'chamada-atual';
+    el.innerHTML = blocoChamada(atual);
+    if (ultimaChave && ultimaChave !== chave) { void el.offsetWidth; el.classList.add('nova'); }
+    ultimaChave = chave;
+  } else {
+    el.className = 'chamada-atual vazio';
+    el.innerHTML = '<img class="simbolo" src="/shared/marca/ssc-simbolo-cor.svg" alt=""><p>Aguardando chamadas</p>';
   }
+  $('#historico').innerHTML = anteriores.slice(0, 3).map((c) => `
+    <li class="${c.prioridade ? 'preferencial' : ''}">
+      <span class="h-codigo">${esc(c.codigo)}</span>
+      <span class="h-local">${esc(c.local || '')}</span>
+      ${c.paciente ? `<span class="h-paciente">${esc(c.paciente)}</span>` : ''}
+    </li>`).join('');
 }
 
 async function atualizar() {
@@ -71,6 +74,7 @@ async function carregarConfig() {
   try {
     config = await api('/config');
     $('#nome-clinica').textContent = config.nome_clinica;
+    $('#mensagem-rodape').textContent = config.tv_voz && modoSom !== 'off' ? 'Fique atento à TV e ao chamado por voz' : 'Fique atento à TV';
     document.title = `${config.nome_clinica} - TV`;
   } catch (e) { console.error(e); }
 }
@@ -152,7 +156,7 @@ async function processarAnuncios() {
   const destaque = $('#destaque');
   while (anuncios.length) {
     const c = anuncios.shift();
-    destaque.innerHTML = `<div class="rotulo">${c.fila === 'recepcao' ? 'Recepção' : 'Consultório'}</div>${blocoChamada(c)}`;
+    destaque.innerHTML = blocoChamada(c);
     destaque.classList.remove('oculto');
     const inicio = Date.now();
     await campainha();
