@@ -495,12 +495,13 @@ html { font-size: clamp(13px, min(0.62vw + 7px, 1.25vh + 5px), 22px); scrollbar-
 .seletor-check { width: 1.05rem; height: 1.05rem; flex: none; color: var(--verde); visibility: hidden; }
 .seletor-opcao.atual .seletor-check { visibility: visible; }
 @keyframes painel-surgir { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-.seletor-painel.compacto .seletor-grade { grid-template-columns: repeat(auto-fill, minmax(4.8rem, 1fr)); gap: .35rem; }
-.seletor-painel.compacto .seletor-opcao { justify-content: center; min-height: 2.4rem; padding: .4rem .3rem; font-variant-numeric: tabular-nums; }
+.seletor-painel.compacto .seletor-grade { grid-template-columns: repeat(auto-fill, minmax(max(4.8rem, var(--coluna-min, 0rem)), 1fr)); gap: .4rem; }
+.seletor-painel.compacto .seletor-opcao { justify-content: center; min-height: 2.4rem; padding: .4rem .6rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .seletor-painel.compacto .seletor-check { display: none; }
 .seletor-painel.compacto .seletor-opcao.atual { background: var(--verde-texto); border-color: var(--verde-texto); color: #fff; font-weight: 700; }
 .seletor-opcao.hoje { box-shadow: inset 0 0 0 2px var(--verde); }
 .seletor-painel.compacto.anos .seletor-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.seletor-painel.compacto.anos .seletor-opcao { min-height: 2.9rem; }
 
 /* ---------- campos de data (todos os <input type="date"> do painel; ver datas.js) ---------- */
 .data-nativo { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; border: 0 !important; opacity: 0; pointer-events: none; }
@@ -680,6 +681,9 @@ html { font-size: clamp(13px, min(0.62vw + 7px, 1.25vh + 5px), 22px); scrollbar-
 .cal-dia:disabled, .cal-dia.domingo:disabled { color: #A9B5C3; opacity: 1; }
 /* cartões lado a lado terminam alinhados */
 .grade > .cartao { margin-bottom: 0; }
+/* a grade de cartões guarda o mesmo espaço que um cartão para o que vem depois (ex.: Fechamento do dia) */
+.grade.duas { margin-bottom: 1.6rem; }
+.grade.duas:last-child { margin-bottom: 0; }
 /* observação longa do paciente numa linha, com o texto completo no title */
 .dia-agenda .tabela td:nth-child(2) .dica { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 16rem; }
 

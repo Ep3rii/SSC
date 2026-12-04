@@ -669,7 +669,7 @@ async function renderAgenda() {
         <div class="cal-topo">
           <button class="btn secundario icone-btn" data-acao="mesAgenda" data-delta="-1" aria-label="Mês anterior">${icone('anterior')}</button>
           <div class="cal-escolha">
-            <select id="cal-mes" aria-label="Mês">${MESES.map((m, i) => `<option value="${i}" ${i === sel.getMonth() ? 'selected' : ''} ${i === new Date().getMonth() && sel.getFullYear() === new Date().getFullYear() ? 'data-marca="hoje"' : ''}>${m[0].toUpperCase()}${m.slice(1)}</option>`).join('')}</select>
+            <select id="cal-mes" aria-label="Mês" data-tipo="mes">${MESES.map((m, i) => `<option value="${i}" ${i === sel.getMonth() ? 'selected' : ''} ${i === new Date().getMonth() && sel.getFullYear() === new Date().getFullYear() ? 'data-marca="hoje"' : ''}>${m[0].toUpperCase()}${m.slice(1)}</option>`).join('')}</select>
             <select id="cal-ano" aria-label="Ano" data-tipo="ano">${Array.from({ length: 12 }, (_, k) => sel.getFullYear() - 4 + k).map((a) => `<option value="${a}" ${a === sel.getFullYear() ? 'selected' : ''} ${a === new Date().getFullYear() ? 'data-marca="hoje"' : ''}>${a}</option>`).join('')}</select>
           </div>
           <button class="btn secundario icone-btn" data-acao="mesAgenda" data-delta="1" aria-label="Próximo mês">${icone('proximo')}</button>
