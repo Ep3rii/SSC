@@ -31,15 +31,48 @@ async function baixar(url, destino) {
   fs.writeFileSync(destino, Buffer.from(await r.arrayBuffer()));
 }
 
+// Avisos de terceiros (obrigatórios ao redistribuir): licença de cada dependência e da fonte Poppins.
+// A licença do Node.js acompanha o próprio Node (arquivo LICENSE na pasta do Node).
+function gerarAvisosDeTerceiros(app) {
+  const lerLicenca = (pasta) => {
+    const arq = fs.readdirSync(pasta).find((f) => /^(licen[sc]e|copying)(\.(md|txt))?$/i.test(f));
+    return arq ? fs.readFileSync(path.join(pasta, arq), 'utf8').trim() : '';
+  };
+  const mods = path.join(app, 'node_modules');
+  const pacotes = [];
+  for (const nome of fs.readdirSync(mods)) {
+    if (nome.startsWith('.')) continue;
+    const dirs = nome.startsWith('@') ? fs.readdirSync(path.join(mods, nome)).map((n) => path.join(nome, n)) : [nome];
+    for (const d of dirs) {
+      const pj = path.join(mods, d, 'package.json');
+      if (fs.existsSync(pj)) pacotes.push([d, JSON.parse(fs.readFileSync(pj, 'utf8'))]);
+    }
+  }
+  pacotes.sort(([a], [b]) => a.localeCompare(b));
+  const blocos = pacotes.map(([d, pj]) => `${pj.name} ${pj.version} — licença ${pj.license || 'ver texto'}${pj.homepage ? `\n${pj.homepage}` : ''}\n\n${lerLicenca(path.join(mods, d)) || `Licença: ${pj.license}`}`);
+  blocos.push(`Poppins (fonte) — SIL Open Font License 1.1\n\n${fs.readFileSync(path.join(RAIZ, 'web', 'shared', 'fontes', 'OFL.txt'), 'utf8').trim()}`);
+  const linha = '-'.repeat(100);
+  fs.writeFileSync(path.join(app, 'THIRD-PARTY-NOTICES.txt'), `AVISOS DE TERCEIROS — SSC ${VERSAO}
+O SSC é software proprietário (veja LICENSE e TERMOS-DE-LICENCA.md). Ele inclui os componentes de código aberto
+abaixo, cada um distribuído sob a sua própria licença, reproduzida integralmente. Os pacotes de instalação também
+incluem o Node.js (https://nodejs.org), cuja licença acompanha o próprio Node.js (arquivo LICENSE na pasta do Node).
+${'='.repeat(100)}
+
+${blocos.join(`\n\n${linha}\n\n`)}
+`);
+  log(`avisos de terceiros: ${pacotes.length} pacotes + fonte Poppins`);
+}
+
 // ---------- 1. aplicação com dependências de produção ----------
 fs.rmSync(DIST, { recursive: true, force: true });
 const APP = path.join(TEMP, 'ssc');
 fs.mkdirSync(APP, { recursive: true });
-for (const item of ['server', 'web', 'package.json', 'package-lock.json', 'README.md']) {
+for (const item of ['server', 'web', 'package.json', 'package-lock.json', 'README.md', 'LICENSE', 'TERMOS-DE-LICENCA.md', 'SECURITY.md', 'docs']) {
   fs.cpSync(path.join(RAIZ, item), path.join(APP, item), { recursive: true });
 }
 log('instalando dependências de produção…');
 npm(['ci', '--omit=dev', '--no-audit', '--no-fund'], APP);
+gerarAvisosDeTerceiros(APP);
 
 log('gerando ssc-app.tar.gz…');
 tar(['-czf', path.join(DIST, 'ssc-app.tar.gz'), 'ssc'], TEMP);
@@ -105,6 +138,9 @@ const TEMP_WIN = path.join(TEMP, 'windows');
 const WIN = path.join(TEMP_WIN, 'SSC');
 fs.mkdirSync(path.join(WIN, 'node'), { recursive: true });
 for (const f of ['node.exe', 'LICENSE']) fs.copyFileSync(path.join(pastaNode, f), path.join(WIN, 'node', f));
+// documentos legais também na raiz do pacote, à vista do cliente
+for (const f of ['LICENSE', 'TERMOS-DE-LICENCA.md']) fs.copyFileSync(path.join(RAIZ, f), path.join(WIN, f));
+fs.copyFileSync(path.join(APP, 'THIRD-PARTY-NOTICES.txt'), path.join(WIN, 'THIRD-PARTY-NOTICES.txt'));
 fs.cpSync(APP, path.join(WIN, 'app'), { recursive: true });
 
 // servidor (usado pela tarefa que inicia com o Windows e pelo "Iniciar SSC")
@@ -143,6 +179,8 @@ if errorlevel 8 (
   exit /b 1
 )
 if not exist "%DESTINO%\\dados" mkdir "%DESTINO%\\dados"
+rem dados dos pacientes: acesso somente para o sistema (servico) e para administradores
+icacls "%DESTINO%\\dados" /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" >nul
 rem inicia junto com o Windows, mesmo sem ninguem logado
 schtasks /Create /TN "SSC" /TR "\\"%DESTINO%\\ssc-servidor.cmd\\"" /SC ONSTART /RU SYSTEM /RL HIGHEST /F >nul
 if errorlevel 1 (
@@ -178,7 +216,10 @@ echo   Painel:  http://localhost:%PORTA%/painel   (usuario admin / senha admin12
 echo   Na TV, no totem e nos outros PCs use o IP deste computador:
 powershell -NoProfile -Command "Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } | ForEach-Object { '    http://' + $_.IPAddress + ':%PORTA%/painel    /tv    /totem' }"
 echo.
-echo   O SSC inicia sozinho junto com o Windows. Dados em: %DESTINO%\\dados  (faca backup)
+echo   O SSC inicia sozinho junto com o Windows. Dados em: %DESTINO%\\dados
+echo   Backup automatico diario em %DESTINO%\\dados\\backups - copie para fora deste computador.
+echo   No primeiro acesso (admin / admin123) o sistema pede uma nova senha.
+echo   Uso sujeito aos Termos de Licenca (TERMOS-DE-LICENCA.md).
 echo   Atalho criado na area de trabalho: "SSC - Painel".
 echo.
 start "" "http://localhost:%PORTA%/painel"
@@ -220,7 +261,7 @@ INSTALAR
   1. Extraia este .zip (botão direito > "Extrair tudo...").
   2. Dê dois cliques em "Instalar.bat" e aceite o pedido de administrador.
   3. Pronto: o painel abre no navegador.
-     Usuário: admin   Senha: admin123   (troque no primeiro acesso)
+     Usuário: admin   Senha: admin123   (no primeiro acesso o sistema pede uma nova senha)
 
 O instalador:
   - copia o SSC para C:\\SSC (o Node.js já vem junto, não precisa instalar nada);
@@ -236,7 +277,13 @@ ATUALIZAR
   Baixe o pacote novo, extraia e rode "Instalar.bat" de novo. Os dados são mantidos.
 
 BACKUP
-  Copie a pasta C:\\SSC\\dados (contém os dados dos pacientes).
+  O SSC faz backup automático todos os dias em C:\\SSC\\dados\\backups (últimos 14 dias).
+  Copie essa pasta regularmente para fora deste computador (HD externo ou nuvem da clínica).
+
+LICENÇA E SEGURANÇA
+  Uso sujeito aos Termos de Licença (TERMOS-DE-LICENCA.md) e à licença (LICENSE).
+  Componentes de terceiros: THIRD-PARTY-NOTICES.txt.
+  Segurança e privacidade: pasta app\\docs (SEGURANCA.md e PRIVACIDADE-LGPD.md).
 
 DESINSTALAR
   Rode C:\\SSC\\Desinstalar.bat (os dados são mantidos; apague C:\\SSC para remover tudo).

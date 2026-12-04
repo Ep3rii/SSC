@@ -668,3 +668,10 @@ html { font-size: clamp(13px, min(0.62vw + 7px, 1.25vh + 5px), 22px); scrollbar-
 .grade > .cartao { margin-bottom: 0; }
 /* observação longa do paciente numa linha, com o texto completo no title */
 .dia-agenda .tabela td:nth-child(2) .dica { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 16rem; }
+
+/* configurações: seção de privacidade em largura total, com o backup ao lado */
+.form-secoes .secao-larga { grid-column: 1 / -1; }
+.form-secoes .duas-colunas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem 3rem; align-items: start; }
+.form-secoes .duas-colunas > div { display: flex; flex-direction: column; gap: .8rem; }
+.form-secoes code { overflow-wrap: anywhere; }
+@media (max-width: 1100px) { .form-secoes .duas-colunas { grid-template-columns: 1fr; } }

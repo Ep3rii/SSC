@@ -53,19 +53,20 @@ Para usar outra porta: `sudo SSC_PORTA=8080 sh SSC-Linux-x64.run`
 
 ### Primeiro acesso
 
-Abra o painel e entre com o **usuário `admin` e a senha `admin123`**. **Troque a senha** logo em seguida ("Trocar senha", no menu). Depois:
+Abra o painel e entre com o **usuário `admin` e a senha `admin123`**. O sistema **obriga** a criar uma senha nova nesse primeiro acesso (mínimo de 8 caracteres, com letras e números). Depois:
 
 1. **Configurações**: nome da clínica, como o nome do paciente aparece na TV e os horários da agenda.
 2. **Guichês e consultórios**: ajuste os nomes como devem aparecer na TV.
 3. **Profissionais**: cadastre médicos, dentistas e outros profissionais, cada um com o seu consultório. Isso é necessário para a agenda.
-4. **Usuários**: crie um login para cada atendente.
+4. **Usuários**: crie um login para cada pessoa da equipe. Cada um cria a própria senha no primeiro acesso.
+5. **Configurações › Privacidade**: escolha por quanto tempo guardar os nomes dos pacientes (padrão: 1 ano).
 
 ### Atualizar, fazer backup e desinstalar
 
 | | Windows | Linux |
 |---|---|---|
 | **Atualizar** | Extraia o pacote novo e rode `Instalar.bat` | Rode o `.run` da versão nova |
-| **Backup** (dados dos pacientes) | Copie a pasta `C:\SSC\dados` | Copie a pasta `/var/lib/ssc` |
+| **Backup** (automático, diário) | Fica em `C:\SSC\dados\backups`. Copie para fora do computador | Fica em `/var/lib/ssc/backups`. Copie para fora do computador |
 | **Ver o serviço** | Agendador de Tarefas › tarefa **SSC** | `sudo systemctl status ssc` · logs: `journalctl -u ssc -f` |
 | **Desinstalar** | Rode `C:\SSC\Desinstalar.bat` (mantém os dados) | `sudo systemctl disable --now ssc && sudo rm -rf /opt/ssc /etc/systemd/system/ssc.service` (mantém os dados) |
 
@@ -127,13 +128,40 @@ A agenda é um calendário interno do painel, organizado por **profissional**. A
 
 | Perfil | Pode |
 |---|---|
-| **Administrador** | Tudo, inclusive configurações do sistema e criação de gerentes e administradores. |
+| **Administrador** | Tudo, inclusive configurações do sistema, criação de gerentes e administradores e a **Auditoria** (acessos e ações administrativas). |
 | **Gerente** | Tudo o que o atendente faz, mais relatórios, profissionais, guichês e consultórios, cadastro de atendentes e encerramento de senhas pendentes. |
 | **Atendente** | Atendimento (chamar, rechamar, finalizar), agenda, check-in e emissão de senhas. |
 
 ### Privacidade (LGPD)
 
-Por padrão, a TV mostra o nome **abreviado** ("Maria S.") e a voz fala só o primeiro nome. Em *Configurações* é possível mostrar o nome completo, ocultar o nome (só a senha) ou usar **apenas campainha** (a TV mostra só a senha e toca a campainha, sem voz). Os dados ficam só no computador da clínica.
+- **Dados:** ficam só no computador da clínica. Nada é enviado ao fornecedor nem à internet.
+- **Nome na TV:** aparece **abreviado** ("Maria S.") por padrão, e a voz fala só o primeiro nome. Em *Configurações* é possível mostrar o nome completo, ocultar o nome ou usar **apenas campainha** (só a senha, sem voz).
+- **Retenção:** depois do prazo escolhido em *Configurações › Privacidade* (padrão: 1 ano), nomes e contatos de pacientes antigos são apagados automaticamente.
+
+Detalhes em [docs/PRIVACIDADE-LGPD.md](docs/PRIVACIDADE-LGPD.md).
+
+---
+
+## Segurança
+
+Os principais controles do SSC:
+- **Senhas:** guardadas com *scrypt*; troca obrigatória da senha inicial e de senhas definidas por outra pessoa.
+- **Login:** bloqueio progressivo contra tentativas de adivinhar a senha.
+- **Sessões:** expiram em 7 dias.
+- **Perfis de acesso:** verificados pelo servidor em cada operação.
+- **Navegador:** cabeçalhos de segurança, com CSP sem scripts embutidos.
+- **Auditoria:** registro de acessos e ações administrativas.
+- **Backup:** automático, todos os dias.
+- **HTTPS:** opcional.
+- **Instaladores:** reforçados no Windows e no Linux.
+
+Veja [SECURITY.md](SECURITY.md), que traz a política e como relatar vulnerabilidades, e [docs/SEGURANCA.md](docs/SEGURANCA.md), com os detalhes técnicos, a lista de verificação da clínica e como restaurar um backup.
+
+## Licença
+
+Software **proprietário**. Copyright © 2026 Euzébio Pereira da Silva Filho. Todos os direitos reservados.
+
+O uso exige uma licença por clínica ou unidade, nos [Termos de Licença de Uso](TERMOS-DE-LICENCA.md). Veja também [LICENSE](LICENSE). Os componentes de código aberto incluídos (Node.js, Express, Socket.IO, fonte Poppins) seguem as próprias licenças, listadas no `THIRD-PARTY-NOTICES.txt` que acompanha os instaladores.
 
 ---
 
@@ -153,6 +181,9 @@ O servidor mostra os endereços da rede local ao iniciar. Os dados ficam em `dat
 | `PORT` | `3000` | Porta principal (todas as telas). |
 | `HOST` | `0.0.0.0` | Interface de rede. |
 | `SSC_DATA_DIR` | `./data` | Pasta do banco de dados. |
+| `SSC_BACKUP_DIR` | `<SSC_DATA_DIR>/backups` | Pasta dos backups automáticos diários. |
+| `SSC_BACKUP_DIAS` | `14` | Quantos backups diários manter. |
+| `SSC_TLS_CERT`, `SSC_TLS_KEY` | — | Certificado e chave (PEM) para usar **HTTPS**. |
 | `PORTA_PAINEL`, `PORTA_TV`, `PORTA_TOTEM` | — | Porta dedicada por tela. Exemplo: `PORTA_TV=8082` faz `http://IP:8082` abrir a TV. |
 
 **Gerar os instaladores**: `npm run empacotar`. O comando baixa o Node.js LTS oficial (conferido pelo SHA-256) e cria em `dist/`:
@@ -169,13 +200,17 @@ Anexe os pacotes ao release da versão no GitHub. Como o repositório é privado
 server/
   index.js        rotas da API, Socket.IO (tempo real) e servidor
   db.js           esquema SQLite, migrações, configurações e dados iniciais
-  auth.js         senhas (scrypt), sessões e perfis
+  auth.js         senhas (scrypt), política de senhas, sessões, perfis e bloqueio de tentativas
+  seguranca.js    cabeçalhos HTTP de segurança e auditoria
+  manutencao.js   backup diário, anonimização (LGPD) e limpeza automática
 web/
   painel/         tela do PC (painel.js) e componentes de seletor e de data
   tv/             tela da TV
   totem/          tela do totem
   shared/         CSS da marca (base.css), utilitários, logos (marca/) e fonte Poppins (fontes/)
 install.sh        instalador do Linux
+docs/             SEGURANCA.md (segurança) e PRIVACIDADE-LGPD.md (privacidade)
+.github/          verificação automática (GitHub Actions) e Dependabot
 scripts/
   empacotar.mjs   gera os pacotes de instalação
 ```

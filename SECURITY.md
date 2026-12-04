@@ -1,0 +1,61 @@
+# Política de segurança
+
+## Versões com correções de segurança
+
+| Versão | Recebe correções |
+|---|---|
+| 2.3.x (atual) | Sim |
+| 2.2.x | Só falhas críticas, até 30/06/2027 |
+| Anteriores a 2.2 | Não. Atualize para a versão atual |
+
+## Como relatar uma vulnerabilidade
+
+**Não abra uma issue pública.** Envie os detalhes para **[E-MAIL DE CONTATO]** com o assunto `SSC - segurança`, incluindo:
+
+- a versão do SSC (aparece em *Configurações* e no nome do instalador);
+- o passo a passo para reproduzir e o impacto esperado (ex.: acesso sem login, vazamento de dados de pacientes);
+- se possível, uma prova de conceito. **Não use dados reais de pacientes.**
+
+Prazos:
+
+| Etapa | Prazo |
+|---|---|
+| Confirmação de recebimento | Até 3 dias úteis |
+| Avaliação inicial e classificação | Até 10 dias úteis |
+| Correção de falha **crítica** ou **alta** | Até 30 dias, com versão de correção e aviso aos clientes |
+| Correção das demais | Na próxima versão |
+
+Pedimos que a vulnerabilidade não seja divulgada antes da correção estar disponível aos clientes. Quem relatar de boa-fé, sem acessar dados de terceiros nem prejudicar o funcionamento de clínicas, não será alvo de medidas legais.
+
+### Fora do escopo
+
+- Problemas que exigem acesso de administrador ao Servidor ou à máquina do cliente.
+- Ataques a redes ou computadores do cliente que não envolvam o SSC.
+- Falta de HTTPS quando o cliente optou por não configurá-lo. A configuração está documentada.
+- Engenharia social e ataques físicos.
+
+## Resumo das proteções
+
+O SSC funciona **só na rede local da clínica**, e os dados ficam no computador servidor da própria clínica. O resumo abaixo detalha as proteções. A descrição completa, com a lista do que cabe à clínica fazer, está em [docs/SEGURANCA.md](docs/SEGURANCA.md).
+
+- **Senhas:**
+  - guardadas com *scrypt* e salt aleatório, nunca em texto;
+  - política mínima: 8 caracteres, com letras e números, sem senhas óbvias, sem o nome nem o usuário da pessoa.
+- **Troca obrigatória de senha:** no primeiro acesso com a senha inicial e sempre que outra pessoa definir a senha.
+- **Sessões:**
+  - token aleatório de 256 bits, que expira em 7 dias;
+  - logout encerra a sessão, e trocar a senha encerra as sessões dos outros computadores.
+- **Contra tentativas de adivinhar senhas:**
+  - bloqueio progressivo por usuário e por endereço;
+  - o tempo de resposta não revela se o usuário existe.
+- **Perfis:** atendente, gerente e administrador, verificados pelo servidor em cada operação.
+- **Cabeçalhos de segurança:** CSP sem scripts embutidos, proteção contra *clickjacking*, `nosniff`, sem `Referer` e API fora do cache.
+- **Auditoria:** registro de acessos, tentativas falhas e ações administrativas, sem dados de pacientes, guardado por 2 anos.
+- **LGPD:** anonimização automática de nomes e contatos de pacientes após o prazo escolhido pela clínica (padrão: 1 ano). A TV mostra o nome abreviado por padrão.
+- **Backup automático diário** do banco, mantendo os últimos 14 dias.
+- **HTTPS opcional**, com certificado da clínica.
+- **Instaladores:**
+  - o Node.js embutido tem o SHA-256 conferido;
+  - no Windows, a pasta de dados fica restrita ao sistema e aos administradores;
+  - no Linux, o serviço roda com usuário próprio, sem privilégios e com o sistema de arquivos protegido.
+- **Dependências:** verificadas com `npm audit` e atualizadas pelo Dependabot.

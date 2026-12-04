@@ -1,0 +1,36 @@
+SSC — Sistema de Senhas de Consultórios/Clínicas
+Copyright © 2026 Euzébio Pereira da Silva Filho. Todos os direitos reservados.
+
+LICENÇA DE SOFTWARE PROPRIETÁRIO
+
+Este software, incluindo o código-fonte, o código executável, a documentação, a identidade visual
+(nome, logotipos, ícones e telas) e quaisquer arquivos que o acompanhem (o "Software"), é de
+propriedade exclusiva do titular indicado acima e é protegido pela Lei nº 9.609/1998 (Lei do
+Software), pela Lei nº 9.610/1998 (Lei de Direitos Autorais) e pelos tratados internacionais
+aplicáveis.
+
+O Software NÃO é de código aberto. Nenhum direito é concedido a quem o obtiver, exceto:
+
+  1. ao cliente que tenha contratado uma licença de uso, nos limites dos TERMOS DE LICENÇA DE USO
+     (arquivo TERMOS-DE-LICENCA.md) e do contrato ou proposta comercial correspondente; e
+  2. a pessoas expressamente autorizadas por escrito pelo titular.
+
+Sem essa autorização, é proibido, total ou parcialmente:
+  - copiar, reproduzir, instalar ou usar o Software;
+  - modificar, traduzir, adaptar ou criar obras derivadas;
+  - descompilar, desmontar ou fazer engenharia reversa, salvo nos casos permitidos em lei;
+  - distribuir, vender, alugar, emprestar, sublicenciar ou disponibilizar a terceiros,
+    inclusive como serviço;
+  - remover ou alterar avisos de direitos autorais, marcas ou desta licença.
+
+Componentes de terceiros
+O Software inclui componentes de código aberto (por exemplo, Node.js, Express, Socket.IO e a fonte
+Poppins), que continuam sujeitos às suas próprias licenças. A relação e o texto dessas licenças
+estão no arquivo THIRD-PARTY-NOTICES.txt que acompanha os pacotes de instalação. Nada nesta
+licença restringe direitos garantidos por essas licenças sobre os respectivos componentes.
+
+O SOFTWARE É FORNECIDO NOS TERMOS DO CONTRATO DE LICENCIAMENTO. NA AUSÊNCIA DE CONTRATO, É
+FORNECIDO "NO ESTADO EM QUE SE ENCONTRA", SEM GARANTIAS DE QUALQUER TIPO, NA MEDIDA PERMITIDA PELA
+LEGISLAÇÃO APLICÁVEL.
+
+Contato para licenciamento: [E-MAIL DE CONTATO]
