@@ -1,0 +1,157 @@
+#!/usr/bin/env bash
+# SSC — Sistema de Senhas de Consultórios/Clínicas
+# Instalador para Linux (Debian, Ubuntu, Mint, Fedora, RHEL e derivados; x64 ou arm64).
+#
+# Instalar ou atualizar:
+#   curl -fsSL https://raw.githubusercontent.com/Ep3rii/ssc/main/install.sh | sudo bash
+#
+# O que ele faz:
+#   - baixa o Node.js (LTS) só para o SSC, em /opt/ssc/node (não mexe no Node do sistema);
+#   - baixa a última versão do SSC em /opt/ssc/app;
+#   - guarda os dados em /var/lib/ssc (preservados nas atualizações);
+#   - cria o serviço "ssc" (inicia junto com o computador) e libera a porta no firewall.
+#
+# Opções (variáveis de ambiente, todas opcionais):
+#   SSC_PORTA=3000      porta das telas
+#   SSC_VERSAO=v2.2.1   instala uma versão específica (padrão: a mais recente)
+#   SSC_NODE=24         linha LTS do Node.js
+set -euo pipefail
+
+REPO="Ep3rii/ssc"
+PREFIXO="/opt/ssc"
+DADOS="/var/lib/ssc"
+PORTA="${SSC_PORTA:-3000}"
+VERSAO="${SSC_VERSAO:-}"
+NODE_LINHA="${SSC_NODE:-24}"
+
+msg()  { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
+ok()   { printf '\033[1;32m✔\033[0m  %s\n' "$*"; }
+erro() { printf '\033[1;31mErro:\033[0m %s\n' "$*" >&2; exit 1; }
+
+[ "$(id -u)" -eq 0 ] || erro "rode como administrador: curl -fsSL https://raw.githubusercontent.com/$REPO/main/install.sh | sudo bash"
+for c in curl tar sha256sum; do
+  command -v "$c" >/dev/null 2>&1 || erro "o comando '$c' não foi encontrado. Instale-o (ex.: sudo apt install $c) e rode de novo."
+done
+case "$(uname -m)" in
+  x86_64|amd64)  ARQ=x64 ;;
+  aarch64|arm64) ARQ=arm64 ;;
+  *) erro "arquitetura $(uname -m) não suportada (use um computador x64 ou arm64)." ;;
+esac
+case "$PORTA" in ''|*[!0-9]*) erro "SSC_PORTA inválida: $PORTA" ;; esac
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+# ---------- 1. versão do SSC ----------
+if [ -z "$VERSAO" ]; then
+  VERSAO="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" \
+    | grep -m1 '"tag_name"' | sed -E 's/.*"tag_name"[^"]*"([^"]+)".*/\1/')" || true
+fi
+[ -n "$VERSAO" ] || erro "não foi possível descobrir a versão mais recente do SSC (sem internet?)."
+
+# ---------- 2. Node.js (verificado pelo SHA-256 oficial) ----------
+msg "Baixando o Node.js $NODE_LINHA LTS ($ARQ)…"
+BASE_NODE="https://nodejs.org/dist/latest-v${NODE_LINHA}.x"
+LINHA="$(curl -fsSL "$BASE_NODE/SHASUMS256.txt" | grep -E " node-v[0-9.]+-linux-${ARQ}\.tar\.gz$" | head -n1)" || true
+[ -n "$LINHA" ] || erro "Node.js $NODE_LINHA não está disponível para $ARQ."
+SHA_NODE="${LINHA%% *}"
+ARQUIVO_NODE="${LINHA##* }"
+curl -fsSL -o "$TMP/$ARQUIVO_NODE" "$BASE_NODE/$ARQUIVO_NODE"
+echo "$SHA_NODE  $TMP/$ARQUIVO_NODE" | sha256sum -c --status - || erro "o arquivo do Node.js veio corrompido (SHA-256 não confere)."
+ok "Node.js ${ARQUIVO_NODE#node-}"
+
+# ---------- 3. SSC ----------
+msg "Baixando o SSC $VERSAO…"
+curl -fsSL -o "$TMP/ssc-app.tar.gz" "https://github.com/$REPO/releases/download/$VERSAO/ssc-app.tar.gz" \
+  || erro "não foi possível baixar o SSC $VERSAO."
+
+# ---------- 4. instala (troca a pasta inteira; os dados ficam em $DADOS) ----------
+TEM_SYSTEMD=0
+if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then TEM_SYSTEMD=1; fi
+[ "$TEM_SYSTEMD" = 1 ] && systemctl stop ssc 2>/dev/null || true
+
+rm -rf "$PREFIXO.novo"
+mkdir -p "$PREFIXO.novo/node" "$PREFIXO.novo/app"
+tar -xzf "$TMP/$ARQUIVO_NODE" -C "$PREFIXO.novo/node" --strip-components=1
+tar -xzf "$TMP/ssc-app.tar.gz" -C "$PREFIXO.novo/app" --strip-components=1
+"$PREFIXO.novo/node/bin/node" -e 'process.exit(0)' || erro "o Node.js baixado não roda neste sistema."
+rm -rf "$PREFIXO.antigo"
+[ -d "$PREFIXO" ] && mv "$PREFIXO" "$PREFIXO.antigo"
+mv "$PREFIXO.novo" "$PREFIXO"
+rm -rf "$PREFIXO.antigo"
+ok "SSC $VERSAO instalado em $PREFIXO"
+
+# ---------- 5. usuário do serviço e pasta de dados ----------
+if ! id ssc >/dev/null 2>&1; then
+  NOLOGIN="$(command -v nologin || echo /usr/sbin/nologin)"
+  useradd --system --home-dir "$DADOS" --no-create-home --shell "$NOLOGIN" ssc
+fi
+mkdir -p "$DADOS"
+chown -R ssc: "$DADOS"
+chmod 750 "$DADOS"
+
+NODE_BIN="$PREFIXO/node/bin/node"
+SERVIDOR="$PREFIXO/app/server/index.js"
+
+# ---------- 6. serviço ----------
+if [ "$TEM_SYSTEMD" = 1 ]; then
+  cat > /etc/systemd/system/ssc.service <<UNIT
+[Unit]
+Description=SSC - Sistema de Senhas de Consultorios/Clinicas
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ssc
+Group=ssc
+WorkingDirectory=$PREFIXO/app
+Environment=NODE_ENV=production
+Environment=PORT=$PORTA
+Environment=SSC_DATA_DIR=$DADOS
+ExecStart=$NODE_BIN --disable-warning=ExperimentalWarning $SERVIDOR
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+  systemctl daemon-reload
+  systemctl enable --now ssc >/dev/null 2>&1
+  ok "serviço 'ssc' ativo (inicia junto com o computador)"
+else
+  # sem systemd (ex.: contêiner): inicia em segundo plano agora
+  if command -v runuser >/dev/null 2>&1; then
+    runuser -u ssc -- env PORT="$PORTA" SSC_DATA_DIR="$DADOS" nohup "$NODE_BIN" --disable-warning=ExperimentalWarning "$SERVIDOR" >>"$DADOS/servidor.log" 2>&1 &
+  else
+    su -s /bin/sh ssc -c "PORT='$PORTA' SSC_DATA_DIR='$DADOS' nohup '$NODE_BIN' --disable-warning=ExperimentalWarning '$SERVIDOR' >>'$DADOS/servidor.log' 2>&1 &"
+  fi
+  msg "Este sistema não usa systemd: o SSC foi iniciado agora, mas não vai iniciar sozinho no próximo boot."
+fi
+
+# ---------- 7. firewall ----------
+if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: active"; then
+  ufw allow "$PORTA/tcp" comment 'SSC' >/dev/null && ok "porta $PORTA liberada no firewall (ufw)"
+elif command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then
+  firewall-cmd --permanent --add-port="$PORTA/tcp" >/dev/null && firewall-cmd --reload >/dev/null && ok "porta $PORTA liberada no firewall (firewalld)"
+fi
+
+# ---------- 8. confere se está no ar ----------
+for _ in $(seq 1 30); do
+  if curl -fsS -o /dev/null "http://127.0.0.1:$PORTA/api/config"; then NO_AR=1; break; fi
+  sleep 1
+done
+[ "${NO_AR:-0}" = 1 ] || erro "o SSC não respondeu na porta $PORTA. Veja: journalctl -u ssc -n 50 (ou $DADOS/servidor.log)"
+
+IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
+IP="${IP:-IP-DESTE-COMPUTADOR}"
+echo
+ok "SSC $VERSAO no ar!"
+echo
+echo "   Painel:  http://$IP:$PORTA/painel   (usuário admin / senha admin123 — troque no 1º acesso)"
+echo "   TV:      http://$IP:$PORTA/tv"
+echo "   Totem:   http://$IP:$PORTA/totem"
+echo
+echo "   Dados:   $DADOS   (faça backup desta pasta)"
+[ "$TEM_SYSTEMD" = 1 ] && echo "   Serviço: sudo systemctl status ssc  |  logs: journalctl -u ssc -f"
+echo "   Atualizar: rode o mesmo comando de instalação de novo."
+echo
