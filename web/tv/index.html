@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SSC - TV de Chamadas</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/tv/tv.css">
+</head>
+<body>
+  <header class="topo">
+    <h1 id="nome-clinica">SSC</h1>
+    <div class="relogio" id="relogio"></div>
+  </header>
+
+  <main id="colunas" class="colunas">
+    <section class="coluna" data-fila="recepcao">
+      <h2 class="titulo-coluna">Recepção</h2>
+      <div class="atual vazio"><p>Aguardando chamadas</p></div>
+      <h3 class="titulo-historico">Últimas chamadas</h3>
+      <ul class="historico"></ul>
+    </section>
+    <section class="coluna" data-fila="consultorio">
+      <h2 class="titulo-coluna">Consultórios</h2>
+      <div class="atual vazio"><p>Aguardando chamadas</p></div>
+      <h3 class="titulo-historico">Últimas chamadas</h3>
+      <ul class="historico"></ul>
+    </section>
+  </main>
+
+  <div id="destaque" class="destaque oculto" aria-live="assertive"></div>
+
+  <div id="ativar-som" class="ativar-som oculto">
+    <div>
+      <p class="grande">🔊 Clique ou pressione qualquer tecla para ativar o som</p>
+      <p>Os navegadores só liberam áudio após uma interação. Para dispensar este aviso, veja o README (modo quiosque).</p>
+    </div>
+  </div>
+
+  <div id="conexao" class="conexao oculto">Sem conexão com o servidor… tentando reconectar</div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/tv/tv.js"></script>
+</body>
+</html>

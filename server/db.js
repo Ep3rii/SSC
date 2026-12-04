@@ -1,0 +1,139 @@
+// Banco de dados SQLite (módulo nativo do Node, sem dependências externas)
+const { DatabaseSync } = require('node:sqlite');
+const path = require('path');
+const fs = require('fs');
+
+const DATA_DIR = process.env.SSC_DATA_DIR || path.join(__dirname, '..', 'data');
+fs.mkdirSync(DATA_DIR, { recursive: true });
+
+const db = new DatabaseSync(path.join(DATA_DIR, 'ssc.db'));
+db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS usuarios (
+  id          INTEGER PRIMARY KEY,
+  nome        TEXT NOT NULL,
+  usuario     TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  senha_hash  TEXT NOT NULL,
+  perfil      TEXT NOT NULL CHECK (perfil IN ('admin','gerente','atendente')),
+  ativo       INTEGER NOT NULL DEFAULT 1,
+  criado_em   TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+
+CREATE TABLE IF NOT EXISTS sessoes (
+  token       TEXT PRIMARY KEY,
+  usuario_id  INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  criado_em   TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+
+-- Locais de chamada: guichês (recepção) e consultórios
+CREATE TABLE IF NOT EXISTS locais (
+  id           INTEGER PRIMARY KEY,
+  nome         TEXT NOT NULL,
+  tipo         TEXT NOT NULL CHECK (tipo IN ('guiche','consultorio')),
+  profissional TEXT,
+  ativo        INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS agendamentos (
+  id              INTEGER PRIMARY KEY,
+  paciente        TEXT NOT NULL,
+  telefone        TEXT,
+  documento       TEXT,
+  consultorio_id  INTEGER REFERENCES locais(id),
+  data            TEXT NOT NULL,
+  hora            TEXT NOT NULL,
+  observacoes     TEXT,
+  status          TEXT NOT NULL DEFAULT 'agendado'
+                  CHECK (status IN ('agendado','chegou','atendido','faltou','cancelado')),
+  senha_id        INTEGER,
+  criado_por      INTEGER REFERENCES usuarios(id),
+  criado_em       TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+
+-- fila 'recepcao'   = senhas do totem, chamadas para um guichê
+-- fila 'consultorio' = senhas emitidas pelo painel, chamadas para um consultório
+CREATE TABLE IF NOT EXISTS senhas (
+  id              INTEGER PRIMARY KEY,
+  codigo          TEXT NOT NULL,
+  fila            TEXT NOT NULL CHECK (fila IN ('recepcao','consultorio')),
+  prioridade      INTEGER NOT NULL DEFAULT 0,
+  origem          TEXT NOT NULL CHECK (origem IN ('totem','painel')),
+  paciente        TEXT,
+  consultorio_id  INTEGER REFERENCES locais(id),
+  agendamento_id  INTEGER REFERENCES agendamentos(id),
+  senha_origem_id INTEGER REFERENCES senhas(id),
+  status          TEXT NOT NULL DEFAULT 'aguardando'
+                  CHECK (status IN ('aguardando','chamada','em_atendimento','finalizada','ausente','cancelada')),
+  data            TEXT NOT NULL,
+  criada_em       TEXT NOT NULL,
+  criada_por      INTEGER REFERENCES usuarios(id),
+  chamada_em      TEXT,
+  local_id        INTEGER REFERENCES locais(id),
+  chamada_por     INTEGER REFERENCES usuarios(id),
+  vezes_chamada   INTEGER NOT NULL DEFAULT 0,
+  finalizada_em   TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_senhas_data ON senhas (data, fila, status);
+CREATE INDEX IF NOT EXISTS idx_agendamentos_data ON agendamentos (data);
+
+CREATE TABLE IF NOT EXISTS config (
+  chave TEXT PRIMARY KEY,
+  valor TEXT
+);
+`);
+
+// ---------- datas no horário local ----------
+const pad = (n) => String(n).padStart(2, '0');
+function hoje(d = new Date()) {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+function agora(d = new Date()) {
+  return `${hoje(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+// ---------- configurações ----------
+const CONFIG_PADRAO = {
+  nome_clinica: 'SSC - Clínica',
+  tv_nome_formato: 'abreviado', // completo | abreviado | oculto
+  tv_voz: '1',
+  totem_mensagem: 'Toque na opção desejada para retirar sua senha',
+  totem_impressao: '1',
+};
+
+for (const [chave, valor] of Object.entries(CONFIG_PADRAO)) {
+  db.prepare('INSERT OR IGNORE INTO config (chave, valor) VALUES (?, ?)').run(chave, valor);
+}
+
+function getConfig() {
+  const cfg = { ...CONFIG_PADRAO };
+  for (const row of db.prepare('SELECT chave, valor FROM config').all()) cfg[row.chave] = row.valor;
+  return cfg;
+}
+
+function setConfig(valores) {
+  const stmt = db.prepare('INSERT INTO config (chave, valor) VALUES (?, ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor');
+  for (const chave of Object.keys(CONFIG_PADRAO)) {
+    if (valores[chave] !== undefined) stmt.run(chave, String(valores[chave]));
+  }
+}
+
+// ---------- dados iniciais ----------
+function seed(hashSenha) {
+  const { n } = db.prepare('SELECT COUNT(*) AS n FROM usuarios').get();
+  if (n === 0) {
+    db.prepare('INSERT INTO usuarios (nome, usuario, senha_hash, perfil) VALUES (?, ?, ?, ?)')
+      .run('Administrador', 'admin', hashSenha('admin123'), 'admin');
+    console.log('[SSC] Usuário inicial criado: admin / admin123  (troque a senha no primeiro acesso!)');
+  }
+  const { l } = db.prepare('SELECT COUNT(*) AS l FROM locais').get();
+  if (l === 0) {
+    const ins = db.prepare('INSERT INTO locais (nome, tipo, profissional) VALUES (?, ?, ?)');
+    ins.run('Guichê 1', 'guiche', null);
+    ins.run('Guichê 2', 'guiche', null);
+    ins.run('Consultório 1', 'consultorio', null);
+    ins.run('Consultório 2', 'consultorio', null);
+  }
+}
+
+module.exports = { db, hoje, agora, getConfig, setConfig, seed, DATA_DIR };

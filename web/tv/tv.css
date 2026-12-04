@@ -1,0 +1,157 @@
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: #0b1f2a;
+  color: #f8fafc;
+  cursor: none;
+}
+
+body { display: flex; flex-direction: column; }
+
+.topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.2vh 2.5vw;
+  background: linear-gradient(90deg, #0e7490, #155e75);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, .3);
+}
+.topo h1 { font-size: 4vh; font-weight: 700; letter-spacing: .02em; }
+.relogio { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+.relogio strong { font-size: 5vh; }
+.relogio span { font-size: 2vh; opacity: .85; }
+.relogio span::first-letter { text-transform: uppercase; }
+
+.colunas {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5vw;
+  padding: 2vh 2vw;
+  min-height: 0;
+}
+.colunas.unica { grid-template-columns: 1fr; }
+.coluna { display: flex; flex-direction: column; min-height: 0; }
+.coluna.oculta { display: none; }
+
+.titulo-coluna {
+  font-size: 3.4vh;
+  text-transform: uppercase;
+  letter-spacing: .15em;
+  color: #67e8f9;
+  margin-bottom: 1.2vh;
+}
+
+.atual {
+  flex: 0 0 42%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 18px;
+  background: #f8fafc;
+  color: #0f172a;
+  text-align: center;
+  padding: 2vh 1vw;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+}
+.atual.vazio { background: #12313f; color: #94a3b8; font-size: 3vh; }
+.atual .codigo { font-size: 13vh; font-weight: 800; line-height: 1; letter-spacing: .03em; color: #0e7490; }
+.atual .paciente { font-size: 6vh; font-weight: 700; line-height: 1.1; }
+.atual .paciente + .codigo { font-size: 5vh; margin-top: 1vh; }
+.atual .local {
+  margin-top: 1.5vh;
+  padding: .6vh 2vw;
+  border-radius: 999px;
+  background: #0e7490;
+  color: #fff;
+  font-size: 4.5vh;
+  font-weight: 700;
+}
+.atual .profissional { margin-top: .8vh; font-size: 2.6vh; color: #475569; }
+.atual.piscar { animation: piscar 1s ease-in-out 3; }
+
+.titulo-historico { margin: 2vh 0 1vh; font-size: 2.2vh; color: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; }
+
+.historico {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1vh;
+  overflow: hidden;
+}
+.historico li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1vw;
+  padding: 1.4vh 1.5vw;
+  border-radius: 12px;
+  background: #12313f;
+  font-size: 3.4vh;
+}
+.historico .h-codigo { font-weight: 800; color: #67e8f9; }
+.historico .h-nome { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.historico .h-local { color: #cbd5e1; font-weight: 600; white-space: nowrap; }
+
+/* Chamada em destaque (tela cheia) */
+.destaque {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2vh;
+  background: rgba(11, 31, 42, .96);
+  text-align: center;
+  z-index: 50;
+  animation: entrar .35s ease-out;
+}
+.destaque .rotulo { font-size: 4vh; color: #67e8f9; text-transform: uppercase; letter-spacing: .2em; }
+.destaque .codigo { font-size: 24vh; font-weight: 800; line-height: 1; color: #fff; }
+.destaque .paciente { font-size: 11vh; font-weight: 800; line-height: 1.1; color: #fff; padding: 0 4vw; }
+.destaque .paciente + .codigo { font-size: 8vh; color: #67e8f9; }
+.destaque .local {
+  padding: 1.2vh 4vw;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #111827;
+  font-size: 8vh;
+  font-weight: 800;
+}
+.destaque .profissional { font-size: 3.5vh; color: #cbd5e1; }
+
+.ativar-som {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  background: rgba(0, 0, 0, .85);
+  z-index: 100;
+  cursor: pointer;
+  padding: 4vw;
+}
+.ativar-som .grande { font-size: 4vh; font-weight: 700; margin-bottom: 1.5vh; }
+.ativar-som p { font-size: 2.2vh; color: #cbd5e1; }
+
+.conexao {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 1vh;
+  text-align: center;
+  background: #dc2626;
+  font-size: 2.2vh;
+  font-weight: 700;
+  z-index: 60;
+}
+
+.oculto { display: none !important; }
+
+@keyframes piscar { 50% { transform: scale(1.03); box-shadow: 0 0 0 1vh #f59e0b; } }
+@keyframes entrar { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }

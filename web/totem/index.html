@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>SSC - Totem</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/totem/totem.css">
+</head>
+<body>
+  <div class="tela">
+    <header class="topo">
+      <h1 id="nome-clinica">SSC</h1>
+      <div class="relogio" id="relogio"></div>
+    </header>
+
+    <main id="escolha" class="conteudo">
+      <p class="mensagem" id="mensagem">Toque na opção desejada para retirar sua senha</p>
+      <div class="opcoes">
+        <button class="opcao normal" data-prioridade="normal">
+          <span class="titulo">Atendimento</span>
+          <span class="descricao">Consultas, exames e informações</span>
+        </button>
+        <button class="opcao preferencial" data-prioridade="preferencial">
+          <span class="titulo">Preferencial</span>
+          <span class="descricao">Idosos (60+), gestantes, lactantes, pessoas com deficiência, autistas e pessoas com crianças de colo</span>
+        </button>
+      </div>
+    </main>
+
+    <main id="resultado" class="conteudo oculto">
+      <p class="mensagem">Sua senha é</p>
+      <div class="senha" id="senha-codigo">N001</div>
+      <p class="info" id="senha-info"></p>
+      <p class="instrucao">Aguarde ser chamado(a) na TV e dirija-se ao guichê indicado.</p>
+      <button class="btn grande secundario" id="voltar">Concluir</button>
+    </main>
+  </div>
+
+  <!-- Área impressa (impressora térmica 58/80mm) -->
+  <div id="impressao" class="impressao"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/totem/totem.js"></script>
+</body>
+</html>

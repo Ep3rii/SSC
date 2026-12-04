@@ -1,0 +1,494 @@
+// SSC - Sistema de Senhas de Consultórios/Clínicas
+// Um único servidor atende as três telas:
+//   /painel  -> central de agendamento e gerenciamento (PC)
+//   /tv      -> chamada de senhas (TV)
+//   /totem   -> auto-atendimento para emissão de senhas
+const express = require('express');
+const http = require('http');
+const path = require('path');
+const os = require('os');
+const { Server } = require('socket.io');
+const { db, hoje, agora, getConfig, setConfig, seed } = require('./db');
+const auth = require('./auth');
+const { exigir, HttpError, NIVEL } = auth;
+
+seed(auth.hashSenha);
+
+const app = express();
+app.use(express.json({ limit: '100kb' }));
+const server = http.createServer(app);
+const io = new Server(server);
+
+const WEB = path.join(__dirname, '..', 'web');
+
+// ===================== utilidades =====================
+const txt = (v, max = 200) => {
+  if (v === undefined || v === null) return null;
+  const s = String(v).trim().slice(0, max);
+  return s === '' ? null : s;
+};
+const int = (v) => (v === undefined || v === null || v === '' ? null : Number.parseInt(v, 10));
+const exigirCampo = (v, nome) => {
+  if (v === null || v === undefined || Number.isNaN(v)) throw new HttpError(400, `Informe ${nome}.`);
+  return v;
+};
+
+const SQL_SENHA = `
+  SELECT s.*,
+         l.nome AS local_nome, l.tipo AS local_tipo,
+         c.nome AS consultorio_nome, c.profissional AS consultorio_profissional,
+         u.nome AS chamada_por_nome
+    FROM senhas s
+    LEFT JOIN locais l   ON l.id = s.local_id
+    LEFT JOIN locais c   ON c.id = s.consultorio_id
+    LEFT JOIN usuarios u ON u.id = s.chamada_por`;
+
+const buscarSenha = (id) => db.prepare(`${SQL_SENHA} WHERE s.id = ?`).get(id);
+
+function buscarLocal(id, tipo) {
+  const local = db.prepare('SELECT * FROM locais WHERE id = ? AND ativo = 1').get(id);
+  if (!local) throw new HttpError(404, 'Local não encontrado.');
+  if (tipo && local.tipo !== tipo) throw new HttpError(400, `O local deve ser um ${tipo === 'guiche' ? 'guichê' : 'consultório'}.`);
+  return local;
+}
+
+// Gera o próximo código do dia: N001 (normal), P001 (preferencial), C001 (consultório)
+function proximoCodigo(prefixo) {
+  const { n } = db.prepare(
+    "SELECT COUNT(*) AS n FROM senhas WHERE data = ? AND substr(codigo, 1, 1) = ?"
+  ).get(hoje(), prefixo);
+  return `${prefixo}${String(n + 1).padStart(3, '0')}`;
+}
+
+function criarSenha({ fila, prioridade = 0, origem, paciente = null, consultorioId = null, agendamentoId = null, senhaOrigemId = null, usuarioId = null }) {
+  const prefixo = fila === 'consultorio' ? 'C' : (prioridade ? 'P' : 'N');
+  const codigo = proximoCodigo(prefixo);
+  const r = db.prepare(`
+    INSERT INTO senhas (codigo, fila, prioridade, origem, paciente, consultorio_id, agendamento_id, senha_origem_id, data, criada_em, criada_por)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(codigo, fila, prioridade ? 1 : 0, origem, paciente, consultorioId, agendamentoId, senhaOrigemId, hoje(), agora(), usuarioId);
+  notificar(fila);
+  return buscarSenha(r.lastInsertRowid);
+}
+
+// ===================== tempo real =====================
+function notificar(fila) {
+  io.emit('atualizacao', { fila });
+}
+
+function formatarNome(nome, formato) {
+  if (!nome || formato === 'oculto') return null;
+  if (formato === 'completo') return nome;
+  const partes = nome.trim().split(/\s+/);
+  if (partes.length === 1) return partes[0];
+  return `${partes[0]} ${partes[partes.length - 1][0].toUpperCase()}.`;
+}
+
+// Dados públicos de uma chamada (o que aparece na TV)
+function chamadaPublica(s, cfg = getConfig()) {
+  return {
+    id: s.id,
+    codigo: s.codigo,
+    fila: s.fila,
+    prioridade: s.prioridade,
+    paciente: s.fila === 'consultorio' ? formatarNome(s.paciente, cfg.tv_nome_formato) : null,
+    primeiro_nome: s.fila === 'consultorio' && cfg.tv_nome_formato !== 'oculto' && s.paciente ? s.paciente.trim().split(/\s+/)[0] : null,
+    local: s.local_nome,
+    profissional: s.local_tipo === 'consultorio' ? s.consultorio_profissional : null,
+    chamada_em: s.chamada_em,
+    vezes_chamada: s.vezes_chamada,
+  };
+}
+
+function emitirChamada(senhaId) {
+  const s = buscarSenha(senhaId);
+  io.emit('chamada', chamadaPublica(s));
+  notificar(s.fila);
+}
+
+// ===================== telas (arquivos estáticos) =====================
+app.use(express.static(WEB, { extensions: ['html'] }));
+
+// ===================== API pública =====================
+app.get('/api/config', (req, res) => {
+  const cfg = getConfig();
+  res.json({
+    nome_clinica: cfg.nome_clinica,
+    tv_voz: cfg.tv_voz === '1',
+    totem_mensagem: cfg.totem_mensagem,
+    totem_impressao: cfg.totem_impressao === '1',
+  });
+});
+
+// Estado da TV: últimas chamadas de cada fila
+app.get('/api/tv', (req, res) => {
+  const cfg = getConfig();
+  const ultimas = (fila) => db.prepare(`${SQL_SENHA}
+      WHERE s.data = ? AND s.fila = ? AND s.chamada_em IS NOT NULL AND s.status <> 'cancelada'
+      ORDER BY s.chamada_em DESC, s.id DESC LIMIT 6`).all(hoje(), fila).map((s) => chamadaPublica(s, cfg));
+  res.json({ recepcao: ultimas('recepcao'), consultorio: ultimas('consultorio') });
+});
+
+// Totem: emite senha para a recepção (atendente)
+const ultimoTotem = new Map();
+app.post('/api/totem/senha', (req, res) => {
+  const ip = req.ip;
+  if (Date.now() - (ultimoTotem.get(ip) || 0) < 1500) throw new HttpError(429, 'Aguarde um instante.');
+  ultimoTotem.set(ip, Date.now());
+  const prioridade = req.body?.prioridade === 'preferencial' ? 1 : 0;
+  const s = criarSenha({ fila: 'recepcao', prioridade, origem: 'totem' });
+  const { n } = db.prepare(
+    `SELECT COUNT(*) AS n FROM senhas WHERE data = ? AND fila = 'recepcao' AND status = 'aguardando'
+       AND (prioridade > ? OR (prioridade = ? AND id < ?))`
+  ).get(hoje(), s.prioridade, s.prioridade, s.id);
+  res.json({ codigo: s.codigo, prioridade: s.prioridade, criada_em: s.criada_em, a_frente: n });
+});
+
+// ===================== autenticação =====================
+app.post('/api/auth/login', (req, res) => {
+  const usuario = txt(req.body?.usuario, 60);
+  const senha = String(req.body?.senha || '');
+  const chave = `${req.ip}|${(usuario || '').toLowerCase()}`;
+  if (auth.loginBloqueado(chave)) throw new HttpError(429, 'Muitas tentativas. Aguarde 1 minuto.');
+  const u = usuario && db.prepare('SELECT * FROM usuarios WHERE usuario = ? AND ativo = 1').get(usuario);
+  if (!u || !auth.verificarSenha(senha, u.senha_hash)) {
+    auth.registrarFalha(chave);
+    throw new HttpError(401, 'Usuário ou senha inválidos.');
+  }
+  auth.limparFalhas(chave);
+  const token = auth.criarSessao(u.id);
+  res.json({ token, usuario: { id: u.id, nome: u.nome, usuario: u.usuario, perfil: u.perfil } });
+});
+
+app.post('/api/auth/logout', exigir(), (req, res) => {
+  auth.encerrarSessao(req.token);
+  res.json({ ok: true });
+});
+
+app.get('/api/auth/me', exigir(), (req, res) => res.json(req.usuario));
+
+app.post('/api/auth/trocar-senha', exigir(), (req, res) => {
+  const { atual, nova } = req.body || {};
+  const u = db.prepare('SELECT * FROM usuarios WHERE id = ?').get(req.usuario.id);
+  if (!auth.verificarSenha(atual || '', u.senha_hash)) throw new HttpError(400, 'Senha atual incorreta.');
+  if (!nova || String(nova).length < 6) throw new HttpError(400, 'A nova senha deve ter ao menos 6 caracteres.');
+  db.prepare('UPDATE usuarios SET senha_hash = ? WHERE id = ?').run(auth.hashSenha(nova), u.id);
+  res.json({ ok: true });
+});
+
+// ===================== locais (guichês / consultórios) =====================
+app.get('/api/locais', exigir(), (req, res) => {
+  const todos = req.query.todos === '1' && NIVEL[req.usuario.perfil] >= NIVEL.gerente;
+  res.json(db.prepare(`SELECT * FROM locais ${todos ? '' : 'WHERE ativo = 1'} ORDER BY tipo DESC, nome`).all());
+});
+
+function dadosLocal(body) {
+  const nome = exigirCampo(txt(body.nome, 60), 'o nome');
+  const tipo = body.tipo === 'consultorio' ? 'consultorio' : 'guiche';
+  return { nome, tipo, profissional: tipo === 'consultorio' ? txt(body.profissional, 80) : null, ativo: body.ativo === false || body.ativo === 0 ? 0 : 1 };
+}
+
+app.post('/api/locais', exigir('gerente'), (req, res) => {
+  const d = dadosLocal(req.body || {});
+  const r = db.prepare('INSERT INTO locais (nome, tipo, profissional, ativo) VALUES (?, ?, ?, ?)').run(d.nome, d.tipo, d.profissional, d.ativo);
+  notificar();
+  res.json(db.prepare('SELECT * FROM locais WHERE id = ?').get(r.lastInsertRowid));
+});
+
+app.put('/api/locais/:id', exigir('gerente'), (req, res) => {
+  const d = dadosLocal(req.body || {});
+  const r = db.prepare('UPDATE locais SET nome = ?, tipo = ?, profissional = ?, ativo = ? WHERE id = ?').run(d.nome, d.tipo, d.profissional, d.ativo, int(req.params.id));
+  if (!r.changes) throw new HttpError(404, 'Local não encontrado.');
+  notificar();
+  res.json(db.prepare('SELECT * FROM locais WHERE id = ?').get(int(req.params.id)));
+});
+
+// ===================== senhas =====================
+app.get('/api/senhas', exigir(), (req, res) => {
+  const data = txt(req.query.data, 10) || hoje();
+  const filtros = ['s.data = ?'];
+  const params = [data];
+  if (req.query.fila) { filtros.push('s.fila = ?'); params.push(req.query.fila); }
+  if (req.query.status) {
+    const lista = String(req.query.status).split(',');
+    filtros.push(`s.status IN (${lista.map(() => '?').join(',')})`);
+    params.push(...lista);
+  }
+  res.json(db.prepare(`${SQL_SENHA} WHERE ${filtros.join(' AND ')} ORDER BY s.prioridade DESC, s.id`).all(...params));
+});
+
+// Painel: emite senha para consultório (ou senha de recepção manual, se o totem estiver fora)
+app.post('/api/senhas', exigir(), (req, res) => {
+  const b = req.body || {};
+  const fila = b.fila === 'recepcao' ? 'recepcao' : 'consultorio';
+  let consultorioId = null;
+  let paciente = null;
+  if (fila === 'consultorio') {
+    paciente = exigirCampo(txt(b.paciente, 120), 'o nome do paciente');
+    consultorioId = int(b.consultorio_id);
+    if (consultorioId) buscarLocal(consultorioId, 'consultorio');
+  }
+  const s = criarSenha({
+    fila, prioridade: b.prioridade ? 1 : 0, origem: 'painel', paciente, consultorioId,
+    senhaOrigemId: int(b.senha_origem_id), usuarioId: req.usuario.id,
+  });
+  // Encaminhamento: senha da recepção que gerou esta é finalizada
+  if (b.senha_origem_id) {
+    db.prepare("UPDATE senhas SET status = 'finalizada', finalizada_em = ? WHERE id = ? AND status IN ('chamada','em_atendimento')")
+      .run(agora(), int(b.senha_origem_id));
+    notificar('recepcao');
+  }
+  res.json(s);
+});
+
+// Finaliza a senha que estava em atendimento neste local antes de chamar outra
+function liberarLocal(localId, exceto) {
+  db.prepare(`UPDATE senhas SET status = 'finalizada', finalizada_em = ?
+               WHERE data = ? AND local_id = ? AND status IN ('chamada','em_atendimento') AND id <> ?`)
+    .run(agora(), hoje(), localId, exceto || 0);
+}
+
+function chamar(senha, local, usuario) {
+  const filaDoLocal = local.tipo === 'guiche' ? 'recepcao' : 'consultorio';
+  if (senha.fila !== filaDoLocal) {
+    throw new HttpError(400, senha.fila === 'recepcao'
+      ? 'Senhas do totem devem ser chamadas para um guichê.'
+      : 'Senhas de consultório devem ser chamadas para um consultório.');
+  }
+  liberarLocal(local.id, senha.id);
+  db.prepare(`UPDATE senhas SET status = 'chamada', chamada_em = ?, local_id = ?, chamada_por = ?, vezes_chamada = vezes_chamada + 1 WHERE id = ?`)
+    .run(agora(), local.id, usuario.id, senha.id);
+  emitirChamada(senha.id);
+  return buscarSenha(senha.id);
+}
+
+app.post('/api/senhas/proxima', exigir(), (req, res) => {
+  const local = buscarLocal(exigirCampo(int(req.body?.local_id), 'o local'));
+  let senha;
+  if (local.tipo === 'guiche') {
+    senha = db.prepare(`SELECT * FROM senhas WHERE data = ? AND fila = 'recepcao' AND status = 'aguardando'
+                         ORDER BY prioridade DESC, id LIMIT 1`).get(hoje());
+  } else {
+    senha = db.prepare(`SELECT * FROM senhas WHERE data = ? AND fila = 'consultorio' AND status = 'aguardando'
+                          AND (consultorio_id = ? OR consultorio_id IS NULL)
+                         ORDER BY prioridade DESC, id LIMIT 1`).get(hoje(), local.id);
+  }
+  if (!senha) throw new HttpError(404, 'Não há senhas aguardando.');
+  res.json(chamar(senha, local, req.usuario));
+});
+
+app.post('/api/senhas/:id/chamar', exigir(), (req, res) => {
+  const senha = buscarSenha(int(req.params.id));
+  if (!senha) throw new HttpError(404, 'Senha não encontrada.');
+  if (['finalizada', 'cancelada'].includes(senha.status)) throw new HttpError(400, 'Esta senha já foi encerrada.');
+  const local = buscarLocal(exigirCampo(int(req.body?.local_id) || senha.local_id, 'o local'));
+  res.json(chamar(senha, local, req.usuario));
+});
+
+app.post('/api/senhas/:id/status', exigir(), (req, res) => {
+  const status = req.body?.status;
+  const permitidos = ['aguardando', 'em_atendimento', 'finalizada', 'ausente', 'cancelada'];
+  if (!permitidos.includes(status)) throw new HttpError(400, 'Status inválido.');
+  const senha = buscarSenha(int(req.params.id));
+  if (!senha) throw new HttpError(404, 'Senha não encontrada.');
+  const encerra = ['finalizada', 'ausente', 'cancelada'].includes(status);
+  db.prepare('UPDATE senhas SET status = ?, finalizada_em = ? WHERE id = ?').run(status, encerra ? agora() : null, senha.id);
+  if (senha.agendamento_id && status === 'finalizada' && senha.fila === 'consultorio') {
+    db.prepare("UPDATE agendamentos SET status = 'atendido' WHERE id = ?").run(senha.agendamento_id);
+  }
+  notificar(senha.fila);
+  res.json(buscarSenha(senha.id));
+});
+
+// ===================== agendamentos =====================
+const SQL_AGENDA = `
+  SELECT a.*, c.nome AS consultorio_nome, c.profissional AS consultorio_profissional, s.codigo AS senha_codigo, s.status AS senha_status
+    FROM agendamentos a
+    LEFT JOIN locais c ON c.id = a.consultorio_id
+    LEFT JOIN senhas s ON s.id = a.senha_id`;
+
+app.get('/api/agendamentos', exigir(), (req, res) => {
+  const data = txt(req.query.data, 10) || hoje();
+  res.json(db.prepare(`${SQL_AGENDA} WHERE a.data = ? ORDER BY a.hora, a.id`).all(data));
+});
+
+function dadosAgendamento(b) {
+  const d = {
+    paciente: exigirCampo(txt(b.paciente, 120), 'o nome do paciente'),
+    telefone: txt(b.telefone, 30),
+    documento: txt(b.documento, 30),
+    consultorio_id: int(b.consultorio_id),
+    data: exigirCampo(txt(b.data, 10), 'a data'),
+    hora: exigirCampo(txt(b.hora, 5), 'o horário'),
+    observacoes: txt(b.observacoes, 500),
+  };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.data)) throw new HttpError(400, 'Data inválida.');
+  if (!/^\d{2}:\d{2}$/.test(d.hora)) throw new HttpError(400, 'Horário inválido.');
+  if (d.consultorio_id) buscarLocal(d.consultorio_id, 'consultorio');
+  return d;
+}
+
+app.post('/api/agendamentos', exigir(), (req, res) => {
+  const d = dadosAgendamento(req.body || {});
+  const r = db.prepare(`INSERT INTO agendamentos (paciente, telefone, documento, consultorio_id, data, hora, observacoes, criado_por)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(d.paciente, d.telefone, d.documento, d.consultorio_id, d.data, d.hora, d.observacoes, req.usuario.id);
+  notificar('agenda');
+  res.json(db.prepare(`${SQL_AGENDA} WHERE a.id = ?`).get(r.lastInsertRowid));
+});
+
+app.put('/api/agendamentos/:id', exigir(), (req, res) => {
+  const d = dadosAgendamento(req.body || {});
+  const r = db.prepare(`UPDATE agendamentos SET paciente = ?, telefone = ?, documento = ?, consultorio_id = ?, data = ?, hora = ?, observacoes = ? WHERE id = ?`)
+    .run(d.paciente, d.telefone, d.documento, d.consultorio_id, d.data, d.hora, d.observacoes, int(req.params.id));
+  if (!r.changes) throw new HttpError(404, 'Agendamento não encontrado.');
+  notificar('agenda');
+  res.json(db.prepare(`${SQL_AGENDA} WHERE a.id = ?`).get(int(req.params.id)));
+});
+
+app.post('/api/agendamentos/:id/status', exigir(), (req, res) => {
+  const status = req.body?.status;
+  if (!['agendado', 'faltou', 'cancelado', 'atendido'].includes(status)) throw new HttpError(400, 'Status inválido.');
+  const r = db.prepare('UPDATE agendamentos SET status = ? WHERE id = ?').run(status, int(req.params.id));
+  if (!r.changes) throw new HttpError(404, 'Agendamento não encontrado.');
+  notificar('agenda');
+  res.json({ ok: true });
+});
+
+// Check-in: paciente chegou -> gera a senha do consultório
+app.post('/api/agendamentos/:id/checkin', exigir(), (req, res) => {
+  const a = db.prepare('SELECT * FROM agendamentos WHERE id = ?').get(int(req.params.id));
+  if (!a) throw new HttpError(404, 'Agendamento não encontrado.');
+  if (a.senha_id) throw new HttpError(400, 'Este paciente já fez check-in.');
+  if (['cancelado', 'atendido'].includes(a.status)) throw new HttpError(400, 'Agendamento encerrado.');
+  const s = criarSenha({
+    fila: 'consultorio', prioridade: req.body?.prioridade ? 1 : 0, origem: 'painel', paciente: a.paciente,
+    consultorioId: a.consultorio_id, agendamentoId: a.id, senhaOrigemId: int(req.body?.senha_origem_id), usuarioId: req.usuario.id,
+  });
+  db.prepare("UPDATE agendamentos SET status = 'chegou', senha_id = ? WHERE id = ?").run(s.id, a.id);
+  if (req.body?.senha_origem_id) {
+    db.prepare("UPDATE senhas SET status = 'finalizada', finalizada_em = ? WHERE id = ? AND status IN ('chamada','em_atendimento')")
+      .run(agora(), int(req.body.senha_origem_id));
+    notificar('recepcao');
+  }
+  notificar('agenda');
+  res.json(s);
+});
+
+// ===================== usuários (gerente/admin) =====================
+app.get('/api/usuarios', exigir('gerente'), (req, res) => {
+  res.json(db.prepare('SELECT id, nome, usuario, perfil, ativo, criado_em FROM usuarios ORDER BY ativo DESC, nome').all());
+});
+
+// Gerente só gerencia atendentes; admin gerencia todos
+function podeGerenciar(ator, perfilAlvo) {
+  return ator.perfil === 'admin' || (ator.perfil === 'gerente' && perfilAlvo === 'atendente');
+}
+
+app.post('/api/usuarios', exigir('gerente'), (req, res) => {
+  const b = req.body || {};
+  const perfil = ['admin', 'gerente', 'atendente'].includes(b.perfil) ? b.perfil : 'atendente';
+  if (!podeGerenciar(req.usuario, perfil)) throw new HttpError(403, 'Você só pode cadastrar atendentes.');
+  const nome = exigirCampo(txt(b.nome, 80), 'o nome');
+  const usuario = exigirCampo(txt(b.usuario, 40), 'o usuário');
+  if (!b.senha || String(b.senha).length < 6) throw new HttpError(400, 'A senha deve ter ao menos 6 caracteres.');
+  if (db.prepare('SELECT 1 FROM usuarios WHERE usuario = ?').get(usuario)) throw new HttpError(400, 'Este usuário já existe.');
+  const r = db.prepare('INSERT INTO usuarios (nome, usuario, senha_hash, perfil) VALUES (?, ?, ?, ?)')
+    .run(nome, usuario, auth.hashSenha(b.senha), perfil);
+  res.json({ id: Number(r.lastInsertRowid) });
+});
+
+app.put('/api/usuarios/:id', exigir('gerente'), (req, res) => {
+  const b = req.body || {};
+  const alvo = db.prepare('SELECT * FROM usuarios WHERE id = ?').get(int(req.params.id));
+  if (!alvo) throw new HttpError(404, 'Usuário não encontrado.');
+  const perfil = ['admin', 'gerente', 'atendente'].includes(b.perfil) ? b.perfil : alvo.perfil;
+  if (!podeGerenciar(req.usuario, alvo.perfil) || !podeGerenciar(req.usuario, perfil)) throw new HttpError(403, 'Sem permissão para alterar este usuário.');
+  const ativo = b.ativo === false || b.ativo === 0 ? 0 : 1;
+  if (alvo.id === req.usuario.id && (!ativo || perfil !== alvo.perfil)) throw new HttpError(400, 'Você não pode desativar ou alterar o perfil do próprio usuário.');
+  const nome = exigirCampo(txt(b.nome, 80), 'o nome');
+  db.prepare('UPDATE usuarios SET nome = ?, perfil = ?, ativo = ? WHERE id = ?').run(nome, perfil, ativo, alvo.id);
+  if (b.senha) {
+    if (String(b.senha).length < 6) throw new HttpError(400, 'A senha deve ter ao menos 6 caracteres.');
+    db.prepare('UPDATE usuarios SET senha_hash = ? WHERE id = ?').run(auth.hashSenha(b.senha), alvo.id);
+  }
+  if (!ativo || b.senha) db.prepare('DELETE FROM sessoes WHERE usuario_id = ?').run(alvo.id);
+  res.json({ ok: true });
+});
+
+// ===================== relatórios (gerente/admin) =====================
+app.get('/api/relatorios', exigir('gerente'), (req, res) => {
+  const data = txt(req.query.data, 10) || hoje();
+  const porStatus = db.prepare('SELECT fila, status, COUNT(*) AS total FROM senhas WHERE data = ? GROUP BY fila, status').all(data);
+  const espera = db.prepare(`
+    SELECT fila,
+           COUNT(*) AS atendidas,
+           ROUND(AVG((julianday(chamada_em) - julianday(criada_em)) * 1440), 1) AS espera_media_min,
+           ROUND(MAX((julianday(chamada_em) - julianday(criada_em)) * 1440), 1) AS espera_max_min
+      FROM senhas WHERE data = ? AND chamada_em IS NOT NULL GROUP BY fila`).all(data);
+  const porUsuario = db.prepare(`
+    SELECT u.nome, s.fila, COUNT(*) AS chamadas
+      FROM senhas s JOIN usuarios u ON u.id = s.chamada_por
+     WHERE s.data = ? GROUP BY u.id, s.fila ORDER BY chamadas DESC`).all(data);
+  const porHora = db.prepare(`
+    SELECT substr(criada_em, 12, 2) AS hora, fila, COUNT(*) AS emitidas
+      FROM senhas WHERE data = ? GROUP BY hora, fila ORDER BY hora`).all(data);
+  const agenda = db.prepare('SELECT status, COUNT(*) AS total FROM agendamentos WHERE data = ? GROUP BY status').all(data);
+  res.json({ data, porStatus, espera, porUsuario, porHora, agenda });
+});
+
+// ===================== configurações (admin) =====================
+app.get('/api/admin/config', exigir('admin'), (req, res) => res.json(getConfig()));
+
+app.put('/api/admin/config', exigir('admin'), (req, res) => {
+  setConfig(req.body || {});
+  io.emit('config');
+  res.json(getConfig());
+});
+
+// Encerra todas as senhas pendentes do dia (ex.: fim do expediente)
+app.post('/api/admin/encerrar-dia', exigir('gerente'), (req, res) => {
+  const r = db.prepare("UPDATE senhas SET status = 'cancelada', finalizada_em = ? WHERE data <= ? AND status IN ('aguardando','chamada','em_atendimento')")
+    .run(agora(), hoje());
+  notificar();
+  res.json({ encerradas: Number(r.changes) });
+});
+
+// ===================== erros =====================
+app.use('/api', (req, res) => res.status(404).json({ erro: 'Rota não encontrada.' }));
+
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  const status = err.status || (err.type === 'entity.parse.failed' ? 400 : 500);
+  if (status === 500) console.error(err);
+  res.status(status).json({ erro: status === 500 ? 'Erro interno do servidor.' : err.message });
+});
+
+// ===================== inicialização =====================
+const PORTA = Number(process.env.PORT) || 3000;
+const HOST = process.env.HOST || '0.0.0.0';
+
+server.listen(PORTA, HOST, () => {
+  const ips = Object.values(os.networkInterfaces()).flat()
+    .filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i.address);
+  const base = ips[0] || 'localhost';
+  console.log('\n  SSC - Sistema de Senhas de Consultórios/Clínicas');
+  console.log(`  Servidor na porta ${PORTA}. Endereços na rede local:`);
+  console.log(`    Painel (PC):  http://${base}:${PORTA}/painel`);
+  console.log(`    TV:           http://${base}:${PORTA}/tv`);
+  console.log(`    Totem:        http://${base}:${PORTA}/totem`);
+  if (ips.length > 1) console.log(`  (outros IPs desta máquina: ${ips.slice(1).join(', ')})`);
+  console.log('');
+});
+
+// Opcional: uma porta dedicada por tela (ex.: PORTA_TV=8082 -> http://ip:8082 abre a TV)
+for (const [variavel, tela] of [['PORTA_PAINEL', 'painel'], ['PORTA_TV', 'tv'], ['PORTA_TOTEM', 'totem']]) {
+  const p = Number(process.env[variavel]);
+  if (!p) continue;
+  http.createServer((req, res) => {
+    const host = (req.headers.host || 'localhost').replace(/:\d+$/, '');
+    const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+    res.writeHead(302, { Location: `http://${host}:${PORTA}/${tela}${qs}` });
+    res.end();
+  }).listen(p, HOST, () => console.log(`  Porta dedicada ${p} -> /${tela}`));
+}
