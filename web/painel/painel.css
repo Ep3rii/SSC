@@ -1,0 +1,136 @@
+.oculto { display: none !important; }
+
+/* ---------- login ---------- */
+.tela-login {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(150deg, #0e7490, #155e75);
+  padding: 1rem;
+}
+.cartao-login {
+  width: min(380px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 2.2rem;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .25);
+}
+.cartao-login h1 { font-size: 2.2rem; color: var(--primaria); text-align: center; }
+.cartao-login .sub { text-align: center; color: var(--texto-suave); margin-top: -.6rem; }
+
+/* ---------- layout ---------- */
+.tela-app { display: grid; grid-template-columns: 230px 1fr; min-height: 100vh; }
+
+.lateral {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #0f2a36;
+  color: #e2e8f0;
+}
+.marca { padding: 1.3rem 1.2rem; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+.marca strong { display: block; font-size: 1.5rem; color: #67e8f9; }
+.marca span { font-size: .85rem; color: #94a3b8; }
+
+.menu { flex: 1; display: flex; flex-direction: column; padding: .8rem .6rem; gap: .2rem; overflow-y: auto; }
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .65rem .8rem;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: #cbd5e1;
+  text-align: left;
+  font-weight: 600;
+}
+.menu button:hover { background: rgba(255, 255, 255, .06); color: #fff; }
+.menu button.ativo { background: var(--primaria); color: #fff; }
+.menu .grupo { margin: .9rem .8rem .3rem; font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; color: #64748b; }
+
+.usuario { display: flex; flex-direction: column; gap: .5rem; padding: 1rem 1.2rem; border-top: 1px solid rgba(255, 255, 255, .08); }
+.usuario strong { display: block; }
+.usuario span { font-size: .8rem; color: #94a3b8; text-transform: capitalize; }
+.status-conexao { font-size: .75rem; color: #4ade80; }
+.status-conexao.off { color: #f87171; }
+
+.conteudo { padding: 1.6rem 2rem; min-width: 0; }
+
+/* ---------- componentes ---------- */
+.cabecalho { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.3rem; }
+.cabecalho h1 { font-size: 1.6rem; }
+.cabecalho .ferramentas { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.cabecalho .ferramentas input, .cabecalho .ferramentas select { width: auto; }
+
+.cartao { background: #fff; border-radius: var(--raio); box-shadow: var(--sombra); padding: 1.2rem 1.4rem; margin-bottom: 1.2rem; }
+.cartao h2 { font-size: 1.05rem; margin-bottom: .9rem; display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+
+.grade { display: grid; gap: 1.2rem; }
+.grade.duas { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+.grade.formulario { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .9rem; align-items: end; }
+
+.tabela { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.tabela th { text-align: left; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--texto-suave); padding: .5rem .6rem; border-bottom: 2px solid var(--borda); }
+.tabela td { padding: .6rem; border-bottom: 1px solid var(--borda); vertical-align: middle; }
+.tabela tr:last-child td { border-bottom: none; }
+.tabela .acoes { display: flex; gap: .35rem; justify-content: flex-end; flex-wrap: wrap; }
+.tabela .codigo { font-weight: 800; font-size: 1rem; color: var(--primaria); }
+.tabela-rolagem { overflow-x: auto; }
+
+.vazio-msg { color: var(--texto-suave); padding: 1rem 0; text-align: center; }
+
+/* ---------- atendimento ---------- */
+.atual {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1.3rem 1.5rem;
+  border-radius: var(--raio);
+  background: linear-gradient(120deg, var(--primaria), var(--primaria-escura));
+  color: #fff;
+}
+.atual .codigo-grande { font-size: 3rem; font-weight: 800; line-height: 1; }
+.atual .detalhes { font-size: .95rem; opacity: .9; margin-top: .3rem; }
+.atual .botoes { display: flex; gap: .5rem; flex-wrap: wrap; }
+.atual .btn.secundario { background: rgba(255, 255, 255, .15); color: #fff; border-color: rgba(255, 255, 255, .3); }
+.atual.livre { background: #fff; color: var(--texto-suave); box-shadow: var(--sombra); }
+
+.chamar-proxima { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin: 1.2rem 0; }
+.chamar-proxima .contagem { color: var(--texto-suave); }
+
+.resultado-senha { text-align: center; padding: 1rem; }
+.resultado-senha .codigo-grande { font-size: 3.5rem; font-weight: 800; color: var(--primaria); }
+
+/* ---------- relatórios ---------- */
+.indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 1.2rem; }
+.indicador { background: #fff; border-radius: var(--raio); box-shadow: var(--sombra); padding: 1rem 1.2rem; }
+.indicador span { display: block; font-size: .8rem; color: var(--texto-suave); font-weight: 600; }
+.indicador strong { font-size: 1.8rem; }
+.barra { height: 10px; border-radius: 5px; background: var(--primaria); min-width: 2px; }
+.barra.consultorio { background: var(--destaque); }
+
+/* ---------- modal ---------- */
+.modal { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(15, 23, 42, .5); z-index: 500; padding: 1rem; }
+.modal-caixa { width: min(560px, 100%); max-height: 90vh; overflow-y: auto; background: #fff; border-radius: 14px; padding: 1.5rem; box-shadow: 0 20px 50px rgba(0, 0, 0, .3); }
+.modal-caixa h2 { margin-bottom: 1rem; }
+.modal-corpo { display: flex; flex-direction: column; gap: .9rem; }
+.modal-acoes { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1.3rem; }
+.linha-check { flex-direction: row; align-items: center; gap: .5rem; color: var(--texto); }
+.linha-check input { width: auto; }
+.dica { font-size: .8rem; color: var(--texto-suave); font-weight: 400; }
+
+@media (max-width: 800px) {
+  .tela-app { grid-template-columns: 1fr; }
+  .lateral { position: static; height: auto; }
+  .menu { flex-direction: row; flex-wrap: wrap; }
+  .menu .grupo { display: none; }
+  .conteudo { padding: 1rem; }
+}

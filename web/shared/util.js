@@ -1,0 +1,81 @@
+// Funções compartilhadas pelas três telas
+export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+}[c]));
+
+const CHAVE_TOKEN = 'ssc_token';
+export const token = {
+  get: () => localStorage.getItem(CHAVE_TOKEN),
+  set: (t) => localStorage.setItem(CHAVE_TOKEN, t),
+  limpar: () => localStorage.removeItem(CHAVE_TOKEN),
+};
+
+export class ErroApi extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+
+export async function api(caminho, { metodo = 'GET', corpo } = {}) {
+  const headers = {};
+  const t = token.get();
+  if (t) headers.Authorization = `Bearer ${t}`;
+  if (corpo !== undefined) headers['Content-Type'] = 'application/json';
+  let resp;
+  try {
+    resp = await fetch(`/api${caminho}`, { method: metodo, headers, body: corpo !== undefined ? JSON.stringify(corpo) : undefined });
+  } catch {
+    throw new ErroApi(0, 'Sem conexão com o servidor.');
+  }
+  const dados = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new ErroApi(resp.status, dados.erro || `Erro ${resp.status}`);
+  return dados;
+}
+
+let timerAviso;
+export function avisar(msg, tipo = '') {
+  document.querySelector('.aviso')?.remove();
+  clearTimeout(timerAviso);
+  const el = document.createElement('div');
+  el.className = `aviso ${tipo}`;
+  el.textContent = msg;
+  document.body.appendChild(el);
+  timerAviso = setTimeout(() => el.remove(), 3500);
+}
+
+const pad = (n) => String(n).padStart(2, '0');
+export const hojeISO = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const hora = (dt) => (dt ? dt.slice(11, 16) : '');
+export const dataBR = (iso) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '');
+
+export function minutosDesde(dt) {
+  if (!dt) return 0;
+  return Math.max(0, Math.round((Date.now() - new Date(dt.replace(' ', 'T')).getTime()) / 60000));
+}
+
+export const ROTULO_STATUS = {
+  aguardando: 'Aguardando',
+  chamada: 'Chamada',
+  em_atendimento: 'Em atendimento',
+  finalizada: 'Finalizada',
+  ausente: 'Ausente',
+  cancelada: 'Cancelada',
+  agendado: 'Agendado',
+  chegou: 'Chegou',
+  atendido: 'Atendido',
+  faltou: 'Faltou',
+  cancelado: 'Cancelado',
+};
+
+export const selo = (status) => `<span class="selo ${esc(status)}">${esc(ROTULO_STATUS[status] || status)}</span>`;
+
+// Relógio simples: atualiza o elemento a cada segundo
+export function relogio(el, { comData = false } = {}) {
+  const atualizar = () => {
+    const d = new Date();
+    const h = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    el.innerHTML = comData
+      ? `<strong>${h}</strong><span>${d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })}</span>`
+      : h;
+  };
+  atualizar();
+  setInterval(atualizar, 1000);
+}

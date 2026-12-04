@@ -1,0 +1,17 @@
+# dependências
+/node_modules
+
+# banco de dados local (contém dados de pacientes - NÃO versionar)
+/data
+*.db
+*.db-wal
+*.db-shm
+
+# variáveis de ambiente
+.env
+.env.*
+
+# diversos
+.DS_Store
+npm-debug.log*
+.playwright-mcp/
