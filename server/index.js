@@ -95,6 +95,7 @@ function chamadaPublica(s, cfg = getConfig()) {
     codigo: s.codigo,
     fila: s.fila,
     prioridade: s.prioridade,
+    agendada: !!s.agendamento_id,
     paciente: s.fila === 'consultorio' ? formatarNome(s.paciente, cfg.tv_nome_formato) : null,
     primeiro_nome: s.fila === 'consultorio' && !['oculto', 'campainha'].includes(cfg.tv_nome_formato) && s.paciente ? s.paciente.trim().split(/\s+/)[0] : null,
     local: s.local_nome,
@@ -405,6 +406,7 @@ function verificarHorarioLivre(d, ignorarId = 0) {
 
 app.post('/api/agendamentos', exigir(), (req, res) => {
   const d = dadosAgendamento(req.body || {});
+  if (d.data < hoje()) throw new HttpError(400, 'Não é possível agendar em uma data que já passou.');
   verificarHorarioLivre(d);
   const r = db.prepare(`INSERT INTO agendamentos (paciente, telefone, documento, profissional_id, consultorio_id, data, hora, observacoes, criado_por)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
@@ -535,6 +537,12 @@ app.put('/api/admin/config', exigir('admin'), (req, res) => {
 });
 
 // Encerra todas as senhas pendentes do dia (ex.: fim do expediente)
+// Quantas senhas o "Encerrar pendentes" cancelaria (de hoje e dos dias anteriores)
+app.get('/api/admin/pendentes', exigir('gerente'), (req, res) => {
+  const r = db.prepare("SELECT COUNT(*) AS total FROM senhas WHERE data <= ? AND status IN ('aguardando','chamada','em_atendimento')").get(hoje());
+  res.json({ total: Number(r.total) });
+});
+
 app.post('/api/admin/encerrar-dia', exigir('gerente'), (req, res) => {
   const r = db.prepare("UPDATE senhas SET status = 'cancelada', finalizada_em = ? WHERE data <= ? AND status IN ('aguardando','chamada','em_atendimento')")
     .run(agora(), hoje());

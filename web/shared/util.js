@@ -31,14 +31,26 @@ export async function api(caminho, { metodo = 'GET', corpo } = {}) {
 }
 
 let timerAviso;
-export function avisar(msg, tipo = '') {
+// acao (opcional): { rotulo, aoClicar } — mostra um botão no aviso (ex.: "Desfazer") e o mantém por mais tempo
+export function avisar(msg, tipo = '', acao = null) {
   document.querySelector('.aviso')?.remove();
   clearTimeout(timerAviso);
   const el = document.createElement('div');
   el.className = `aviso ${tipo}`;
-  el.textContent = msg;
+  el.setAttribute('role', tipo === 'erro' ? 'alert' : 'status');
+  const texto = document.createElement('span');
+  texto.textContent = msg;
+  el.appendChild(texto);
+  if (acao) {
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'aviso-acao';
+    botao.textContent = acao.rotulo;
+    botao.addEventListener('click', () => { el.remove(); clearTimeout(timerAviso); acao.aoClicar(); });
+    el.appendChild(botao);
+  }
   document.body.appendChild(el);
-  timerAviso = setTimeout(() => el.remove(), 3500);
+  timerAviso = setTimeout(() => el.remove(), acao ? 8000 : 3500);
 }
 
 const pad = (n) => String(n).padStart(2, '0');
