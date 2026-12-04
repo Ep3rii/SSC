@@ -109,6 +109,7 @@ Com o HTTPS confiável, o painel, a TV e o totem podem ser **instalados como apl
 
 - `npm audit` em toda alteração e semanalmente (GitHub Actions); o Dependabot propõe atualizações de dependências.
 - Pacotes de instalação gerados de forma reproduzível por `npm run empacotar`, que também gera o `THIRD-PARTY-NOTICES.txt`.
+- Instalador do Windows pronto para **assinatura digital** Authenticode (SHA-256, carimbo de tempo) do instalador, do desinstalador e do serviço, com chave em arquivo `.pfx` ou em serviço de nuvem (HSM). Ferramentas de compilação conferidas por SHA-256: Node.js, WinSW e jsign.
 
 ## 3. Responsabilidades da clínica (lista de verificação)
 

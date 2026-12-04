@@ -18,6 +18,11 @@ RequestExecutionLevel admin
 !endif
 !define PORTA "3000"
 !define PORTA_HTTPS "3443"
+; assinatura digital (Authenticode) do instalador e do desinstalador, quando o empacotador recebe a chave
+!ifdef ASSINAR
+  !finalize 'sh assinar.sh "%1"' = 0
+  !uninstfinalize 'sh assinar.sh "%1"' = 0
+!endif
 !define CHAVE_DESINSTALAR "Software\Microsoft\Windows\CurrentVersion\Uninstall\SSC"
 
 Name "SSC - Sistema de Senhas"
@@ -99,7 +104,7 @@ Section "SSC" SecPrincipal
   nsExec::ExecToLog '"$INSTDIR\ssc-servico.exe" install'
   Pop $0
   ${If} $0 != 0
-    MessageBox MB_ICONSTOP "Não foi possível registrar o serviço do SSC (código $0).$\r$\nVeja os detalhes da instalação."
+    MessageBox MB_ICONSTOP "Não foi possível registrar o serviço do SSC (código $0).$\r$\nVeja os detalhes da instalação." /SD IDOK
     Abort
   ${EndIf}
   nsExec::ExecToLog '"$INSTDIR\ssc-servico.exe" start'
@@ -112,7 +117,7 @@ Section "SSC" SecPrincipal
   nsExec::ExecToLog 'powershell -NoProfile -ExecutionPolicy Bypass -Command "for ($$i = 0; $$i -lt 90; $$i++) { try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 http://127.0.0.1:${PORTA}/api/config | Out-Null; exit 0 } catch { Start-Sleep -Seconds 1 } }; exit 1"'
   Pop $0
   ${If} $0 != 0
-    MessageBox MB_ICONEXCLAMATION "O serviço do SSC foi instalado, mas ainda não respondeu.$\r$\nVeja os registros em $INSTDIR\dados\logs."
+    MessageBox MB_ICONEXCLAMATION "O serviço do SSC foi instalado, mas ainda não respondeu.$\r$\nVeja os registros em $INSTDIR\dados\logs." /SD IDOK
   ${EndIf}
 
   DetailPrint "Confiando no certificado HTTPS da clínica neste computador…"
