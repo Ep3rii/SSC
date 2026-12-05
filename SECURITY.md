@@ -10,7 +10,7 @@
 
 ## Como relatar uma vulnerabilidade
 
-**Não abra uma issue pública.** Envie os detalhes para **[E-MAIL DE CONTATO]** com o assunto `SSC - segurança`, incluindo:
+**Não abra uma issue pública.** Fale diretamente com o mantenedor pelo GitHub ([@Ep3rii](https://github.com/Ep3rii)), começando a mensagem com `SSC - segurança`, e inclua:
 
 - a versão do SSC (aparece em *Configurações* e no nome do instalador);
 - o passo a passo para reproduzir e o impacto esperado (ex.: acesso sem login, vazamento de dados de pacientes);
