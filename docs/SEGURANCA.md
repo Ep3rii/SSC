@@ -30,7 +30,10 @@ O SSC é **um único servidor na rede local** da clínica. As telas acessam o se
 ### 2.2 Sessões
 
 - Token aleatório de 256 bits (`crypto.randomBytes(32)`), enviado no cabeçalho `Authorization: Bearer`. Por isso não há risco de CSRF.
-- Validade de **7 dias**. Sessões vencidas são apagadas automaticamente.
+- **Bloqueio por inatividade:** sem teclado, mouse ou toque pelo tempo escolhido em *Configurações* (5, 10, **15** (padrão), 30 ou 60 min), o painel avisa um minuto antes e então encerra a sessão e cobre a tela, pedindo a senha do mesmo usuário (ou "Entrar com outro usuário"). Janelas abertas são fechadas e a tela fica inerte, sem dados de pacientes à vista. O limite também é aplicado **no servidor**: o painel informa há quanto tempo não há uso (cabeçalho `X-SSC-Ocioso`), as atualizações automáticas da tela não contam como uso, e uma sessão sem uso além do limite é recusada e apagada mesmo que a página pare de funcionar.
+- **Sem login guardado:** o token fica só enquanto o navegador (ou o app) estiver aberto (`sessionStorage`). Fechar e abrir de novo pede a senha.
+- **Duração máxima de 12 horas** por login, mesmo em uso (um turno). Sessões vencidas são apagadas automaticamente.
+- Bloqueios e encerramentos por inatividade ficam na **Auditoria** (categoria Acesso).
 - **Logout** apaga a sessão no servidor.
 - **Trocar a própria senha** encerra as sessões dos outros computadores.
 - **Desativar um usuário** ou **redefinir a senha dele** encerra todas as sessões dele.

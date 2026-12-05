@@ -168,6 +168,7 @@ app.get('/api/config', (req, res) => {
     agenda_inicio: cfg.agenda_inicio,
     agenda_fim: cfg.agenda_fim,
     agenda_intervalo: Number(cfg.agenda_intervalo) || 30,
+    inatividade_min: auth.inatividadeMin(),
     // primeira instalação: a tela de login explica onde está a senha inicial (a senha em si nunca é enviada)
     primeiro_acesso: primeiroAcessoPendente(),
     https: certificados ? { porta: PORTA_HTTPS } : TLS ? { porta: PORTA } : null,
@@ -232,9 +233,25 @@ app.post('/api/auth/login', (req, res) => {
   }
   auth.limparFalhas(req.ip, usuario);
   const token = auth.criarSessao(u.id);
-  registrar(req, 'login', '', u);
+  registrar(req, 'login', req.body?.desbloqueio ? 'desbloqueou a tela' : '', u);
   res.json({ token, usuario: { id: u.id, nome: u.nome, usuario: u.usuario, perfil: u.perfil, trocar_senha: !!u.trocar_senha } });
 });
+
+// Bloqueio da tela por inatividade (pedido pelo painel): encerra a sessão; desbloquear = novo login
+app.post('/api/auth/bloquear', (req, res) => {
+  const h = req.headers.authorization || '';
+  const token = h.startsWith('Bearer ') ? h.slice(7) : '';
+  const u = token && /^[a-f0-9]{64}$/.test(token)
+    ? db.prepare('SELECT u.id, u.usuario FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id WHERE s.token = ?').get(token) : null;
+  if (u) {
+    auth.encerrarSessao(token);
+    registrar(req, 'sessao_bloqueada', `sem uso por ${auth.inatividadeMin()} min`, u);
+  }
+  res.json({ ok: true });
+});
+
+// Uso do painel sem chamadas ao servidor (ex.: preenchendo um formulário): mantém a sessão viva
+app.post('/api/auth/atividade', exigir('atendente', { permitirTrocaPendente: true }), (req, res) => res.json({ ok: true }));
 
 app.post('/api/auth/logout', exigir('atendente', { permitirTrocaPendente: true }), (req, res) => {
   auth.encerrarSessao(req.token);
@@ -643,6 +660,9 @@ app.put('/api/admin/config', exigir('admin'), (req, res) => {
   }
   if (b.retencao_dias !== undefined && ![0, 90, 180, 365, 730, 1825].includes(Number(b.retencao_dias))) {
     throw new HttpError(400, 'Prazo de retenção inválido.');
+  }
+  if (b.inatividade_min !== undefined && !auth.INATIVIDADE_OPCOES.includes(Number(b.inatividade_min))) {
+    throw new HttpError(400, 'Tempo de inatividade inválido.');
   }
   if (b.tv_nome_formato !== undefined && !['abreviado', 'completo', 'oculto', 'campainha'].includes(b.tv_nome_formato)) {
     throw new HttpError(400, 'Formato do nome na TV inválido.');

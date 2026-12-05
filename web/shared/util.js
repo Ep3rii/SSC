@@ -3,12 +3,17 @@ export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[c]));
 
+// O login vale só enquanto o navegador (ou o app) estiver aberto: fechou, pede a senha de novo.
 const CHAVE_TOKEN = 'ssc_token';
+localStorage.removeItem(CHAVE_TOKEN); // versões antigas guardavam o login por 7 dias
 export const token = {
-  get: () => localStorage.getItem(CHAVE_TOKEN),
-  set: (t) => localStorage.setItem(CHAVE_TOKEN, t),
-  limpar: () => localStorage.removeItem(CHAVE_TOKEN),
+  get: () => sessionStorage.getItem(CHAVE_TOKEN),
+  set: (t) => sessionStorage.setItem(CHAVE_TOKEN, t),
+  limpar: () => sessionStorage.removeItem(CHAVE_TOKEN),
 };
+
+// Painel: segundos sem teclado/mouse/toque, enviados ao servidor (atualizações automáticas não contam como uso)
+export const uso = { segundosOcioso: () => 0, aoEnviar: () => {} };
 
 export class ErroApi extends Error {
   constructor(status, message, codigo) { super(message); this.status = status; this.codigo = codigo; }
@@ -17,7 +22,11 @@ export class ErroApi extends Error {
 export async function api(caminho, { metodo = 'GET', corpo } = {}) {
   const headers = {};
   const t = token.get();
-  if (t) headers.Authorization = `Bearer ${t}`;
+  if (t) {
+    headers.Authorization = `Bearer ${t}`;
+    headers['X-SSC-Ocioso'] = String(uso.segundosOcioso());
+    uso.aoEnviar();
+  }
   if (corpo !== undefined) headers['Content-Type'] = 'application/json';
   let resp;
   try {

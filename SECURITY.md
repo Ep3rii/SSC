@@ -43,7 +43,8 @@ O SSC funciona **só na rede local da clínica**, e os dados ficam no computador
   - política mínima: 8 caracteres, com letras e números, sem senhas óbvias, sem o nome nem o usuário da pessoa.
 - **Troca obrigatória de senha:** no primeiro acesso com a senha inicial e sempre que outra pessoa definir a senha.
 - **Sessões:**
-  - token aleatório de 256 bits, que expira em 7 dias;
+  - token aleatório de 256 bits, guardado só enquanto o navegador estiver aberto e válido por no máximo 12 horas;
+  - bloqueio da tela e fim da sessão após inatividade (padrão 15 min, configurável), aplicado também pelo servidor;
   - logout encerra a sessão, e trocar a senha encerra as sessões dos outros computadores.
 - **Contra tentativas de adivinhar senhas:**
   - bloqueio progressivo por usuário e por endereço;

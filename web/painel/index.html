@@ -33,6 +33,27 @@
     </form>
   </div>
 
+  <!-- Bloqueio por inatividade: cobre a tela (sem mostrar dados) e pede a senha do mesmo usuário -->
+  <div id="tela-bloqueio" class="tela-login tela-bloqueio oculto" role="dialog" aria-modal="true" aria-labelledby="bloqueio-titulo">
+    <form id="form-bloqueio" class="cartao-login">
+      <img class="logo-login" src="/shared/marca/ssc-logo-horizontal-subtitulo-cor.svg" alt="SSC">
+      <h2 id="bloqueio-titulo" class="bloqueio-titulo">Tela bloqueada</h2>
+      <p class="sub">Por falta de uso, a sessão foi encerrada. Digite a sua senha para continuar de onde parou.</p>
+      <div class="bloqueio-usuario">
+        <span class="avatar"><span id="bloqueio-iniciais"></span></span>
+        <strong id="bloqueio-nome"></strong>
+      </div>
+      <input type="text" name="usuario" autocomplete="username" hidden>
+      <label>Senha <input name="senha" type="password" autocomplete="current-password" required></label>
+      <p id="bloqueio-erro" class="bloqueio-erro" role="alert"></p>
+      <button class="btn grande" type="submit">Desbloquear</button>
+      <button type="button" class="btn link" id="bloqueio-trocar">Entrar com outro usuário</button>
+    </form>
+  </div>
+  <div id="aviso-inatividade" class="aviso-inatividade oculto" role="status">
+    Por falta de uso, a tela será bloqueada em 1 minuto. Mexa o mouse ou toque na tela para continuar.
+  </div>
+
   <!-- Aplicação -->
   <div id="tela-app" class="tela-app oculto">
     <!-- Telas estreitas (até 800 px): barra no topo com o botão que abre o menu em gaveta -->
