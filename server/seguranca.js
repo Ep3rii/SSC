@@ -93,7 +93,7 @@ const registrarSistema = (acao, detalhe = '') => registrar(null, acao, detalhe, 
 
 // categorias para os filtros e o resumo
 const CATEGORIAS = {
-  acesso: ['login', 'logout', 'login_falhou', 'login_bloqueado', 'senha_trocada'],
+  acesso: ['login', 'logout', 'login_falhou', 'login_bloqueado', 'senha_trocada', 'sessao_bloqueada', 'sessao_expirada'],
   usuarios: ['usuario_criado', 'usuario_alterado'],
   cadastros: ['local_criado', 'local_alterado', 'profissional_criado', 'profissional_alterado'],
   configuracoes: ['config_alterada'],

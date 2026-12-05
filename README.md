@@ -156,7 +156,7 @@ Detalhes em [docs/PRIVACIDADE-LGPD.md](docs/PRIVACIDADE-LGPD.md).
 Os principais controles do SSC:
 - **Senhas:** guardadas com *scrypt*; troca obrigatória da senha inicial e de senhas definidas por outra pessoa.
 - **Login:** bloqueio progressivo contra tentativas de adivinhar a senha.
-- **Sessões:** expiram em 7 dias.
+- **Sessões:** bloqueio da tela por inatividade (padrão 15 min, configurável), senha pedida de novo ao reabrir o navegador e no máximo 12 horas por login.
 - **Perfis de acesso:** verificados pelo servidor em cada operação.
 - **Navegador:** cabeçalhos de segurança, com CSP sem scripts embutidos.
 - **Auditoria:** acessos, ações administrativas, atendimento, agenda e sistema, com filtros, exportação CSV e cadeia de hashes contra adulteração.

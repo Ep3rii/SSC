@@ -3,6 +3,7 @@ import { api, esc, avisar, token, hojeISO, hora, dataBR, minutosDesde, selo } fr
 import { iniciarSeletores, seletorAberto } from '/painel/seletor.js';
 import { iniciarCamposData, calendarioAberto } from '/painel/datas.js';
 import { aoMudarInstalacao, instalarApp, enderecoSeguro } from '/shared/pwa.js';
+import { iniciarInatividade, pararInatividade, bloquearTela, telaBloqueada, definirLimite } from '/painel/inatividade.js';
 
 const $ = (s) => document.querySelector(s);
 const NIVEL = { atendente: 1, gerente: 2, admin: 3 };
@@ -64,6 +65,8 @@ const conteudo = $('#conteudo');
 
 // ===================== utilidades de UI =====================
 function tratarErro(e) {
+  if (e.codigo === 'INATIVIDADE') { bloquearTela({ avisarServidor: false }); return; }
+  if (e.status === 401 && telaBloqueada()) return; // atualização que chegou depois do bloqueio
   if (e.status === 401) { sairLocal(); avisar(e.message, 'erro'); return; }
   if (e.codigo === 'TROCAR_SENHA') { trocaDeSenhaObrigatoria(); return; }
   avisar(e.message || 'Erro inesperado.', 'erro');
@@ -186,6 +189,17 @@ async function entrar() {
   $('#app-clinica').textContent = estado.config.nome_clinica || '';
   $('#topo-clinica').textContent = estado.config.nome_clinica || '';
   $('#topo-iniciais').textContent = $('#usuario-iniciais').textContent;
+  iniciarInatividade({
+    minutos: estado.config.inatividade_min,
+    usuario: () => estado.usuario,
+    // nada de dados de pacientes à vista: fecha janelas e painéis abertos (a tela fica coberta e inerte)
+    aoBloquear: () => {
+      fecharModal({ forcar: true });
+      document.querySelectorAll('.seletor-painel, .data-painel').forEach((p) => p.remove());
+    },
+    aoDesbloquear: (r) => { estado.usuario = r.usuario; entrar(); },
+    aoTrocarUsuario: () => sairLocal(),
+  });
   if (estado.usuario.trocar_senha) { trocaDeSenhaObrigatoria(); return; }
   await Promise.all([carregarLocais(), carregarProfissionais()]);
   if (!ABAS.some((a) => a.id === estado.aba && pode(nivelNome(a.nivel)))) estado.aba = 'atendimento';
@@ -233,6 +247,7 @@ function trocaDeSenhaObrigatoria() {
 }
 
 function sairLocal() {
+  pararInatividade();
   token.limpar();
   estado.usuario = null;
   $('#tela-app').classList.add('oculto');
@@ -348,6 +363,7 @@ const algoAberto = () => seletorAberto() || calendarioAberto() || modalAberto()
   || (document.getElementById('menu-local') && !document.getElementById('menu-local').classList.contains('oculto'));
 
 function atualizarAoVivo() {
+  if (telaBloqueada()) return;
   if (algoAberto()) { estado.renderPendente = true; return; }
   renderizar();
 }
@@ -404,11 +420,11 @@ function conectarSocket() {
   socket.on('atualizacao', ({ fila } = {}) => {
     if (fila === 'agenda') carregarProfissionais().catch(() => {});
     const aba = ABAS.find((a) => a.id === estado.aba);
-    if (!aba?.aoVivo || !estado.usuario) return;
+    if (!aba?.aoVivo || !estado.usuario || telaBloqueada()) return;
     clearTimeout(timerRender);
     timerRender = setTimeout(atualizarAoVivo, 250);
   });
-  socket.on('config', async () => { estado.config = await api('/config'); $('#app-clinica').textContent = estado.config.nome_clinica; $('#topo-clinica').textContent = estado.config.nome_clinica; });
+  socket.on('config', async () => { estado.config = await api('/config'); definirLimite(estado.config.inatividade_min); $('#app-clinica').textContent = estado.config.nome_clinica; $('#topo-clinica').textContent = estado.config.nome_clinica; });
 }
 
 // Atualiza tempos de espera periodicamente
@@ -1265,7 +1281,7 @@ function modalUsuario(u = null) {
 
 // ===================== AUDITORIA (administrador) =====================
 const ROTULO_ACAO = {
-  login: 'Entrou no sistema', logout: 'Saiu do sistema', login_falhou: 'Tentativa de login falhou', login_bloqueado: 'Login bloqueado (muitas tentativas)',
+  login: 'Entrou no sistema', logout: 'Saiu do sistema', sessao_bloqueada: 'Tela bloqueada por inatividade', sessao_expirada: 'Sessão encerrada por inatividade', login_falhou: 'Tentativa de login falhou', login_bloqueado: 'Login bloqueado (muitas tentativas)',
   senha_trocada: 'Trocou a própria senha', usuario_criado: 'Criou usuário', usuario_alterado: 'Alterou usuário',
   config_alterada: 'Alterou configurações', local_criado: 'Criou local', local_alterado: 'Alterou local',
   profissional_criado: 'Criou profissional', profissional_alterado: 'Alterou profissional',
@@ -1417,7 +1433,7 @@ async function renderConfig() {
       </div>
       </fieldset>
       <fieldset class="secao-larga">
-        <legend>Privacidade (LGPD) e backup</legend>
+        <legend>Privacidade (LGPD), segurança e backup</legend>
         <div class="duas-colunas">
         <div>
         <label>Apagar nomes e contatos de pacientes depois de
@@ -1425,6 +1441,10 @@ async function renderConfig() {
             .map(([v, t]) => `<option value="${v}" ${Number(c.retencao_dias) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
         </label>
         <p class="dica">Senhas e agendamentos mais antigos que o prazo ficam sem o nome, o telefone, o documento e as observações. Os números dos relatórios continuam.</p>
+        <label>Bloquear o painel após ficar sem uso por
+          <select name="inatividade_min">${[5, 10, 15, 30, 60].map((m) => `<option value="${m}" ${Number(c.inatividade_min) === m ? 'selected' : ''}>${m} minutos</option>`).join('')}</select>
+        </label>
+        <p class="dica">Sem teclado, mouse ou toque nesse tempo, a sessão é encerrada e a tela pede a senha de novo. Fechar o navegador também exige a senha, e cada login vale no máximo 12 horas.</p>
         </div>
         <p class="dica">Backup automático diário: ${c._backup?.ultimo ? `último em <strong>${dataBR(c._backup.ultimo)}</strong>` : '<strong>ainda não feito</strong>'}, guardando os últimos ${c._backup?.dias || 14} dias em <code>${esc(c._backup?.pasta || '')}</code>. Copie essa pasta para fora deste computador regularmente.</p>
         </div>
@@ -1447,6 +1467,7 @@ async function renderConfig() {
           agenda_fim: f.agenda_fim.value,
           agenda_intervalo: f.agenda_intervalo.value,
           retencao_dias: f.retencao_dias.value,
+          inatividade_min: f.inatividade_min.value,
         },
       });
       estado.config = await api('/config');

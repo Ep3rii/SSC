@@ -111,6 +111,11 @@ if (!temColuna('usuarios', 'trocar_senha')) {
   db.exec('ALTER TABLE usuarios ADD COLUMN trocar_senha INTEGER NOT NULL DEFAULT 0');
 }
 
+// Sessões: último uso real (teclado/mouse/toque) para o bloqueio por inatividade
+if (!temColuna('sessoes', 'ultimo_uso')) {
+  db.exec('ALTER TABLE sessoes ADD COLUMN ultimo_uso TEXT');
+}
+
 // Auditoria: quem fez o quê e quando (sem dados de pacientes)
 db.exec(`
 CREATE TABLE IF NOT EXISTS auditoria (
@@ -146,6 +151,7 @@ const CONFIG_PADRAO = {
   agenda_fim: '18:00',
   agenda_intervalo: '30',   // minutos entre um horário e outro
   retencao_dias: '365',     // LGPD: depois disso, nomes e contatos de pacientes são anonimizados (0 = nunca)
+  inatividade_min: '15',    // painel: bloqueia a tela (e encerra a sessão) após esse tempo sem uso
 };
 
 for (const [chave, valor] of Object.entries(CONFIG_PADRAO)) {

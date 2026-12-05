@@ -1,10 +1,17 @@
 // Autenticação: hash de senha (scrypt), política de senhas, sessões por token,
 // controle de perfil, troca obrigatória de senha e proteção contra força bruta.
 const crypto = require('crypto');
-const { db } = require('./db');
+const { db, getConfig } = require('./db');
+const { registrar } = require('./seguranca');
 
 const NIVEL = { atendente: 1, gerente: 2, admin: 3 };
-const SESSAO_DIAS = 7;
+// Uma sessão dura no máximo um turno (12 h), mesmo em uso; sem uso, termina após o tempo de inatividade configurado.
+const SESSAO_HORAS = 12;
+const INATIVIDADE_OPCOES = [5, 10, 15, 30, 60];
+const inatividadeMin = () => {
+  const m = Number(getConfig().inatividade_min);
+  return INATIVIDADE_OPCOES.includes(m) ? m : 15;
+};
 const SENHA_MINIMA = 8;
 
 // ---------- senhas ----------
@@ -51,7 +58,7 @@ function problemaNaSenha(senha, { usuario = '', nome = '' } = {}) {
 // ---------- sessões ----------
 function criarSessao(usuarioId) {
   const token = crypto.randomBytes(32).toString('hex');
-  db.prepare('INSERT INTO sessoes (token, usuario_id) VALUES (?, ?)').run(token, usuarioId);
+  db.prepare("INSERT INTO sessoes (token, usuario_id, ultimo_uso) VALUES (?, ?, datetime('now','localtime'))").run(token, usuarioId);
   return token;
 }
 
@@ -64,18 +71,42 @@ function encerrarOutrasSessoes(usuarioId, tokenMantido = '') {
   db.prepare('DELETE FROM sessoes WHERE usuario_id = ? AND token <> ?').run(usuarioId, tokenMantido);
 }
 
+// margem para o relógio do aviso e para requisições em andamento
+const FOLGA_S = 60;
+
 function limparSessoesExpiradas() {
-  return Number(db.prepare("DELETE FROM sessoes WHERE criado_em < datetime('now','localtime', ?)").run(`-${SESSAO_DIAS} days`).changes);
+  return Number(db.prepare(`DELETE FROM sessoes
+     WHERE criado_em < datetime('now','localtime', ?)
+        OR COALESCE(ultimo_uso, criado_em) < datetime('now','localtime', ?)`)
+    .run(`-${SESSAO_HORAS} hours`, `-${inatividadeMin() * 60 + FOLGA_S} seconds`).changes);
 }
 
-function usuarioDoToken(token) {
+/** Sessão do token: { usuario } válida, { ociosa: true } vencida por inatividade, ou null. */
+function sessaoDoToken(token) {
   if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
-  return db.prepare(`
-    SELECT u.id, u.nome, u.usuario, u.perfil, u.trocar_senha
+  const r = db.prepare(`
+    SELECT u.id, u.nome, u.usuario, u.perfil, u.trocar_senha,
+           COALESCE(s.ultimo_uso, s.criado_em) < datetime('now','localtime', ?) AS ociosa
       FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id
      WHERE s.token = ? AND u.ativo = 1
        AND s.criado_em >= datetime('now','localtime', ?)
-  `).get(token, `-${SESSAO_DIAS} days`) || null;
+  `).get(`-${inatividadeMin() * 60 + FOLGA_S} seconds`, token, `-${SESSAO_HORAS} hours`);
+  if (!r) return null;
+  const { ociosa, ...usuario } = r;
+  return ociosa ? { ociosa: true, usuario } : { usuario };
+}
+const usuarioDoToken = (token) => { const s = sessaoDoToken(token); return s && !s.ociosa ? s.usuario : null; };
+
+/**
+ * Registra o uso da sessão. O painel informa há quantos segundos não há teclado/mouse/toque
+ * (cabeçalho X-SSC-Ocioso): atualizações automáticas da tela não contam como uso.
+ */
+function registrarUso(req, token) {
+  const ocioso = Math.min(Math.max(parseInt(req.headers['x-ssc-ocioso'], 10) || 0, 0), 86400);
+  if (ocioso > inatividadeMin() * 60 + FOLGA_S) return false;
+  db.prepare(`UPDATE sessoes SET ultimo_uso = max(COALESCE(ultimo_uso, criado_em), datetime('now','localtime', ?)) WHERE token = ?`)
+    .run(`-${ocioso} seconds`, token);
+  return true;
 }
 
 function tokenDaRequisicao(req) {
@@ -94,8 +125,14 @@ class HttpError extends Error {
 function exigir(perfilMinimo = 'atendente', { permitirTrocaPendente = false } = {}) {
   return (req, res, next) => {
     const token = tokenDaRequisicao(req);
-    const usuario = usuarioDoToken(token);
-    if (!usuario) return next(new HttpError(401, 'Sessão expirada. Faça login novamente.'));
+    const sessao = sessaoDoToken(token);
+    if (!sessao) return next(new HttpError(401, 'Sessão expirada. Faça login novamente.'));
+    if (sessao.ociosa || !registrarUso(req, token)) {
+      encerrarSessao(token);
+      registrar(req, 'sessao_expirada', `sem uso por mais de ${inatividadeMin()} min`, sessao.usuario);
+      return next(new HttpError(401, 'Tela bloqueada por inatividade. Digite a senha para continuar.', 'INATIVIDADE'));
+    }
+    const { usuario } = sessao;
     if (usuario.trocar_senha && !permitirTrocaPendente) {
       return next(new HttpError(403, 'Defina uma nova senha para continuar.', 'TROCAR_SENHA'));
     }
@@ -147,7 +184,7 @@ setInterval(() => {
 }, 10 * MINUTO).unref();
 
 module.exports = {
-  NIVEL, SENHA_MINIMA, hashSenha, verificarSenha, verificarLogin, problemaNaSenha,
+  NIVEL, SENHA_MINIMA, INATIVIDADE_OPCOES, SESSAO_HORAS, inatividadeMin, hashSenha, verificarSenha, verificarLogin, problemaNaSenha,
   criarSessao, encerrarSessao, encerrarOutrasSessoes, limparSessoesExpiradas,
   exigir, HttpError, bloqueioRestante, registrarFalha, limparFalhas,
 };
