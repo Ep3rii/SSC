@@ -99,7 +99,7 @@ const CATEGORIAS = {
   configuracoes: ['config_alterada'],
   atendimento: ['senha_emitida', 'senha_chamada', 'senha_status', 'senha_encaminhada', 'senhas_encerradas'],
   agenda: ['agendamento_criado', 'agendamento_alterado', 'agendamento_status', 'agendamento_checkin'],
-  sistema: ['servidor_iniciado', 'backup', 'anonimizacao', 'certificado_emitido', 'auditoria_exportada', 'auditoria_verificada'],
+  sistema: ['servidor_iniciado', 'backup', 'anonimizacao', 'certificado_emitido', 'ip_alterado', 'ip_confirmado', 'auditoria_exportada', 'auditoria_verificada'],
 };
 const categoriaDe = (acao) => Object.keys(CATEGORIAS).find((c) => CATEGORIAS[c].includes(acao)) || 'sistema';
 

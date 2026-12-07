@@ -206,6 +206,7 @@ async function entrar() {
   montarMenu();
   renderizar();
   conectarSocket();
+  avisoDeRede();
 }
 
 const nivelNome = (n) => Object.keys(NIVEL).find((k) => NIVEL[k] === (n || 1));
@@ -246,7 +247,20 @@ function trocaDeSenhaObrigatoria() {
   });
 }
 
+// O IP do servidor mudou: o administrador precisa corrigir o endereço nos aparelhos
+async function avisoDeRede() {
+  const faixa = $('#faixa-rede');
+  const r = pode('admin') && !telaBloqueada() ? await api('/admin/rede').catch(() => null) : null;
+  faixa.classList.toggle('oculto', !r?.alerta);
+  if (!r?.alerta) return;
+  const base = `${r.protocolo}://${r.alerta.atual}:${r.porta}`;
+  faixa.innerHTML = `<p><strong>O IP deste servidor mudou</strong> de ${esc(r.alerta.anterior)} para ${esc(r.alerta.atual)}. Corrija o endereço nos aparelhos:
+    TV <code>${esc(base)}/tv</code>, totem <code>${esc(base)}/totem</code> e outros computadores <code>${esc(base)}/painel</code>.</p>
+    <button class="btn pequeno secundario" data-acao="redeCiente">Já atualizei os aparelhos</button>`;
+}
+
 function sairLocal() {
+  $('#faixa-rede').classList.add('oculto');
   pararInatividade();
   token.limpar();
   estado.usuario = null;
@@ -424,6 +438,7 @@ function conectarSocket() {
     clearTimeout(timerRender);
     timerRender = setTimeout(atualizarAoVivo, 250);
   });
+  socket.on('rede', () => avisoDeRede());
   socket.on('config', async () => { estado.config = await api('/config'); definirLimite(estado.config.inatividade_min); $('#app-clinica').textContent = estado.config.nome_clinica; $('#topo-clinica').textContent = estado.config.nome_clinica; });
 }
 
@@ -1287,7 +1302,7 @@ const ROTULO_ACAO = {
   profissional_criado: 'Criou profissional', profissional_alterado: 'Alterou profissional',
   senha_emitida: 'Emitiu senha', senha_chamada: 'Chamou senha', senha_status: 'Mudou situação da senha', senha_encaminhada: 'Encaminhou ao consultório', senhas_encerradas: 'Encerrou senhas pendentes',
   agendamento_criado: 'Marcou consulta', agendamento_alterado: 'Alterou consulta', agendamento_status: 'Mudou situação da consulta', agendamento_checkin: 'Fez check-in',
-  servidor_iniciado: 'Servidor iniciado', backup: 'Backup automático', anonimizacao: 'Anonimização (LGPD)', certificado_emitido: 'Certificado HTTPS emitido',
+  servidor_iniciado: 'Servidor iniciado', backup: 'Backup automático', anonimizacao: 'Anonimização (LGPD)', certificado_emitido: 'Certificado HTTPS emitido', ip_alterado: 'IP do servidor mudou', ip_confirmado: 'Confirmou o novo IP do servidor',
   auditoria_exportada: 'Exportou a auditoria', auditoria_verificada: 'Verificou a integridade da auditoria',
 };
 const CATEGORIAS_AUD = { acesso: 'Acesso', usuarios: 'Usuários', cadastros: 'Cadastros', configuracoes: 'Configurações', atendimento: 'Atendimento', agenda: 'Agenda', sistema: 'Sistema' };
@@ -1579,6 +1594,7 @@ const acoes = {
   audPagina: ({ delta }) => { estado.aud.pagina += Number(delta); renderizar(); },
   audLimpar: () => { Object.assign(estado.aud, { usuario: '', categoria: '', q: '', pagina: 1 }); renderizar(); },
   audExportar: () => executar(async () => { await exportarAuditoria(); avisar('Auditoria exportada.', 'ok'); }),
+  redeCiente: () => executar(async () => { await api('/admin/rede/ciente', { metodo: 'POST' }); await avisoDeRede(); }),
   audVerificar: () => executar(async () => { estado.audIntegridade = await api('/admin/auditoria/integridade'); renderizar(); }),
   encerrarDia: () => executar(async () => {
     const { total } = await api('/admin/pendentes');

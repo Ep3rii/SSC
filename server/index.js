@@ -15,6 +15,7 @@ const httpsLocal = require('./https-local');
 const auth = require('./auth');
 const { exigir, HttpError, NIVEL } = auth;
 const seguranca = require('./seguranca');
+const rede = require('./rede');
 const manutencao = require('./manutencao');
 const VERSAO = require('../package.json').version;
 const { registrar, registrarSistema } = seguranca;
@@ -44,18 +45,20 @@ const PORTA_HTTPS = Number(process.env.SSC_PORTA_HTTPS) || 3443;
 const PASTA_CERTIFICADOS = path.join(DATA_DIR, 'https');
 let certificados = null;
 let servidorHttps = null;
+let renovarCertificado = () => {};
 if (!TLS && process.env.SSC_HTTPS === 'auto') {
   try {
     certificados = httpsLocal.garantirCertificados(PASTA_CERTIFICADOS, getConfig().nome_clinica);
     servidorHttps = https.createServer(certificados.tls, app);
     io.attach(servidorHttps);
     // IP mudou ou certificado perto de vencer: emite outro (mesma AC) e troca sem reiniciar
-    setInterval(() => {
+    renovarCertificado = () => {
       try {
         const novo = httpsLocal.garantirCertificados(PASTA_CERTIFICADOS, getConfig().nome_clinica);
         if (novo.renovado) { servidorHttps.setSecureContext(novo.tls); certificados = novo; registrarSistema('certificado_emitido', 'certificado HTTPS renovado (IP ou validade)'); }
       } catch (e) { console.error('[SSC] HTTPS: falha ao renovar o certificado:', e.message); }
-    }, 6 * 60 * 60 * 1000).unref();
+    };
+    setInterval(renovarCertificado, 6 * 60 * 60 * 1000).unref();
   } catch (e) {
     console.error('[SSC] HTTPS automático desativado:', e.message);
   }
@@ -729,6 +732,16 @@ app.get('/api/admin/auditoria.csv', exigir('admin'), (req, res) => {
 });
 
 // ===================== erros =====================
+// IP do servidor mudou? (aviso no painel do administrador)
+app.get('/api/admin/rede', exigir('admin'), (req, res) => res.json({ alerta: rede.alertaAtual(), porta: PORTA, protocolo: PROTOCOLO }));
+app.post('/api/admin/rede/ciente', exigir('admin'), (req, res) => {
+  const a = rede.alertaAtual();
+  rede.confirmar();
+  if (a) registrar(req, 'ip_confirmado', a.atual);
+  io.emit('rede');
+  res.json({ ok: true });
+});
+
 app.use('/api', (req, res) => res.status(404).json({ erro: 'Rota não encontrada.' }));
 
 // eslint-disable-next-line no-unused-vars
@@ -745,6 +758,17 @@ const HOST = process.env.HOST || '0.0.0.0';
 registrarSistema('servidor_iniciado', `versão ${VERSAO}${certificados ? `, HTTPS na porta ${PORTA_HTTPS}` : ''}`);
 if (certificados?.renovado) registrarSistema('certificado_emitido', 'certificado HTTPS do servidor emitido');
 manutencao.iniciar();
+async function verificarRede() {
+  try {
+    const a = await rede.verificar();
+    if (!a) return;
+    registrarSistema('ip_alterado', `de ${a.anterior} para ${a.atual}`);
+    renovarCertificado();
+    io.emit('rede');
+  } catch (e) { console.error('[SSC] falha ao verificar a rede:', e.message); }
+}
+setTimeout(verificarRede, 3000).unref();
+setInterval(verificarRede, 5 * 60 * 1000).unref();
 const PROTOCOLO = TLS ? 'https' : 'http';
 
 server.listen(PORTA, HOST, () => {

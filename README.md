@@ -32,7 +32,8 @@ Dê dois cliques em **`SSC-Instalador-Windows.exe`**, aceite o pedido de adminis
 
 - copia o SSC para `C:\SSC` (o Node.js já vem junto);
 - registra o **serviço do Windows "SSC"**, que inicia sozinho com o computador, mesmo sem ninguém logado, e reinicia em caso de falha;
-- libera as portas 3000 e 3443 no Firewall do Windows (para a TV, o totem e os outros PCs);
+- mostra a rede e o IP atuais, com a opção (desmarcada) **Manter sempre este IP**;
+- libera as portas 3000 e 3443 no Firewall do Windows, **só para a rede local** (a TV, o totem e os outros PCs);
 - confia no certificado HTTPS da clínica neste computador;
 - cria o atalho **"SSC - Painel"** na área de trabalho e no menu Iniciar;
 - mostra no final o **usuário e a senha inicial do administrador**.
@@ -40,6 +41,18 @@ Dê dois cliques em **`SSC-Instalador-Windows.exe`**, aceite o pedido de adminis
 O SSC aparece em **Configurações › Aplicativos**, de onde pode ser desinstalado.
 
 > Na primeira vez, o Windows pode mostrar "O Windows protegeu o computador". Clique em **Mais informações › Executar assim mesmo**. O instalador não tem assinatura digital paga.
+
+#### IP do servidor
+
+O mais seguro é **reservar o IP no roteador** (reserva de DHCP). A opção *Manter sempre este IP* fixa no Windows o IP que o computador tem na hora da instalação, então instale com ele já ligado à rede principal da clínica. Se a rede não voltar depois da mudança, o instalador desfaz. Se a clínica trocar de roteador, use *Menu Iniciar › SSC › Voltar ao IP automático*. O desinstalador também volta ao automático.
+
+Se o IP do servidor mudar, o painel avisa o administrador e mostra os endereços novos.
+
+**Clínica com mais de uma sub-rede ou com VPN:** o firewall só aceita aparelhos da mesma sub-rede do servidor. Para liberar outra, rode como administrador, com a faixa certa (use outro nome, porque as atualizações recriam a regra `SSC`):
+
+```
+netsh advfirewall firewall add rule name="SSC - outra rede" dir=in action=allow protocol=TCP localport=3000,3443 remoteip=192.168.20.0/24
+```
 
 ### Linux (Ubuntu, Debian, Mint, Fedora e derivados): um único comando
 
@@ -225,6 +238,7 @@ server/
   db.js           esquema SQLite, migrações, configurações e dados iniciais
   auth.js         senhas (scrypt), política de senhas, sessões, perfis e bloqueio de tentativas
   seguranca.js    cabeçalhos HTTP de segurança e auditoria (cadeia de hashes, filtros, exportação)
+  rede.js         avisa quando o IP do servidor muda
   https-local.js  HTTPS automático: autoridade certificadora da clínica e certificado do servidor
   manutencao.js   backup diário, anonimização (LGPD) e limpeza automática
 web/

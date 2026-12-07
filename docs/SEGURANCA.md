@@ -94,7 +94,8 @@ Veja [PRIVACIDADE-LGPD.md](PRIVACIDADE-LGPD.md): anonimização automática por 
 | Execução | Serviço do Windows **SSC** (WinSW 2.12.0, SHA-256 fixado no empacotador) como LocalSystem, início automático e reinício em caso de falha | Usuário de sistema `ssc`, sem login |
 | Pasta de dados | `C:\SSC\dados`: só SYSTEM e Administradores (herança removida) | `/var/lib/ssc`: dono `ssc`, permissão `700`, arquivos `600` |
 | Isolamento | — | `NoNewPrivileges`, `ProtectSystem=strict` (só a pasta de dados é gravável), `ProtectHome`, `PrivateTmp`, `PrivateDevices`, `UMask=0077` e famílias de rede restritas |
-| Firewall | Regra só para as portas do SSC (3000 e 3443) | Abre as portas no `ufw` ou `firewalld` |
+| Pasta do programa | `C:\SSC`: só SYSTEM e Administradores gravam; os demais usuários apenas leem. Até a v2.5.0 a pasta herdava as permissões de `C:\` e qualquer usuário local podia trocar os arquivos executados pelo serviço: **atualize** | `/opt/ssc`: só o root grava |
+| Firewall | Regra só para as portas do SSC (3000 e 3443) e só para a sub-rede local | Abre as portas no `ufw` ou `firewalld` |
 
 ### 2.9 HTTPS e app instalável (PWA)
 
