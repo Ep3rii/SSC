@@ -814,6 +814,8 @@ html.bloqueado, html.bloqueado body { background: var(--noite); overflow: hidden
 .tabela-aud tr.linha-alerta td { background: #FFF7F7; }
 .paginacao { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; flex-wrap: wrap; }
 .paginacao .btn + .btn { margin-left: .4rem; }
+.faixa-rede { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .8rem 1.5rem; padding: .9rem clamp(1.2rem, 3vw, 3.4rem); background: #fff; border-left: 4px solid var(--alerta); border-bottom: 1px solid var(--borda); line-height: 1.5; }
+.faixa-rede p { flex: 1 1 24rem; min-width: 0; overflow-wrap: anywhere; }
 .faixa-integridade { margin-bottom: 1.2rem; padding: .9rem 1.2rem; border-radius: var(--raio-pequeno); line-height: 1.5; }
 .faixa-integridade.ok { background: var(--verde-claro); color: var(--verde-texto-claro); border-left: 4px solid var(--verde-texto); }
 .faixa-integridade.problema { background: var(--perigo-claro); color: var(--perigo); border-left: 4px solid var(--perigo); }

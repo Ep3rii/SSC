@@ -159,6 +159,7 @@ if (!dockerDisponivel()) {
   fs.cpSync(APP, path.join(CARGA, 'app'), { recursive: true });
   fs.copyFileSync(winsw, path.join(CARGA, 'ssc-servico.exe'));
   fs.copyFileSync(path.join(INSTALADOR, 'ssc-servico.xml'), path.join(CARGA, 'ssc-servico.xml'));
+  fs.writeFileSync(path.join(CARGA, 'rede.ps1'), fs.readFileSync(path.join(INSTALADOR, 'rede.ps1'), 'utf8').replace(/\r?\n/g, '\r\n'));
   fs.copyFileSync(path.join(INSTALADOR, 'ssc.ico'), path.join(CARGA, 'ssc.ico'));
   for (const f of ['LICENSE', 'TERMOS-DE-LICENCA.md']) fs.copyFileSync(path.join(RAIZ, f), path.join(CARGA, f));
   fs.writeFileSync(path.join(CARGA, 'THIRD-PARTY-NOTICES.txt'), `${fs.readFileSync(path.join(APP, 'THIRD-PARTY-NOTICES.txt'), 'utf8')}
@@ -188,11 +189,17 @@ PRIMEIRO ACESSO
   C:\\SSC\\dados\\PRIMEIRO-ACESSO.txt (o arquivo é apagado quando o administrador troca a senha).
   No primeiro login o sistema pede uma senha nova.
 
-ENDEREÇOS (troque IP pelo IP deste computador; use IP fixo)
+ENDEREÇOS (troque IP pelo IP deste computador)
   Painel: http://IP:3000/painel     TV: http://IP:3000/tv     Totem: http://IP:3000/totem
   Endereço seguro (HTTPS) e app instalável: https://IP:3443/painel
   Para usar o HTTPS, cada aparelho confia uma vez no certificado da clínica: http://IP:3000/certificado
   (neste computador isso já foi feito pelo instalador).
+
+IP DESTE COMPUTADOR
+  Reserve o IP no roteador (reserva de DHCP) para ele não mudar.
+  Se você marcou "Manter sempre este IP" na instalação e a clínica trocou de roteador,
+  use Menu Iniciar > SSC > Voltar ao IP automático.
+  Só aparelhos da mesma rede local (sub-rede) acessam o SSC.
 
 SERVIÇO
   Parar/iniciar: services.msc > "SSC - Sistema de Senhas", ou, como administrador:

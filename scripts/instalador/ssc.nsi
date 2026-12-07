@@ -42,7 +42,18 @@ VIAddVersionKey /LANG=1046 "FileVersion" "${VERSAO}"
 VIAddVersionKey /LANG=1046 "ProductVersion" "${VERSAO}"
 VIAddVersionKey /LANG=1046 "LegalCopyright" "© 2026 Euzébio Pereira da Silva Filho. Todos os direitos reservados."
 
+; o instalador é de 32 bits: Sysnative dá acesso ao PowerShell de 64 bits
+!define POWERSHELL '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass'
+
 Var TextoFim
+Var RedeIp
+Var RedeNome
+Var RedeGateway
+Var RedeSituacao
+Var PodeFixar
+Var FixarIp
+Var CampoRede
+Var CampoFixar
 
 !define MUI_ICON "ssc.ico"
 !define MUI_UNICON "ssc.ico"
@@ -60,11 +71,91 @@ Var TextoFim
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "termos.txt"
+Page custom PaginaRede PaginaRedeSair
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "PortugueseBR"
+
+; ---------- rede: mostra o IP atual e oferece mantê-lo fixo (desmarcado; só se hoje for automático) ----------
+Function LerRede
+  InitPluginsDir
+  File "/oname=$PLUGINSDIR\rede.ps1" "payload\rede.ps1"
+  Delete "$PLUGINSDIR\rede.ini"
+  nsExec::Exec /TIMEOUT=30000 '${POWERSHELL} -File "$PLUGINSDIR\rede.ps1" -Acao Info -Saida "$PLUGINSDIR\rede.ini"'
+  Pop $0
+  ReadINIStr $RedeIp "$PLUGINSDIR\rede.ini" "Rede" "Ip"
+  ReadINIStr $RedeNome "$PLUGINSDIR\rede.ini" "Rede" "Nome"
+  ReadINIStr $RedeGateway "$PLUGINSDIR\rede.ini" "Rede" "Gateway"
+  ReadINIStr $0 "$PLUGINSDIR\rede.ini" "Rede" "Dhcp"
+  ReadINIStr $1 "$PLUGINSDIR\rede.ini" "Rede" "Virtual"
+  ReadINIStr $2 "$PLUGINSDIR\rede.ini" "Rede" "SemFio"
+  StrCpy $PodeFixar 0
+  ${If} $RedeIp == ""
+    StrCpy $RedeSituacao "Nenhuma rede encontrada. Conecte este computador à rede principal da clínica e clique em Verificar de novo."
+  ${Else}
+    StrCpy $RedeSituacao "Conexão: $RedeNome$\r$\nIP deste computador: $RedeIp$\r$\nRoteador: $RedeGateway"
+    ${If} $1 == 1
+      StrCpy $RedeSituacao "$RedeSituacao$\r$\nEsta é uma conexão virtual: o IP não pode ser fixado por aqui."
+    ${ElseIf} $0 == 1
+      StrCpy $PodeFixar 1
+      ${If} $2 == 1
+        StrCpy $RedeSituacao "$RedeSituacao$\r$\nIP automático, por Wi-Fi. Prefira o cabo no servidor."
+      ${Else}
+        StrCpy $RedeSituacao "$RedeSituacao$\r$\nIP automático: o roteador pode trocá-lo."
+      ${EndIf}
+    ${Else}
+      StrCpy $RedeSituacao "$RedeSituacao$\r$\nO IP já é fixo. Nada precisa ser feito."
+    ${EndIf}
+  ${EndIf}
+FunctionEnd
+
+Function MostrarRede
+  ${NSD_SetText} $CampoRede $RedeSituacao
+  EnableWindow $CampoFixar $PodeFixar
+  ${If} $PodeFixar == 0
+    ${NSD_Uncheck} $CampoFixar
+  ${EndIf}
+FunctionEnd
+
+Function VerificarRedeDeNovo
+  Pop $0
+  ${NSD_SetText} $CampoRede "Verificando a rede…"
+  Call LerRede
+  Call MostrarRede
+FunctionEnd
+
+Function PaginaRede
+  !insertmacro MUI_HEADER_TEXT "Rede da clínica" "A TV, o totem e os outros computadores acessam o SSC pelo IP deste computador."
+  Call LerRede
+  nsDialogs::Create 1018
+  Pop $0
+  ${If} $0 == error
+    Abort
+  ${EndIf}
+  ${NSD_CreateLabel} 0 0 100% 42u ""
+  Pop $CampoRede
+  ${NSD_CreateButton} 0 45u 80u 14u "Verificar de novo"
+  Pop $0
+  ${NSD_OnClick} $0 VerificarRedeDeNovo
+  ${NSD_CreateCheckbox} 0 66u 100% 12u "Manter sempre este IP neste computador"
+  Pop $CampoFixar
+  ${If} $FixarIp == 1
+    ${NSD_Check} $CampoFixar
+  ${EndIf}
+  ${NSD_CreateLabel} 12u 80u -12u 58u "Marque só se este computador fica sempre nesta rede (não use em notebook que sai da clínica). Reserve também este IP no roteador, para ele não ser dado a outro aparelho.$\r$\nSe a clínica trocar de roteador, use Menu Iniciar > SSC > Voltar ao IP automático."
+  Pop $0
+  Call MostrarRede
+  nsDialogs::Show
+FunctionEnd
+
+Function PaginaRedeSair
+  StrCpy $FixarIp 0
+  ${If} $PodeFixar == 1
+    ${NSD_GetState} $CampoFixar $FixarIp
+  ${EndIf}
+FunctionEnd
 
 Function AbrirPainel
   ExecShell "open" "http://localhost:${PORTA}/painel/"
@@ -72,9 +163,10 @@ FunctionEnd
 
 ; Para o SSC anterior: serviço (versões novas) ou tarefa agendada (versões antigas, instaladas pelo .zip)
 !macro PararAnterior
-  IfFileExists "$INSTDIR\ssc-servico.exe" 0 +3
+  ${If} ${FileExists} "$INSTDIR\ssc-servico.exe"
     nsExec::ExecToLog '"$INSTDIR\ssc-servico.exe" stop'
     nsExec::ExecToLog '"$INSTDIR\ssc-servico.exe" uninstall'
+  ${EndIf}
   nsExec::ExecToLog 'schtasks /End /TN "SSC"'
   nsExec::ExecToLog 'schtasks /Delete /TN "SSC" /F'
   Sleep 2000
@@ -86,6 +178,17 @@ Section "SSC" SecPrincipal
 
   DetailPrint "Parando a versão anterior, se houver…"
   !insertmacro PararAnterior
+
+  ; pastas criadas em C:\ deixam qualquer usuário alterar os arquivos, e o serviço roda como SYSTEM:
+  ; só o sistema e administradores podem gravar; os demais usuários apenas leem
+  DetailPrint "Protegendo a pasta do programa…"
+  nsExec::ExecToLog 'icacls "$INSTDIR" /setowner "*S-1-5-32-544"'
+  nsExec::ExecToLog 'icacls "$INSTDIR" /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-32-545:(OI)(CI)RX"'
+  Pop $0
+  ${If} $0 != 0
+    MessageBox MB_ICONSTOP "Não foi possível proteger a pasta $INSTDIR (código $0). A instalação foi interrompida." /SD IDOK
+    Abort
+  ${EndIf}
 
   DetailPrint "Copiando os arquivos (a pasta de dados é preservada)…"
   RMDir /r "$INSTDIR\app"
@@ -109,9 +212,9 @@ Section "SSC" SecPrincipal
   ${EndIf}
   nsExec::ExecToLog '"$INSTDIR\ssc-servico.exe" start'
 
-  DetailPrint "Liberando as portas ${PORTA} e ${PORTA_HTTPS} no Firewall do Windows…"
+  DetailPrint "Liberando as portas ${PORTA} e ${PORTA_HTTPS} no Firewall do Windows (só para a rede local)…"
   nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="SSC"'
-  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="SSC" dir=in action=allow protocol=TCP localport=${PORTA},${PORTA_HTTPS} profile=any'
+  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="SSC" dir=in action=allow protocol=TCP localport=${PORTA},${PORTA_HTTPS} remoteip=localsubnet profile=any'
 
   DetailPrint "Aguardando o SSC responder…"
   nsExec::ExecToLog 'powershell -NoProfile -ExecutionPolicy Bypass -Command "for ($$i = 0; $$i -lt 90; $$i++) { try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 http://127.0.0.1:${PORTA}/api/config | Out-Null; exit 0 } catch { Start-Sleep -Seconds 1 } }; exit 1"'
@@ -121,8 +224,24 @@ Section "SSC" SecPrincipal
   ${EndIf}
 
   DetailPrint "Confiando no certificado HTTPS da clínica neste computador…"
-  IfFileExists "$INSTDIR\dados\https\ac.crt" 0 +2
+  ${If} ${FileExists} "$INSTDIR\dados\https\ac.crt"
     nsExec::ExecToLog 'certutil -addstore -f Root "$INSTDIR\dados\https\ac.crt"'
+  ${EndIf}
+
+  ${If} $FixarIp == 1
+    DetailPrint "Mantendo o IP $RedeIp neste computador…"
+    nsExec::ExecToLog '${POWERSHELL} -File "$INSTDIR\rede.ps1" -Acao Fixar -IpEsperado $RedeIp'
+    Pop $0
+    ${If} $0 != 0
+      MessageBox MB_ICONEXCLAMATION "O SSC foi instalado, mas não foi possível fixar o IP (código $0).$\r$\nReserve o IP no roteador. O motivo está nos detalhes da instalação." /SD IDOK
+    ${EndIf}
+  ${EndIf}
+  ${If} $RedeIp == ""
+    Call LerRede
+  ${EndIf}
+  ${If} $RedeIp == ""
+    StrCpy $RedeIp "IP-DESTE-COMPUTADOR"
+  ${EndIf}
 
   DetailPrint "Criando atalhos…"
   WriteINIStr "$DESKTOP\SSC - Painel.url" "InternetShortcut" "URL" "http://localhost:${PORTA}/painel/"
@@ -132,6 +251,7 @@ Section "SSC" SecPrincipal
   WriteINIStr "$SMPROGRAMS\SSC\SSC - Painel.url" "InternetShortcut" "URL" "http://localhost:${PORTA}/painel/"
   WriteINIStr "$SMPROGRAMS\SSC\SSC - Painel.url" "InternetShortcut" "IconFile" "$INSTDIR\ssc.ico"
   WriteINIStr "$SMPROGRAMS\SSC\Certificado da clínica (HTTPS).url" "InternetShortcut" "URL" "http://localhost:${PORTA}/certificado/"
+  CreateShortcut "$SMPROGRAMS\SSC\Voltar ao IP automático.lnk" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "$INSTDIR\rede.ps1" -Acao Automatico -Interativo' "$INSTDIR\ssc.ico"
   CreateShortcut "$SMPROGRAMS\SSC\Leia-me.lnk" "$INSTDIR\LEIA-ME.txt"
   CreateShortcut "$SMPROGRAMS\SSC\Desinstalar o SSC.lnk" "$INSTDIR\Desinstalar SSC.exe"
 
@@ -148,7 +268,7 @@ Section "SSC" SecPrincipal
   WriteRegDWORD HKLM "${CHAVE_DESINSTALAR}" "NoRepair" 1
 
   ; primeiro acesso: lê a senha inicial gerada pelo servidor (não fica em nenhum outro lugar)
-  StrCpy $TextoFim "O SSC está funcionando como serviço do Windows e inicia sozinho junto com o computador.$\r$\n$\r$\nUse a senha de administrador que você já definiu.$\r$\n$\r$\nPainel: http://localhost:${PORTA}/painel$\r$\nNos outros aparelhos: http://IP-DESTE-COMPUTADOR:${PORTA}/painel"
+  StrCpy $TextoFim "O SSC está funcionando como serviço do Windows e inicia sozinho junto com o computador.$\r$\n$\r$\nUse a senha de administrador que você já definiu.$\r$\n$\r$\nPainel: http://localhost:${PORTA}/painel$\r$\nNos outros aparelhos: http://$RedeIp:${PORTA}/painel"
   IfFileExists "$INSTDIR\dados\PRIMEIRO-ACESSO.txt" 0 fim_leitura
     ClearErrors
     FileOpen $1 "$INSTDIR\dados\PRIMEIRO-ACESSO.txt" r
@@ -160,7 +280,7 @@ Section "SSC" SecPrincipal
       StrCmp $3 "Senha inicial: " 0 proxima_linha
       StrCpy $4 $2 "" 15
       ${TrimNewLines} "$4" $4
-      StrCpy $TextoFim "PRIMEIRO ACESSO DO ADMINISTRADOR$\r$\n$\r$\n      Usuário:   admin$\r$\n      Senha:     $4$\r$\n$\r$\nAnote esta senha. No primeiro login o sistema pede uma senha nova. Ela também está em C:\SSC\dados\PRIMEIRO-ACESSO.txt (apagado após a troca).$\r$\n$\r$\nPainel: http://localhost:${PORTA}/painel$\r$\nNos outros aparelhos: http://IP-DESTE-COMPUTADOR:${PORTA}/painel"
+      StrCpy $TextoFim "PRIMEIRO ACESSO DO ADMINISTRADOR$\r$\n$\r$\n      Usuário:   admin$\r$\n      Senha:     $4$\r$\n$\r$\nAnote esta senha. No primeiro login o sistema pede uma senha nova. Ela também está em C:\SSC\dados\PRIMEIRO-ACESSO.txt (apagado após a troca).$\r$\n$\r$\nPainel: http://localhost:${PORTA}/painel$\r$\nNos outros aparelhos: http://$RedeIp:${PORTA}/painel"
       DetailPrint "Primeiro acesso: usuário admin / senha $4"
     fecha_arquivo:
     FileClose $1
@@ -173,6 +293,10 @@ Section "Uninstall"
   nsExec::ExecToLog '"$INSTDIR\ssc-servico.exe" stop'
   nsExec::ExecToLog '"$INSTDIR\ssc-servico.exe" uninstall'
   nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="SSC"'
+  ${If} ${FileExists} "$INSTDIR\dados\rede.json"
+    DetailPrint "Voltando ao IP automático…"
+    nsExec::ExecToLog '${POWERSHELL} -File "$INSTDIR\rede.ps1" -Acao Automatico'
+  ${EndIf}
   DetailPrint "Removendo a confiança no certificado da clínica…"
   nsExec::ExecToLog `powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $$_.Subject -like '*SSC - Certificado da Cl*' } | Remove-Item"`
   Delete "$DESKTOP\SSC - Painel.url"
@@ -186,6 +310,7 @@ Section "Uninstall"
   Delete "$INSTDIR\*.md"
   Delete "$INSTDIR\LICENSE"
   Delete "$INSTDIR\ssc.ico"
+  Delete "$INSTDIR\rede.ps1"
   Delete "$INSTDIR\Desinstalar SSC.exe"
   ${IfNot} ${Silent}
     MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Apagar também os DADOS do SSC (agenda, senhas, usuários e backups)?$\r$\n$\r$\nEscolha Não para manter os dados em $INSTDIR\dados (por exemplo, para reinstalar depois)." IDNO manter_dados
