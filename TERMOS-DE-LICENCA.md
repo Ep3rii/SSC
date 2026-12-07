@@ -4,7 +4,7 @@
 Titular: **Euzébio Pereira da Silva Filho** ("Licenciante")
 Versão dos termos: 1.0, de dezembro de 2026
 
-> **Aviso ao Licenciante:** estes termos são um modelo inicial. Antes de usá-los com clientes, peça a revisão de um advogado e complete os campos entre colchetes: `[E-MAIL DE CONTATO]`, `[CIDADE/UF]` e os dados do contrato.
+> **Aviso ao Licenciante:** estes termos são um modelo inicial. Antes de usá-los com clientes, peça a revisão de um advogado e complete os campos entre colchetes: `[CIDADE/UF]` e os dados do contrato.
 
 Estes Termos regulam o uso do SSC pela clínica, consultório ou estabelecimento de saúde que contratou a licença ("Licenciado"). Ao instalar ou usar o SSC, o Licenciado declara que leu e aceita estes Termos. Se houver conflito entre estes Termos e o contrato ou proposta comercial assinados pelas partes, prevalece o contrato.
 
@@ -96,4 +96,4 @@ Na medida permitida pela lei:
 
 ## 12. Contato
 
-Licenciamento, suporte e assuntos de privacidade: **[E-MAIL DE CONTATO]**
+Licenciamento, suporte e assuntos de privacidade: GitHub **[@Ep3rii](https://github.com/Ep3rii)**
