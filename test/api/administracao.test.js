@@ -49,7 +49,9 @@ test('locais: cria, desativa e lista todos só quando pedido', async () => {
 
 test('configurações: valida e publica', async () => {
   const salvar = (valores) => pedir('PUT', '/api/admin/config', valores);
-  const invalidos = [{ agenda_inicio: '18:00', agenda_fim: '08:00' }, { agenda_intervalo: 7 }, { retencao_dias: 3 }, { inatividade_min: 7 }, { tv_nome_formato: 'x' }];
+  const invalidos = [
+    { agenda_inicio: '18:00', agenda_fim: '08:00' }, { agenda_intervalo: 7 }, { retencao_dias: 3 }, { inatividade_min: 7 }, { tv_nome_formato: 'x' },
+  ];
   for (const valores of invalidos) assert.equal((await salvar(valores)).status, 400, JSON.stringify(valores));
   assert.equal((await salvar({ nome_clinica: ' Clínica Boa ', inatividade_min: '30' })).status, 200);
   const publica = (await servidor.pedir('GET', '/api/config')).corpo;

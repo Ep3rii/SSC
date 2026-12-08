@@ -1,0 +1,34 @@
+/** @import { Ambiente } from '../tipos' */
+const fs = require('node:fs');
+const path = require('node:path');
+const { version: versao } = require('../../package.json');
+
+const RAIZ_DO_PROJETO = path.join(__dirname, '..', '..');
+const TELAS_COM_PORTA_DEDICADA = [['PORTA_PAINEL', 'painel'], ['PORTA_TV', 'tv'], ['PORTA_TOTEM', 'totem']];
+
+/** Certificado próprio da clínica, em vez do automático. @param {NodeJS.ProcessEnv} variaveis @returns {Ambiente['tlsProprio']} */
+function lerTlsProprio({ SSC_TLS_CERT: arquivoDoCertificado, SSC_TLS_KEY: arquivoDaChave }) {
+  if (!arquivoDoCertificado || !arquivoDaChave) return null;
+  return { cert: fs.readFileSync(arquivoDoCertificado), key: fs.readFileSync(arquivoDaChave) };
+}
+
+/** @param {NodeJS.ProcessEnv} variaveis @returns {Ambiente} */
+function lerAmbiente(variaveis) {
+  const pastaDeDados = variaveis.SSC_DATA_DIR || path.join(RAIZ_DO_PROJETO, 'data');
+  const tlsProprio = lerTlsProprio(variaveis);
+  return {
+    pastaDeDados,
+    pastaDeBackup: variaveis.SSC_BACKUP_DIR || path.join(pastaDeDados, 'backups'),
+    diasDeBackup: Math.max(1, Number(variaveis.SSC_BACKUP_DIAS) || 14),
+    host: variaveis.HOST || '0.0.0.0',
+    porta: Number(variaveis.PORT) || 3000,
+    portaHttps: Number(variaveis.SSC_PORTA_HTTPS) || 3443,
+    httpsAutomatico: !tlsProprio && variaveis.SSC_HTTPS === 'auto',
+    tlsProprio,
+    senhaInicial: variaveis.SSC_SENHA_INICIAL || null,
+    portasDedicadas: TELAS_COM_PORTA_DEDICADA.map(([variavel, tela]) => ({ tela, porta: Number(variaveis[variavel]) })).filter(({ porta }) => porta),
+    versao,
+  };
+}
+
+module.exports = { lerAmbiente, RAIZ_DO_PROJETO };

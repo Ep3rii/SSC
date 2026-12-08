@@ -1,0 +1,62 @@
+/** @import { BancoDeDados } from '../banco/banco-de-dados' */
+/** @import { Ambiente, Logger, NotificadorDasTelas, Relogio } from '../tipos' */
+const path = require('node:path');
+const { RepositorioDeAgendamentos } = require('../agendamentos/repositorio-de-agendamentos');
+const { ServicoDeCheckin } = require('../agendamentos/servico-de-checkin');
+const { ConsultaDeAuditoria } = require('../auditoria/consulta-de-auditoria');
+const { TrilhaDeAuditoria } = require('../auditoria/trilha-de-auditoria');
+const { ControleDeAcesso } = require('../autenticacao/controle-de-acesso');
+const { LimiteDeTentativas } = require('../autenticacao/limite-de-tentativas');
+const { PrimeiroAcesso } = require('../autenticacao/primeiro-acesso');
+const { RepositorioDeSessoes } = require('../autenticacao/repositorio-de-sessoes');
+const { ServicoDeLogin } = require('../autenticacao/servico-de-login');
+const { CofreDeCertificados } = require('../certificados/cofre-de-certificados');
+const { HttpsDaClinica } = require('../certificados/https-da-clinica');
+const { RepositorioDeConfiguracoes } = require('../configuracoes/repositorio-de-configuracoes');
+const { RepositorioDeLocais } = require('../locais/repositorio-de-locais');
+const { BackupDiario } = require('../manutencao/backup-diario');
+const { ManutencaoPeriodica } = require('../manutencao/manutencao-periodica');
+const { RepositorioDeProfissionais } = require('../profissionais/repositorio-de-profissionais');
+const { descobrirIpDaRota, listarEnderecosDoServidor, listarIpsDaMaquina } = require('../rede/enderecos-do-servidor');
+const { VigiaDoIp } = require('../rede/vigia-do-ip');
+const { RepositorioDeSenhas } = require('../senhas/repositorio-de-senhas');
+const { ServicoDeSenhas } = require('../senhas/servico-de-senhas');
+const { RepositorioDeUsuarios } = require('../usuarios/repositorio-de-usuarios');
+
+/** @typedef {{ ambiente: Ambiente, banco: BancoDeDados, logger: Logger, notificador: NotificadorDasTelas, relogio: Relogio }} Base */
+/** @typedef {ReturnType<typeof comporComponentes>} Componentes */
+
+/**
+ * Único lugar onde as classes são instanciadas e ligadas umas às outras.
+ * @param {Base} base
+ */
+function comporComponentes(base) {
+  const { ambiente, banco, logger, notificador, relogio } = base;
+  const configuracoes = new RepositorioDeConfiguracoes({ banco });
+  const auditoria = new TrilhaDeAuditoria({ banco, relogio, logger });
+  const sessoes = new RepositorioDeSessoes({ banco, configuracoes, relogio });
+  const usuarios = new RepositorioDeUsuarios({ banco });
+  const limiteDeTentativas = new LimiteDeTentativas({ relogio });
+  const agendamentos = new RepositorioDeAgendamentos({ banco });
+  const profissionais = new RepositorioDeProfissionais({ banco });
+  const senhas = new RepositorioDeSenhas({ banco, relogio });
+  const servicoDeSenhas = new ServicoDeSenhas({ agendamentos, configuracoes, notificador, senhas });
+  const backup = new BackupDiario({ banco, pasta: ambiente.pastaDeBackup, diasMantidos: ambiente.diasDeBackup, relogio });
+  return {
+    ...base, agendamentos, auditoria, backup, configuracoes, limiteDeTentativas, profissionais, senhas, servicoDeSenhas, sessoes, usuarios,
+    consultaDeAuditoria: new ConsultaDeAuditoria({ banco }),
+    controleDeAcesso: new ControleDeAcesso({ auditoria, configuracoes, sessoes }),
+    httpsDaClinica: new HttpsDaClinica({
+      ativo: ambiente.httpsAutomatico, portaHttps: ambiente.portaHttps, enderecos: listarEnderecosDoServidor,
+      cofre: () => new CofreDeCertificados({ pasta: path.join(ambiente.pastaDeDados, 'https') }), configuracoes, auditoria, relogio, logger,
+    }),
+    locais: new RepositorioDeLocais({ banco }),
+    manutencao: new ManutencaoPeriodica({ auditoria, backup, banco, configuracoes, logger, relogio, sessoes }),
+    primeiroAcesso: new PrimeiroAcesso({ pastaDeDados: ambiente.pastaDeDados }),
+    servicoDeCheckin: new ServicoDeCheckin({ agendamentos, profissionais, servicoDeSenhas }),
+    servicoDeLogin: new ServicoDeLogin({ limiteDeTentativas, usuarios }),
+    vigiaDoIp: new VigiaDoIp({ configuracoes, listarIps: listarIpsDaMaquina, descobrirIpDaRota }),
+  };
+}
+
+module.exports = { comporComponentes };
