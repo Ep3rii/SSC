@@ -1,0 +1,83 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { after, before, test } = require('node:test');
+const { ServidorDeTeste } = require('../apoio/servidor-de-teste');
+
+const servidor = new ServidorDeTeste(4131);
+let token = '';
+const pedir = (metodo, caminho, corpo, outroToken = token) => servidor.pedir(metodo, caminho, { token: outroToken, corpo });
+
+before(async () => {
+  await servidor.iniciar();
+  token = await servidor.entrarComoAdmin();
+});
+after(() => servidor.parar());
+
+test('gerente só cadastra atendentes e não vê a auditoria', async () => {
+  const novo = { nome: 'Carla Gerente', usuario: 'cgerente', senha: 'Provisoria-77', perfil: 'gerente' };
+  assert.equal((await pedir('POST', '/api/usuarios', novo)).status, 200);
+  assert.equal((await pedir('POST', '/api/usuarios', novo)).status, 400);
+  assert.equal((await pedir('POST', '/api/usuarios', { ...novo, usuario: 'a b' })).status, 400);
+  const gerente = await servidor.entrar('cgerente', 'Provisoria-77');
+  await pedir('POST', '/api/auth/trocar-senha', { atual: 'Provisoria-77', nova: 'Minhasenha-88' }, gerente);
+  assert.equal((await pedir('POST', '/api/usuarios', { ...novo, usuario: 'outro' }, gerente)).status, 403);
+  assert.equal((await pedir('POST', '/api/usuarios', { ...novo, usuario: 'balcao', nome: 'Beto', perfil: 'atendente' }, gerente)).status, 200);
+  assert.equal((await pedir('GET', '/api/admin/auditoria', undefined, gerente)).status, 403);
+});
+
+test('redefinir a senha ou desativar encerra as sessões do usuário', async () => {
+  const alvo = (await pedir('GET', '/api/usuarios')).corpo.find((usuario) => usuario.usuario === 'cgerente');
+  const sessao = await servidor.entrar('cgerente', 'Minhasenha-88');
+  assert.equal((await pedir('PUT', `/api/usuarios/${alvo.id}`, { nome: alvo.nome, senha: 'Redefinida-99' })).status, 200);
+  assert.equal((await pedir('GET', '/api/auth/me', undefined, sessao)).status, 401);
+  await pedir('PUT', `/api/usuarios/${alvo.id}`, { nome: alvo.nome, ativo: false });
+  assert.equal(await servidor.entrar('cgerente', 'Redefinida-99'), undefined);
+  const eu = (await pedir('GET', '/api/auth/me')).corpo;
+  assert.equal((await pedir('PUT', `/api/usuarios/${eu.id}`, { nome: eu.nome, ativo: false })).status, 400);
+});
+
+test('locais: cria, desativa e lista todos só quando pedido', async () => {
+  const { corpo } = await pedir('POST', '/api/locais', { nome: 'Guichê 9', tipo: 'guiche', profissional: 'ignorado' });
+  assert.equal(corpo.profissional, null);
+  assert.equal((await pedir('PUT', `/api/locais/${corpo.id}`, { nome: 'Guichê 9', ativo: false })).corpo.ativo, 0);
+  const nomes = async (filtro) => (await pedir('GET', `/api/locais${filtro}`)).corpo.map((local) => local.nome);
+  assert.equal((await nomes('')).includes('Guichê 9'), false);
+  assert.equal((await nomes('?todos=1')).includes('Guichê 9'), true);
+  assert.equal((await pedir('PUT', '/api/locais/999', { nome: 'X' })).status, 404);
+});
+
+test('configurações: valida e publica', async () => {
+  const salvar = (valores) => pedir('PUT', '/api/admin/config', valores);
+  const invalidos = [{ agenda_inicio: '18:00', agenda_fim: '08:00' }, { agenda_intervalo: 7 }, { retencao_dias: 3 }, { inatividade_min: 7 }, { tv_nome_formato: 'x' }];
+  for (const valores of invalidos) assert.equal((await salvar(valores)).status, 400, JSON.stringify(valores));
+  assert.equal((await salvar({ nome_clinica: ' Clínica Boa ', inatividade_min: '30' })).status, 200);
+  const publica = (await servidor.pedir('GET', '/api/config')).corpo;
+  assert.equal(publica.nome_clinica, 'Clínica Boa');
+  assert.equal(publica.inatividade_min, 30);
+  assert.equal((await pedir('GET', '/api/admin/config')).corpo._backup.dias, 14);
+});
+
+test('auditoria: filtra, exporta e denuncia adulteração', async () => {
+  const { corpo } = await pedir('GET', '/api/admin/auditoria?categoria=usuarios&q=cgerente');
+  assert.ok(corpo.total >= 2 && corpo.itens.every((item) => item.categoria === 'usuarios'));
+  assert.equal((await pedir('GET', '/api/admin/auditoria?q=%25')).corpo.total, 0);
+  assert.ok((await pedir('GET', '/api/admin/auditoria?usuario=(sistema)')).corpo.itens.every((item) => item.usuario === null));
+  assert.equal((await pedir('GET', '/api/admin/auditoria?categoria=x')).status, 400);
+  assert.equal((await pedir('GET', '/api/admin/auditoria?de=2026-02-02&ate=2026-01-01')).status, 400);
+  assert.match((await pedir('GET', '/api/admin/auditoria.csv')).texto, /id;quando;usuario;acao;detalhe;ip;hash\r\n"1"/);
+  assert.equal((await pedir('GET', '/api/admin/auditoria/integridade')).corpo.integra, true);
+  servidor.alterarBanco("UPDATE auditoria SET detalhe = 'adulterado' WHERE id = 3");
+  assert.equal((await pedir('GET', '/api/admin/auditoria/integridade')).corpo.problema_id, 3);
+});
+
+test('certificado, backup do dia e aviso de rede', async () => {
+  const https = (await servidor.pedir('GET', '/api/https')).corpo;
+  assert.equal(https.porta, servidor.portaHttps);
+  assert.match(https.impressao_digital, /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+  assert.match((await servidor.pedir('GET', '/certificado/ssc-certificado-clinica.pem')).texto, /BEGIN CERTIFICATE/);
+  assert.equal((await servidor.pedir('GET', '/certificado/ssc-certificado-clinica.crt')).status, 200);
+  assert.equal(fs.readdirSync(path.join(servidor.pasta, 'backups')).length, 1);
+  assert.equal((await pedir('GET', '/api/admin/rede')).corpo.alerta, null);
+  assert.equal((await pedir('POST', '/api/admin/rede/ciente')).status, 200);
+});
