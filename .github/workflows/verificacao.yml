@@ -26,9 +26,10 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Vulnerabilidades conhecidas nas dependências
         run: npm audit --omit=dev --audit-level=moderate
-      - name: Sintaxe do servidor e das telas
+      - name: Estilo, tipos e testes do servidor
+        run: npm run verificar
+      - name: Sintaxe das telas e dos scripts
         run: |
-          for f in server/*.js; do node --check "$f"; done
           for f in web/*/*.js scripts/*.mjs; do node --input-type=module --check < "$f"; done
           bash -n install.sh
       - name: Servidor sobe e responde, com os cabeçalhos de segurança

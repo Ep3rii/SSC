@@ -1,0 +1,64 @@
+/** @import { Router as TipoRouter } from 'express' */
+/** @import { Componentes } from '../aplicacao/compor-componentes' */
+/** @import { Fila } from '../tipos' */
+const { Router } = require('express');
+const { corpoDaRequisicao } = require('../comum/campos-da-requisicao');
+const { ErroHttp } = require('../comum/erro-http');
+const { chamadaParaTv } = require('../senhas/chamada-para-tv');
+
+/** Evita senhas repetidas por toque duplo no totem. */
+const INTERVALO_DO_TOTEM_MS = 1500;
+
+/** @param {Componentes} componentes @returns {TipoRouter} */
+function criarRotaDeConfiguracaoPublica({ configuracoes, httpsDaClinica, ambiente, primeiroAcesso }) {
+  return Router().get('/api/config', (requisicao, resposta) => {
+    const salvas = configuracoes.ler();
+    const portaHttps = ambiente.tlsProprio ? ambiente.porta : httpsDaClinica.porta();
+    resposta.json({
+      nome_clinica: salvas.nome_clinica,
+      tv_voz: salvas.tv_voz === '1' && salvas.tv_nome_formato !== 'campainha',
+      totem_mensagem: salvas.totem_mensagem,
+      totem_impressao: salvas.totem_impressao === '1',
+      agenda_inicio: salvas.agenda_inicio,
+      agenda_fim: salvas.agenda_fim,
+      agenda_intervalo: Number(salvas.agenda_intervalo),
+      inatividade_min: configuracoes.minutosDeInatividade(),
+      // a tela de login só explica onde está a senha inicial: ela nunca é enviada
+      primeiro_acesso: primeiroAcesso.estaPendente(),
+      https: portaHttps ? { porta: portaHttps } : null,
+    });
+  });
+}
+
+/** @param {Componentes} componentes @returns {TipoRouter} */
+function criarRotasDaTvEDoTotem({ configuracoes, relogio, senhas, servicoDeSenhas }) {
+  const rotas = Router();
+  /** @type {Map<string, number>} */
+  const ultimaEmissaoPorIp = new Map();
+
+  rotas.get('/api/tv', (requisicao, resposta) => {
+    const salvas = configuracoes.ler();
+    /** @param {Fila} fila @returns {object[]} */
+    const ultimas = (fila) => senhas.ultimasChamadas(fila).map((senha) => chamadaParaTv(senha, salvas));
+    resposta.json({ recepcao: ultimas('recepcao'), consultorio: ultimas('consultorio') });
+  });
+
+  rotas.post('/api/totem/senha', (requisicao, resposta) => {
+    const ip = requisicao.ip ?? '';
+    const agora = relogio().getTime();
+    if (agora - (ultimaEmissaoPorIp.get(ip) ?? 0) < INTERVALO_DO_TOTEM_MS) throw new ErroHttp(429, 'Aguarde um instante.');
+    ultimaEmissaoPorIp.set(ip, agora);
+    const prioridade = corpoDaRequisicao(requisicao).prioridade === 'preferencial';
+    const senha = servicoDeSenhas.emitir({ fila: 'recepcao', origem: 'totem', prioridade });
+    resposta.json({ codigo: senha.codigo, prioridade: senha.prioridade, criada_em: senha.criada_em, a_frente: senhas.contarAFrente(senha) });
+  });
+
+  return rotas;
+}
+
+/** @param {Componentes} componentes @returns {TipoRouter} */
+function criarRotasPublicas(componentes) {
+  return Router().use(criarRotaDeConfiguracaoPublica(componentes), criarRotasDaTvEDoTotem(componentes));
+}
+
+module.exports = { criarRotasPublicas };

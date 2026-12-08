@@ -1,0 +1,24 @@
+/** @type {Record<string, string[]>} */
+const CATEGORIAS_DE_AUDITORIA = {
+  acesso: ['login', 'logout', 'login_falhou', 'login_bloqueado', 'senha_trocada', 'sessao_bloqueada', 'sessao_expirada'],
+  usuarios: ['usuario_criado', 'usuario_alterado'],
+  cadastros: ['local_criado', 'local_alterado', 'profissional_criado', 'profissional_alterado'],
+  configuracoes: ['config_alterada'],
+  atendimento: ['senha_emitida', 'senha_chamada', 'senha_status', 'senha_encaminhada', 'senhas_encerradas'],
+  agenda: ['agendamento_criado', 'agendamento_alterado', 'agendamento_status', 'agendamento_checkin'],
+  sistema: [
+    'servidor_iniciado', 'backup', 'anonimizacao', 'certificado_emitido', 'ip_alterado', 'ip_confirmado',
+    'auditoria_exportada', 'auditoria_verificada',
+  ],
+};
+
+const ACOES_ADMINISTRATIVAS = [
+  ...CATEGORIAS_DE_AUDITORIA.usuarios, ...CATEGORIAS_DE_AUDITORIA.cadastros, ...CATEGORIAS_DE_AUDITORIA.configuracoes, 'senhas_encerradas',
+];
+
+/** @param {string} acao @returns {string} */
+function categoriaDaAcao(acao) {
+  return Object.keys(CATEGORIAS_DE_AUDITORIA).find((categoria) => CATEGORIAS_DE_AUDITORIA[categoria].includes(acao)) ?? 'sistema';
+}
+
+module.exports = { CATEGORIAS_DE_AUDITORIA, ACOES_ADMINISTRATIVAS, categoriaDaAcao };

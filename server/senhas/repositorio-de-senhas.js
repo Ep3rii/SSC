@@ -1,0 +1,126 @@
+/** @import { BancoDeDados } from '../banco/banco-de-dados' */
+/** @import { FiltroDeSenhas, Fila, Local, NovaSenha, Relogio, Senha, StatusDaSenha } from '../tipos' */
+const { dataHoraLocal, dataLocal } = require('../comum/data-hora-local');
+const { ErroHttp } = require('../comum/erro-http');
+
+const CONSULTA_COM_NOMES = `
+  SELECT s.*, l.nome AS local_nome, l.tipo AS local_tipo, c.nome AS consultorio_nome, c.profissional AS consultorio_profissional,
+         u.nome AS chamada_por_nome, pr.nome AS agenda_profissional
+    FROM senhas s
+    LEFT JOIN locais l   ON l.id = s.local_id
+    LEFT JOIN locais c   ON c.id = s.consultorio_id
+    LEFT JOIN usuarios u ON u.id = s.chamada_por
+    LEFT JOIN agendamentos ag  ON ag.id = s.agendamento_id
+    LEFT JOIN profissionais pr ON pr.id = ag.profissional_id`;
+const PENDENTES = "status IN ('aguardando','chamada','em_atendimento')";
+const COM_O_PACIENTE = "status IN ('chamada','em_atendimento')";
+const CHAMADAS_NA_TV = 6;
+
+class RepositorioDeSenhas {
+  /** @param {{ banco: BancoDeDados, relogio: Relogio }} dependencias */
+  constructor({ banco, relogio }) {
+    this.banco = banco;
+    this.relogio = relogio;
+  }
+
+  /** @param {number | null} id @returns {Senha} */
+  exigirPorId(id) {
+    /** @type {Senha | undefined} */
+    const senha = this.banco.buscarUm(`${CONSULTA_COM_NOMES} WHERE s.id = ?`, id);
+    if (!senha) throw new ErroHttp(404, `Senha não encontrada (id ${id}).`);
+    return senha;
+  }
+
+  /** @param {FiltroDeSenhas} filtro @returns {Senha[]} */
+  listar({ data, fila, status }) {
+    const condicoes = ['s.data = ?', fila && 's.fila = ?', status.length && `s.status IN (${status.map(() => '?').join(',')})`].filter(Boolean);
+    const parametros = [data, ...(fila ? [fila] : []), ...status];
+    return this.banco.buscarTodos(`${CONSULTA_COM_NOMES} WHERE ${condicoes.join(' AND ')} ORDER BY s.prioridade DESC, s.id`, ...parametros);
+  }
+
+  /** @param {Fila} fila @returns {Senha[]} */
+  ultimasChamadas(fila) {
+    return this.banco.buscarTodos(`${CONSULTA_COM_NOMES}
+      WHERE s.data = ? AND s.fila = ? AND s.chamada_em IS NOT NULL AND s.status <> 'cancelada'
+      ORDER BY s.chamada_em DESC, s.id DESC LIMIT ?`, this.hoje(), fila, CHAMADAS_NA_TV);
+  }
+
+  /** @param {NovaSenha} nova @param {string} prefixo N, P ou C @returns {Senha} */
+  criar(nova, prefixo) {
+    const { idInserido } = this.banco.executar(
+      `INSERT INTO senhas (codigo, fila, prioridade, origem, paciente, consultorio_id, agendamento_id, senha_origem_id, data, criada_em, criada_por)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      this.proximoCodigo(prefixo), nova.fila, Number(nova.prioridade ?? false), nova.origem, nova.paciente ?? null, nova.consultorioId ?? null,
+      nova.agendamentoId ?? null, nova.senhaOrigemId ?? null, this.hoje(), this.agora(), nova.usuarioId ?? null,
+    );
+    return this.exigirPorId(idInserido);
+  }
+
+  /** A numeração recomeça todo dia. @param {string} prefixo @returns {string} ex.: N001 */
+  proximoCodigo(prefixo) {
+    const emitidas = this.banco.contar('SELECT COUNT(*) AS total FROM senhas WHERE data = ? AND substr(codigo, 1, 1) = ?', this.hoje(), prefixo);
+    return `${prefixo}${String(emitidas + 1).padStart(3, '0')}`;
+  }
+
+  /** Senha sem consultório definido pode ser chamada por qualquer um. @param {Local} local @returns {Senha | undefined} */
+  proximaParaLocal(local) {
+    const fila = local.tipo === 'guiche' ? 'recepcao' : 'consultorio';
+    return this.banco.buscarUm(`SELECT * FROM senhas
+      WHERE data = ? AND fila = ? AND status = 'aguardando' AND (consultorio_id = ? OR consultorio_id IS NULL)
+      ORDER BY prioridade DESC, id LIMIT 1`, this.hoje(), fila, local.id);
+  }
+
+  /** @param {Senha} senha @returns {number} pessoas que serão chamadas antes na recepção */
+  contarAFrente({ id, prioridade }) {
+    return this.banco.contar(`SELECT COUNT(*) AS total FROM senhas
+      WHERE data = ? AND fila = 'recepcao' AND status = 'aguardando' AND (prioridade > ? OR (prioridade = ? AND id < ?))`,
+    this.hoje(), prioridade, prioridade, id);
+  }
+
+  /** @param {number} senhaId @param {number} localId @param {number} usuarioId @returns {Senha} */
+  marcarChamada(senhaId, localId, usuarioId) {
+    this.banco.executar(`UPDATE senhas SET status = 'chamada', chamada_em = ?, local_id = ?, chamada_por = ?, vezes_chamada = vezes_chamada + 1
+      WHERE id = ?`, this.agora(), localId, usuarioId, senhaId);
+    return this.exigirPorId(senhaId);
+  }
+
+  /** @param {number} id @param {StatusDaSenha} status @param {{ encerra: boolean }} opcoes @returns {Senha} */
+  mudarStatus(id, status, { encerra }) {
+    this.banco.executar('UPDATE senhas SET status = ?, finalizada_em = ? WHERE id = ?', status, encerra ? this.agora() : null, id);
+    return this.exigirPorId(id);
+  }
+
+  /** @param {number} senhaId @returns {void} */
+  finalizarSeComPaciente(senhaId) {
+    this.banco.executar(`UPDATE senhas SET status = 'finalizada', finalizada_em = ? WHERE id = ? AND ${COM_O_PACIENTE}`, this.agora(), senhaId);
+  }
+
+  /** @param {number} localId @param {number} senhaMantidaId @returns {void} */
+  finalizarOutrasDoLocal(localId, senhaMantidaId) {
+    this.banco.executar(`UPDATE senhas SET status = 'finalizada', finalizada_em = ?
+      WHERE data = ? AND local_id = ? AND id <> ? AND ${COM_O_PACIENTE}`, this.agora(), this.hoje(), localId, senhaMantidaId);
+  }
+
+  /** De hoje e de dias anteriores esquecidos. @returns {number} */
+  contarPendentes() {
+    return this.banco.contar(`SELECT COUNT(*) AS total FROM senhas WHERE data <= ? AND ${PENDENTES}`, this.hoje());
+  }
+
+  /** @returns {number} quantas foram canceladas */
+  cancelarPendentes() {
+    const sql = `UPDATE senhas SET status = 'cancelada', finalizada_em = ? WHERE data <= ? AND ${PENDENTES}`;
+    return this.banco.executar(sql, this.agora(), this.hoje()).alteradas;
+  }
+
+  /** @returns {string} */
+  hoje() {
+    return dataLocal(this.relogio());
+  }
+
+  /** @returns {string} */
+  agora() {
+    return dataHoraLocal(this.relogio());
+  }
+}
+
+module.exports = { RepositorioDeSenhas };

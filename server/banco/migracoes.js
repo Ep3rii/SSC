@@ -1,0 +1,48 @@
+/** @import { BancoDeDados } from './banco-de-dados' */
+
+/** @param {BancoDeDados} banco @param {string} tabela @param {string} coluna @returns {boolean} */
+function temColuna(banco, tabela, coluna) {
+  /** @type {{ name: string }[]} */
+  const colunas = banco.buscarTodos(`PRAGMA table_info(${tabela})`);
+  return colunas.some(({ name }) => name === coluna);
+}
+
+/** @param {BancoDeDados} banco @param {string} tabela @param {string} coluna @param {string} definicao @returns {boolean} true se criou */
+function criarColunaSeFaltar(banco, tabela, coluna, definicao) {
+  if (temColuna(banco, tabela, coluna)) return false;
+  banco.executarScript(`ALTER TABLE ${tabela} ADD COLUMN ${coluna} ${definicao}`);
+  return true;
+}
+
+/**
+ * O agendamento já foi por consultório: cada consultório com profissional informado vira um profissional.
+ * @param {BancoDeDados} banco
+ * @returns {void}
+ */
+function converterConsultoriosEmProfissionais(banco) {
+  /** @type {{ id: number, profissional: string }[]} */
+  const consultorios = banco.buscarTodos(`SELECT id, profissional FROM locais
+     WHERE tipo = 'consultorio' AND profissional IS NOT NULL AND trim(profissional) <> ''`);
+  for (const { id, profissional } of consultorios) {
+    const { idInserido } = banco.executar('INSERT INTO profissionais (nome, consultorio_id) VALUES (?, ?)', profissional.trim(), id);
+    banco.executar('UPDATE agendamentos SET profissional_id = ? WHERE consultorio_id = ? AND profissional_id IS NULL', idInserido, id);
+  }
+}
+
+/** @param {BancoDeDados} banco @returns {void} */
+function migrarBancoAntigo(banco) {
+  if (criarColunaSeFaltar(banco, 'agendamentos', 'profissional_id', 'INTEGER REFERENCES profissionais(id)')) {
+    converterConsultoriosEmProfissionais(banco);
+  }
+  criarColunaSeFaltar(banco, 'usuarios', 'trocar_senha', 'INTEGER NOT NULL DEFAULT 0');
+  criarColunaSeFaltar(banco, 'sessoes', 'ultimo_uso', 'TEXT');
+  criarColunaSeFaltar(banco, 'auditoria', 'hash_anterior', 'TEXT');
+  criarColunaSeFaltar(banco, 'auditoria', 'hash', 'TEXT');
+  // só depois das colunas: os índices podem depender das que acabaram de ser criadas
+  banco.executarScript(`
+    CREATE INDEX IF NOT EXISTS idx_agendamentos_prof ON agendamentos (profissional_id, data);
+    CREATE INDEX IF NOT EXISTS idx_auditoria_usuario ON auditoria (usuario, quando);
+    CREATE INDEX IF NOT EXISTS idx_auditoria_acao ON auditoria (acao, quando);`);
+}
+
+module.exports = { migrarBancoAntigo };

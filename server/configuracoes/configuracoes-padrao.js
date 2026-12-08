@@ -1,0 +1,23 @@
+/** @import { Configuracoes } from '../tipos' */
+
+const FORMATOS_DO_NOME_NA_TV = ['abreviado', 'completo', 'oculto', 'campainha'];
+const INTERVALOS_DA_AGENDA_MIN = [10, 15, 20, 30, 40, 45, 60];
+const INATIVIDADES_MIN = [5, 10, 15, 30, 60];
+/** LGPD: prazo até anonimizar pacientes; 0 = nunca. */
+const RETENCOES_DIAS = [0, 90, 180, 365, 730, 1825];
+
+/** @type {Configuracoes} */
+const CONFIGURACOES_PADRAO = {
+  nome_clinica: 'SSC - Clínica',
+  tv_nome_formato: 'abreviado',
+  tv_voz: '1',
+  totem_mensagem: 'Toque na opção desejada para retirar sua senha',
+  totem_impressao: '1',
+  agenda_inicio: '07:00',
+  agenda_fim: '18:00',
+  agenda_intervalo: '30',
+  retencao_dias: '365',
+  inatividade_min: '15',
+};
+
+module.exports = { CONFIGURACOES_PADRAO, FORMATOS_DO_NOME_NA_TV, INTERVALOS_DA_AGENDA_MIN, INATIVIDADES_MIN, RETENCOES_DIAS };
