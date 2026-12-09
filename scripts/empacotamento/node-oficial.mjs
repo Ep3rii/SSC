@@ -1,0 +1,24 @@
+// Node.js oficial embutido nos pacotes, conferido pelo SHA-256 publicado em nodejs.org.
+import path from 'node:path';
+import { baixarConferido, baixarTexto } from './comandos-externos.mjs';
+
+/** @typedef {import('./tipos-do-empacotamento.mjs').ContextoDoEmpacotamento} ContextoDoEmpacotamento */
+/** @typedef {import('./tipos-do-empacotamento.mjs').BaixarNode} BaixarNode */
+
+/**
+ * A lista de somas é lida uma vez; cada pacote baixa só o arquivo da sua plataforma.
+ * @param {ContextoDoEmpacotamento} contexto @returns {Promise<BaixarNode>}
+ */
+export async function criarBaixadorDoNode({ temp, linhaDoNode, registrar }) {
+  const base = `https://nodejs.org/dist/latest-v${linhaDoNode}.x`;
+  const linhasDasSomas = (await baixarTexto(`${base}/SHASUMS256.txt`)).split('\n').map((linha) => linha.trim());
+  return async (sufixo) => {
+    const linha = linhasDasSomas.find((texto) => /node-v[\d.]+-/.test(texto) && texto.endsWith(`-${sufixo}`));
+    if (!linha) throw new Error(`Node.js ${linhaDoNode} sem o arquivo "-${sufixo}" em ${base}/SHASUMS256.txt`);
+    const [shaEsperado, arquivo] = linha.split(/\s+/);
+    registrar('baixando_node', { arquivo });
+    const destino = path.join(temp, arquivo);
+    await baixarConferido(`${base}/${arquivo}`, destino, shaEsperado);
+    return { arquivo, destino };
+  };
+}

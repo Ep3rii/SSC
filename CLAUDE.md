@@ -20,7 +20,14 @@ Código, comentários, commits e mensagens ao usuário em português do Brasil. 
 
 ## Situação
 
-- `server/`, `test/`, `web/painel/`, `web/tv/`, `web/totem/` e os módulos de `web/shared/` seguem a política; o ESLint e o `tsc` (`tsconfig.json` e `tsconfig.web.json`) cobram.
+- Todo o código segue a política, e o ESLint e o `tsc` a cobram:
+  - `tsconfig.json`: o servidor;
+  - `tsconfig.web.json`: painel, TV, totem, certificado e `web/shared`;
+  - `tsconfig.sw.json`: o service worker;
+  - `tsconfig.scripts.json`: o empacotamento.
+- Arquivo novo entra no `tsconfig` do seu papel.
 - No painel, os tipos ficam em `web/painel/tipos-do-painel.d.ts`, cada tela em `web/painel/telas/<tela>/` e a ligação entre as partes em `web/painel/principal.js`.
 - Testes: `test/api` (servidor real), `test/unidade` e `test/navegador` (painel real no Chrome instalado; outro canal com `SSC_NAVEGADOR=msedge`).
-- Ainda anteriores à política: `web/certificado`, `web/sw.js`, `web/shared/offline.js` e `scripts/`. Ao reorganizar uma parte, inclua-a no `eslint.config.js` e no `tsconfig.web.json`.
+- O `install.sh` e os scripts `.sh` usam funções com `principal`, e o ShellCheck os aprova.
+- Ao mudar o empacotamento, gere os pacotes antes e depois e compare o conteúdo deles.
+- Ao mudar um arquivo que a página "sem conexão" usa, inclua-o em `ARQUIVOS_ESSENCIAIS` de `web/sw.js` e troque `NOME_DO_CACHE`.

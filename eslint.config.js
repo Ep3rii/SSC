@@ -1,8 +1,8 @@
 const js = require('@eslint/js');
 const globals = require('globals');
 
-// Limites da política de Clean Code (CLAUDE.md). A página do certificado e o service worker entram quando forem reorganizados.
-const PASTAS_REORGANIZADAS = ['server/**', 'test/**', 'web/painel/**', 'web/tv/**', 'web/totem/**', 'web/shared/*.js', 'eslint.config.js'];
+// Limites da política de Clean Code (CLAUDE.md).
+const PASTAS_REORGANIZADAS = ['server/**', 'test/**', 'web/painel/**', 'web/tv/**', 'web/totem/**', 'web/shared/*.js', 'web/certificado/*.js', 'web/sw.js', 'scripts/**', 'eslint.config.js'];
 const REGRAS_DA_POLITICA = {
   'max-lines': ['error', 300],
   'max-lines-per-function': ['error', { max: 50, skipComments: true }],
@@ -20,7 +20,7 @@ const REGRAS_DA_POLITICA = {
 };
 
 module.exports = [
-  { ignores: ['**/*', ...PASTAS_REORGANIZADAS.map((pasta) => `!${pasta}`), '!web/', '!web/shared/'] },
+  { ignores: ['**/*', ...PASTAS_REORGANIZADAS.map((pasta) => `!${pasta}`), '!web/', '!web/shared/', '!web/certificado/'] },
   js.configs.recommended,
   {
     files: ['web/**/*.js'],
@@ -29,9 +29,19 @@ module.exports = [
     rules: REGRAS_DA_POLITICA,
   },
   {
+    // o service worker é um script clássico, com as variáveis globais próprias dele (self, caches, clients)
+    files: ['web/sw.js'],
+    languageOptions: { sourceType: 'script', globals: globals.serviceworker },
+  },
+  {
     // os trechos que o Playwright executa dentro da página usam document e window
     files: ['test/navegador/**/*.js'],
     languageOptions: { globals: globals.browser },
+  },
+  {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: globals.node },
+    rules: REGRAS_DA_POLITICA,
   },
   {
     files: ['server/**/*.js', 'test/**/*.js', 'eslint.config.js'],

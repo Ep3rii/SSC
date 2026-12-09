@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "target": "ES2024",
+    "lib": ["ES2024", "WebWorker"],
+    "skipLibCheck": true,
+    "types": []
+  },
+  "files": ["web/sw.js"]
+}
