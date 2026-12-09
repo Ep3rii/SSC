@@ -54,6 +54,12 @@ Var PodeFixar
 Var FixarIp
 Var CampoRede
 Var CampoFixar
+Var NomeClinica
+Var ArquivoLogo
+Var PaletaEscolhida
+Var CampoNome
+Var CampoLogo
+Var CampoPaleta
 
 !define MUI_ICON "ssc.ico"
 !define MUI_UNICON "ssc.ico"
@@ -71,12 +77,80 @@ Var CampoFixar
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "termos.txt"
+Page custom PaginaAparencia PaginaAparenciaSair
 Page custom PaginaRede PaginaRedeSair
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "PortugueseBR"
+
+; ---------- aparência: nome, logo e paleta (tudo opcional; em branco mantém o atual) ----------
+; Os valores vão para app\server\instalacao\personalizar-na-instalacao.js, que confere e grava para o servidor.
+!define NAO_MUDAR_PALETA "Não mudar"
+
+Function PaginaAparencia
+  !insertmacro MUI_HEADER_TEXT "Aparência da clínica" "Nome, logo e cores do painel, da TV e do totem. Tudo é opcional e pode ser mudado depois no painel."
+  nsDialogs::Create 1018
+  Pop $0
+  ${If} $0 == error
+    Abort
+  ${EndIf}
+  ${NSD_CreateLabel} 0 0 100% 10u "Nome da clínica (em branco mantém o atual)"
+  Pop $0
+  ${NSD_CreateText} 0 12u 100% 13u "$NomeClinica"
+  Pop $CampoNome
+  ${NSD_CreateLabel} 0 33u 100% 10u "Logo da clínica: PNG, JPEG ou WebP, até 1 MB (opcional)"
+  Pop $0
+  ${NSD_CreateText} 0 45u -66u 13u "$ArquivoLogo"
+  Pop $CampoLogo
+  ${NSD_CreateBrowseButton} -62u 44u 62u 15u "Procurar…"
+  Pop $0
+  ${NSD_OnClick} $0 EscolherLogo
+  ${NSD_CreateLabel} 0 66u 100% 10u "Paleta de cores"
+  Pop $0
+  ${NSD_CreateDropList} 0 78u 55% 90u ""
+  Pop $CampoPaleta
+  ${NSD_CB_AddString} $CampoPaleta "${NAO_MUDAR_PALETA}"
+  ${NSD_CB_AddString} $CampoPaleta "SSC (padrão)"
+  ${NSD_CB_AddString} $CampoPaleta "Oceano"
+  ${NSD_CB_AddString} $CampoPaleta "Verde saúde"
+  ${NSD_CB_AddString} $CampoPaleta "Vinho"
+  ${NSD_CB_AddString} $CampoPaleta "Grafite"
+  ${NSD_CB_AddString} $CampoPaleta "Violeta"
+  ${NSD_CB_AddString} $CampoPaleta "Terracota"
+  ${If} $PaletaEscolhida == ""
+    ${NSD_CB_SelectString} $CampoPaleta "${NAO_MUDAR_PALETA}"
+  ${Else}
+    ${NSD_CB_SelectString} $CampoPaleta $PaletaEscolhida
+  ${EndIf}
+  ${NSD_CreateLabel} 0 100u 100% 30u "As cores de cada paleta foram escolhidas para manter tudo legível. Para usar as cores exatas da clínica, escolha a paleta Personalizada no painel: Configurações > Aparência."
+  Pop $0
+  nsDialogs::Show
+FunctionEnd
+
+Function EscolherLogo
+  Pop $0
+  nsDialogs::SelectFileDialog open "" "Imagens (PNG, JPEG, WebP)|*.png;*.jpg;*.jpeg;*.webp"
+  Pop $0
+  ${If} $0 != ""
+    ${NSD_SetText} $CampoLogo $0
+  ${EndIf}
+FunctionEnd
+
+Function PaginaAparenciaSair
+  ${NSD_GetText} $CampoNome $NomeClinica
+  ${NSD_GetText} $CampoLogo $ArquivoLogo
+  ${NSD_GetText} $CampoPaleta $PaletaEscolhida
+  ${If} $PaletaEscolhida == "${NAO_MUDAR_PALETA}"
+    StrCpy $PaletaEscolhida ""
+  ${EndIf}
+  ${If} $ArquivoLogo != ""
+  ${AndIfNot} ${FileExists} "$ArquivoLogo"
+    MessageBox MB_ICONEXCLAMATION "Arquivo do logo não encontrado:$\r$\n$ArquivoLogo$\r$\n$\r$\nEscolha outro arquivo ou deixe o campo em branco."
+    Abort
+  ${EndIf}
+FunctionEnd
 
 ; ---------- rede: mostra o IP atual e oferece mantê-lo fixo (desmarcado; só se hoje for automático) ----------
 Function LerRede
@@ -202,6 +276,15 @@ Section "SSC" SecPrincipal
   DetailPrint "Protegendo a pasta de dados (somente sistema e administradores)…"
   CreateDirectory "$INSTDIR\dados"
   nsExec::ExecToLog 'icacls "$INSTDIR\dados" /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F"'
+
+  ; antes de iniciar o serviço: o servidor aplica a personalização ao subir. Os valores vão por variáveis
+  ; de ambiente (o processo filho as herda), sem passar nome e caminho pela linha de comando.
+  DetailPrint "Aplicando a aparência escolhida…"
+  System::Call 'Kernel32::SetEnvironmentVariable(t "SSC_NOME_CLINICA", t "$NomeClinica") i'
+  System::Call 'Kernel32::SetEnvironmentVariable(t "SSC_LOGO", t "$ArquivoLogo") i'
+  System::Call 'Kernel32::SetEnvironmentVariable(t "SSC_PALETA", t "$PaletaEscolhida") i'
+  nsExec::ExecToLog '"$INSTDIR\node\node.exe" "$INSTDIR\app\server\instalacao\personalizar-na-instalacao.js" --pasta-de-dados "$INSTDIR\dados"'
+  Pop $0
 
   DetailPrint 'Registrando e iniciando o serviço do Windows "SSC"…'
   nsExec::ExecToLog '"$INSTDIR\ssc-servico.exe" install'

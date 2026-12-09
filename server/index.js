@@ -7,6 +7,7 @@ const { comporComponentes } = require('./aplicacao/compor-componentes');
 const { lerAmbiente } = require('./aplicacao/ler-ambiente');
 const { NotificadorSocketIo } = require('./aplicacao/notificador-socket-io');
 const { prepararDadosIniciais } = require('./aplicacao/preparar-dados-iniciais');
+const { aplicarPersonalizacaoDaInstalacao } = require('./aparencia/personalizacao-da-instalacao');
 const { registrarRotas } = require('./aplicacao/registrar-rotas');
 const { abrirBanco } = require('./banco/abrir-banco');
 const { LoggerJson } = require('./comum/logger-json');
@@ -26,6 +27,7 @@ const componentes = comporComponentes({
 });
 
 prepararDadosIniciais(componentes);
+aplicarPersonalizacaoDaInstalacao(componentes);
 componentes.auditoria.registrar({ acao: 'servidor_iniciado', detalhe: `versão ${ambiente.versao}` });
 registrarRotas(aplicacaoWeb, componentes);
 abrirPortas({ aplicacaoWeb, servidorPrincipal, tempoReal }, componentes);

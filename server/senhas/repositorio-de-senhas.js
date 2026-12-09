@@ -5,8 +5,9 @@ const { ErroHttp } = require('../comum/erro-http');
 
 const CONSULTA_COM_NOMES = `
   SELECT s.*, l.nome AS local_nome, l.tipo AS local_tipo, c.nome AS consultorio_nome, c.profissional AS consultorio_profissional,
-         u.nome AS chamada_por_nome, pr.nome AS agenda_profissional
+         u.nome AS chamada_por_nome, pr.nome AS agenda_profissional, t.nome AS tipo_nome
     FROM senhas s
+    LEFT JOIN tipos_de_senha t ON t.id = s.tipo_id
     LEFT JOIN locais l   ON l.id = s.local_id
     LEFT JOIN locais c   ON c.id = s.consultorio_id
     LEFT JOIN usuarios u ON u.id = s.chamada_por
@@ -45,12 +46,13 @@ class RepositorioDeSenhas {
       ORDER BY s.chamada_em DESC, s.id DESC LIMIT ?`, this.hoje(), fila, CHAMADAS_NA_TV);
   }
 
-  /** @param {NovaSenha} nova @param {string} prefixo N, P ou C @returns {Senha} */
+  /** @param {NovaSenha} nova @param {string} prefixo letra do tipo da senha, ou C no consultório @returns {Senha} */
   criar(nova, prefixo) {
     const { idInserido } = this.banco.executar(
-      `INSERT INTO senhas (codigo, fila, prioridade, origem, paciente, consultorio_id, agendamento_id, senha_origem_id, data, criada_em, criada_por)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      this.proximoCodigo(prefixo), nova.fila, Number(nova.prioridade ?? false), nova.origem, nova.paciente ?? null, nova.consultorioId ?? null,
+      `INSERT INTO senhas (codigo, fila, prioridade, tipo_id, origem, paciente, consultorio_id, agendamento_id, senha_origem_id, data, criada_em, criada_por)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      this.proximoCodigo(prefixo), nova.fila, Number(nova.prioridade ?? false), nova.tipo?.id ?? null, nova.origem, nova.paciente ?? null,
+      nova.consultorioId ?? null,
       nova.agendamentoId ?? null, nova.senhaOrigemId ?? null, this.hoje(), this.agora(), nova.usuarioId ?? null,
     );
     return this.exigirPorId(idInserido);

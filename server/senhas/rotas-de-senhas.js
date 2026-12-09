@@ -9,8 +9,9 @@ const { validarNovaSenha } = require('./validar-nova-senha');
 const STATUS_PELO_PAINEL = /** @type {const} */ (['aguardando', 'em_atendimento', 'finalizada', 'ausente', 'cancelada']);
 
 /** @param {Senha} senha @returns {string} */
-function descreverEmissao({ codigo, fila, prioridade }) {
-  return `${codigo} (${fila === 'recepcao' ? 'recepção, contingência' : 'consultório'}${prioridade ? ', preferencial' : ''})`;
+function descreverEmissao({ codigo, fila, prioridade, tipo_nome: tipo }) {
+  const onde = fila === 'recepcao' ? `recepção, contingência, ${tipo}` : 'consultório';
+  return `${codigo} (${onde}${prioridade ? ', preferencial' : ''})`;
 }
 
 /** @param {Senha} senha @param {Local} local @returns {string} */
@@ -19,7 +20,7 @@ function descreverChamada({ codigo, vezes_chamada: vezes }, local) {
 }
 
 /** @param {Componentes} componentes @returns {TipoRouter} */
-function criarRotasDeConsultaEEmissao({ auditoria, controleDeAcesso, locais, senhas, servicoDeSenhas }) {
+function criarRotasDeConsultaEEmissao({ auditoria, controleDeAcesso, locais, senhas, servicoDeSenhas, tiposDeSenha }) {
   const rotas = Router();
 
   rotas.get('/api/senhas', controleDeAcesso.exigirPerfil(), ({ query }, resposta) => {
@@ -28,7 +29,7 @@ function criarRotasDeConsultaEEmissao({ auditoria, controleDeAcesso, locais, sen
   });
 
   rotas.post('/api/senhas', controleDeAcesso.exigirPerfil(), (requisicao, resposta) => {
-    const nova = validarNovaSenha(corpoDaRequisicao(requisicao), locais, requisicao.usuario.id);
+    const nova = validarNovaSenha(corpoDaRequisicao(requisicao), { locais, tiposDeSenha }, requisicao.usuario.id);
     const senha = servicoDeSenhas.emitir(nova);
     const [acao, detalhe] = nova.senhaOrigemId
       ? ['senha_encaminhada', `senha de origem id ${nova.senhaOrigemId} → ${senha.codigo}`] : ['senha_emitida', descreverEmissao(senha)];

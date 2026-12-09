@@ -28,23 +28,32 @@ export const sinaisDeUso = {
   aoEnviarPedido: () => {},
 };
 
+/** @returns {Record<string, string>} */
+function cabecalhosDaSessao() {
+  const token = tokenDaSessao.ler();
+  if (!token) return {};
+  // o tempo sem uso é lido antes de o envio ser registrado
+  const cabecalhos = { Authorization: `Bearer ${token}`, 'X-SSC-Ocioso': String(sinaisDeUso.segundosSemUso()) };
+  sinaisDeUso.aoEnviarPedido();
+  return cabecalhos;
+}
+
+/** @param {unknown} corpo @param {Blob | undefined} arquivo @returns {{ tipo?: string, conteudo?: BodyInit }} */
+function conteudoDoPedido(corpo, arquivo) {
+  if (arquivo) return { tipo: arquivo.type || 'application/octet-stream', conteudo: arquivo };
+  return corpo === undefined ? {} : { tipo: 'application/json', conteudo: JSON.stringify(corpo) };
+}
+
 /**
  * @template [T=unknown]
  * @param {string} caminho sem o prefixo /api
- * @param {{ metodo?: string, corpo?: unknown }} [opcoes]
+ * @param {{ metodo?: string, corpo?: unknown, arquivo?: Blob }} [opcoes] arquivo: enviado como está (ex.: o logo da clínica)
  * @returns {Promise<T>}
  */
-export async function chamarApi(caminho, { metodo = 'GET', corpo } = {}) {
-  /** @type {Record<string, string>} */
-  const cabecalhos = {};
-  const token = tokenDaSessao.ler();
-  if (token) {
-    cabecalhos.Authorization = `Bearer ${token}`;
-    cabecalhos['X-SSC-Ocioso'] = String(sinaisDeUso.segundosSemUso());
-    sinaisDeUso.aoEnviarPedido();
-  }
-  if (corpo !== undefined) cabecalhos['Content-Type'] = 'application/json';
-  const resposta = await fetch(`/api${caminho}`, { method: metodo, headers: cabecalhos, body: corpo === undefined ? undefined : JSON.stringify(corpo) })
+export async function chamarApi(caminho, { metodo = 'GET', corpo, arquivo } = {}) {
+  const { tipo, conteudo: enviado } = conteudoDoPedido(corpo, arquivo);
+  const cabecalhos = { ...cabecalhosDaSessao(), ...(tipo ? { 'Content-Type': tipo } : {}) };
+  const resposta = await fetch(`/api${caminho}`, { method: metodo, headers: cabecalhos, body: enviado })
     .catch(() => { throw new ErroApi(0, 'Sem conexão com o servidor.'); });
   const conteudo = await resposta.json().catch(() => ({}));
   if (!resposta.ok) throw new ErroApi(resposta.status, conteudo.erro || `Erro ${resposta.status}`, conteudo.codigo);

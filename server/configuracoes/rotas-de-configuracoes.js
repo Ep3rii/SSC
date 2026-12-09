@@ -2,6 +2,7 @@
 /** @import { Componentes } from '../aplicacao/compor-componentes' */
 const { Router } = require('express');
 const { corpoDaRequisicao } = require('../comum/campos-da-requisicao');
+const { gerarTemaDaClinica } = require('../aparencia/tema-da-clinica');
 const { validarConfiguracoes } = require('./validar-configuracoes');
 
 /** @param {Componentes} componentes @returns {TipoRouter} */
@@ -10,7 +11,9 @@ function criarRotasDeConfiguracoes({ ambiente, auditoria, backup, configuracoes,
 
   rotas.get('/api/admin/config', controleDeAcesso.exigirPerfil('admin'), (requisicao, resposta) => {
     const situacaoDoBackup = { ultimo: backup.dataDoUltimo(), pasta: ambiente.pastaDeBackup, dias: ambiente.diasDeBackup };
-    resposta.json({ ...configuracoes.ler(), _versao: ambiente.versao, _backup: situacaoDoBackup });
+    const salvas = configuracoes.ler();
+    // _tema.ajustes: cores escurecidas para manter a leitura, mostradas como aviso no painel
+    resposta.json({ ...salvas, _versao: ambiente.versao, _backup: situacaoDoBackup, _tema: { ajustes: gerarTemaDaClinica(salvas).ajustes } });
   });
 
   rotas.put('/api/admin/config', controleDeAcesso.exigirPerfil('admin'), (requisicao, resposta) => {

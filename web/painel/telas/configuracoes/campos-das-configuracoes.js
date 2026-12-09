@@ -11,7 +11,10 @@ const INTERVALOS_MIN = [10, 15, 20, 30, 40, 45, 60];
 const INATIVIDADES_MIN = [5, 10, 15, 30, 60];
 const HORARIOS_OFERECIDOS = 37;
 
-/** @typedef {Record<string, string> & { _versao?: string, _backup?: { ultimo: string | null, dias: number, pasta: string } }} ConfiguracoesSalvas */
+/**
+ * @typedef {Record<string, string> & { _versao?: string, _backup?: { ultimo: string | null, dias: number, pasta: string },
+ *   _tema?: { ajustes: string[] } }} ConfiguracoesSalvas
+ */
 
 /** @param {(string | number)[][]} opcoes [valor, texto] @param {string | number} atual @returns {string} */
 const opcoes = (opcoes, atual) => opcoes.map(([valor, texto]) => `<option value="${valor}" ${String(valor) === String(atual) ? 'selected' : ''}>${texto}</option>`).join('');

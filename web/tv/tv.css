@@ -154,3 +154,9 @@ body { display: flex; flex-direction: column; }
 
 @keyframes pulsar { 50% { transform: scale(1.04); } }
 @keyframes entrar { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+
+/* logo da clínica: sem a margem que compensa o SVG do SSC; logos largos ficam limitados */
+.com-logo-da-clinica .topo .logo { height: 7.5vh; max-width: 32vw; margin: 0 1.2vw 0 0; }
+.chamada-atual.vazio .simbolo { width: auto; height: 14vh; max-width: 40vw; }
+.com-logo-da-clinica .ativar-som .logo-som { height: 14vh; max-width: 60vw; padding: 2vh 3vw; border-radius: 2vh; background: #fff; }
+.rodape .assinatura-ssc { margin-left: auto; font-size: 1.4vh; }

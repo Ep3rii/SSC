@@ -11,6 +11,7 @@ const pedir = (metodo, caminho, corpo) => tela.servidor.pedir(metodo, caminho, {
 before(async () => {
   await tela.iniciar();
   token = await tela.servidor.entrarComoAdmin();
+  await tela.servidor.cadastrarLocaisDeExemplo(token);
   const { corpo } = await pedir('GET', '/api/locais');
   locais.guiche = corpo.find(({ tipo }) => tipo === 'guiche').id;
   locais.consultorio = corpo.find(({ tipo }) => tipo === 'consultorio').id;

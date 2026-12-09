@@ -83,3 +83,15 @@
 
 /* o conteúdo usa toda a largura disponível; só em telas muito largas o texto para de esticar */
 .conteudo { padding: 2.2rem clamp(1.2rem, 3vw, 3.4rem) 2.5rem; min-width: 0; max-width: 112rem; }
+/* nome da clínica em destaque (até duas linhas); o do SSC fica menor, abaixo */
+.marca strong { font-size: 1.05rem; line-height: 1.2; max-width: 11rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.marca .simbolo, .topo-marca .simbolo { height: 2.75rem; }
+.topo-marca .simbolo { height: 2.2rem; }
+/* com logo da clínica, o símbolo do menu vira um selo com as iniciais dela (o logo inteiro fica no login) */
+.simbolo-da-clinica { display: none; }
+.com-logo-da-clinica .marca .simbolo, .com-logo-da-clinica .topo-marca .simbolo { display: none; }
+.com-logo-da-clinica .simbolo-da-clinica {
+  display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: .8rem;
+  background: var(--marinho); color: #fff; font-size: 1rem; font-weight: 700; letter-spacing: .02em;
+}
+.com-logo-da-clinica .topo-marca .simbolo-da-clinica { width: 2.2rem; height: 2.2rem; font-size: .85rem; }

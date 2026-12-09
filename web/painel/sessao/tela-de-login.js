@@ -1,4 +1,5 @@
 /** @import { ConfiguracaoPublica, UsuarioDoPainel } from '../tipos-do-painel' */
+import { aplicarMarcaDaClinica } from '../../shared/marca-da-clinica.js';
 import { chamarApi, tokenDaSessao } from '../../shared/cliente-da-api.js';
 import { elemento } from '../nucleo/elementos-da-pagina.js';
 import { estadoDoPainel } from '../nucleo/estado-do-painel.js';
@@ -50,6 +51,7 @@ export async function iniciarTelaDeLogin() {
   const configuracao = await /** @type {Promise<ConfiguracaoPublica>} */ (chamarApi('/config')).catch(() => ({}));
   estadoDoPainel.configuracao = configuracao;
   if (configuracao.nome_clinica) elemento('#login-clinica').textContent = configuracao.nome_clinica;
+  aplicarMarcaDaClinica(configuracao);
   if (configuracao.primeiro_acesso) mostrarPrimeiroAcesso();
   if (await retomarSessao()) return;
   elemento('#tela-login').classList.remove('oculto');

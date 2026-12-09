@@ -9,10 +9,14 @@ const { chamadaParaTv } = require('./chamada-para-tv');
 const STATUS_QUE_ENCERRAM = ['finalizada', 'ausente', 'cancelada'];
 
 /** @param {NovaSenha} nova @returns {string} */
-function prefixoDoCodigo({ fila, prioridade }) {
+function prefixoDoCodigo({ fila, tipo }) {
   if (fila === 'consultorio') return 'C';
-  return prioridade ? 'P' : 'N';
+  if (!tipo) throw new ErroHttp(400, 'Senha da recepção sem tipo: escolha um tipo de senha.');
+  return tipo.letra;
 }
+
+/** Na recepção, quem decide a preferência é o tipo da senha. @param {NovaSenha} nova @returns {NovaSenha} */
+const comPreferenciaDoTipo = (nova) => (nova.fila === 'recepcao' && nova.tipo ? { ...nova, prioridade: Boolean(nova.tipo.preferencial) } : nova);
 
 /** @param {Senha} senha @param {Local} local @returns {void} */
 function exigirFilaDoLocal({ fila, codigo }, local) {
@@ -36,7 +40,7 @@ class ServicoDeSenhas {
 
   /** @param {NovaSenha} nova @returns {Senha} */
   emitir(nova) {
-    const senha = this.senhas.criar(nova, prefixoDoCodigo(nova));
+    const senha = this.senhas.criar(comPreferenciaDoTipo(nova), prefixoDoCodigo(nova));
     this.notificador.filaAtualizada(senha.fila);
     if (nova.senhaOrigemId) this.finalizarOrigem(nova.senhaOrigemId);
     return senha;

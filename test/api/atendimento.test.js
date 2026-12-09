@@ -11,6 +11,7 @@ const pedir = (metodo, caminho, corpo) => servidor.pedir(metodo, caminho, { toke
 before(async () => {
   await servidor.iniciar();
   token = await servidor.entrarComoAdmin();
+  await servidor.cadastrarLocaisDeExemplo(token);
   const { corpo } = await pedir('GET', '/api/locais');
   const consultorios = corpo.filter((local) => local.tipo === 'consultorio');
   locais = { guiche: corpo.find((local) => local.tipo === 'guiche'), consultorio: consultorios[0], outroConsultorio: consultorios[1] };

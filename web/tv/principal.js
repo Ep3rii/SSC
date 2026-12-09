@@ -3,6 +3,7 @@
 /** @import { ChamadaNaTv, ChamadasDasFilas } from './regras-da-tv.js' */
 import { chamarApi } from '../shared/cliente-da-api.js';
 import { registrarErroNoConsole } from '../shared/erros-no-console.js';
+import { aplicarMarcaDaClinica } from '../shared/marca-da-clinica.js';
 import '../shared/pwa.js';
 import { Campainha } from './campainha.js';
 import { ChamadasNaTela } from './chamadas-na-tela.js';
@@ -19,7 +20,7 @@ const AGRUPAR_MUDANCAS_MS = 300;
 const elemento = (seletor) => /** @type {HTMLElement} */ (document.querySelector(seletor));
 
 const { filaUnica, modoDoSom } = lerOpcoesDaTv(new URLSearchParams(location.search));
-const configuracao = { vozLigada: true };
+const configuracao = { vozLigada: true, carregada: false };
 const campainha = new Campainha({ muda: modoDoSom === 'off' });
 const voz = new VozDaTv({ muda: modoDoSom === 'off', vozLigada: () => configuracao.vozLigada });
 const anuncios = new FilaDeAnuncios({ destaque: elemento('#destaque'), campainha, voz });
@@ -54,8 +55,11 @@ function atualizarEmBreve() {
 /** @returns {Promise<void>} */
 async function carregarConfiguracao() {
   try {
-    /** @type {{ nome_clinica: string, tv_voz: boolean }} */
+    /** @type {{ nome_clinica: string, tv_voz: boolean, logo_da_clinica: string | null }} */
     const publica = await chamarApi('/config');
+    // na primeira carga as cores já vieram com a página; depois, só recarrega quando a configuração muda
+    aplicarMarcaDaClinica(publica, { recarregarCores: configuracao.carregada });
+    configuracao.carregada = true;
     configuracao.vozLigada = publica.tv_voz;
     elemento('#nome-clinica').textContent = publica.nome_clinica;
     elemento('#mensagem-rodape').textContent = mensagemDoRodape(publica.tv_voz, modoDoSom);

@@ -2,6 +2,7 @@
 /** @import { Ambiente, Logger, NotificadorDasTelas, Relogio } from '../tipos' */
 const path = require('node:path');
 const { RepositorioDeAgendamentos } = require('../agendamentos/repositorio-de-agendamentos');
+const { LogoDaClinica } = require('../aparencia/logo-da-clinica');
 const { ServicoDeCheckin } = require('../agendamentos/servico-de-checkin');
 const { ConsultaDeAuditoria } = require('../auditoria/consulta-de-auditoria');
 const { TrilhaDeAuditoria } = require('../auditoria/trilha-de-auditoria');
@@ -20,6 +21,7 @@ const { RepositorioDeProfissionais } = require('../profissionais/repositorio-de-
 const { descobrirIpDaRota, listarEnderecosDoServidor, listarIpsDaMaquina } = require('../rede/enderecos-do-servidor');
 const { VigiaDoIp } = require('../rede/vigia-do-ip');
 const { RepositorioDeSenhas } = require('../senhas/repositorio-de-senhas');
+const { RepositorioDeTiposDeSenha } = require('../tipos-de-senha/repositorio-de-tipos-de-senha');
 const { ServicoDeSenhas } = require('../senhas/servico-de-senhas');
 const { RepositorioDeUsuarios } = require('../usuarios/repositorio-de-usuarios');
 
@@ -51,10 +53,12 @@ function comporComponentes(base) {
       cofre: () => new CofreDeCertificados({ pasta: path.join(ambiente.pastaDeDados, 'https') }), configuracoes, auditoria, relogio, logger,
     }),
     locais: new RepositorioDeLocais({ banco }),
+    logoDaClinica: new LogoDaClinica({ pastaDeDados: ambiente.pastaDeDados, configuracoes }),
     manutencao: new ManutencaoPeriodica({ auditoria, backup, banco, configuracoes, logger, relogio, sessoes }),
     primeiroAcesso: new PrimeiroAcesso({ pastaDeDados: ambiente.pastaDeDados }),
     servicoDeCheckin: new ServicoDeCheckin({ agendamentos, profissionais, servicoDeSenhas }),
     servicoDeLogin: new ServicoDeLogin({ limiteDeTentativas, usuarios }),
+    tiposDeSenha: new RepositorioDeTiposDeSenha({ banco }),
     vigiaDoIp: new VigiaDoIp({ configuracoes, listarIps: listarIpsDaMaquina, descobrirIpDaRota }),
   };
 }

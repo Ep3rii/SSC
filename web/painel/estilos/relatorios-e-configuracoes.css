@@ -22,3 +22,21 @@
 .form-secoes legend { padding: 0; margin-bottom: .8rem; font-size: 1.05rem; font-weight: 700; color: var(--marinho); }
 .form-secoes legend + .dica { margin-top: -.5rem; }
 .rodape-form { display: flex; justify-content: flex-end; padding-top: 1.2rem; border-top: 1px solid var(--borda); }
+
+/* ---------- aparência (logo e paleta) ---------- */
+.secao-aparencia .rotulo-campo { display: block; margin-bottom: .5rem; font-weight: 500; }
+.secao-aparencia .rotulo-campo .dica { display: block; font-weight: 400; }
+.logo-atual { display: flex; align-items: center; justify-content: center; min-height: 6rem; padding: 1rem; border: 1px dashed var(--borda-campo); border-radius: var(--raio-pequeno); background: #fff; }
+.logo-atual img { max-width: 100%; max-height: 5rem; object-fit: contain; }
+.acoes-logo { display: flex; gap: .6rem; margin-top: .7rem; }
+.paletas { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: .5rem; }
+.opcao-paleta { display: flex; align-items: center; gap: .55rem; padding: .5rem .7rem; border: 1px solid var(--borda); border-radius: var(--raio-pequeno); cursor: pointer; font-size: .88rem; }
+.opcao-paleta:has(input:checked) { border-color: var(--verde-texto); background: var(--verde-claro); font-weight: 500; }
+.opcao-paleta input { position: absolute; opacity: 0; pointer-events: none; }
+.opcao-paleta:has(input:focus-visible) { outline: 3px solid var(--foco); outline-offset: 2px; }
+.amostras { display: inline-flex; }
+.amostras i { width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--borda); }
+.amostras i + i { margin-left: -.35rem; }
+.cores-personalizadas { display: flex; gap: 1.2rem; margin-top: .8rem; }
+.cores-personalizadas input[type=color] { width: 4rem; height: 2.4rem; padding: .15rem; border: 1px solid var(--borda-campo); border-radius: .5rem; background: #fff; }
+.aviso-tema { margin-top: .7rem; padding: .6rem .8rem; border-radius: var(--raio-pequeno); background: var(--alerta-claro); color: var(--alerta); font-size: .85rem; }

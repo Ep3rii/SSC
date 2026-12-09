@@ -1,0 +1,86 @@
+const assert = require('node:assert/strict');
+const { after, before, test } = require('node:test');
+const { ServidorDeTeste } = require('../apoio/servidor-de-teste');
+
+const servidor = new ServidorDeTeste(4151);
+let token = '';
+/** @type {number} */
+let guicheId;
+const pedir = (metodo, caminho, corpo) => servidor.pedir(metodo, caminho, { token, corpo });
+/** O totem limita uma senha a cada 1,5 s por aparelho; os testes emitem pelo painel quando não testam o totem. */
+const esperarLimiteDoTotem = () => new Promise((resolve) => { setTimeout(resolve, 1600); });
+const tiposNoTotem = async () => (await servidor.pedir('GET', '/api/config')).corpo.tipos_de_senha;
+
+before(async () => {
+  await servidor.iniciar();
+  token = await servidor.entrarComoAdmin();
+});
+after(() => servidor.parar());
+
+test('primeira instalação: sem guichês, consultórios e profissionais; tipos Normal e Preferencial prontos', async () => {
+  assert.deepEqual((await pedir('GET', '/api/locais?todos=1')).corpo, []);
+  assert.deepEqual((await pedir('GET', '/api/profissionais?todos=1')).corpo, []);
+  const tipos = await tiposNoTotem();
+  assert.deepEqual(tipos.map(({ nome, letra, preferencial }) => [nome, letra, preferencial]),
+    [['Atendimento Normal', 'N', false], ['Preferencial', 'P', true]]);
+  guicheId = (await pedir('POST', '/api/locais', { nome: 'Guichê 1', tipo: 'guiche' })).corpo.id;
+});
+
+test('cadastrar um tipo: aparece no totem e numera as senhas com a própria letra', async () => {
+  const criado = await pedir('POST', '/api/tipos-de-senha', { nome: 'Exames', letra: 'e', descricao: 'Coleta e resultados', preferencial: false });
+  assert.equal(criado.status, 200);
+  assert.equal(criado.corpo.letra, 'E');
+  const noTotem = await tiposNoTotem();
+  assert.equal(noTotem.at(-1).id, criado.corpo.id, 'sem ordem informada, o tipo novo entra no fim do totem');
+  assert.equal(noTotem.at(-1).descricao, 'Coleta e resultados');
+  const senha = await servidor.pedir('POST', '/api/totem/senha', { corpo: { tipo_id: criado.corpo.id } });
+  assert.equal(senha.corpo.codigo, 'E001');
+  assert.equal(senha.corpo.tipo_nome, 'Exames');
+  const naFila = (await pedir('GET', '/api/senhas?fila=recepcao')).corpo.find(({ codigo }) => codigo === 'E001');
+  assert.equal(naFila.tipo_nome, 'Exames');
+});
+
+test('recusa letra repetida, a letra C (consultório) e dados vazios', async () => {
+  for (const ruim of [{ nome: 'Outro', letra: 'N' }, { nome: 'Consultas', letra: 'C' }, { nome: 'Sem letra', letra: '1' }, { nome: ' ', letra: 'Z' }]) {
+    const resposta = await pedir('POST', '/api/tipos-de-senha', ruim);
+    assert.ok([400, 409].includes(resposta.status), `${JSON.stringify(ruim)} respondeu ${resposta.status}`);
+  }
+});
+
+test('tipo preferencial é chamado antes dos comuns, na ordem de chegada', async () => {
+  const oitenta = (await pedir('POST', '/api/tipos-de-senha', { nome: 'Prioridade 80+', letra: 'X', preferencial: true })).corpo;
+  const normal = (await tiposNoTotem()).find(({ letra }) => letra === 'N');
+  await pedir('POST', '/api/senhas', { fila: 'recepcao', tipo_id: normal.id });
+  const urgente = await pedir('POST', '/api/senhas', { fila: 'recepcao', tipo_id: oitenta.id });
+  assert.equal(urgente.corpo.codigo, 'X001');
+  assert.equal(urgente.corpo.prioridade, 1);
+  const chamadas = [];
+  for (let vez = 0; vez < 3; vez += 1) chamadas.push((await pedir('POST', '/api/senhas/proxima', { local_id: guicheId })).corpo.codigo);
+  assert.deepEqual(chamadas, ['X001', 'E001', 'N001']);
+});
+
+test('tipo inativo some do totem e não emite; o último tipo ativo não pode ser desligado', async () => {
+  const exames = (await tiposNoTotem()).find(({ letra }) => letra === 'E');
+  const desligado = await pedir('PUT', `/api/tipos-de-senha/${exames.id}`, { ...exames, ativo: false });
+  assert.equal(desligado.corpo.ativo, 0);
+  assert.ok(!(await tiposNoTotem()).some(({ letra }) => letra === 'E'));
+  await esperarLimiteDoTotem();
+  assert.equal((await servidor.pedir('POST', '/api/totem/senha', { corpo: { tipo_id: exames.id } })).status, 404);
+  const ativos = await tiposNoTotem();
+  for (const tipo of ativos.slice(1)) await pedir('PUT', `/api/tipos-de-senha/${tipo.id}`, { ...tipo, ativo: false });
+  const ultimo = await pedir('PUT', `/api/tipos-de-senha/${ativos[0].id}`, { ...ativos[0], ativo: false });
+  assert.equal(ultimo.status, 400);
+  for (const tipo of ativos.slice(1)) await pedir('PUT', `/api/tipos-de-senha/${tipo.id}`, { ...tipo, ativo: true });
+});
+
+test('totem antigo (sem tipo_id) continua emitindo Normal e Preferencial', async () => {
+  await esperarLimiteDoTotem();
+  assert.match((await servidor.pedir('POST', '/api/totem/senha', { corpo: { prioridade: 'preferencial' } })).corpo.codigo, /^P\d{3}$/);
+});
+
+test('só gerente ou administrador cadastram tipos de senha', async () => {
+  const tokenDaAtendente = await servidor.criarUsuarioPronto(token, { nome: 'Rita', usuario: 'rita', perfil: 'atendente' });
+  const resposta = await servidor.pedir('POST', '/api/tipos-de-senha', { token: tokenDaAtendente, corpo: { nome: 'Retorno', letra: 'R' } });
+  assert.equal(resposta.status, 403);
+  assert.equal((await servidor.pedir('GET', '/api/tipos-de-senha', { token: tokenDaAtendente })).status, 200);
+});

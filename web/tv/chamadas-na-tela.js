@@ -1,5 +1,6 @@
 /** @import { ChamadaNaTv } from './regras-da-tv.js' */
 import { escaparHtml } from '../shared/escapar-html.js';
+import { logoOuSimboloDoSsc } from '../shared/marca-da-clinica.js';
 import { classeDoTipo } from './regras-da-tv.js';
 
 const CHAMADAS_NO_HISTORICO = 3;
@@ -71,6 +72,6 @@ export class ChamadasNaTela {
   /** @returns {void} */
   desenharEspera() {
     this.atual.className = 'chamada-atual vazio';
-    this.atual.innerHTML = '<img class="simbolo" src="/shared/marca/ssc-simbolo-cor.svg" alt=""><p>Aguardando chamadas</p>';
+    this.atual.innerHTML = `<img class="simbolo" src="${escaparHtml(logoOuSimboloDoSsc())}" alt=""><p>Aguardando chamadas</p>`;
   }
 }

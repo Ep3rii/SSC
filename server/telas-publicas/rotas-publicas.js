@@ -5,12 +5,13 @@ const { Router } = require('express');
 const { corpoDaRequisicao } = require('../comum/campos-da-requisicao');
 const { ErroHttp } = require('../comum/erro-http');
 const { chamadaParaTv } = require('../senhas/chamada-para-tv');
+const { tipoParaOTotem, tipoPedidoParaARecepcao } = require('../tipos-de-senha/tipo-pedido-para-a-recepcao');
 
 /** Evita senhas repetidas por toque duplo no totem. */
 const INTERVALO_DO_TOTEM_MS = 1500;
 
 /** @param {Componentes} componentes @returns {TipoRouter} */
-function criarRotaDeConfiguracaoPublica({ configuracoes, httpsDaClinica, ambiente, primeiroAcesso }) {
+function criarRotaDeConfiguracaoPublica({ configuracoes, httpsDaClinica, ambiente, logoDaClinica, primeiroAcesso, tiposDeSenha }) {
   return Router().get('/api/config', (requisicao, resposta) => {
     const salvas = configuracoes.ler();
     const portaHttps = ambiente.tlsProprio ? ambiente.porta : httpsDaClinica.porta();
@@ -26,12 +27,14 @@ function criarRotaDeConfiguracaoPublica({ configuracoes, httpsDaClinica, ambient
       // a tela de login só explica onde está a senha inicial: ela nunca é enviada
       primeiro_acesso: primeiroAcesso.estaPendente(),
       https: portaHttps ? { porta: portaHttps } : null,
+      logo_da_clinica: logoDaClinica.endereco(),
+      tipos_de_senha: tiposDeSenha.listar({ incluirInativos: false }).map(tipoParaOTotem),
     });
   });
 }
 
 /** @param {Componentes} componentes @returns {TipoRouter} */
-function criarRotasDaTvEDoTotem({ configuracoes, relogio, senhas, servicoDeSenhas }) {
+function criarRotasDaTvEDoTotem({ configuracoes, relogio, senhas, servicoDeSenhas, tiposDeSenha }) {
   const rotas = Router();
   /** @type {Map<string, number>} */
   const ultimaEmissaoPorIp = new Map();
@@ -48,9 +51,11 @@ function criarRotasDaTvEDoTotem({ configuracoes, relogio, senhas, servicoDeSenha
     const agora = relogio().getTime();
     if (agora - (ultimaEmissaoPorIp.get(ip) ?? 0) < INTERVALO_DO_TOTEM_MS) throw new ErroHttp(429, 'Aguarde um instante.');
     ultimaEmissaoPorIp.set(ip, agora);
-    const prioridade = corpoDaRequisicao(requisicao).prioridade === 'preferencial';
-    const senha = servicoDeSenhas.emitir({ fila: 'recepcao', origem: 'totem', prioridade });
-    resposta.json({ codigo: senha.codigo, prioridade: senha.prioridade, criada_em: senha.criada_em, a_frente: senhas.contarAFrente(senha) });
+    const tipo = tipoPedidoParaARecepcao(corpoDaRequisicao(requisicao), tiposDeSenha);
+    const senha = servicoDeSenhas.emitir({ fila: 'recepcao', origem: 'totem', tipo });
+    resposta.json({
+      codigo: senha.codigo, prioridade: senha.prioridade, tipo_nome: senha.tipo_nome, criada_em: senha.criada_em, a_frente: senhas.contarAFrente(senha),
+    });
   });
 
   return rotas;

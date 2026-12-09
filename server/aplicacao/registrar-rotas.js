@@ -3,6 +3,7 @@
 const path = require('node:path');
 const express = require('express');
 const { criarRotasDeAgendamentos } = require('../agendamentos/rotas-de-agendamentos');
+const { criarRotasDeAparencia } = require('../aparencia/rotas-de-aparencia');
 const { criarRotasDeAuditoria } = require('../auditoria/rotas-de-auditoria');
 const { criarRotasDeAutenticacao } = require('../autenticacao/rotas-de-autenticacao');
 const { criarRotasDeCertificado } = require('../certificados/rotas-de-certificado');
@@ -14,6 +15,7 @@ const { criarRotasDeRelatorios } = require('../relatorios/rotas-de-relatorios');
 const { criarRotasDeEncerramentoDoDia } = require('../senhas/rotas-de-encerramento-do-dia');
 const { criarRotasDeSenhas } = require('../senhas/rotas-de-senhas');
 const { criarRotasPublicas } = require('../telas-publicas/rotas-publicas');
+const { criarRotasDeTiposDeSenha } = require('../tipos-de-senha/rotas-de-tipos-de-senha');
 const { criarRotasDeUsuarios } = require('../usuarios/rotas-de-usuarios');
 const { aplicarCabecalhosDeSeguranca } = require('./cabecalhos-de-seguranca');
 const { RAIZ_DO_PROJETO } = require('./ler-ambiente');
@@ -22,7 +24,7 @@ const { responderErros, responderRotaInexistente } = require('./responder-erros'
 const CRIADORES_DE_ROTAS = [
   criarRotasPublicas, criarRotasDeCertificado, criarRotasDeAutenticacao, criarRotasDeLocais, criarRotasDeProfissionais, criarRotasDeSenhas,
   criarRotasDeAgendamentos, criarRotasDeUsuarios, criarRotasDeRelatorios, criarRotasDeConfiguracoes, criarRotasDeEncerramentoDoDia,
-  criarRotasDeAuditoria, criarRotasDeRede,
+  criarRotasDeAuditoria, criarRotasDeRede, criarRotasDeTiposDeSenha, criarRotasDeAparencia,
 ];
 
 /** @param {Express} aplicacaoWeb @param {Componentes} componentes @returns {void} */

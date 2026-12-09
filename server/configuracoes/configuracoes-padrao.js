@@ -18,6 +18,12 @@ const CONFIGURACOES_PADRAO = {
   agenda_intervalo: '30',
   retencao_dias: '365',
   inatividade_min: '15',
+  paleta: 'ssc',
+  cor_principal: '',
+  cor_destaque: '',
+  // mantidas por LogoDaClinica; nunca vindas do formulário de configurações
+  logo_versao: '',
+  logo_formato: '',
 };
 
 module.exports = { CONFIGURACOES_PADRAO, FORMATOS_DO_NOME_NA_TV, INTERVALOS_DA_AGENDA_MIN, INATIVIDADES_MIN, RETENCOES_DIAS };

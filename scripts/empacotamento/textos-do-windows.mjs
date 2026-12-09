@@ -33,6 +33,10 @@ ENDEREÇOS (troque IP pelo IP deste computador)
   Para usar o HTTPS, cada aparelho confia uma vez no certificado da clínica: http://IP:3000/certificado
   (neste computador isso já foi feito pelo instalador).
 
+APARÊNCIA
+  Logo, cores e nome da clínica: no painel, Configurações > Aparência.
+  Tipos de senha do totem (ex.: Exames, Retorno): Gestão > Tipos de senha.
+
 IP DESTE COMPUTADOR
   Reserve o IP no roteador (reserva de DHCP) para ele não mudar.
   Se você marcou "Manter sempre este IP" na instalação e a clínica trocou de roteador,

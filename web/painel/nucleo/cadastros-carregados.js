@@ -10,6 +10,11 @@ export async function carregarLocais() {
 }
 
 /** @returns {Promise<void>} */
+export async function carregarTiposDeSenha() {
+  estadoDoPainel.tiposDeSenha = await chamarApi(`/tipos-de-senha${incluirInativos()}`);
+}
+
+/** @returns {Promise<void>} */
 export async function carregarProfissionais() {
   estadoDoPainel.profissionais = await chamarApi(`/profissionais${incluirInativos()}`);
 }

@@ -21,7 +21,7 @@ function desenharEscolhaDoLocal() {
       <section class="cartao escolha-local">
         <h2>Em qual local você está atendendo?</h2>
         <p class="dica escolha-dica">A escolha fica salva neste computador. Para trocar depois, clique no nome do local no topo da tela.</p>
-        ${opcoesDeLocal() || '<p class="vazio-msg">Nenhum guichê ou consultório ativo. Cadastre em "Guichês e consultórios".</p>'}
+        ${opcoesDeLocal() || '<p class="vazio-msg">Nenhum guichê ou consultório cadastrado ainda. Um gerente ou administrador cadastra em Gestão › Guichês e consultórios.</p>'}
       </section>`;
   ligarSeletorDeLocal();
 }

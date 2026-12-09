@@ -1,5 +1,5 @@
 /** @import { ConfiguracaoPublica, FiltroDaAuditoria, LocalDeAtendimento, Perfil } from '../tipos-do-painel' */
-/** @import { Profissional, ResultadoDaIntegridade, UsuarioDoPainel } from '../tipos-do-painel' */
+/** @import { Profissional, ResultadoDaIntegridade, TipoDeSenha, UsuarioDoPainel } from '../tipos-do-painel' */
 import { dataIsoLocal } from '../../shared/formatos-de-data.js';
 
 /** @type {Record<Perfil, number>} */
@@ -17,6 +17,8 @@ export const estadoDoPainel = {
   locais: [],
   /** @type {Profissional[]} */
   profissionais: [],
+  /** @type {TipoDeSenha[]} */
+  tiposDeSenha: [],
   // atalhos do app instalado abrem uma tela direto (/painel/?aba=agenda)
   telaAtual: new URLSearchParams(location.search).get('aba') || localStorage.getItem('ssc_aba') || 'atendimento',
   /** @type {number | null} */

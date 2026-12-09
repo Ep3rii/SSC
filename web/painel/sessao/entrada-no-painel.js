@@ -1,5 +1,6 @@
 /** @import { GrupoDoMenu, TelaDoPainel, UsuarioDoPainel } from '../tipos-do-painel' */
 import { chamarApi, tokenDaSessao } from '../../shared/cliente-da-api.js';
+import { aplicarMarcaDaClinica } from '../../shared/marca-da-clinica.js';
 import { montarMenu } from '../layout/menu-lateral.js';
 import { carregarLocais, carregarProfissionais } from '../nucleo/cadastros-carregados.js';
 import { elemento } from '../nucleo/elementos-da-pagina.js';
@@ -8,6 +9,7 @@ import { fecharJanela } from '../nucleo/janela-modal.js';
 import { renderizar, telasRegistradas } from '../nucleo/renderizacao.js';
 import { esconderAvisoDeRede, mostrarAvisoDeRede } from './aviso-de-rede.js';
 import { iniciarInatividade, pararInatividade, telaBloqueada } from './inatividade.js';
+import { iniciaisDaClinica } from './iniciais-da-clinica.js';
 import { exigirTrocaDeSenha } from './senha-propria.js';
 
 /** @type {{ itensDoMenu: (TelaDoPainel | GrupoDoMenu)[], aoEntrar: () => void }} */
@@ -29,11 +31,13 @@ function mostrarUsuario({ nome, perfil }) {
   mostrarNomeDaClinica();
 }
 
-/** @returns {void} */
-export function mostrarNomeDaClinica() {
-  const nome = estadoDoPainel.configuracao.nome_clinica || '';
+/** O nome da clínica em destaque; o do SSC fica no texto menor abaixo dele. @param {{ recarregarCores?: boolean }} [opcoes] @returns {void} */
+export function mostrarNomeDaClinica(opcoes = {}) {
+  const nome = estadoDoPainel.configuracao.nome_clinica || 'SSC';
   elemento('#app-clinica').textContent = nome;
   elemento('#topo-clinica').textContent = nome;
+  document.querySelectorAll('.simbolo-da-clinica').forEach((selo) => { selo.textContent = iniciaisDaClinica(nome); });
+  aplicarMarcaDaClinica(estadoDoPainel.configuracao, opcoes);
 }
 
 /** @returns {void} */

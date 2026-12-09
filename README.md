@@ -6,7 +6,7 @@ Sistema de senhas para clínicas e consultórios, com **três telas** servidas p
 |---|---|---|---|
 | **Painel** | `http://IP:3000/painel` | PCs da recepção e dos consultórios | Atendimento (chamar, rechamar, finalizar), agenda por profissional, check-in, emissão de senhas, relatórios e cadastros. Exige login. |
 | **TV** | `http://IP:3000/tv` | TV ou monitor da sala de espera | Mostra e anuncia as senhas chamadas, com campainha e voz em português. |
-| **Totem** | `http://IP:3000/totem` | Tela touch com impressora térmica | O paciente retira a senha (Normal ou Preferencial) para ser atendido na recepção. |
+| **Totem** | `http://IP:3000/totem` | Tela touch com impressora térmica | O paciente retira a senha num dos tipos cadastrados pela clínica (por padrão, Normal e Preferencial) para ser atendido na recepção. |
 
 `IP` é o endereço do computador onde o SSC está instalado. O instalador mostra esse endereço no final.
 
@@ -32,6 +32,7 @@ Dê dois cliques em **`SSC-Instalador-Windows.exe`**, aceite o pedido de adminis
 
 - copia o SSC para `C:\SSC` (o Node.js já vem junto);
 - registra o **serviço do Windows "SSC"**, que inicia sozinho com o computador, mesmo sem ninguém logado, e reinicia em caso de falha;
+- pergunta (opcional) o **nome da clínica**, o **logo** e a **paleta de cores**;
 - mostra a rede e o IP atuais, com a opção (desmarcada) **Manter sempre este IP**;
 - libera as portas 3000 e 3443 no Firewall do Windows, **só para a rede local** (a TV, o totem e os outros PCs);
 - confia no certificado HTTPS da clínica neste computador;
@@ -64,6 +65,14 @@ sudo sh SSC-Linux-x64.run
 
 O instalador coloca o Node.js só para o SSC (em `/opt/ssc`, sem mexer no resto do sistema), cria o serviço **`ssc`** (inicia junto com o computador e reinicia sozinho em caso de falha), guarda os dados em `/var/lib/ssc`, libera as portas no firewall (`ufw` ou `firewalld`, se estiverem ativos) e mostra no final os endereços e o **usuário e a senha inicial do administrador**.
 
+Durante a instalação, o terminal pergunta o **nome da clínica**, o **arquivo do logo** e a **paleta de cores** (Enter pula; numa atualização, mantém o que já estava). Para instalar sem perguntas, use variáveis:
+
+```bash
+sudo SSC_SEM_PERGUNTAS=1 SSC_NOME_CLINICA="Clínica Sol" SSC_LOGO=/home/ana/logo.png SSC_PALETA=vinho sh SSC-Linux-x64.run
+```
+
+Paletas: `ssc` (padrão), `oceano`, `verde`, `vinho`, `grafite`, `violeta`, `terracota` ou `personalizada` (com `SSC_COR_PRINCIPAL` e `SSC_COR_DESTAQUE` no formato `#RRGGBB`).
+
 Para usar outras portas: `sudo SSC_PORTA=8080 SSC_PORTA_HTTPS=8443 sh SSC-Linux-x64.run`
 
 ### Primeiro acesso
@@ -75,11 +84,12 @@ Cada instalação gera uma **senha inicial aleatória** para o usuário **`admin
 
 Entre no painel com esse usuário e senha. O sistema **obriga** a criar uma senha nova (mínimo de 8 caracteres, com letras e números) e então apaga o `PRIMEIRO-ACESSO.txt`. Enquanto isso não acontece, a tela de login mostra onde encontrar a senha inicial. Depois:
 
-1. **Configurações**: nome da clínica, como o nome do paciente aparece na TV e os horários da agenda.
-2. **Guichês e consultórios**: ajuste os nomes como devem aparecer na TV.
-3. **Profissionais**: cadastre médicos, dentistas e outros profissionais, cada um com o seu consultório. Isso é necessário para a agenda.
-4. **Usuários**: crie um login para cada pessoa da equipe. Cada um cria a própria senha no primeiro acesso.
-5. **Configurações › Privacidade**: escolha por quanto tempo guardar os nomes dos pacientes (padrão: 1 ano).
+1. **Configurações**: nome da clínica, **aparência** (logo e paleta de cores), como o nome do paciente aparece na TV e os horários da agenda.
+2. **Guichês e consultórios**: cadastre os guichês e consultórios com os nomes que devem aparecer na TV. A instalação começa sem nenhum.
+3. **Tipos de senha**: os botões do totem. Já vêm **Atendimento Normal** (N) e **Preferencial** (P); acrescente outros, como Exames (E) ou Retorno (R), cada um com a sua letra.
+4. **Profissionais**: cadastre médicos, dentistas e outros profissionais, cada um com o seu consultório. Isso é necessário para a agenda.
+5. **Usuários**: crie um login para cada pessoa da equipe. Cada um cria a própria senha no primeiro acesso.
+6. **Configurações › Privacidade**: escolha por quanto tempo guardar os nomes dos pacientes (padrão: 1 ano).
 
 ### Atualizar, fazer backup e desinstalar
 
@@ -139,7 +149,7 @@ Defina a impressora térmica (58 ou 80 mm) como **impressora padrão**. A impres
 
 - O **totem** emite só senhas da **recepção** (paciente → atendente).
 - Senhas para **consultório** saem só do **painel**: check-in de agendamento, encaminhamento a partir do guichê ou emissão avulsa.
-- Senhas preferenciais (P) são chamadas antes das normais. A numeração recomeça todo dia.
+- Cada **tipo de senha** tem a sua letra (N001, P001, E001…). Os tipos marcados como **preferenciais** são chamados antes dos comuns; dentro de cada grupo, vale a ordem de chegada. A numeração recomeça todo dia.
 - A **TV** mostra a chamada atual em destaque e as últimas chamadas ao lado.
 
 ### Agenda
@@ -151,7 +161,7 @@ A agenda é um calendário interno do painel, organizado por **profissional**. A
 | Perfil | Pode |
 |---|---|
 | **Administrador** | Tudo, inclusive configurações do sistema, criação de gerentes e administradores e a **Auditoria** (acessos, ações administrativas, atendimento, agenda e eventos do sistema, com filtros, exportação CSV e verificação de integridade). |
-| **Gerente** | Tudo o que o atendente faz, mais relatórios, profissionais, guichês e consultórios, cadastro de atendentes e encerramento de senhas pendentes. |
+| **Gerente** | Tudo o que o atendente faz, mais relatórios, profissionais, guichês e consultórios, tipos de senha, cadastro de atendentes e encerramento de senhas pendentes. |
 | **Atendente** | Atendimento (chamar, rechamar, finalizar), agenda, check-in e emissão de senhas. |
 
 ### Privacidade (LGPD)
@@ -241,6 +251,9 @@ server/
   banco/          acesso ao SQLite, esquema e migrações
   senhas/  agendamentos/  locais/  profissionais/  usuarios/  relatorios/  configuracoes/
   telas-publicas/ dados da TV e do totem
+  tipos-de-senha/ tipos cadastráveis da recepção (botões do totem)
+  aparencia/      logo, paletas e tema da clínica (cores com contraste garantido)
+  instalacao/     personalização escolhida no instalador (Windows e Linux)
   certificados/   HTTPS automático da clínica
   rede/           endereços do servidor e aviso de mudança de IP
   manutencao/     backup diário, anonimização (LGPD) e limpeza
@@ -271,4 +284,4 @@ scripts/
 
 ### Identidade visual
 
-As telas seguem o pacote de identidade visual SSC v1.1. As cores são Marinho `#0B2A4A`, Azul Chamada `#1F5FD6`, Verde-água `#0FA08A`, Aqua `#2DD4BF`, Noite `#071A30`, Névoa `#EEF3F8` e Cinza `#5B6B80`, e a fonte é a Poppins. As cores são variáveis em `web/shared/base.css`, com tons derivados para texto pequeno que atendem ao contraste WCAG AA. Por tipo de senha: Normal em azul, Preferencial em verde e Agendada em marinho. A senha impressa sai só em preto, para impressoras térmicas. O painel se ajusta ao tamanho do monitor, de 1366×768 a 2K.
+As telas seguem o pacote de identidade visual SSC v1.1. As cores são Marinho `#0B2A4A`, Azul Chamada `#1F5FD6`, Verde-água `#0FA08A`, Aqua `#2DD4BF`, Noite `#071A30`, Névoa `#EEF3F8` e Cinza `#5B6B80`, e a fonte é a Poppins. As cores são variáveis em `web/shared/base.css`, com tons derivados para texto pequeno que atendem ao contraste WCAG AA. Por tipo de senha: comum em azul, preferencial na cor de destaque e agendada na cor principal. Cada clínica pode trocar o logo e a paleta (Configurações › Aparência): o logo dela ocupa o lugar do SSC, que fica numa assinatura discreta, e as cores são ajustadas automaticamente quando ficariam difíceis de ler. A senha impressa sai só em preto, para impressoras térmicas. O painel se ajusta ao tamanho do monitor, de 1366×768 a 2K.

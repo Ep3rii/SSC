@@ -13,12 +13,13 @@
   <meta name="apple-mobile-web-app-title" content="SSC TV">
   <link rel="preload" href="/shared/fontes/poppins-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/aparencia.css" data-aparencia>
   <link rel="stylesheet" href="/tv/tv.css">
 </head>
 <body>
   <header class="topo">
     <div class="marca">
-      <img src="/shared/marca/ssc-logo-horizontal-cor.svg" alt="SSC" class="logo">
+      <img src="/shared/marca/ssc-logo-horizontal-cor.svg" alt="SSC" class="logo" data-logo-da-clinica>
       <span class="divisor"></span>
       <span id="nome-clinica" class="clinica"></span>
     </div>
@@ -41,13 +42,14 @@
     <span id="mensagem-rodape">Fique atento à TV e ao chamado por voz</span>
     <span class="sep">·</span>
     <span>Mantenha sua senha em mãos</span>
+    <span class="assinatura-ssc"><img src="/shared/marca/ssc-simbolo-cor.svg" alt="">SSC</span>
   </footer>
 
   <div id="destaque" class="destaque oculto" aria-live="assertive"></div>
 
   <div id="ativar-som" class="ativar-som oculto">
     <div>
-      <img src="/shared/marca/ssc-logo-horizontal-negativo.svg" alt="SSC" class="logo-som">
+      <img src="/shared/marca/ssc-logo-horizontal-negativo.svg" alt="SSC" class="logo-som" data-logo-da-clinica>
       <p class="grande">Toque na tela ou pressione qualquer tecla para ativar o som das chamadas</p>
       <p>Recepção: este passo é necessário sempre que a TV é ligada.</p>
     </div>

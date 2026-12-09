@@ -13,6 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="SSC">
   <link rel="preload" href="/shared/fontes/poppins-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/aparencia.css" data-aparencia>
   <!-- a ordem importa: regras posteriores refinam as anteriores -->
   <link rel="stylesheet" href="/painel/estilos/escala-e-login.css">
   <link rel="stylesheet" href="/painel/estilos/layout.css">
@@ -31,7 +32,7 @@
   <!-- Login -->
   <div id="tela-login" class="tela-login oculto">
     <form id="form-login" class="cartao-login">
-      <img class="logo-login" src="/shared/marca/ssc-logo-horizontal-subtitulo-cor.svg" alt="SSC — Sistema de Senhas de Consultórios/Clínicas">
+      <img class="logo-login" src="/shared/marca/ssc-logo-horizontal-subtitulo-cor.svg" alt="SSC — Sistema de Senhas de Consultórios/Clínicas" data-logo-da-clinica>
       <p class="sub" id="login-clinica"></p>
       <div id="primeiro-acesso" class="primeiro-acesso oculto" role="note">
         <strong>Primeira instalação</strong>
@@ -48,7 +49,7 @@
   <!-- Bloqueio por inatividade: cobre a tela (sem mostrar dados) e pede a senha do mesmo usuário -->
   <div id="tela-bloqueio" class="tela-login tela-bloqueio oculto" role="dialog" aria-modal="true" aria-labelledby="bloqueio-titulo">
     <form id="form-bloqueio" class="cartao-login">
-      <img class="logo-login" src="/shared/marca/ssc-logo-horizontal-subtitulo-cor.svg" alt="SSC">
+      <img class="logo-login" src="/shared/marca/ssc-logo-horizontal-subtitulo-cor.svg" alt="SSC" data-logo-da-clinica>
       <h2 id="bloqueio-titulo" class="bloqueio-titulo">Tela bloqueada</h2>
       <p class="sub">Por falta de uso, a sessão foi encerrada. Digite a sua senha para continuar de onde parou.</p>
       <div class="bloqueio-usuario">
@@ -74,8 +75,8 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
       </button>
       <div class="topo-marca">
-        <img src="/shared/marca/ssc-simbolo-cor.svg" alt="" class="simbolo">
-        <div><strong>SSC</strong><span id="topo-clinica"></span></div>
+        <img src="/shared/marca/ssc-simbolo-cor.svg" alt="" class="simbolo"><span class="simbolo-da-clinica" aria-hidden="true"></span>
+        <div><strong id="topo-clinica">SSC</strong><span class="nome-do-sistema">SSC · Sistema de Senhas</span></div>
       </div>
       <span class="avatar topo-avatar" aria-hidden="true"><span id="topo-iniciais"></span></span>
     </header>
@@ -87,10 +88,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
       <div class="marca">
-        <img src="/shared/marca/ssc-simbolo-cor.svg" alt="" class="simbolo">
+        <img src="/shared/marca/ssc-simbolo-cor.svg" alt="" class="simbolo"><span class="simbolo-da-clinica" aria-hidden="true"></span>
         <div class="rotulo">
-          <strong>SSC</strong>
-          <span id="app-clinica"></span>
+          <strong id="app-clinica">SSC</strong>
+          <span class="nome-do-sistema">SSC · Sistema de Senhas</span>
         </div>
       </div>
       <nav id="menu" class="menu"></nav>

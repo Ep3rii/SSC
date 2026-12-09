@@ -37,6 +37,29 @@ export interface Profissional {
 }
 export type DadosDoProfissional = Omit<Profissional, 'id'>;
 
+/** Tipo de senha da recepção (cadastrado no painel e mostrado no totem). */
+export interface TipoDeSenha {
+  id: number;
+  nome: string;
+  /** uma letra de A a Z, exceto C (reservada às senhas de consultório) */
+  letra: string;
+  descricao: string | null;
+  /** 1: chamado antes dos comuns; entre si, por ordem de chegada */
+  preferencial: number;
+  ativo: number;
+  /** posição do botão no totem */
+  ordem: number;
+}
+export type DadosDoTipoDeSenha = Omit<TipoDeSenha, 'id'>;
+/** O que o totem precisa para desenhar os botões. */
+export interface TipoDeSenhaNoTotem {
+  id: number;
+  nome: string;
+  letra: string;
+  descricao: string | null;
+  preferencial: boolean;
+}
+
 /** Linha de `senhas` com os nomes trazidos das tabelas relacionadas. */
 export interface Senha {
   id: number;
@@ -55,11 +78,15 @@ export interface Senha {
   local_tipo: TipoDeLocal | null;
   consultorio_profissional: string | null;
   agenda_profissional: string | null;
+  tipo_id: number | null;
+  tipo_nome: string | null;
 }
 export interface NovaSenha {
   fila: Fila;
   origem: 'totem' | 'painel';
   prioridade?: boolean;
+  /** obrigatório na fila da recepção: define a letra do código e a preferência */
+  tipo?: TipoDeSenha | null;
   paciente?: string | null;
   consultorioId?: number | null;
   agendamentoId?: number | null;
@@ -99,6 +126,20 @@ export interface Configuracoes {
   agenda_intervalo: string;
   retencao_dias: string;
   inatividade_min: string;
+  /** id de uma paleta pronta ou 'personalizada' */
+  paleta: string;
+  /** #RRGGBB; usadas só com a paleta 'personalizada' */
+  cor_principal: string;
+  cor_destaque: string;
+  /** hash curto do logo da clínica; vazio = sem logo */
+  logo_versao: string;
+  logo_formato: string;
+}
+
+/** Cores das telas, já com os tons derivados, e o que foi ajustado para manter a leitura. */
+export interface TemaDaClinica {
+  variaveis: Record<string, string>;
+  ajustes: string[];
 }
 
 export interface EventoDeAuditoria {

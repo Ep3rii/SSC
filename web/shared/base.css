@@ -196,3 +196,12 @@ label {
   to   { opacity: 1; transform: translate(-50%, 0); }
 }
 .oculto { display: none !important; }
+
+/* ---------- marca da clínica ---------- */
+/* Com o logo da clínica, o SSC fica só nesta assinatura discreta, no rodapé ou no canto das telas. */
+.assinatura-ssc { display: none; align-items: center; gap: .3em; font-size: .72rem; font-weight: 500; color: var(--cinza); opacity: .6; white-space: nowrap; }
+.assinatura-ssc img { height: 1.15em; width: auto; }
+.com-logo-da-clinica .assinatura-ssc { display: inline-flex; }
+img[data-logo-da-clinica] { object-fit: contain; }
+/* o atributo hidden sempre esconde, mesmo em elementos com display definido (ex.: .btn) */
+[hidden] { display: none !important; }

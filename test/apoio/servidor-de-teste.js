@@ -91,6 +91,34 @@ class ServidorDeTeste {
   }
 
   /**
+   * A instalação começa sem locais: os testes que chamam senhas cadastram estes.
+   * @param {string} tokenDoAdmin
+   * @returns {Promise<void>}
+   */
+  async cadastrarLocaisDeExemplo(tokenDoAdmin) {
+    const jaCadastrados = (await this.pedir('GET', '/api/locais?todos=1', { token: tokenDoAdmin })).corpo;
+    if (jaCadastrados.length) return;
+    for (const [nome, tipo] of [['Guichê 1', 'guiche'], ['Guichê 2', 'guiche'], ['Consultório 1', 'consultorio'], ['Consultório 2', 'consultorio']]) {
+      await this.pedir('POST', '/api/locais', { token: tokenDoAdmin, corpo: { nome, tipo } });
+    }
+  }
+
+  /**
+   * Cria um usuário e faz o primeiro acesso dele (troca da senha provisória).
+   * @param {string} tokenDoAdmin
+   * @param {{ nome: string, usuario: string, perfil: 'admin' | 'gerente' | 'atendente' }} dados
+   * @returns {Promise<string>} token do usuário, já liberado
+   */
+  async criarUsuarioPronto(tokenDoAdmin, dados) {
+    const provisoria = 'Provisoria-2026';
+    const senha = 'Definitiva-Teste-27';
+    await this.pedir('POST', '/api/usuarios', { token: tokenDoAdmin, corpo: { ...dados, senha: provisoria } });
+    const token = await this.entrar(dados.usuario, provisoria);
+    await this.pedir('POST', '/api/auth/trocar-senha', { token, corpo: { atual: provisoria, nova: senha } });
+    return token;
+  }
+
+  /**
    * Altera o banco por fora, para simular passagem do tempo ou adulteração.
    * @param {string} sql
    * @param {...(string|number)} parametros

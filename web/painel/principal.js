@@ -28,6 +28,7 @@ import { iniciarFechamentoDoMenuDeLocal } from './telas/atendimento/seletor-de-l
 import { registrarAcoesDaAuditoria } from './telas/auditoria/tela-auditoria.js';
 import { registrarAcoesDeLocais } from './telas/cadastros/tela-locais.js';
 import { registrarAcoesDeProfissionais } from './telas/cadastros/tela-profissionais.js';
+import { registrarAcoesDeTiposDeSenha } from './telas/cadastros/tela-tipos-de-senha.js';
 import { registrarAcoesDeUsuarios } from './telas/cadastros/tela-usuarios.js';
 import { registrarAcoesDeEmissao } from './telas/emitir/tela-emitir.js';
 import { ITENS_DO_MENU, telasDoMenu } from './telas/lista-de-telas.js';
@@ -56,7 +57,7 @@ function registrarAcoesGerais() {
     }),
   });
   [registrarAcoesDoAtendimento, registrarAcoesDaAgenda, registrarAcoesDeEmissao, registrarAcoesDosRelatorios, registrarAcoesDeLocais,
-    registrarAcoesDeProfissionais, registrarAcoesDeUsuarios, registrarAcoesDaAuditoria].forEach((registrar) => registrar());
+    registrarAcoesDeProfissionais, registrarAcoesDeTiposDeSenha, registrarAcoesDeUsuarios, registrarAcoesDaAuditoria].forEach((registrar) => registrar());
 }
 
 /** @param {string | undefined} fila @returns {void} */
@@ -77,7 +78,7 @@ function ligarTempoReal() {
     aoMudarConfiguracao: async () => {
       estadoDoPainel.configuracao = await chamarApi('/config');
       definirLimite(estadoDoPainel.configuracao.inatividade_min);
-      mostrarNomeDaClinica();
+      mostrarNomeDaClinica({ recarregarCores: true });
     },
   });
 }

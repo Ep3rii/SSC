@@ -15,6 +15,7 @@ const consulta = (extra = {}) => ({ paciente: 'José Lima', profissional_id: pro
 before(async () => {
   await servidor.iniciar();
   token = await servidor.entrarComoAdmin();
+  await servidor.cadastrarLocaisDeExemplo(token);
   consultorios = (await pedir('GET', '/api/locais')).corpo.filter((local) => local.tipo === 'consultorio');
   profissional = (await pedir('POST', '/api/profissionais', { nome: 'Dra. Ana', especialidade: 'Clínica', consultorio_id: consultorios[0].id })).corpo;
 });

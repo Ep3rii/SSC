@@ -4,6 +4,7 @@ import { desenharAtendimento } from './atendimento/tela-atendimento.js';
 import { desenharAuditoria } from './auditoria/tela-auditoria.js';
 import { desenharLocais } from './cadastros/tela-locais.js';
 import { desenharProfissionais } from './cadastros/tela-profissionais.js';
+import { desenharTiposDeSenha } from './cadastros/tela-tipos-de-senha.js';
 import { desenharUsuarios } from './cadastros/tela-usuarios.js';
 import { desenharConfiguracoes } from './configuracoes/tela-configuracoes.js';
 import { desenharEmitir } from './emitir/tela-emitir.js';
@@ -21,6 +22,7 @@ export const ITENS_DO_MENU = [
   { id: 'relatorios', nome: 'Relatórios', nivel: 2, desenhar: desenharRelatorios },
   { id: 'profissionais', nome: 'Profissionais', nivel: 2, desenhar: desenharProfissionais },
   { id: 'locais', nome: 'Guichês e consultórios', nivel: 2, desenhar: desenharLocais },
+  { id: 'tipos', nome: 'Tipos de senha', nivel: 2, desenhar: desenharTiposDeSenha },
   { id: 'usuarios', nome: 'Usuários', nivel: 2, desenhar: desenharUsuarios },
   { grupo: 'Sistema', nivel: 3 },
   { id: 'config', nome: 'Configurações', nivel: 3, desenhar: desenharConfiguracoes },

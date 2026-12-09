@@ -1,9 +1,11 @@
-// Totem: o paciente retira a senha da recepção (Normal ou Preferencial).
+// Totem: o paciente retira a senha da recepção, num dos tipos cadastrados no painel.
 import { chamarApi } from '../shared/cliente-da-api.js';
 import { registrarErroNoConsole } from '../shared/erros-no-console.js';
+import { aplicarMarcaDaClinica } from '../shared/marca-da-clinica.js';
 import '../shared/pwa.js';
 import { mostrarRelogio } from '../shared/relogio-na-tela.js';
 import { imprimirSenha } from './impressao-da-senha.js';
+import { desenharOpcoesDoTotem, pedidoDoBotao } from './opcoes-do-totem.js';
 import { elementoDoTotem, TelaDoTotem } from './tela-do-totem.js';
 import { pessoasAFrente, segundosNaTelaDaSenha, tipoDoAtendimento, tituloDoRodape } from './textos-do-totem.js';
 
@@ -12,13 +14,18 @@ const SEGUNDOS_NA_TELA_DE_ERRO = 6;
 const ATRASO_DA_IMPRESSAO_MS = 100;
 
 const tela = new TelaDoTotem();
-const configuracao = { nomeDaClinica: 'SSC', comImpressao: true };
+const configuracao = { nomeDaClinica: 'SSC', comImpressao: true, carregada: false };
 
 /** @returns {Promise<void>} */
 async function carregarConfiguracao() {
   try {
-    /** @type {{ nome_clinica: string, totem_mensagem: string, totem_impressao: boolean }} */
+    /** @type {{ nome_clinica: string, totem_mensagem: string, totem_impressao: boolean, logo_da_clinica: string | null, tipos_de_senha: [] }} */
     const publica = await chamarApi('/config');
+    aplicarMarcaDaClinica(publica, { recarregarCores: configuracao.carregada });
+    configuracao.carregada = true;
+    // um paciente no meio da escolha não vê os botões mudarem: a troca espera a volta ao início
+    if (!tela.ocupada()) desenharOpcoesDoTotem(publica.tipos_de_senha);
+    else tela.aoVoltarAoInicio(() => desenharOpcoesDoTotem(publica.tipos_de_senha));
     Object.assign(configuracao, { nomeDaClinica: publica.nome_clinica, comImpressao: publica.totem_impressao });
     elementoDoTotem('#mensagem').textContent = publica.totem_mensagem || 'Escolha o tipo de atendimento';
     elementoDoTotem('#rodape-titulo').textContent = tituloDoRodape(publica.totem_impressao);
@@ -46,12 +53,12 @@ function mostrarErro(erro) {
   tela.voltarEm(SEGUNDOS_NA_TELA_DE_ERRO);
 }
 
-/** @param {string} prioridade normal ou preferencial @returns {Promise<void>} */
-async function emitirSenha(prioridade) {
-  tela.bloquearOpcoes(prioridade);
+/** @param {HTMLElement} botao o tipo de senha tocado @returns {Promise<void>} */
+async function emitirSenha(botao) {
+  tela.bloquearOpcoes(botao);
   try {
-    /** @type {{ codigo: string, prioridade: number, a_frente: number }} */
-    const senha = await chamarApi('/totem/senha', { metodo: 'POST', corpo: { prioridade } });
+    /** @type {{ codigo: string, prioridade: number, tipo_nome: string | null, a_frente: number }} */
+    const senha = await chamarApi('/totem/senha', { metodo: 'POST', corpo: pedidoDoBotao(botao) });
     mostrarResultado({
       rotulo: 'SUA SENHA', codigo: senha.codigo, tipo: tipoDoAtendimento(senha),
       classeDoTipo: senha.prioridade ? 'preferencial' : 'normal', informacao: pessoasAFrente(senha.a_frente),
@@ -64,8 +71,10 @@ async function emitirSenha(prioridade) {
 }
 
 mostrarRelogio(elementoDoTotem('#relogio'));
-document.querySelectorAll('.opcao').forEach((opcao) => {
-  opcao.addEventListener('click', () => emitirSenha(/** @type {HTMLElement} */ (opcao).dataset.prioridade ?? 'normal'));
+// os botões são redesenhados quando os tipos mudam: um ouvinte só, no contêiner
+elementoDoTotem('.opcoes').addEventListener('click', (evento) => {
+  const botao = /** @type {HTMLElement} */ (evento.target).closest('.opcao');
+  if (botao instanceof HTMLButtonElement && !botao.disabled) emitirSenha(botao);
 });
 elementoDoTotem('#voltar').addEventListener('click', () => tela.voltarAoInicio());
 // em tela de toque, segurar o dedo abriria o menu do navegador

@@ -46,9 +46,9 @@ class PainelNoNavegador {
     await this.pagina.goto(`${this.servidor.base}/painel/${aba ? `?aba=${aba}` : ''}`);
   }
 
-  /** Primeiro acesso já concluído pela API; entra pela tela de login. @returns {Promise<void>} */
+  /** Primeiro acesso já concluído pela API, com os locais de exemplo; entra pela tela de login. @returns {Promise<void>} */
   async entrarComoAdmin() {
-    await this.servidor.entrarComoAdmin();
+    await this.servidor.cadastrarLocaisDeExemplo(await this.servidor.entrarComoAdmin());
     await this.abrir();
     await this.pagina.fill('#form-login [name=usuario]', 'admin');
     await this.pagina.fill('#form-login [name=senha]', SENHA_DO_ADMIN);
@@ -64,7 +64,12 @@ class PainelNoNavegador {
 
   /** Escolhe uma opção num campo trocado pelo seletor do SSC. @param {string} rotulo @param {string} opcao @returns {Promise<void>} */
   async escolher(rotulo, opcao) {
-    await this.pagina.getByRole('button', { name: new RegExp(`^${rotulo}`) }).click();
+    const campo = this.pagina.getByRole('button', { name: new RegExp(`^${rotulo}`) });
+    // o seletor fecha ao rolar a página; o evento de rolagem chega um quadro depois, então
+    // a rolagem até o campo precisa terminar antes do clique que abre o seletor
+    await campo.scrollIntoViewIfNeeded();
+    await this.pagina.evaluate(() => new Promise((pronto) => { requestAnimationFrame(() => requestAnimationFrame(pronto)); }));
+    await campo.click();
     await this.pagina.locator('.seletor-painel .seletor-opcao', { hasText: opcao }).first().click();
   }
 

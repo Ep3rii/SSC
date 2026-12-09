@@ -51,7 +51,7 @@ test('emitir senha e contingência da recepção', async () => {
   await pagina.fill('#form-emitir [name=paciente]', 'João Lima');
   await pagina.click('#form-emitir button[type=submit]');
   await pagina.waitForSelector('#resultado-emissao .codigo-grande:text-is("C002")');
-  await pagina.click('[data-acao="senhaRecepcao"][data-prioridade="1"]');
+  await pagina.click('[data-acao="senhaRecepcao"]:has-text("(P)")');
   await pagina.waitForSelector('#resultado-emissao .codigo-grande:text-is("P001")');
 });
 
@@ -73,4 +73,17 @@ test('relatórios e encerramento das pendentes', async () => {
   await pagina.click('[data-acao="encerrarDia"]');
   await painel.esperarAviso('encerrada');
   assert.deepEqual(painel.errosDaPagina, []);
+});
+
+test('atualização ao vivo agendada no Atendimento não apaga o que se digita em outra tela', async () => {
+  const { pagina, servidor } = painel;
+  await painel.irPara('Atendimento');
+  await new Promise((pronto) => { setTimeout(pronto, 1600); });
+  // a senha nova agenda um redesenho do Atendimento para daqui a 250 ms; antes dele, a pessoa troca de tela
+  await servidor.pedir('POST', '/api/totem/senha', { corpo: {} });
+  await pagina.waitForTimeout(80);
+  await painel.irPara('Emitir senha');
+  await pagina.fill('#form-emitir [name=paciente]', 'Ana Prado');
+  await pagina.waitForTimeout(600);
+  assert.equal(await pagina.inputValue('#form-emitir [name=paciente]'), 'Ana Prado');
 });

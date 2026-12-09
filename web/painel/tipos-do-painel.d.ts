@@ -40,6 +40,18 @@ export interface Senha {
   criada_em: string;
   chamada_em: string | null;
   vezes_chamada: number;
+  /** nome do tipo cadastrado (senhas da recepção desde a v2.7) */
+  tipo_nome?: string | null;
+}
+/** Tipo de senha da recepção, cadastrado em Cadastros › Tipos de senha. */
+export interface TipoDeSenha {
+  id: number;
+  nome: string;
+  letra: string;
+  descricao: string | null;
+  preferencial: number | boolean;
+  ativo?: number;
+  ordem?: number;
 }
 export interface Agendamento {
   id: number;
@@ -65,6 +77,9 @@ export interface ConfiguracaoPublica {
   agenda_intervalo?: number;
   inatividade_min?: number;
   primeiro_acesso?: boolean;
+  /** endereço do logo da clínica, ou null para o logo do SSC */
+  logo_da_clinica?: string | null;
+  tipos_de_senha?: TipoDeSenha[];
 }
 export interface FiltroDaAuditoria {
   de: string;

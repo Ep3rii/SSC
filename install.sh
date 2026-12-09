@@ -15,6 +15,7 @@
 #   - guarda os dados em /var/lib/ssc (preservados nas atualizações);
 #   - cria o serviço "ssc" (inicia junto com o computador) e libera as portas no firewall;
 #   - liga o HTTPS automático (certificado próprio da clínica) para o app instalável (PWA);
+#   - pergunta o nome da clínica, o logo e a paleta de cores (Enter pula; muda depois no painel);
 #   - mostra o usuário e a senha inicial do administrador (gerada aleatoriamente nesta instalação).
 # Para remover: sudo sh /opt/ssc/desinstalar.sh
 #
@@ -23,6 +24,9 @@
 #   SSC_PORTA_HTTPS=3443  porta do endereço seguro (HTTPS)
 #   SSC_VERSAO=v2.6.1     versão a baixar no modo pela internet (padrão: a mais recente)
 #   SSC_NODE=24           linha LTS do Node.js no modo pela internet
+#   SSC_NOME_CLINICA="Clínica Sol"  SSC_LOGO=/caminho/logo.png  SSC_PALETA=vinho (ou 1 a 8)
+#   SSC_COR_PRINCIPAL=#123456 SSC_COR_DESTAQUE=#0A7D6B   cores da paleta "personalizada"
+#   SSC_SEM_PERGUNTAS=1   instala sem perguntar nada (usa só as variáveis acima)
 set -euo pipefail
 
 readonly REPOSITORIO="Ep3rii/ssc"
@@ -180,6 +184,19 @@ preparar_usuario_e_dados() {
   find "$DADOS" -type f -exec chmod 600 {} + 2>/dev/null || true
 }
 
+# Nome, logo e paleta, gravados na pasta de dados para o servidor aplicar ao iniciar.
+# Pergunta pelo terminal quando há um (mesmo em "curl | bash"); sem terminal, usa só as variáveis SSC_*.
+personalizar_aparencia() {
+  local programa="$PREFIXO/app/server/instalacao/personalizar-na-instalacao.js"
+  if [ -z "${SSC_SEM_PERGUNTAS:-}" ] && { : </dev/tty; } 2>/dev/null; then
+    "$NODE_BIN" "$programa" --pasta-de-dados "$DADOS" --perguntar </dev/tty || true
+  else
+    "$NODE_BIN" "$programa" --pasta-de-dados "$DADOS" || true
+  fi
+  chown -R ssc: "$DADOS"
+  find "$DADOS" -maxdepth 1 -name 'personalizacao-*' -exec chmod 600 {} +
+}
+
 criar_servico_systemd() {
   cat >/etc/systemd/system/ssc.service <<UNIDADE
 [Unit]
@@ -224,15 +241,25 @@ UNIDADE
   sucesso "serviço 'ssc' ativo (inicia junto com o computador)"
 }
 
+# Roda o comando em segundo plano numa sessão própria (setsid): fechar o terminal da instalação
+# não derruba o SSC. Sem setsid, fica o modo antigo (segundo plano com nohup).
+em_segundo_plano() {
+  if command -v setsid >/dev/null 2>&1; then
+    setsid -f "$@"
+  else
+    nohup "$@" &
+  fi
+}
+
 # Sem systemd (ex.: contêiner): inicia agora em segundo plano, com arquivos visíveis só para o serviço.
 iniciar_sem_systemd() {
   umask 077
   local ambiente="PORT=$PORTA SSC_DATA_DIR=$DADOS SSC_HTTPS=auto SSC_PORTA_HTTPS=$PORTA_HTTPS"
   if command -v runuser >/dev/null 2>&1; then
     # shellcheck disable=SC2086 # $ambiente são várias atribuições VAR=valor, sem espaços nos valores
-    runuser -u ssc -- env $ambiente nohup "$NODE_BIN" --disable-warning=ExperimentalWarning "$SERVIDOR" >>"$DADOS/servidor.log" 2>&1 &
+    em_segundo_plano runuser -u ssc -- env $ambiente "$NODE_BIN" --disable-warning=ExperimentalWarning "$SERVIDOR" >>"$DADOS/servidor.log" 2>&1 </dev/null
   elif command -v su >/dev/null 2>&1; then
-    su -s /bin/sh ssc -c "$ambiente nohup '$NODE_BIN' --disable-warning=ExperimentalWarning '$SERVIDOR' >>'$DADOS/servidor.log' 2>&1 &"
+    em_segundo_plano su -s /bin/sh ssc -c "$ambiente exec '$NODE_BIN' --disable-warning=ExperimentalWarning '$SERVIDOR'" >>"$DADOS/servidor.log" 2>&1 </dev/null
   else
     falhar "sem systemd e sem 'runuser'/'su' para iniciar o serviço: instale o pacote util-linux e rode de novo."
   fi
@@ -327,6 +354,7 @@ mostrar_resumo() {
   echo "   Seguro (HTTPS) e app instalável: https://$ip:$PORTA_HTTPS/painel"
   echo "            cada aparelho confia uma vez no certificado da clínica: http://$ip:$PORTA/certificado"
   echo
+  echo "   Aparência (logo, cores e nome): painel › Configurações › Aparência"
   echo "   Dados:   $DADOS   (backup automático diário em $DADOS/backups; copie para fora deste computador)"
   echo "   Licença: uso sujeito aos Termos de Licença ($PREFIXO/app/TERMOS-DE-LICENCA.md)"
   if [ "$TEM_SYSTEMD" = 1 ]; then echo "   Serviço: sudo systemctl status ssc  |  logs: journalctl -u ssc -f"; fi
@@ -343,6 +371,7 @@ principal() {
   if [ "${1:-}" = "--local" ]; then usar_pacote_local "${2:-}"; else baixar_da_internet; fi
   instalar_arquivos
   preparar_usuario_e_dados
+  personalizar_aparencia
   if [ "$TEM_SYSTEMD" = 1 ]; then criar_servico_systemd; else iniciar_sem_systemd; fi
   liberar_firewall
   criar_desinstalador

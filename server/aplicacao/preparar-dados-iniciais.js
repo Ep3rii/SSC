@@ -3,11 +3,6 @@ const { gerarHashDeSenha, senhaConfere } = require('../autenticacao/hash-de-senh
 const { gerarSenhaInicial } = require('../autenticacao/primeiro-acesso');
 
 const SENHA_PADRAO_ANTIGA = 'admin123';
-/** @type {{ nome: string, tipo: 'guiche' | 'consultorio' }[]} */
-const LOCAIS_INICIAIS = [
-  { nome: 'Guichê 1', tipo: 'guiche' }, { nome: 'Guichê 2', tipo: 'guiche' },
-  { nome: 'Consultório 1', tipo: 'consultorio' }, { nome: 'Consultório 2', tipo: 'consultorio' },
-];
 
 /** A senha inicial só vai para o arquivo protegido, nunca para o log. @param {Componentes} componentes @returns {void} */
 function criarAdministrador({ ambiente, logger, primeiroAcesso, usuarios }) {
@@ -23,11 +18,16 @@ function obrigarTrocaDaSenhaPadraoAntiga({ usuarios }) {
   for (const { id } of comSenhaPadrao) usuarios.obrigarTrocaDeSenha(id);
 }
 
-/** @param {Componentes} componentes @returns {void} */
+/**
+ * Guichês, consultórios e profissionais começam vazios: cada clínica cadastra os seus.
+ * Os tipos de senha começam com Normal e Preferencial, que também vale para quem atualiza de versões anteriores.
+ * @param {Componentes} componentes
+ * @returns {void}
+ */
 function prepararDadosIniciais(componentes) {
-  const { auditoria, locais, usuarios } = componentes;
+  const { auditoria, tiposDeSenha, usuarios } = componentes;
   if (usuarios.contar() === 0) criarAdministrador(componentes);
-  if (locais.contar() === 0) LOCAIS_INICIAIS.forEach((local) => locais.criar({ ...local, profissional: null, ativo: 1 }));
+  if (tiposDeSenha.contar() === 0) tiposDeSenha.criarIniciais();
   obrigarTrocaDaSenhaPadraoAntiga(componentes);
   auditoria.encadearRegistrosAntigos();
 }

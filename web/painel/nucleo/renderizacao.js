@@ -64,9 +64,13 @@ function algoAbertoPorCima() {
   return verificadores.painelFlutuanteAberto() || janelaAberta() || Boolean(menuDoLocal && !menuDoLocal.classList.contains('oculto'));
 }
 
-/** @returns {void} */
+/**
+ * O pedido pode ter sido agendado na tela anterior: se a pessoa já foi para uma tela que não é ao vivo
+ * (ex.: Emitir senha), redesenhar apagaria o que ela está digitando.
+ * @returns {void}
+ */
 export function atualizarAoVivo() {
-  if (verificadores.telaBloqueada()) return;
+  if (verificadores.telaBloqueada() || !telaAberta()?.aoVivo) return;
   if (algoAbertoPorCima()) {
     pendencia.redesenhoAdiado = true;
     return;
@@ -76,7 +80,7 @@ export function atualizarAoVivo() {
 
 /** @returns {void} */
 function redesenharQuandoLivre() {
-  if (!pendencia.redesenhoAdiado || !estadoDoPainel.usuario) return;
+  if (!pendencia.redesenhoAdiado || !estadoDoPainel.usuario || !telaAberta()?.aoVivo) return;
   // o painel flutuante fecha no mousedown e o clique só acontece no mouseup: espera o clique terminar
   if (algoAbertoPorCima() || pendencia.cliqueEmAndamento) {
     setTimeout(redesenharQuandoLivre, 150);

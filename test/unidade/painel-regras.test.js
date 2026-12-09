@@ -54,3 +54,12 @@ test('auditoria: datas invertidas se acertam e a consulta omite campos vazios', 
   assert.equal(consultaDoFiltro({ ...filtro, usuario: '(sistema)' }), 'de=2026-12-01&ate=2026-12-04&usuario=%28sistema%29&pagina=3');
   assert.equal(inicioDoPeriodo(7, new Date(2026, 11, 4, 12)), '2026-11-28');
 });
+
+test('iniciais da clínica: as duas primeiras palavras com mais de duas letras', async () => {
+  const { iniciaisDaClinica } = await importarDoPainel('sessao/iniciais-da-clinica.js');
+  assert.equal(iniciaisDaClinica('Clínica Bem Estar'), 'CB');
+  assert.equal(iniciaisDaClinica('SSC - Clínica'), 'SC');
+  assert.equal(iniciaisDaClinica('Centro de Saúde da Família'), 'CS');
+  assert.equal(iniciaisDaClinica('Odonto'), 'O');
+  assert.equal(iniciaisDaClinica('  '), 'SSC');
+});

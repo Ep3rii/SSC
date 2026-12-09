@@ -21,6 +21,7 @@ test('totem: textos da senha e tempo na tela', async () => {
   assert.equal(pessoasAFrente(0), 'Você é o próximo!');
   assert.equal(pessoasAFrente(1), '1 pessoa à sua frente');
   assert.equal(tipoDoAtendimento({ prioridade: 1 }), 'Atendimento Preferencial');
+  assert.equal(tipoDoAtendimento({ prioridade: 0, tipo_nome: 'Exames' }), 'Exames');
   assert.equal(segundosNaTelaDaSenha(false), 20);
   assert.equal(tituloDoRodape(false), 'Guarde o número da sua senha');
 });

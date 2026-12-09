@@ -1,7 +1,7 @@
 // Textos do totem que não dependem da página (testados em unidade).
 
-/** @param {{ prioridade: number }} senha @returns {string} */
-export const tipoDoAtendimento = ({ prioridade }) => (prioridade ? 'Atendimento Preferencial' : 'Atendimento Normal');
+/** O nome do tipo cadastrado; servidores anteriores à v2.7 não o enviam. @param {{ prioridade: number, tipo_nome?: string | null }} senha @returns {string} */
+export const tipoDoAtendimento = ({ prioridade, tipo_nome: nome }) => nome || (prioridade ? 'Atendimento Preferencial' : 'Atendimento Normal');
 
 /** @param {number} pessoas @returns {string} */
 export function pessoasAFrente(pessoas) {

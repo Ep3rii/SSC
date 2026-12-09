@@ -50,6 +50,17 @@ CREATE TABLE IF NOT EXISTS agendamentos (
   criado_em       TEXT NOT NULL DEFAULT (datetime('now','localtime'))
 );
 
+-- tipos das senhas da recepção (botões do totem); a letra abre o código (N001, E001...)
+CREATE TABLE IF NOT EXISTS tipos_de_senha (
+  id            INTEGER PRIMARY KEY,
+  nome          TEXT NOT NULL,
+  letra         TEXT NOT NULL UNIQUE,
+  descricao     TEXT,
+  preferencial  INTEGER NOT NULL DEFAULT 0,
+  ativo         INTEGER NOT NULL DEFAULT 1,
+  ordem         INTEGER NOT NULL DEFAULT 0
+);
+
 -- fila 'recepcao'   = senhas do totem, chamadas para um guichê
 -- fila 'consultorio' = senhas emitidas pelo painel, chamadas para um consultório
 CREATE TABLE IF NOT EXISTS senhas (

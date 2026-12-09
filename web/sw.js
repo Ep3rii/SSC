@@ -7,12 +7,13 @@
 const servico = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self));
 
 /** Mudar o nome descarta o cache das versões anteriores. */
-const NOME_DO_CACHE = 'ssc-app-v4';
+const NOME_DO_CACHE = 'ssc-app-v5';
 /** Guardados já na instalação: a página "sem conexão" precisa de todos eles para funcionar offline. */
 const ARQUIVOS_ESSENCIAIS = [
   '/offline.html',
   '/shared/offline.js',
   '/shared/base.css',
+  '/aparencia.css',
   '/shared/escapar-html.js',
   '/shared/erro-api.js',
   '/shared/cliente-da-api.js',
