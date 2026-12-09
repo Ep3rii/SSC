@@ -36,6 +36,11 @@ class PainelNoNavegador {
     await this.servidor.parar();
   }
 
+  /** TV, totem ou outra tela pública. @param {string} caminho ex.: /tv/?som=auto @returns {Promise<void>} */
+  async abrirTela(caminho) {
+    await this.pagina.goto(`${this.servidor.base}${caminho}`);
+  }
+
   /** @param {string} [aba] @returns {Promise<void>} */
   async abrir(aba = '') {
     await this.pagina.goto(`${this.servidor.base}/painel/${aba ? `?aba=${aba}` : ''}`);
