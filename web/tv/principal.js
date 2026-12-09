@@ -1,0 +1,109 @@
+// TV: mostra e anuncia as chamadas da recepção (totem) e dos consultórios (painel).
+// Opções de URL em regras-da-tv.js (lerOpcoesDaTv).
+/** @import { ChamadaNaTv, ChamadasDasFilas } from './regras-da-tv.js' */
+import { chamarApi } from '../shared/cliente-da-api.js';
+import { registrarErroNoConsole } from '../shared/erros-no-console.js';
+import '../shared/pwa.js';
+import { Campainha } from './campainha.js';
+import { ChamadasNaTela } from './chamadas-na-tela.js';
+import { FilaDeAnuncios } from './fila-de-anuncios.js';
+import { chamadasEmOrdem, dataNaTv, lerOpcoesDaTv, mensagemDoRodape } from './regras-da-tv.js';
+import { VozDaTv } from './voz-da-tv.js';
+
+/** Garante dados atualizados mesmo se algum aviso do servidor se perder. */
+const ATUALIZAR_SEMPRE_MS = 30_000;
+/** Várias mudanças seguidas viram uma única consulta. */
+const AGRUPAR_MUDANCAS_MS = 300;
+
+/** @param {string} seletor @returns {HTMLElement} */
+const elemento = (seletor) => /** @type {HTMLElement} */ (document.querySelector(seletor));
+
+const { filaUnica, modoDoSom } = lerOpcoesDaTv(new URLSearchParams(location.search));
+const configuracao = { vozLigada: true };
+const campainha = new Campainha({ muda: modoDoSom === 'off' });
+const voz = new VozDaTv({ muda: modoDoSom === 'off', vozLigada: () => configuracao.vozLigada });
+const anuncios = new FilaDeAnuncios({ destaque: elemento('#destaque'), campainha, voz });
+const chamadasNaTela = new ChamadasNaTela({ atual: elemento('#atual'), historico: elemento('#historico') });
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let atualizacaoAgendada;
+
+/** @returns {void} */
+function mostrarRelogio() {
+  const agora = new Date();
+  elemento('#data').textContent = dataNaTv(agora);
+  elemento('#hora').textContent = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+
+/** @returns {Promise<void>} */
+async function atualizarChamadas() {
+  try {
+    /** @type {ChamadasDasFilas} */
+    const chamadas = await chamarApi('/tv');
+    chamadasNaTela.desenhar(chamadasEmOrdem(chamadas, filaUnica));
+  } catch (erro) {
+    registrarErroNoConsole('tv_atualizacao_falhou', erro);
+  }
+}
+
+/** @returns {void} */
+function atualizarEmBreve() {
+  clearTimeout(atualizacaoAgendada);
+  atualizacaoAgendada = setTimeout(atualizarChamadas, AGRUPAR_MUDANCAS_MS);
+}
+
+/** @returns {Promise<void>} */
+async function carregarConfiguracao() {
+  try {
+    /** @type {{ nome_clinica: string, tv_voz: boolean }} */
+    const publica = await chamarApi('/config');
+    configuracao.vozLigada = publica.tv_voz;
+    elemento('#nome-clinica').textContent = publica.nome_clinica;
+    elemento('#mensagem-rodape').textContent = mensagemDoRodape(publica.tv_voz, modoDoSom);
+    document.title = `${publica.nome_clinica} - TV`;
+  } catch (erro) {
+    registrarErroNoConsole('tv_configuracao_falhou', erro);
+  }
+}
+
+/** @returns {void} */
+function liberarSom() {
+  campainha.liberar();
+  voz.liberar();
+}
+
+/** Sem a opção ?som=auto do quiosque, o navegador exige um toque ou tecla para liberar o som. @returns {void} */
+function pedirToqueParaAtivarOSom() {
+  const aviso = elemento('#ativar-som');
+  aviso.classList.remove('oculto');
+  const ativar = () => {
+    liberarSom();
+    aviso.classList.add('oculto');
+    document.removeEventListener('keydown', ativar);
+  };
+  aviso.addEventListener('click', ativar);
+  document.addEventListener('keydown', ativar);
+}
+
+/** @returns {void} */
+function ligarTempoReal() {
+  const canal = io();
+  canal.on('connect', () => {
+    elemento('#conexao').classList.add('oculto');
+    carregarConfiguracao();
+    atualizarChamadas();
+  });
+  canal.on('disconnect', () => elemento('#conexao').classList.remove('oculto'));
+  canal.on('atualizacao', atualizarEmBreve);
+  canal.on('config', carregarConfiguracao);
+  canal.on('chamada', (/** @type {ChamadaNaTv} */ chamada) => {
+    atualizarEmBreve();
+    if (!filaUnica || chamada.fila === filaUnica) anuncios.anunciar(chamada);
+  });
+}
+
+mostrarRelogio();
+setInterval(mostrarRelogio, 1000);
+ligarTempoReal();
+setInterval(atualizarChamadas, ATUALIZAR_SEMPRE_MS);
+if (modoDoSom === 'manual') pedirToqueParaAtivarOSom();
+if (modoDoSom === 'auto') liberarSom();

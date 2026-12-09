@@ -2,11 +2,10 @@
 // Estratégia "rede primeiro": o servidor está na rede local, então sempre se busca a versão atual;
 // o cache só é usado quando o servidor não responde (queda de rede, servidor reiniciando).
 // A API, o tempo real e o certificado NUNCA passam pelo cache.
-const CACHE = 'ssc-app-v2';
+const CACHE = 'ssc-app-v3';
 const ESSENCIAIS = [
   '/offline.html',
   '/shared/base.css',
-  '/shared/util.js',
   '/shared/escapar-html.js',
   '/shared/erro-api.js',
   '/shared/cliente-da-api.js',
@@ -14,6 +13,7 @@ const ESSENCIAIS = [
   '/shared/formatos-de-data.js',
   '/shared/selo-de-status.js',
   '/shared/relogio-na-tela.js',
+  '/shared/erros-no-console.js',
   '/shared/pwa.js',
   '/shared/fontes/poppins-400.woff2',
   '/shared/fontes/poppins-500.woff2',

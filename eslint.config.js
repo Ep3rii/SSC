@@ -1,8 +1,8 @@
 const js = require('@eslint/js');
 const globals = require('globals');
 
-// Limites da política de Clean Code (CLAUDE.md). As telas da TV, do totem e do certificado entram conforme forem reorganizadas.
-const PASTAS_REORGANIZADAS = ['server/**', 'test/**', 'web/painel/**', 'web/shared/*.js', 'eslint.config.js'];
+// Limites da política de Clean Code (CLAUDE.md). A página do certificado e o service worker entram quando forem reorganizados.
+const PASTAS_REORGANIZADAS = ['server/**', 'test/**', 'web/painel/**', 'web/tv/**', 'web/totem/**', 'web/shared/*.js', 'eslint.config.js'];
 const REGRAS_DA_POLITICA = {
   'max-lines': ['error', 300],
   'max-lines-per-function': ['error', { max: 50, skipComments: true }],
