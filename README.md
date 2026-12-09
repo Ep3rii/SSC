@@ -127,7 +127,7 @@ Entre no painel com esse usuário e senha. O sistema **obriga** a criar uma senh
 
 1. **Configurações**: nome da clínica, **aparência** (logo e paleta de cores), como o nome do paciente aparece na TV e os horários da agenda.
 2. **Guichês e consultórios**: cadastre os guichês e consultórios com os nomes que devem aparecer na TV. A instalação começa sem nenhum.
-3. **Tipos de senha**: os botões do totem. Já vêm **Atendimento Normal** (N) e **Preferencial** (P); acrescente outros, como Exames (E) ou Retorno (R), cada um com a sua letra.
+3. **Tipos de senha**: os botões do totem. Já vêm **Atendimento Normal** (N) e **Preferencial** (P); acrescente outros, como Exames (E) ou Retorno (R), cada um com a sua letra e, se quiser, a sua cor no totem (de uma lista de cores sempre legíveis).
 4. **Profissionais**: cadastre médicos, dentistas e outros profissionais, cada um com o seu consultório. Isso é necessário para a agenda.
 5. **Usuários**: crie um login para cada pessoa da equipe. Cada um cria a própria senha no primeiro acesso.
 6. **Configurações › Privacidade**: escolha por quanto tempo guardar os nomes dos pacientes (padrão: 1 ano).
@@ -325,4 +325,4 @@ scripts/
 
 ### Identidade visual
 
-As telas seguem o pacote de identidade visual SSC v1.1. As cores são Marinho `#0B2A4A`, Azul Chamada `#1F5FD6`, Verde-água `#0FA08A`, Aqua `#2DD4BF`, Noite `#071A30`, Névoa `#EEF3F8` e Cinza `#5B6B80`, e a fonte é a Poppins. As cores são variáveis em `web/shared/base.css`, com tons derivados para texto pequeno que atendem ao contraste WCAG AA. Por tipo de senha: comum em azul, preferencial na cor de destaque e agendada na cor principal. Cada clínica pode trocar o logo e a paleta (Configurações › Aparência): o logo dela ocupa o lugar do SSC, que fica numa assinatura discreta, e as cores são ajustadas automaticamente quando ficariam difíceis de ler. A senha impressa sai só em preto, para impressoras térmicas. O painel se ajusta ao tamanho do monitor, de 1366×768 a 2K.
+As telas seguem o pacote de identidade visual SSC v1.1. As cores são Marinho `#0B2A4A`, Azul Chamada `#1F5FD6`, Verde-água `#0FA08A`, Aqua `#2DD4BF`, Noite `#071A30`, Névoa `#EEF3F8` e Cinza `#5B6B80`, e a fonte é a Poppins. As cores são variáveis em `web/shared/base.css`, com tons derivados para texto pequeno que atendem ao contraste WCAG AA. Por tipo de senha: comum em azul, preferencial na cor de destaque e agendada na cor principal. Cada clínica pode trocar o logo e a paleta (Configurações › Aparência): o logo dela ocupa o lugar do SSC, que fica numa assinatura discreta (na TV e no totem, o logo substitui também o nome escrito), e as cores são ajustadas automaticamente quando ficariam difíceis de ler. A senha impressa sai só em preto, para impressoras térmicas. O painel se ajusta ao tamanho do monitor, de 1366×768 a 2K.

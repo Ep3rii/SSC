@@ -8,14 +8,27 @@ import { areaDeConteudo } from '../../nucleo/elementos-da-pagina.js';
 import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
 import { abrirJanela } from '../../nucleo/janela-modal.js';
 import { renderizar } from '../../nucleo/renderizacao.js';
+import { estiloDaCorDoTipo } from '../../nucleo/tipo-da-senha.js';
 import { botaoEditar, caixaAtivo, situacaoDoCadastro } from './situacao-do-cadastro.js';
+
+/** Iguais às de server/tipos-de-senha/cores-dos-tipos.js (o servidor recusa outras). [cor, nome] */
+const CORES_DOS_TIPOS = [
+  ['#1F5FD6', 'Azul'], ['#0A7D6B', 'Verde'], ['#0E7C86', 'Turquesa'], ['#6B3FA0', 'Roxo'],
+  ['#B0264F', 'Vinho'], ['#B45309', 'Laranja'], ['#3E5C76', 'Grafite'], ['#0B2A4A', 'Marinho'],
+];
+
+/** @param {string | null | undefined} atual @returns {string} */
+function opcoesDeCor(atual) {
+  const automatica = `<option value="" ${atual ? '' : 'selected'} data-detalhe="Azul nos comuns; cor de destaque nos preferenciais">Automática</option>`;
+  return automatica + CORES_DOS_TIPOS.map(([cor, nome]) => `<option value="${cor}" ${cor === atual ? 'selected' : ''}>${nome}</option>`).join('');
+}
 
 /** @param {TipoDeSenha} tipo @returns {string} */
 function linhaDoTipo(tipo) {
   const marcador = tipo.preferencial ? 'preferencial' : 'normal';
   return `
           <tr>
-            <td class="codigo"><span class="senha-com-tipo"><i class="ponto ${marcador}"></i>${escaparHtml(tipo.letra)}</span><div class="dica">${escaparHtml(tipo.letra)}001, ${escaparHtml(tipo.letra)}002…</div></td>
+            <td class="codigo"><span class="senha-com-tipo"><i class="ponto ${marcador}"${estiloDaCorDoTipo(tipo.cor)}></i>${escaparHtml(tipo.letra)}</span><div class="dica">${escaparHtml(tipo.letra)}001, ${escaparHtml(tipo.letra)}002…</div></td>
             <td><strong>${escaparHtml(tipo.nome)}</strong>${tipo.descricao ? `<div class="dica">${escaparHtml(tipo.descricao)}</div>` : ''}</td>
             <td>${tipo.preferencial ? 'Preferencial' : 'Comum'}</td>
             <td>${tipo.ordem ?? ''}</td>
@@ -45,7 +58,7 @@ export async function desenharTiposDeSenha() {
 /** Tipo novo começa comum, ativo e no fim do totem. @param {TipoDeSenha | null} tipo @returns {TipoDeSenha} */
 function tipoParaEditar(tipo) {
   const proximaOrdem = Math.max(0, ...estadoDoPainel.tiposDeSenha.map(({ ordem }) => ordem ?? 0)) + 1;
-  return tipo ?? { id: 0, nome: '', letra: '', descricao: '', preferencial: 0, ativo: 1, ordem: proximaOrdem };
+  return tipo ?? { id: 0, nome: '', letra: '', descricao: '', preferencial: 0, ativo: 1, ordem: proximaOrdem, cor: null };
 }
 
 /** @param {TipoDeSenha | null} existente null para um tipo novo @returns {void} */
@@ -61,6 +74,7 @@ function abrirCadastroDeTipo(existente) {
         <label>Letra do código <input name="letra" required maxlength="1" pattern="[A-Za-z]" value="${escaparHtml(tipo.letra)}" class="campo-letra"><span class="dica">Ex.: E → senhas E001, E002…</span></label>
         <label>Ordem no totem <input name="ordem" type="number" min="1" max="99" value="${tipo.ordem}"></label>
       </div>
+      <label>Cor do botão no totem <select name="cor">${opcoesDeCor(tipo.cor)}</select></label>
       <label class="linha-check"><input type="checkbox" name="preferencial" ${tipo.preferencial ? 'checked' : ''}> Preferencial (chamado antes dos comuns)</label>
       ${caixaAtivo(existente)}`,
     aoConfirmar: async (dados) => {

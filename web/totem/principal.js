@@ -1,6 +1,7 @@
 // Totem: o paciente retira a senha da recepção, num dos tipos cadastrados no painel.
 import { chamarApi } from '../shared/cliente-da-api.js';
 import { registrarErroNoConsole } from '../shared/erros-no-console.js';
+import { corDoTipoValida } from '../shared/cor-do-tipo.js';
 import { aplicarMarcaDaClinica } from '../shared/marca-da-clinica.js';
 import '../shared/pwa.js';
 import { mostrarRelogio } from '../shared/relogio-na-tela.js';
@@ -36,12 +37,14 @@ async function carregarConfiguracao() {
   }
 }
 
-/** @param {{ rotulo: string, codigo: string, tipo: string, classeDoTipo: string, informacao: string }} textos @returns {void} */
-function mostrarResultado({ rotulo, codigo, tipo, classeDoTipo, informacao }) {
+/** @param {{ rotulo: string, codigo: string, tipo: string, classeDoTipo: string, informacao: string, cor?: string | null }} textos @returns {void} */
+function mostrarResultado({ rotulo, codigo, tipo, classeDoTipo, informacao, cor }) {
   elementoDoTotem('#senha-rotulo').textContent = rotulo;
   elementoDoTotem('#senha-codigo').textContent = codigo;
   elementoDoTotem('#senha-tipo').textContent = tipo;
   elementoDoTotem('#senha-tipo').className = `tipo ${classeDoTipo}`;
+  // a cor do texto acompanha o botão tocado (mesma lista de cores legíveis)
+  elementoDoTotem('#senha-tipo').style.color = corDoTipoValida(cor);
   elementoDoTotem('#senha-info').textContent = informacao;
   tela.mostrar('resultado');
 }
@@ -58,11 +61,11 @@ function mostrarErro(erro) {
 async function emitirSenha(botao) {
   tela.bloquearOpcoes(botao);
   try {
-    /** @type {{ codigo: string, prioridade: number, tipo_nome: string | null, a_frente: number }} */
+    /** @type {{ codigo: string, prioridade: number, tipo_nome: string | null, tipo_cor: string | null, a_frente: number }} */
     const senha = await chamarApi('/totem/senha', { metodo: 'POST', corpo: pedidoDoBotao(botao) });
     mostrarResultado({
       rotulo: 'SUA SENHA', codigo: senha.codigo, tipo: tipoDoAtendimento(senha),
-      classeDoTipo: senha.prioridade ? 'preferencial' : 'normal', informacao: pessoasAFrente(senha.a_frente),
+      classeDoTipo: senha.prioridade ? 'preferencial' : 'normal', informacao: pessoasAFrente(senha.a_frente), cor: senha.tipo_cor,
     });
     if (configuracao.comImpressao) setTimeout(() => imprimirSenha(senha, configuracao.nomeDaClinica), ATRASO_DA_IMPRESSAO_MS);
     tela.voltarEm(segundosNaTelaDaSenha(configuracao.comImpressao));

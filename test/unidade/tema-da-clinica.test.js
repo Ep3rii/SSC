@@ -37,3 +37,9 @@ test('a folha de estilo só tem variáveis de cor', () => {
   const css = cssDoTema(gerarTemaDaClinica({ paleta: 'vinho', cor_principal: '', cor_destaque: '' }));
   assert.match(css, /^\/\*[^*]+\*\/\n:root \{\n( {2}--[a-z-]+: #[0-9A-F]{6};\n)+\}\n$/);
 });
+
+test('cores dos tipos de senha: todas legíveis com texto branco (botões do totem)', () => {
+  const { CORES_DOS_TIPOS } = require('../../server/tipos-de-senha/cores-dos-tipos');
+  assert.ok(CORES_DOS_TIPOS.length >= 6);
+  for (const { cor, nome } of CORES_DOS_TIPOS) assert.ok(contraste(cor, BRANCO) >= 4.5, `${nome} (${cor}): ${contraste(cor, BRANCO).toFixed(2)}:1`);
+});

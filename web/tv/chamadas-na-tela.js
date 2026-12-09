@@ -1,4 +1,5 @@
 /** @import { ChamadaNaTv } from './regras-da-tv.js' */
+import { estiloDaCorDoTipo } from '../shared/cor-do-tipo.js';
 import { escaparHtml } from '../shared/escapar-html.js';
 import { logoOuSimboloDoSsc } from '../shared/marca-da-clinica.js';
 import { classeDoTipo } from './regras-da-tv.js';
@@ -30,7 +31,7 @@ function limitarHistorico(lista) {
 /** @param {ChamadaNaTv} chamada @returns {string} */
 function itemDoHistorico(chamada) {
   return `
-    <li class="${classeDoTipo(chamada)}">
+    <li class="${classeDoTipo(chamada)}"${estiloDaCorDoTipo(chamada.tipo_cor, '--cor-do-tipo')}>
       <span class="h-codigo">${escaparHtml(chamada.codigo)}</span>
       <span class="h-local">${escaparHtml(chamada.local || '')}</span>
       ${chamada.paciente ? `<span class="h-paciente">${escaparHtml(chamada.paciente)}</span>` : ''}

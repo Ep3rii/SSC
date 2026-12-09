@@ -8,7 +8,7 @@ import { areaDeConteudo } from '../../nucleo/elementos-da-pagina.js';
 import { opcoesDeConsultorio } from '../../nucleo/opcoes-de-consultorio.js';
 import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
 import { estadoVazio } from '../../nucleo/estado-vazio.js';
-import { descricaoDoAtendimento, tipoDaSenha } from '../../nucleo/tipo-da-senha.js';
+import { descricaoDoAtendimento, estiloDaCorDoTipo, tipoDaSenha } from '../../nucleo/tipo-da-senha.js';
 import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
 
 /** @param {Senha} senha @returns {void} */
@@ -19,7 +19,7 @@ function mostrarSenhaEmitida(senha) {
   resultado.innerHTML = `
     <div class="codigo-grande">${escaparHtml(senha.codigo)}</div>
     ${senha.paciente ? `<p class="resultado-paciente">${escaparHtml(senha.paciente)}</p>` : ''}
-    <p class="tipo"><i class="ponto ${tipoDaSenha(senha)}"></i>${descricaoDoAtendimento(senha)}</p>
+    <p class="tipo"><i class="ponto ${tipoDaSenha(senha)}"${estiloDaCorDoTipo(senha.tipo_cor)}></i>${descricaoDoAtendimento(senha)}</p>
     <p class="dica">${escaparHtml(onde)}</p>`;
   return undefined;
 }
@@ -43,9 +43,9 @@ function emitirParaConsultorio(evento) {
 }
 
 /** Um botão por tipo ativo, como no totem. @param {TipoDeSenha} tipo @returns {string} */
-const botaoDeContingencia = ({ id, nome, letra, preferencial }) => `
+const botaoDeContingencia = ({ id, nome, letra, preferencial, cor }) => `
             <button class="btn secundario" data-acao="senhaRecepcao" data-tipo-id="${id}">
-              <i class="ponto ${preferencial ? 'preferencial' : 'normal'}"></i>${escaparHtml(nome)} (${escaparHtml(letra)})</button>`;
+              <i class="ponto ${preferencial ? 'preferencial' : 'normal'}"${estiloDaCorDoTipo(cor)}></i>${escaparHtml(nome)} (${escaparHtml(letra)})</button>`;
 
 /** Sem consultório ativo não há para onde mandar a senha: o formulário dá lugar ao próximo passo. @returns {string} */
 function cartaoDoConsultorio() {

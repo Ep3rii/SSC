@@ -54,7 +54,8 @@ function criarRotasDaTvEDoTotem({ configuracoes, relogio, senhas, servicoDeSenha
     const tipo = tipoPedidoParaARecepcao(corpoDaRequisicao(requisicao), tiposDeSenha);
     const senha = servicoDeSenhas.emitir({ fila: 'recepcao', origem: 'totem', tipo });
     resposta.json({
-      codigo: senha.codigo, prioridade: senha.prioridade, tipo_nome: senha.tipo_nome, criada_em: senha.criada_em, a_frente: senhas.contarAFrente(senha),
+      codigo: senha.codigo, prioridade: senha.prioridade, tipo_nome: senha.tipo_nome, tipo_cor: senha.tipo_cor,
+      criada_em: senha.criada_em, a_frente: senhas.contarAFrente(senha),
     });
   });
 

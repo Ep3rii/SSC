@@ -18,6 +18,8 @@ function tipoPedidoParaARecepcao(corpo, tiposDeSenha) {
 }
 
 /** @param {TipoDeSenha} tipo @returns {TipoDeSenhaNoTotem} */
-const tipoParaOTotem = ({ id, nome, letra, descricao, preferencial }) => ({ id, nome, letra, descricao, preferencial: Boolean(preferencial) });
+const tipoParaOTotem = ({ id, nome, letra, descricao, preferencial, cor }) => ({
+  id, nome, letra, descricao, preferencial: Boolean(preferencial), cor: cor ?? null,
+});
 
 module.exports = { tipoPedidoParaARecepcao, tipoParaOTotem };

@@ -58,7 +58,8 @@ CREATE TABLE IF NOT EXISTS tipos_de_senha (
   descricao     TEXT,
   preferencial  INTEGER NOT NULL DEFAULT 0,
   ativo         INTEGER NOT NULL DEFAULT 1,
-  ordem         INTEGER NOT NULL DEFAULT 0
+  ordem         INTEGER NOT NULL DEFAULT 0,
+  cor           TEXT
 );
 
 -- fila 'recepcao'   = senhas do totem, chamadas para um guichê

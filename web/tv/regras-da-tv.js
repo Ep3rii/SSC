@@ -1,7 +1,7 @@
 // Regras da TV que não dependem da página (testadas em unidade).
 
 /**
- * @typedef {{ id: number, codigo: string, fila: 'recepcao' | 'consultorio', prioridade: number, agendada: boolean,
+ * @typedef {{ id: number, codigo: string, fila: 'recepcao' | 'consultorio', prioridade: number, agendada: boolean, tipo_cor?: string | null,
  *   paciente: string | null, primeiro_nome: string | null, local: string | null, profissional: string | null,
  *   chamada_em: string | null, vezes_chamada: number }} ChamadaNaTv
  * @typedef {{ recepcao?: ChamadaNaTv[], consultorio?: ChamadaNaTv[] }} ChamadasDasFilas

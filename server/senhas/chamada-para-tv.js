@@ -24,6 +24,7 @@ function chamadaParaTv(senha, { tv_nome_formato: formato }) {
     fila: senha.fila,
     prioridade: senha.prioridade,
     agendada: Boolean(senha.agendamento_id),
+    tipo_cor: senha.tipo_cor ?? null,
     paciente: paciente && nomeNoFormato(paciente, formato),
     primeiro_nome: paciente && paciente.trim().split(/\s+/)[0],
     local: senha.local_nome,

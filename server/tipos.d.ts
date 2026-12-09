@@ -49,6 +49,8 @@ export interface TipoDeSenha {
   ativo: number;
   /** posição do botão no totem */
   ordem: number;
+  /** uma de CORES_DOS_TIPOS; null = automática (azul comum, destaque preferencial) */
+  cor: string | null;
 }
 export type DadosDoTipoDeSenha = Omit<TipoDeSenha, 'id'>;
 /** O que o totem precisa para desenhar os botões. */
@@ -58,6 +60,7 @@ export interface TipoDeSenhaNoTotem {
   letra: string;
   descricao: string | null;
   preferencial: boolean;
+  cor: string | null;
 }
 
 /** Linha de `senhas` com os nomes trazidos das tabelas relacionadas. */
@@ -80,6 +83,7 @@ export interface Senha {
   agenda_profissional: string | null;
   tipo_id: number | null;
   tipo_nome: string | null;
+  tipo_cor: string | null;
 }
 export interface NovaSenha {
   fila: Fila;

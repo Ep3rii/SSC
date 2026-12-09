@@ -1,6 +1,7 @@
 /** @import { CorpoDaRequisicao, DadosDoTipoDeSenha } from '../tipos' */
 const { ErroHttp } = require('../comum/erro-http');
 const { exigirPreenchido, situacaoAtivo, textoOuNulo } = require('../comum/campos-da-requisicao');
+const { CORES_DOS_TIPOS } = require('./cores-dos-tipos');
 
 /** C abre as senhas de consultório (C001), emitidas pelo painel. */
 const LETRA_DO_CONSULTORIO = 'C';
@@ -20,6 +21,14 @@ function ordemNoTotem(valor) {
   return Number.isInteger(ordem) && ordem >= 0 && ordem <= ORDEM_MAXIMA ? ordem : 0;
 }
 
+/** Vazia = automática. Só cores da lista: o valor vai para o estilo do botão do totem. @param {unknown} valor @returns {string | null} */
+function corDaLista(valor) {
+  const cor = String(valor ?? '').trim().toUpperCase();
+  if (!cor) return null;
+  if (CORES_DOS_TIPOS.some((opcao) => opcao.cor === cor)) return cor;
+  throw new ErroHttp(400, `Cor inválida para o tipo de senha: recebido "${String(valor).slice(0, 20)}", esperada uma das cores da lista.`);
+}
+
 /** @param {CorpoDaRequisicao} corpo @returns {DadosDoTipoDeSenha} */
 function validarTipoDeSenha(corpo) {
   return {
@@ -29,6 +38,7 @@ function validarTipoDeSenha(corpo) {
     preferencial: corpo.preferencial === true || corpo.preferencial === 1 || corpo.preferencial === '1' ? 1 : 0,
     ativo: situacaoAtivo(corpo.ativo),
     ordem: ordemNoTotem(corpo.ordem),
+    cor: corDaLista(corpo.cor),
   };
 }
 

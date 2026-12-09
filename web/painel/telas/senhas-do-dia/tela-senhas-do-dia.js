@@ -6,7 +6,7 @@ import { seloDeStatus } from '../../../shared/selo-de-status.js';
 import { areaDeConteudo, campoDoEvento } from '../../nucleo/elementos-da-pagina.js';
 import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
 import { renderizar } from '../../nucleo/renderizacao.js';
-import { rotuloDoTipo, tipoDaSenha } from '../../nucleo/tipo-da-senha.js';
+import { estiloDaCorDoTipo, rotuloDoTipo, tipoDaSenha } from '../../nucleo/tipo-da-senha.js';
 
 /** @type {Senha[]} */
 let senhasCarregadas = [];
@@ -25,7 +25,7 @@ function linhaDaSenha(senha) {
   const voltar = podeVoltar ? `<button class="btn pequeno claro" data-acao="status" data-status="aguardando" data-id="${senha.id}" aria-label="Voltar ${codigo} à fila">Voltar à fila</button>` : '';
   return `
     <tr>
-      <td class="codigo" data-rotulo="Senha"><span class="senha-com-tipo"><i class="ponto ${tipoDaSenha(senha)}" title="${rotuloDoTipo(senha)}"></i>${codigo}</span></td>
+      <td class="codigo" data-rotulo="Senha"><span class="senha-com-tipo"><i class="ponto ${tipoDaSenha(senha)}"${estiloDaCorDoTipo(senha.tipo_cor)} title="${rotuloDoTipo(senha)}"></i>${codigo}</span></td>
       <td data-rotulo="Status">${seloDeStatus(senha.status)}</td>
       <td class="celula-fila" data-rotulo="Fila">${senha.fila === 'recepcao' ? 'Recepção' : 'Consultório'}<div class="dica">${rotuloDoTipo(senha)}</div></td>
       <td data-rotulo="Paciente">${senha.paciente ? escaparHtml(senha.paciente) : nada}${senha.consultorio_nome ? `<div class="dica">${escaparHtml(senha.consultorio_nome)}</div>` : ''}</td>

@@ -84,3 +84,19 @@ test('só gerente ou administrador cadastram tipos de senha', async () => {
   assert.equal(resposta.status, 403);
   assert.equal((await servidor.pedir('GET', '/api/tipos-de-senha', { token: tokenDaAtendente })).status, 200);
 });
+
+test('cor por tipo: escolhida numa lista de cores legíveis, vai para o totem; vazia é automática', async () => {
+  const roxo = await pedir('POST', '/api/tipos-de-senha', { nome: 'Vacinação', letra: 'V', cor: '#6B3FA0' });
+  assert.equal(roxo.status, 200);
+  assert.equal(roxo.corpo.cor, '#6B3FA0');
+  const noTotem = (await tiposNoTotem()).find(({ letra }) => letra === 'V');
+  assert.equal(noTotem.cor, '#6B3FA0');
+  assert.equal((await tiposNoTotem()).find(({ letra }) => letra === 'N').cor, null);
+  for (const ruim of ['#FFFF00', 'red', '#6b3fa0; x']) {
+    assert.equal((await pedir('POST', '/api/tipos-de-senha', { nome: 'Ruim', letra: 'Q', cor: ruim })).status, 400, ruim);
+  }
+  await esperarLimiteDoTotem();
+  await servidor.pedir('POST', '/api/totem/senha', { corpo: { tipo_id: roxo.corpo.id } });
+  const naFila = (await pedir('GET', '/api/senhas?fila=recepcao')).corpo.find(({ codigo }) => codigo === 'V001');
+  assert.equal(naFila.tipo_cor, '#6B3FA0');
+});

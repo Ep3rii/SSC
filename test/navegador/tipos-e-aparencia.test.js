@@ -33,11 +33,16 @@ test('tipo de senha cadastrado no painel vira botão no totem, com a própria le
   await pagina.fill('#modal [name=nome]', 'Exames');
   await pagina.fill('#modal [name=descricao]', 'Coleta e resultados');
   await pagina.fill('#modal [name=letra]', 'e');
+  await tela.escolher('Cor', 'Roxo');
   await pagina.click('#modal-ok');
   await pagina.waitForSelector('.tabela td:has-text("E001")');
   // o totem recebe o aviso e redesenha os botões sozinho
   await totem.waitForSelector('.opcao[data-letra="E"]:has-text("Coleta e resultados")');
   assert.equal(await totem.locator('.opcao').count(), 3);
+  // cada tipo com a sua cor: Exames em roxo, diferente do azul do Atendimento Normal
+  const fundo = (seletor) => totem.evaluate((s) => getComputedStyle(document.querySelector(s)).backgroundColor, seletor);
+  assert.equal(await fundo('.opcao[data-letra="E"]'), 'rgb(107, 63, 160)');
+  assert.notEqual(await fundo('.opcao[data-letra="N"]'), await fundo('.opcao[data-letra="E"]'));
   await totem.click('.opcao[data-letra="E"]');
   await totem.waitForSelector('#senha-codigo:text-is("E001")');
   assert.equal(await totem.textContent('#senha-tipo'), 'Exames');
@@ -69,6 +74,9 @@ test('logo da clínica substitui o do SSC, que fica só na assinatura discreta',
   await pagina.waitForSelector('#logo-atual img[src^="/marca/logo-da-clinica"]');
   await tv.waitForSelector('.topo .logo[src^="/marca/logo-da-clinica"]');
   assert.ok(await tv.isVisible('.rodape .assinatura-ssc'));
+  // o logo da clínica já identifica a clínica: o nome escrito ao lado sai da TV e do totem
+  assert.equal(await tv.isVisible('#nome-clinica'), false);
+  await totem.waitForSelector('#nome-clinica', { state: 'hidden' });
   await totem.waitForSelector('.topo .logo[src^="/marca/logo-da-clinica"]');
   assert.match(await totem.getAttribute('.impressao .i-logo', 'src'), /^\/marca\/logo-da-clinica/);
   // no menu recolhido, um logo largo ficaria ilegível: entra o selo com as iniciais da clínica
@@ -81,6 +89,7 @@ test('logo da clínica substitui o do SSC, que fica só na assinatura discreta',
   await pagina.waitForSelector('#remover-logo', { state: 'hidden' });
   await tv.waitForSelector('.topo .logo[src="/shared/marca/ssc-logo-horizontal-cor.svg"]');
   assert.equal(await tv.isVisible('.rodape .assinatura-ssc'), false);
+  assert.ok(await tv.isVisible('#nome-clinica'));
   // sem logo, nada de selo com iniciais (nem no menu, nem na barra do topo das telas estreitas)
   await pagina.waitForFunction(() => !document.documentElement.classList.contains('com-logo-da-clinica'));
   assert.equal(await pagina.isVisible('.marca .simbolo-da-clinica'), false);

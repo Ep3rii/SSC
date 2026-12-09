@@ -2,14 +2,14 @@
 import { escaparHtml } from '../../../shared/escapar-html.js';
 import { horaDe, minutosDesde } from '../../../shared/formatos-de-data.js';
 import { seloDeStatus } from '../../../shared/selo-de-status.js';
-import { rotuloDoTipo, tipoDaSenha } from '../../nucleo/tipo-da-senha.js';
+import { estiloDaCorDoTipo, rotuloDoTipo, tipoDaSenha } from '../../nucleo/tipo-da-senha.js';
 
 /** @param {Senha} senha @param {number} posicao @returns {string} */
 function itemDaFila(senha, posicao) {
   const codigo = escaparHtml(senha.codigo);
   return `
             <li class="${posicao === 0 ? 'proxima' : ''}">
-              <i class="ponto ${tipoDaSenha(senha)}"></i>
+              <i class="ponto ${tipoDaSenha(senha)}"${estiloDaCorDoTipo(senha.tipo_cor)}></i>
               <span class="f-codigo">${codigo}</span>
               <span class="f-tipo">${rotuloDoTipo(senha)}${senha.paciente ? `<small>${escaparHtml(senha.paciente)}</small>` : ''}</span>
               <span>${posicao === 0 ? '<span class="selo-proxima">Próxima</span>' : ''}</span>

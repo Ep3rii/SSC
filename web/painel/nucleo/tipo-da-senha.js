@@ -23,3 +23,6 @@ export const rotuloDoTipo = (senha) => escaparHtml(senha.tipo_nome || ROTULO_DO_
 
 /** Frase do resultado da emissão. @param {Pick<Senha, 'prioridade' | 'agendamento_id' | 'tipo_nome'>} senha @returns {string} já escapada */
 export const descricaoDoAtendimento = (senha) => (senha.tipo_nome ? rotuloDoTipo(senha) : `Atendimento ${rotuloDoTipo(senha)}`);
+
+
+export { estiloDaCorDoTipo } from '../../shared/cor-do-tipo.js';

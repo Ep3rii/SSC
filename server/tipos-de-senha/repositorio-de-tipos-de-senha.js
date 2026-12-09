@@ -4,10 +4,10 @@ const { ErroHttp } = require('../comum/erro-http');
 
 /** Quem toda clínica já tinha antes dos tipos cadastráveis; também é o começo de uma instalação nova. */
 const TIPOS_DE_SENHA_INICIAIS = [
-  { nome: 'Atendimento Normal', letra: 'N', descricao: 'Consultas, retornos e informações', preferencial: 0, ativo: 1, ordem: 1 },
+  { nome: 'Atendimento Normal', letra: 'N', descricao: 'Consultas, retornos e informações', preferencial: 0, ativo: 1, ordem: 1, cor: null },
   {
     nome: 'Preferencial', letra: 'P', descricao: 'Idosos 60+, gestantes, lactantes, PcD, autistas e pessoas com criança de colo',
-    preferencial: 1, ativo: 1, ordem: 2,
+    preferencial: 1, ativo: 1, ordem: 2, cor: null,
   },
 ];
 
@@ -60,8 +60,8 @@ class RepositorioDeTiposDeSenha {
     this.exigirLetraLivre(dados.letra, null);
     const ordem = dados.ordem || this.banco.contar('SELECT COALESCE(MAX(ordem), 0) + 1 AS total FROM tipos_de_senha');
     const { idInserido } = this.banco.executar(
-      'INSERT INTO tipos_de_senha (nome, letra, descricao, preferencial, ativo, ordem) VALUES (?, ?, ?, ?, ?, ?)',
-      dados.nome, dados.letra, dados.descricao, dados.preferencial, dados.ativo, ordem,
+      'INSERT INTO tipos_de_senha (nome, letra, descricao, preferencial, ativo, ordem, cor) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      dados.nome, dados.letra, dados.descricao, dados.preferencial, dados.ativo, ordem, dados.cor,
     );
     return this.exigirPorId(idInserido);
   }
@@ -73,8 +73,8 @@ class RepositorioDeTiposDeSenha {
     if (atual.ativo && !dados.ativo && this.contarAtivos() === 1) {
       throw new ErroHttp(400, `${atual.nome} é o único tipo de senha ativo: o totem ficaria sem opções. Ative outro antes.`);
     }
-    this.banco.executar('UPDATE tipos_de_senha SET nome = ?, letra = ?, descricao = ?, preferencial = ?, ativo = ?, ordem = ? WHERE id = ?',
-      dados.nome, dados.letra, dados.descricao, dados.preferencial, dados.ativo, dados.ordem, atual.id);
+    this.banco.executar('UPDATE tipos_de_senha SET nome = ?, letra = ?, descricao = ?, preferencial = ?, ativo = ?, ordem = ?, cor = ? WHERE id = ?',
+      dados.nome, dados.letra, dados.descricao, dados.preferencial, dados.ativo, dados.ordem, dados.cor, atual.id);
     return this.exigirPorId(atual.id);
   }
 

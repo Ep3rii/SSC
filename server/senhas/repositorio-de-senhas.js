@@ -5,7 +5,7 @@ const { ErroHttp } = require('../comum/erro-http');
 
 const CONSULTA_COM_NOMES = `
   SELECT s.*, l.nome AS local_nome, l.tipo AS local_tipo, c.nome AS consultorio_nome, c.profissional AS consultorio_profissional,
-         u.nome AS chamada_por_nome, pr.nome AS agenda_profissional, t.nome AS tipo_nome
+         u.nome AS chamada_por_nome, pr.nome AS agenda_profissional, t.nome AS tipo_nome, t.cor AS tipo_cor
     FROM senhas s
     LEFT JOIN tipos_de_senha t ON t.id = s.tipo_id
     LEFT JOIN locais l   ON l.id = s.local_id

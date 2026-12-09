@@ -42,6 +42,7 @@ export interface Senha {
   vezes_chamada: number;
   /** nome do tipo cadastrado (senhas da recepção desde a v2.7) */
   tipo_nome?: string | null;
+  tipo_cor?: string | null;
 }
 /** Tipo de senha da recepção, cadastrado em Cadastros › Tipos de senha. */
 export interface TipoDeSenha {
@@ -52,6 +53,8 @@ export interface TipoDeSenha {
   preferencial: number | boolean;
   ativo?: number;
   ordem?: number;
+  /** null = automática */
+  cor?: string | null;
 }
 export interface Agendamento {
   id: number;

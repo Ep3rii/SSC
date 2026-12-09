@@ -1,15 +1,16 @@
 // Botões do totem: um por tipo de senha ativo, cadastrado no painel (Cadastros › Tipos de senha).
+import { estiloDaCorDoTipo } from '../shared/cor-do-tipo.js';
 import { escaparHtml } from '../shared/escapar-html.js';
 import { elementoDoTotem } from './tela-do-totem.js';
 
-/** @typedef {{ id: number, nome: string, letra: string, descricao: string | null, preferencial: boolean }} TipoNoTotem */
+/** @typedef {{ id: number, nome: string, letra: string, descricao: string | null, preferencial: boolean, cor?: string | null }} TipoNoTotem */
 
 /** Com mais de três tipos, os botões ficam em duas colunas para caber de pé, sem rolar. */
 const OPCOES_EM_UMA_COLUNA = 3;
 
 /** @param {TipoNoTotem} tipo @returns {string} */
-const botaoDoTipo = ({ id, nome, letra, descricao, preferencial }) => `
-        <button class="opcao ${preferencial ? 'preferencial' : 'normal'}" data-tipo-id="${id}" data-letra="${escaparHtml(letra)}"
+const botaoDoTipo = ({ id, nome, letra, descricao, preferencial, cor }) => `
+        <button class="opcao ${preferencial ? 'preferencial' : 'normal'}"${estiloDaCorDoTipo(cor)} data-tipo-id="${id}" data-letra="${escaparHtml(letra)}"
           data-prioridade="${preferencial ? 'preferencial' : 'normal'}">
           <span class="titulo">${escaparHtml(nome)}</span>
           ${descricao ? `<span class="descricao">${escaparHtml(descricao)}</span>` : ''}
