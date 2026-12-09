@@ -28,6 +28,12 @@ test('escolhas: vazias não mudam nada; paleta por número ou nome; cor só #RRG
   assert.equal(conferirEscolhas({ paleta: 'Grafite' }).escolhas.paleta, 'grafite');
   const personalizada = conferirEscolhas({ paleta: 'personalizada', corPrincipal: '#123456', corDestaque: '#0a7d6b' });
   assert.deepEqual(personalizada.escolhas, { paleta: 'personalizada', cor_principal: '#123456', cor_destaque: '#0A7D6B' });
+  // o instalador do Windows manda o nome da lista ("Personalizada") e as três cores
+  const tresCores = conferirEscolhas({ paleta: 'Personalizada', corPrincipal: '#123456', corDestaque: '#0A7D6B', corTerciaria: '#8c5a0f' });
+  assert.deepEqual(tresCores.escolhas, { paleta: 'personalizada', cor_principal: '#123456', cor_destaque: '#0A7D6B', cor_terciaria: '#8C5A0F' });
+  assert.match(conferirEscolhas({ paleta: 'personalizada', corTerciaria: '#12ZZ56' }).problemas[0], /Cor terciária inválida/);
+  // cores mandadas junto com uma paleta pronta são ignoradas (os campos do Windows sempre vão preenchidos)
+  assert.deepEqual(conferirEscolhas({ paleta: 'Vinho', corPrincipal: '#123456', corTerciaria: '#8C5A0F' }).escolhas, { paleta: 'vinho' });
   const ruins = conferirEscolhas({ paleta: '99', corPrincipal: 'azul', logo: 'C:/nao/existe.png' });
   assert.equal(ruins.problemas.length, 2);
   assert.deepEqual(ruins.escolhas, {});

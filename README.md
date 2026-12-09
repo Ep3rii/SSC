@@ -25,10 +25,13 @@ Sistema de senhas para clínicas e consultórios, com **três telas** servidas p
     <td width="38%" rowspan="2"><img src=".github/imagens/totem.png" alt="Totem: botões Atendimento Normal, Preferencial e Exames"></td>
   </tr>
   <tr>
-    <td><img src=".github/imagens/tv-personalizada.png" alt="A mesma TV com o logo e as cores de uma clínica"></td>
+    <td><img src=".github/imagens/tv-personalizada.png" alt="A mesma TV com o logo, o nome e a paleta Vinho de uma clínica"></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><sub>Painel do guichê · TV de chamadas (com a identidade do SSC e com o logo e as cores da clínica) · Totem com os tipos de senha cadastrados</sub></td>
+    <td colspan="2"><img src=".github/imagens/inicio-personalizado.png" alt="Página inicial com o logo e o nome da clínica e os ícones nas cores dela"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>Painel do guichê · TV de chamadas (com a identidade do SSC e com o logo, o nome e as três cores da clínica) · Totem com os tipos de senha cadastrados · Página inicial com a marca da clínica</sub></td>
   </tr>
 </table>
 
@@ -37,7 +40,8 @@ Sistema de senhas para clínicas e consultórios, com **três telas** servidas p
 - **Tipos de senha** cadastrados pela clínica (Normal, Preferencial, Exames…), cada um com a sua letra; preferenciais são chamados primeiro.
 - **TV com voz** em português, campainha e nome do paciente abreviado ("Maria S.") para respeitar a LGPD.
 - **Agenda por profissional**, com check-in que gera a senha do consultório.
-- **Aparência da clínica:** logo, paleta de cores e nome, escolhidos na instalação ou depois no painel.
+- **Aparência da clínica:** logo, nome e paleta de três cores (primária, secundária e terciária), escolhidos na instalação ou depois no painel. A página inicial, o painel, a TV e o totem seguem a marca da clínica, com o SSC só numa assinatura discreta.
+- **Qualquer tela:** painel de 1280×600 a 2K, TV deitada ou em pé, totem de tablets pequenos a monitores 4K.
 - **Seguro por padrão:** HTTPS automático, senhas fortes, bloqueio por inatividade, perfis de acesso e auditoria com verificação de integridade.
 - **Instalador offline** para Windows e Linux, que já traz tudo o que precisa e atualiza sem perder os dados.
 
@@ -73,7 +77,7 @@ Dê dois cliques em **`SSC-Instalador-Windows.exe`**, aceite o pedido de adminis
 
 - copia o SSC para `C:\SSC` (o Node.js já vem junto);
 - registra o **serviço do Windows "SSC"**, que inicia sozinho com o computador, mesmo sem ninguém logado, e reinicia em caso de falha;
-- pergunta (opcional) o **nome da clínica**, o **logo** e a **paleta de cores**;
+- pergunta (opcional) o **nome da clínica**, o **logo** e a **paleta de cores**: uma das prontas ou a **Personalizada**, com as cores primária, secundária e terciária no formato `#RRGGBB` (o instalador confere o formato antes de seguir);
 - mostra a rede e o IP atuais, com a opção (desmarcada) **Manter sempre este IP**;
 - libera as portas 3000 e 3443 no Firewall do Windows, **só para a rede local** (a TV, o totem e os outros PCs);
 - confia no certificado HTTPS da clínica neste computador;
@@ -106,7 +110,7 @@ sudo sh SSC-Linux-x64.run
 
 O instalador coloca o Node.js só para o SSC (em `/opt/ssc`, sem mexer no resto do sistema), cria o serviço **`ssc`** (inicia junto com o computador e reinicia sozinho em caso de falha), guarda os dados em `/var/lib/ssc`, libera as portas no firewall (`ufw` ou `firewalld`, se estiverem ativos) e mostra no final os endereços e o **usuário e a senha inicial do administrador**.
 
-Durante a instalação, o terminal pergunta o **nome da clínica**, o **arquivo do logo** e a **paleta de cores** (Enter pula; numa atualização, mantém o que já estava). Para instalar sem perguntas, use variáveis:
+Durante a instalação, o terminal pergunta o **nome da clínica**, o **arquivo do logo** e a **paleta de cores**; na Personalizada, também as cores primária, secundária e terciária (Enter pula; numa atualização, mantém o que já estava). Para instalar sem perguntas, use variáveis:
 
 ```bash
 sudo SSC_SEM_PERGUNTAS=1 SSC_NOME_CLINICA="Clínica Sol" SSC_LOGO=/home/ana/logo.png SSC_PALETA=vinho sh SSC-Linux-x64.run
@@ -311,6 +315,7 @@ web/
     estilos/      CSS por assunto, carregado em ordem pelo index.html
   tv/             tela da TV: chamadas na tela, fila de anúncios, campainha e voz
   totem/          tela do totem: emissão, tela de resultado e impressão
+  inicio/         página inicial (escolha da tela do equipamento), com a marca da clínica
   certificado/    página para instalar o certificado da clínica em cada aparelho
   shared/         CSS da marca, cliente da API, formatos, avisos, logos (marca/), fonte Poppins (fontes/) e PWA (pwa.js, ícones)
   sw.js           service worker (PWA): rede primeiro; offline.html quando o servidor não responde
@@ -320,7 +325,7 @@ docs/             SEGURANCA.md (segurança) e PRIVACIDADE-LGPD.md (privacidade)
 scripts/
   empacotar.mjs   gera os pacotes de instalação (npm run empacotar)
   empacotamento/  etapas: aplicação, Node.js oficial, .run do Linux, .exe do Windows (NSIS no Docker) e assinatura
-  instalador/     instalador do Windows: script NSIS, serviço (WinSW), ícone e Dockerfile do empacotador
+  instalador/     instalador do Windows: script NSIS (ssc.nsi e a página de aparência pagina-aparencia.nsh), serviço (WinSW), ícone e Dockerfile do empacotador
 ```
 
 ### Identidade visual

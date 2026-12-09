@@ -58,7 +58,7 @@ function montarCarga({ raiz, app, versao }, { carga, pastaDoNode, winsw, pastaDo
  * @param {string} raiz @param {string} pastaDeCompilacao @param {string} pastaDoInstalador @returns {void}
  */
 function copiarArquivosDoNsis(raiz, pastaDeCompilacao, pastaDoInstalador) {
-  for (const nome of ['ssc.nsi', 'ssc.ico']) fs.copyFileSync(path.join(pastaDoInstalador, nome), path.join(pastaDeCompilacao, nome));
+  for (const nome of ['ssc.nsi', 'pagina-aparencia.nsh', 'ssc.ico']) fs.copyFileSync(path.join(pastaDoInstalador, nome), path.join(pastaDeCompilacao, nome));
   fs.writeFileSync(path.join(pastaDeCompilacao, 'termos.txt'), termosEmTextoSimples(fs.readFileSync(path.join(raiz, 'TERMOS-DE-LICENCA.md'), 'utf8')));
 }
 
