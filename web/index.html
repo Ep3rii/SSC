@@ -7,51 +7,53 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/shared/base.css">
   <link rel="stylesheet" href="/aparencia.css" data-aparencia>
-  <style>
-    body { min-height: 100vh; display: flex; flex-direction: column; }
-    .faixa { background: var(--noite); border-bottom: 8px solid var(--verde); padding: 3rem 1.5rem 2.6rem; }
-    .faixa img { display: block; width: min(440px, 90%); margin: 0 auto; }
-    main { flex: 1; width: min(1000px, 100%); margin: 0 auto; padding: 3rem 1.5rem; }
-    .titulo { font-size: 1.3rem; margin-bottom: 1.4rem; }
-    .telas { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; }
-    a.tela {
-      display: flex; flex-direction: column; gap: .5rem; padding: 2rem 1.8rem; border-radius: var(--raio);
-      background: #fff; box-shadow: var(--sombra); color: inherit; text-decoration: none;
-      border: 2px solid transparent; transition: border-color .15s, transform .15s;
-    }
-    a.tela:hover, a.tela:focus-visible { border-color: var(--verde); transform: translateY(-2px); outline: none; }
-    a.tela .icone { width: 72px; height: 72px; padding: 10px; border-radius: 16px; background: var(--nevoa); margin-bottom: .6rem; }
-    a.tela h2 { font-size: 1.25rem; }
-    a.tela p { color: var(--cinza); font-size: .9rem; line-height: 1.5; }
-    .abrir { margin-top: auto; padding-top: .6rem; color: var(--verde-texto); font-weight: 700; }
-  </style>
+  <link rel="stylesheet" href="/inicio/inicio.css">
+  <script type="module" src="/inicio/principal.js"></script>
 </head>
 <body>
   <header class="faixa">
-    <img src="/shared/marca/ssc-logo-horizontal-subtitulo-negativo.svg" alt="SSC — Sistema de Senhas de Consultórios/Clínicas">
+    <!-- com logo da clínica, ele entra no lugar do SSC (web/shared/marca-da-clinica.js) -->
+    <img class="logo" src="/shared/marca/ssc-logo-horizontal-subtitulo-negativo.svg" alt="SSC — Sistema de Senhas de Consultórios/Clínicas" data-logo-da-clinica>
+    <p id="nome-clinica" class="clinica"></p>
   </header>
   <main>
     <h1 class="titulo">Escolha a tela deste equipamento</h1>
     <div class="telas">
+      <!-- os ícones são os de /shared/marca/ssc-icone-*-cor.svg, desenhados aqui nas cores da paleta da clínica -->
       <a class="tela" href="/painel">
-        <img class="icone" src="/shared/marca/ssc-icone-painel-cor.svg" alt="">
+        <svg class="icone" viewBox="0 0 96 96" aria-hidden="true">
+          <g fill="none" stroke="var(--marinho)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="18" width="62" height="58" rx="9"/><path d="M10 34H72M26 10V24M56 10V24"/></g>
+          <g fill="var(--verde)"><rect x="20" y="43" width="8" height="7" rx="2"/><rect x="34" y="43" width="8" height="7" rx="2"/><rect x="48" y="43" width="8" height="7" rx="2"/><rect x="20" y="56" width="8" height="7" rx="2"/><rect x="34" y="56" width="8" height="7" rx="2"/></g>
+          <circle cx="68" cy="68" r="18" fill="#fff" stroke="var(--marinho)" stroke-width="5"/><path d="M68 59V68L74 72" fill="none" stroke="var(--verde)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
         <h2>Painel</h2>
         <p>Agendamento, emissão de senhas para consultório e chamadas. Acesso com login.</p>
         <span class="abrir">Abrir o painel →</span>
       </a>
       <a class="tela" href="/tv">
-        <img class="icone" src="/shared/marca/ssc-icone-tv-cor.svg" alt="">
+        <svg class="icone" viewBox="0 0 96 96" aria-hidden="true">
+          <g fill="none" stroke="var(--marinho)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="14" width="80" height="54" rx="8"/><path d="M48 68V80M32 82H64"/></g>
+          <path fill="var(--verde)" d="M22 31h22a4 4 0 0 1 4 4v3.5a3.5 3.5 0 0 0 0 7V49a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4v-3.5a3.5 3.5 0 0 0 0-7V35a4 4 0 0 1 4-4z"/>
+          <path d="M31 42h6M34 39v6" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+          <path d="M58 34a14 14 0 0 1 0 22M65 28a23 23 0 0 1 0 34" fill="none" stroke="var(--azul)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
         <h2>TV de chamadas</h2>
         <p>Exibe e anuncia com voz as senhas chamadas da recepção e dos consultórios.</p>
         <span class="abrir">Abrir a TV →</span>
       </a>
       <a class="tela" href="/totem">
-        <img class="icone" src="/shared/marca/ssc-icone-totem-cor.svg" alt="">
+        <svg class="icone" viewBox="0 0 96 96" aria-hidden="true">
+          <g fill="none" stroke="var(--marinho)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M26 8h44a6 6 0 0 1 6 6v50H20V14a6 6 0 0 1 6-6z"/><path d="M30 64v18M66 64v18M22 88h52M36 55h24"/></g>
+          <rect x="29" y="17" width="38" height="28" rx="4" fill="var(--verde)"/><path d="M48 25v12M42 31h12" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>
         <h2>Totem</h2>
         <p>Autoatendimento: o paciente retira a senha para ser atendido na recepção.</p>
         <span class="abrir">Abrir o totem →</span>
       </a>
     </div>
   </main>
+  <footer class="rodape">
+    <span class="assinatura-ssc"><img src="/shared/marca/ssc-simbolo-cor.svg" alt="">SSC</span>
+  </footer>
 </body>
 </html>

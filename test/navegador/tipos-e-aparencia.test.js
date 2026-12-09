@@ -81,6 +81,15 @@ test('logo da clínica substitui o do SSC, que fica só na assinatura discreta',
   await totem.waitForSelector('.topo .logo[src^="/marca/logo-da-clinica"]');
   assert.ok(await totem.isVisible('#nome-clinica'));
   assert.match(await totem.getAttribute('.impressao .i-logo', 'src'), /^\/marca\/logo-da-clinica/);
+  // página inicial: logo e nome da clínica no topo, o SSC só na assinatura do rodapé, ícones na paleta
+  const inicio = await tela.contexto.newPage();
+  await inicio.goto(`${tela.servidor.base}/`);
+  await inicio.waitForSelector('.faixa img[src^="/marca/logo-da-clinica"]');
+  assert.equal((await inicio.textContent('#nome-clinica'))?.trim(), (await tv.textContent('#nome-clinica'))?.trim());
+  assert.ok(await inicio.isVisible('.assinatura-ssc'));
+  assert.equal(await inicio.locator('img[src*="ssc-icone"]').count(), 0);
+  assert.equal(await corPrincipal(inicio), await corPrincipal(tv));
+  await inicio.close();
   // o menu do painel mostra o logo da clínica no lugar do símbolo do SSC
   await pagina.waitForSelector('.marca .simbolo[src^="/marca/logo-da-clinica"]');
   assert.ok(await pagina.isVisible('.marca .simbolo'));

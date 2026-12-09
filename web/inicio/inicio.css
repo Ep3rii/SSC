@@ -1,0 +1,27 @@
+/* Página inicial: escolha da tela do equipamento, com a marca da clínica no topo */
+body { min-height: 100vh; display: flex; flex-direction: column; }
+.faixa { display: flex; flex-direction: column; align-items: center; gap: 1rem; background: var(--noite); border-bottom: 8px solid var(--verde); padding: 3rem 1.5rem 2.6rem; }
+.faixa .logo { display: block; width: min(440px, 90%); }
+/* logo da clínica sobre fundo claro (pode ter cores escuras), num cartão do tamanho certo */
+.com-logo-da-clinica .faixa .logo { width: auto; max-width: min(360px, 80%); max-height: 7.5rem; padding: 1rem 1.4rem; border-radius: var(--raio); background: #fff; }
+.faixa .clinica { font-size: 1.35rem; font-weight: 500; color: #fff; text-align: center; }
+.faixa .clinica:empty { display: none; }
+main { flex: 1; width: min(1000px, 100%); margin: 0 auto; padding: 3rem 1.5rem; }
+.titulo { font-size: 1.3rem; margin-bottom: 1.4rem; }
+.telas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 1.5rem; }
+a.tela {
+  display: flex; flex-direction: column; gap: .5rem; padding: 2rem 1.8rem; border-radius: var(--raio);
+  background: #fff; box-shadow: var(--sombra); color: inherit; text-decoration: none;
+  border: 2px solid transparent; transition: border-color .15s, transform .15s;
+}
+a.tela:hover, a.tela:focus-visible { border-color: var(--verde); transform: translateY(-2px); outline: none; }
+a.tela .icone { width: 72px; height: 72px; padding: 10px; border-radius: 16px; background: var(--nevoa); margin-bottom: .6rem; }
+a.tela h2 { font-size: 1.25rem; }
+a.tela p { color: var(--cinza); font-size: .9rem; line-height: 1.5; }
+.abrir { margin-top: auto; padding-top: .6rem; color: var(--verde-texto); font-weight: 700; }
+.rodape { display: flex; justify-content: center; padding: 0 1.5rem 1.5rem; }
+@media (max-width: 480px) {
+  .faixa { padding: 2rem 1rem 1.8rem; }
+  main { padding: 2rem 1rem; }
+  a.tela { padding: 1.5rem 1.3rem; }
+}
