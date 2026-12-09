@@ -1,6 +1,47 @@
+<p align="center">
+  <img src="web/shared/marca/ssc-logo-horizontal-subtitulo-cor.svg" alt="SSC — Sistema de Senhas de Consultórios/Clínicas" width="420">
+</p>
+
+<p align="center">
+  <a href="https://github.com/Ep3rii/SSC/releases/latest"><img alt="Versão mais recente" src="https://img.shields.io/github/v/release/Ep3rii/SSC?label=vers%C3%A3o&color=0FA08A"></a>
+  <a href="https://github.com/Ep3rii/SSC/actions/workflows/verificacao.yml"><img alt="Verificação" src="https://github.com/Ep3rii/SSC/actions/workflows/verificacao.yml/badge.svg"></a>
+  <img alt="Windows e Linux" src="https://img.shields.io/badge/Windows%20%7C%20Linux-instalador%20offline-0B2A4A">
+  <a href="TERMOS-DE-LICENCA.md"><img alt="Licença proprietária" src="https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-5B6B80"></a>
+</p>
+
 # SSC — Sistema de Senhas de Consultórios/Clínicas
 
-Sistema de senhas para clínicas e consultórios, com **três telas** servidas por **um único servidor** na rede local. Sem internet, sem banco de dados externo e sem mensalidade.
+Sistema de senhas para clínicas e consultórios, com **três telas** servidas por **um único servidor** na rede local: o **totem** emite a senha, a **TV** chama com voz e o **painel** organiza o atendimento e a agenda. Funciona sem internet, sem banco de dados externo e sem mensalidade, e os dados dos pacientes ficam só no computador da clínica.
+
+**[⬇ Baixar a versão mais recente](https://github.com/Ep3rii/SSC/releases/latest)** · [Instalação](#instalação) · [Como funciona](#como-funciona) · [Segurança](docs/SEGURANCA.md) · [Privacidade (LGPD)](docs/PRIVACIDADE-LGPD.md)
+
+<p align="center">
+  <img src=".github/imagens/painel.png" alt="Painel: atendimento no guichê, com a senha chamada e a fila de espera" width="100%">
+</p>
+
+<table>
+  <tr>
+    <td width="62%"><img src=".github/imagens/tv.png" alt="TV de chamadas: senha C001, Maria S., Consultório 2"></td>
+    <td width="38%" rowspan="2"><img src=".github/imagens/totem.png" alt="Totem: botões Atendimento Normal, Preferencial e Exames"></td>
+  </tr>
+  <tr>
+    <td><img src=".github/imagens/tv-personalizada.png" alt="A mesma TV com o logo e as cores de uma clínica"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>Painel do guichê · TV de chamadas (com a identidade do SSC e com o logo e as cores da clínica) · Totem com os tipos de senha cadastrados</sub></td>
+  </tr>
+</table>
+
+## Destaques
+
+- **Tipos de senha** cadastrados pela clínica (Normal, Preferencial, Exames…), cada um com a sua letra; preferenciais são chamados primeiro.
+- **TV com voz** em português, campainha e nome do paciente abreviado ("Maria S.") para respeitar a LGPD.
+- **Agenda por profissional**, com check-in que gera a senha do consultório.
+- **Aparência da clínica:** logo, paleta de cores e nome, escolhidos na instalação ou depois no painel.
+- **Seguro por padrão:** HTTPS automático, senhas fortes, bloqueio por inatividade, perfis de acesso e auditoria com verificação de integridade.
+- **Instalador offline** para Windows e Linux, que já traz tudo o que precisa e atualiza sem perder os dados.
+
+## As três telas
 
 | Tela | Endereço | Onde usar | Para que serve |
 |---|---|---|---|
@@ -18,7 +59,7 @@ As três telas também funcionam pelo **endereço seguro** `https://IP:3443/…`
 
 Instale o SSC em **um computador da clínica**, que funciona como servidor. Use um PC que fique ligado durante o expediente e tenha **IP fixo**. Os outros PCs, a TV e o totem só abrem o endereço no navegador.
 
-Os instaladores são **offline**: já trazem o Node.js e o SSC, não precisam de internet e não dependem do GitHub. Eles são gerados a cada versão (veja [Para desenvolvedores](#para-desenvolvedores)) e entregues ao cliente por e-mail, link de download ou pen drive.
+Baixe o instalador na **[página da versão mais recente](https://github.com/Ep3rii/SSC/releases/latest)**. Os instaladores são **offline**: já trazem o Node.js e o SSC e não precisam de internet para instalar. Também podem ser levados à clínica num pen drive.
 
 | Sistema | Pacote | Como instalar |
 |---|---|---|
@@ -238,7 +279,7 @@ O log (uma linha JSON por evento) mostra os endereços da rede local e o arquivo
 
 Opcional: `SSC_ASSINATURA_TIMESTAMP` (padrão: `http://timestamp.digicert.com`). As senhas e tokens só passam pelo ambiente, nunca por arquivos ou pela linha de comando. Sem essas variáveis, o instalador sai sem assinatura.
 
-Anexe os pacotes ao release da versão no GitHub. Como o repositório é privado, faça o download logado e entregue os arquivos ao cliente. O `install.sh` também funciona sozinho, baixando tudo da internet (`curl … | sudo bash`), mas só quando o repositório estiver acessível publicamente.
+Anexe os pacotes ao release da versão no GitHub: eles ficam disponíveis em [Releases](https://github.com/Ep3rii/SSC/releases). O `install.sh` também funciona sozinho, baixando tudo da internet: `curl -fsSL https://raw.githubusercontent.com/Ep3rii/SSC/main/install.sh | sudo bash`.
 
 ### Estrutura
 
@@ -275,7 +316,7 @@ web/
   sw.js           service worker (PWA): rede primeiro; offline.html quando o servidor não responde
 install.sh        instalador do Linux (funções chamadas por principal)
 docs/             SEGURANCA.md (segurança) e PRIVACIDADE-LGPD.md (privacidade)
-.github/          verificação automática (GitHub Actions) e Dependabot
+.github/          verificação automática (GitHub Actions), Dependabot e as imagens deste README
 scripts/
   empacotar.mjs   gera os pacotes de instalação (npm run empacotar)
   empacotamento/  etapas: aplicação, Node.js oficial, .run do Linux, .exe do Windows (NSIS no Docker) e assinatura
