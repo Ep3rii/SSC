@@ -1,0 +1,133 @@
+/* ---------- campos de data (todos os <input type="date"> do painel; ver componentes/campo-de-data.js) ---------- */
+.data-nativo { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; border: 0 !important; opacity: 0; pointer-events: none; }
+.data-campo { position: relative; display: flex; align-items: stretch; width: 100%; min-width: 0; }
+/* campo de largura definida pelo layout: mede a si mesmo para escolher o formato da data (o .filtro tem largura automática) */
+.data-campo:not(.filtro) { container-type: inline-size; }
+.data-campo.filtro { width: auto; }
+.data-botao {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  width: 100%;
+  min-height: 2.65rem;
+  padding: .5rem .85rem;
+  border: 1px solid var(--borda-campo);
+  border-radius: var(--raio-pequeno);
+  background: #fff;
+  color: var(--marinho);
+  font-weight: 500;
+  font-size: .95rem;
+  text-align: left;
+  white-space: nowrap;
+}
+.data-botao .data-icone { width: 1.2rem; height: 1.2rem; flex: none; color: var(--verde); }
+.data-botao { min-width: 0; overflow: hidden; }
+.data-botao .data-texto { flex: 1 1 auto; min-width: 0; }
+.data-botao .data-longo, .data-botao .data-curto { display: block; overflow: hidden; text-overflow: ellipsis; }
+.data-botao .data-longo::first-letter, .data-botao .data-curto::first-letter { text-transform: uppercase; }
+.data-botao .data-curto { display: none; }
+/* campo estreito: data curta ("Sex, 04/12/2026"), para o selo "hoje" nunca ser cortado */
+@container (max-width: 21rem) {
+  .data-botao .data-longo { display: none; }
+  .data-botao .data-curto { display: block; }
+}
+@container (max-width: 15rem) {
+  .data-botao .data-dia { display: none; }
+}
+.data-botao.vazio .data-texto { color: var(--cinza); font-weight: 400; }
+.data-extra { flex: none; margin-left: auto; padding: .1rem .55rem; border-radius: 999px; background: var(--verde-claro); color: var(--verde-texto-claro); font-size: max(.75rem, 11px); font-weight: 700; }
+.data-botao:hover { border-color: var(--verde); }
+.data-botao[aria-expanded="true"] { border-color: var(--verde); outline: 3px solid var(--verde-claro); }
+.data-botao:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.data-botao.invalido { border-color: var(--perigo); outline: 3px solid var(--perigo-claro); }
+.data-botao:disabled { opacity: .55; cursor: not-allowed; }
+/* nos filtros: [‹][ data ][›] unidos */
+.data-campo.filtro .data-botao { border-radius: 0; border-left: none; border-right: none; }
+.data-passo {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  border: 1px solid var(--borda-campo);
+  background: #fff;
+  color: var(--marinho);
+}
+.data-passo:first-child { border-radius: var(--raio-pequeno) 0 0 var(--raio-pequeno); }
+.data-passo:nth-child(3) { border-radius: 0 var(--raio-pequeno) var(--raio-pequeno) 0; }
+.data-passo svg { width: 1.1rem; height: 1.1rem; }
+.data-passo:hover:not(:disabled) { background: var(--verde-claro); color: var(--verde-texto-claro); }
+.data-passo:focus-visible { outline: 3px solid var(--foco); outline-offset: -2px; position: relative; z-index: 1; }
+.data-passo:disabled { color: #A9B5C3; cursor: not-allowed; }
+
+.data-painel {
+  position: fixed;
+  overflow-y: auto;
+  z-index: 900;
+  padding: 1rem;
+  border-radius: var(--raio);
+  background: #fff;
+  box-shadow: 0 1.2rem 3rem rgba(11, 42, 74, .2), 0 0 0 1px var(--borda);
+  animation: painel-surgir .12s ease-out;
+}
+.cal-cabeca { display: flex; align-items: center; justify-content: space-between; margin-bottom: .6rem; }
+.cal-cabeca strong { color: var(--marinho); text-transform: capitalize; }
+.cal-nav { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border: 1px solid var(--borda); border-radius: .6rem; background: #fff; color: var(--marinho); }
+.cal-nav svg { width: 1.1rem; height: 1.1rem; }
+.cal-nav:hover:not(:disabled) { border-color: var(--verde); background: var(--verde-claro); }
+.cal-dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .15rem; }
+.cal-sem { padding: .25rem 0; text-align: center; font-size: max(.75rem, 11px); font-weight: 500; color: var(--cinza); }
+.cal-dia { height: 2.3rem; border: none; border-radius: .6rem; background: none; color: var(--marinho); font-weight: 500; font-size: .88rem; font-variant-numeric: tabular-nums; }
+.cal-dia:hover:not(:disabled) { background: var(--nevoa); }
+.cal-dia:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.cal-dia.fora { color: var(--cinza); font-weight: 400; }
+.cal-dia.domingo { color: var(--perigo); }
+.cal-dia.domingo.fora { color: var(--cinza); }
+.cal-dia.hoje { box-shadow: inset 0 0 0 1.5px var(--verde); }
+.cal-dia.selecionado { background: var(--verde-texto); color: #fff; font-weight: 700; }
+.cal-dia:disabled { opacity: .35; cursor: not-allowed; }
+.cal-rodape { display: flex; gap: .4rem; margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--borda); }
+.cal-atalho { flex: 1; padding: .45rem; border: none; border-radius: .6rem; background: var(--verde-claro); color: var(--verde-texto-claro); font-weight: 700; font-size: .82rem; }
+.cal-atalho:hover:not(:disabled) { background: #cdeee6; }
+.cal-atalho:disabled { opacity: .4; cursor: not-allowed; }
+/* calendário: títulos clicáveis (mês / ano) e grades de meses e anos */
+.cal-titulos { display: flex; gap: .15rem; }
+.cal-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: .2rem;
+  padding: .3rem .5rem;
+  border: none;
+  border-radius: .6rem;
+  background: none;
+  color: var(--marinho);
+  font-weight: 700;
+  font-size: 1rem;
+  text-transform: capitalize;
+  font-variant-numeric: tabular-nums;
+}
+.cal-titulo:hover { background: var(--verde-claro); color: var(--verde-texto-claro); }
+.cal-titulo:focus-visible { outline: 3px solid var(--foco); outline-offset: 1px; }
+.cal-titulo.estatico { cursor: default; }
+.cal-titulo.estatico:hover { background: none; color: var(--marinho); }
+.cal-seta { width: .95rem; height: .95rem; color: var(--cinza); }
+.cal-grade-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; min-height: 16.4rem; align-content: center; }
+.cal-celula {
+  height: 3.4rem;
+  border: 1.5px solid var(--borda);
+  border-radius: var(--raio-pequeno);
+  background: #fff;
+  color: var(--marinho);
+  font-weight: 500;
+  font-size: .95rem;
+  text-transform: capitalize;
+  font-variant-numeric: tabular-nums;
+}
+.cal-celula:hover:not(:disabled) { border-color: var(--verde); background: var(--verde-claro); }
+.cal-celula:focus-visible { outline: 3px solid var(--foco); outline-offset: 1px; }
+.cal-celula.hoje { border-color: var(--verde); }
+.cal-celula.selecionado { background: var(--verde-texto); border-color: var(--verde-texto); color: #fff; font-weight: 700; }
+.cal-celula:disabled { opacity: .35; cursor: not-allowed; }
+/* agenda: mês e ano escolhidos por seletores no topo do calendário */
+.cal-escolha { display: flex; gap: .35rem; min-width: 0; }
+.cal-escolha .seletor-campo { width: auto; }
+.cal-escolha .seletor-botao-campo { border-color: transparent; min-height: 2.3rem; padding: .3rem .5rem; font-weight: 700; font-size: 1rem; }
+.cal-escolha .seletor-botao-campo:hover { border-color: var(--verde); }

@@ -1,0 +1,139 @@
+/* ---------- atendimento ---------- */
+.atendimento { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.4rem, 2.4vw, 2.5rem); align-items: stretch; }
+.coluna-dir { display: flex; flex-direction: column; gap: 1.6rem; min-height: 0; }
+/* A coluna da direita acompanha a altura do cartão da chamada (contain: size não deixa ela esticar a página).
+   A fila tem prioridade de espaço; "Agendados hoje" fica com o restante. As duas listas rolam por dentro. */
+/* a área de atendimento ocupa a altura útil da tela (sem rolar a página) */
+.atendimento { min-height: calc(100dvh - 12rem); }
+.atendimento .coluna-dir { contain: size; min-height: 30rem; }
+.atendimento .coluna-dir > .cartao { display: flex; flex-direction: column; min-height: 0; }
+.atendimento .coluna-dir > .cartao:first-child { flex: 0 1 auto; min-height: 15rem; }
+.atendimento .coluna-dir > .cartao:last-child { flex: 1 1 0; min-height: 11rem; }
+.atendimento .coluna-dir .lista-fila, .atendimento .coluna-dir .lista-agenda { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+@media (max-width: 1100px) { .atendimento { min-height: 0; } .atendimento .coluna-dir { contain: none; min-height: 0; } }
+.coluna-dir .cartao { margin: 0; }
+
+.painel-atual { display: flex; flex-direction: column; padding: 2rem 2.4rem 1.5rem; margin: 0; }
+.painel-atual .topo-atual { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.painel-atual .topo-atual h2 { margin: 0; font-size: 1.15rem; font-weight: 500; color: var(--cinza); }
+.cronometro { display: inline-flex; align-items: center; gap: .5rem; padding: .35rem 1rem; border-radius: 999px; background: var(--verde-claro); color: var(--verde-texto-claro); font-weight: 700; font-variant-numeric: tabular-nums; }
+.cronometro .ponto { background: var(--verde); }
+.painel-atual .codigo-gigante { margin: 1.1rem 0 .2rem; text-align: center; font-size: clamp(6rem, 13vh, 8rem); font-weight: 700; line-height: 1; letter-spacing: .01em; color: var(--marinho); }
+.painel-atual .paciente-atual { text-align: center; font-size: 1.2rem; font-weight: 500; color: var(--marinho); }
+.painel-atual .vazio-atual { margin: 2.2rem 0 1.8rem; text-align: center; color: var(--cinza); font-size: 1.05rem; }
+.painel-atual .vazio-atual strong { display: block; margin-bottom: .3rem; font-size: 1.4rem; color: var(--marinho); }
+.detalhes-atual { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1.6rem; padding-bottom: 1.4rem; border-bottom: 1px solid var(--borda); }
+.detalhes-atual span { display: block; font-size: .85rem; color: var(--cinza); }
+.detalhes-atual strong { font-size: 1.2rem; color: var(--marinho); }
+
+.btn-chamar { flex-direction: column; gap: .1rem; width: 100%; margin-top: 1.4rem; padding: .9rem; border-radius: var(--raio-pequeno); font-size: 1.4rem; font-weight: 700; white-space: normal; }
+.btn-chamar small { font-size: .85rem; font-weight: 400; opacity: .92; }
+.acoes-atual { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; margin-top: .9rem; }
+.acoes-atual .btn { padding: .9rem; font-size: 1.05rem; white-space: normal; }
+.acoes-atual .largo { grid-column: 1 / -1; }
+.acoes-atual.tres { grid-template-columns: repeat(3, 1fr); }
+.painel-atual .rodape-atual { display: flex; justify-content: center; flex-wrap: wrap; gap: .4rem 1rem; margin-top: 1rem; }
+
+/* seletor "Meu local" */
+.seletor-local { position: relative; }
+.seletor-botao {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .45rem .7rem .45rem .8rem;
+  border: 1px solid var(--borda-campo);
+  border-radius: var(--raio-pequeno);
+  background: #fff;
+  color: var(--marinho);
+  font-weight: 500;
+  font-size: 1rem;
+}
+.seletor-botao svg { width: 1.2rem; height: 1.2rem; color: var(--verde); flex: none; }
+.seletor-botao svg:last-child { color: var(--cinza); transition: transform .15s; }
+.seletor-botao[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
+.seletor-botao:hover { border-color: var(--verde); }
+.seletor-botao:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.seletor-menu {
+  position: absolute;
+  top: calc(100% + .5rem);
+  left: 0;
+  z-index: 300;
+  width: min(34rem, 80vw);
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 1.2rem;
+  border-radius: var(--raio);
+  background: #fff;
+  box-shadow: 0 1.2rem 3rem rgba(11, 42, 74, .18), 0 0 0 1px var(--borda);
+}
+.grupo-local + .grupo-local { margin-top: 1.1rem; }
+.grupo-titulo { margin-bottom: .55rem; font-size: .8rem; font-weight: 700; color: var(--marinho); text-transform: uppercase; letter-spacing: .06em; }
+.grupo-titulo span { margin-left: .5rem; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--cinza); }
+.opcoes-local { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); gap: .6rem; }
+.opcao-local {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .75rem .9rem;
+  border: 1.5px solid var(--borda);
+  border-radius: var(--raio-pequeno);
+  background: #fff;
+  color: var(--marinho);
+  text-align: left;
+}
+.opcao-local svg { width: 1.6rem; height: 1.6rem; flex: none; color: var(--verde); }
+.opcao-local strong { display: block; font-weight: 700; }
+.opcao-local small { display: block; font-size: .78rem; color: var(--cinza); }
+.opcao-local:hover { border-color: var(--verde); background: var(--verde-claro); }
+.opcao-local:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.opcao-local.atual { border-color: var(--verde); background: var(--verde-claro); }
+.escolha-local .opcoes-local { grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); }
+.escolha-local .opcao-local { padding: 1rem 1.1rem; }
+
+/* fila de espera */
+.lista-fila { list-style: none; margin: 0 -1rem; padding: 0; }
+.lista-fila li {
+  display: grid;
+  position: relative;
+  grid-template-columns: auto 5.2rem minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 1rem;
+  min-height: 4rem;
+  padding: .4rem 1rem;
+  border-bottom: 1px solid var(--borda);
+}
+.lista-fila li:last-child { border-bottom: none; }
+.lista-fila li.proxima { background: var(--verde-claro); border-radius: var(--raio-pequeno); border-bottom-color: transparent; }
+.lista-fila .f-codigo { font-size: 1.2rem; font-weight: 700; color: var(--marinho); }
+.lista-fila .f-tipo { color: var(--cinza); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lista-fila .f-tipo small { display: block; font-size: max(.8rem, 12px); overflow: hidden; text-overflow: ellipsis; }
+.lista-fila .f-hora { justify-self: end; color: var(--cinza); font-size: .9rem; font-variant-numeric: tabular-nums; }
+.lista-fila .f-acoes {
+  position: absolute;
+  right: .6rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding-left: 1.2rem;
+  background: linear-gradient(90deg, transparent, #fff 1.2rem);
+}
+.lista-fila li.proxima .f-acoes { background: linear-gradient(90deg, transparent, var(--verde-claro) 1.2rem); }
+.lista-fila .f-acoes { opacity: 0; pointer-events: none; transition: opacity .12s; }
+.lista-fila li:hover .f-acoes, .lista-fila li:focus-within .f-acoes { opacity: 1; pointer-events: auto; }
+.lista-fila .f-cancelar { font-size: 1rem; padding: .2rem .5rem; }
+.lista-fila .f-cancelar:hover { color: var(--perigo); text-decoration: none; }
+.selo-proxima { padding: .2rem .7rem; border-radius: 999px; background: var(--verde-texto); color: #fff; font-size: .75rem; font-weight: 700; }
+
+/* agendados hoje */
+.lista-agenda { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: .9rem 1.6rem; align-items: baseline; }
+.lista-agenda .a-hora { font-weight: 700; color: var(--marinho); }
+.lista-agenda .a-nome { font-weight: 500; color: var(--marinho); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lista-agenda .a-extra { color: var(--cinza); font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14rem; }
+.lista-agenda .a-status { text-align: right; }
+
+.resultado-senha { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; min-height: 11rem; text-align: center; padding: .5rem 1rem; }
+.resultado-senha .resultado-paciente { font-size: 1.1rem; font-weight: 500; color: var(--marinho); }
+.resultado-senha .tipo { display: inline-flex; align-items: center; gap: .4rem; color: var(--cinza); }
+.resultado-senha .codigo-grande { font-size: 4rem; font-weight: 700; line-height: 1.1; color: var(--marinho); }

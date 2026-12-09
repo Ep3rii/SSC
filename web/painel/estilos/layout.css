@@ -1,0 +1,85 @@
+/* ---------- layout ---------- */
+:root { --lateral-recolhida: 5.5rem; --lateral-aberta: 17rem; }
+.tela-app { min-height: 100vh; padding-left: var(--lateral-recolhida); }
+
+.lateral {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 200;
+  width: var(--lateral-recolhida);
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-right: 1px solid var(--borda);
+  overflow: hidden;
+  transition: width .2s ease, box-shadow .2s ease;
+}
+.lateral.aberta {
+  width: var(--lateral-aberta);
+  box-shadow: .75rem 0 2.5rem rgba(11, 42, 74, .12);
+}
+/* textos do menu só aparecem com o menu aberto */
+.lateral .rotulo { opacity: 0; transition: opacity .12s; white-space: nowrap; }
+.lateral.aberta .rotulo { opacity: 1; transition-delay: .06s; }
+
+.marca { display: flex; align-items: center; gap: .8rem; padding: 1.6rem 0 1.1rem 1.1rem; cursor: pointer; }
+.marca .simbolo { width: 2.75rem; flex: none; }
+.marca strong { display: block; font-size: 1.4rem; line-height: 1; color: var(--marinho); }
+.marca span { display: block; font-size: .72rem; color: var(--cinza); max-width: 11rem; overflow: hidden; text-overflow: ellipsis; }
+
+.menu { flex: 1; display: flex; flex-direction: column; gap: .3rem; padding: .6rem 1.25rem; overflow-y: auto; overflow-x: hidden; }
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  min-height: 3rem;
+  padding: 0 .75rem;
+  border: none;
+  border-radius: var(--raio-pequeno);
+  background: none;
+  color: var(--cinza);
+  text-align: left;
+  font-weight: 500;
+  font-size: .92rem;
+}
+.menu button svg { width: 1.5rem; height: 1.5rem; flex: none; }
+.menu button:hover { color: var(--marinho); background: var(--nevoa); }
+.menu button.ativo { background: var(--verde-claro); color: var(--verde-texto-claro); font-weight: 700; box-shadow: inset 3px 0 0 var(--verde); }
+.menu button.ativo:hover { background: var(--verde-claro); }
+.menu button:focus-visible { outline: 3px solid var(--foco); outline-offset: -3px; }
+.menu .grupo { height: 1px; margin: .5rem .5rem; background: var(--borda); flex: none; }
+
+.usuario { display: flex; flex-direction: column; gap: .7rem; padding: 1rem 0 1.4rem 1.5rem; }
+.perfil { display: flex; align-items: center; gap: .75rem; }
+.avatar {
+  position: relative;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--nevoa);
+  color: var(--marinho);
+  font-weight: 700;
+  font-size: .85rem;
+}
+.perfil .rotulo strong { display: block; font-weight: 500; font-size: .9rem; color: var(--marinho); }
+.perfil .rotulo span { display: block; font-size: .75rem; color: var(--cinza); }
+.status-conexao {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: .75rem;
+  height: .75rem;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: var(--verde);
+}
+.status-conexao.off { background: var(--perigo); }
+.acoes-usuario { display: flex; gap: .4rem; }
+.lateral:not(.aberta) .acoes-usuario { visibility: hidden; height: 0; margin-top: -.7rem; }
+
+/* o conteúdo usa toda a largura disponível; só em telas muito largas o texto para de esticar */
+.conteudo { padding: 2.2rem clamp(1.2rem, 3vw, 3.4rem) 2.5rem; min-width: 0; max-width: 112rem; }

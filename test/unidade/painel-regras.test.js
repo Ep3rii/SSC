@@ -1,0 +1,56 @@
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+
+/** @param {string} caminho a partir de web/painel @returns {Promise<any>} */
+const importarDoPainel = (caminho) => import(`../../web/painel/${caminho}`);
+
+test('datas: mesmo dia em outro mês respeita o fim do mês e o rótulo diz hoje/ontem/amanhã', async () => {
+  const { mesmoDiaEm, rotuloDaData, somarDias, dentroDoLimite, diasDaGrade, paraIso } = await importarDoPainel('componentes/datas-iso.js');
+  assert.equal(mesmoDiaEm('2026-01-31', 2026, 1), '2026-02-28');
+  assert.equal(somarDias('2026-12-31', 1), '2027-01-01');
+  const agora = new Date(2026, 11, 4, 9);
+  assert.deepEqual(rotuloDaData('2026-12-04', agora), { principal: 'sex, 4 de dezembro de 2026', curto: 'sex, 04/12/2026', extra: 'hoje' });
+  assert.equal(rotuloDaData('2026-12-05', agora).extra, 'amanhã');
+  assert.equal(rotuloDaData('', agora).principal, 'Escolher data');
+  assert.equal(dentroDoLimite({ min: '2026-01-01', max: '' }, '2025-12-31'), false);
+  const grade = diasDaGrade(new Date(2026, 11, 1, 12));
+  assert.equal(grade.length, 42);
+  assert.equal(paraIso(grade[0]), '2026-11-29');
+});
+
+test('agenda: horários oferecidos, encaixe digitado e validação do formato', async () => {
+  const { horariosDaAgenda, formatarEncaixe, ehHoraMinuto } = await importarDoPainel('telas/agenda/horarios-da-agenda.js');
+  assert.deepEqual(horariosDaAgenda({ agenda_inicio: '08:00', agenda_fim: '09:30', agenda_intervalo: 30 }), ['08:00', '08:30', '09:00']);
+  assert.deepEqual(horariosDaAgenda({ agenda_inicio: '08:00', agenda_fim: '08:50', agenda_intervalo: 20 }), ['08:00', '08:20', '08:40']);
+  assert.equal(horariosDaAgenda({}).length, 22);
+  assert.equal(formatarEncaixe('1a45x'), '14:5');
+  assert.equal(formatarEncaixe('14305'), '14:30');
+  assert.equal(ehHoraMinuto('24:00'), false);
+});
+
+test('atendimento: fila do consultório, senha atual, espera média e agendados', async () => {
+  const { resumirAtendimento } = await importarDoPainel('telas/atendimento/resumo-do-atendimento.js');
+  const consultorio = { id: 3, nome: 'Consultório 1', tipo: 'consultorio', profissional: null, ativo: 1 };
+  const senha = (extra) => ({ id: 0, status: 'aguardando', consultorio_id: null, local_id: null, criada_em: '2026-12-04 10:00:00', chamada_em: null, ...extra });
+  const senhas = [
+    senha({ id: 1, status: 'finalizada', local_id: 3, chamada_em: '2026-12-04 10:10:00' }),
+    senha({ id: 2, status: 'chamada', local_id: 3, chamada_em: '2026-12-04 10:20:00' }),
+    senha({ id: 3, consultorio_id: 3 }), senha({ id: 4, consultorio_id: 9 }), senha({ id: 5 }),
+  ];
+  const agenda = [{ status: 'agendado', consultorio_id: 3 }, { status: 'agendado', consultorio_id: 9 }, { status: 'cancelado', consultorio_id: 3 }];
+  const resumo = resumirAtendimento(consultorio, senhas, agenda);
+  assert.equal(resumo.atual.id, 2);
+  assert.deepEqual(resumo.aguardando.map(({ id }) => id), [3, 5]);
+  assert.equal(resumo.paraOutrosConsultorios, 1);
+  assert.equal(resumo.atendidos, 1);
+  assert.equal(resumo.esperaMedia, 15);
+  assert.equal(resumo.agendados.length, 1);
+});
+
+test('auditoria: datas invertidas se acertam e a consulta omite campos vazios', async () => {
+  const { mudarFiltro, consultaDoFiltro, inicioDoPeriodo } = await importarDoPainel('telas/auditoria/filtro-da-auditoria.js');
+  const filtro = { de: '2026-12-01', ate: '2026-12-04', usuario: '', categoria: '', q: '', pagina: 3 };
+  assert.deepEqual(mudarFiltro(filtro, 'de', '2026-12-10'), { ...filtro, de: '2026-12-10', ate: '2026-12-10', pagina: 1 });
+  assert.equal(consultaDoFiltro({ ...filtro, usuario: '(sistema)' }), 'de=2026-12-01&ate=2026-12-04&usuario=%28sistema%29&pagina=3');
+  assert.equal(inicioDoPeriodo(7, new Date(2026, 11, 4, 12)), '2026-11-28');
+});

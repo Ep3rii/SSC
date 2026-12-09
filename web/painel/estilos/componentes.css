@@ -1,0 +1,39 @@
+/* ---------- componentes ---------- */
+.cabecalho { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 1rem 2rem; margin-bottom: 1.8rem; }
+.cabecalho .ferramentas { min-height: 2.3rem; }
+.cabecalho h1 { font-size: 2rem; line-height: 1.15; }
+.cabecalho .subtitulo { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem 1.4rem; margin-top: .35rem; color: var(--cinza); font-size: 1.05rem; }
+.cabecalho .ferramentas { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.cabecalho .ferramentas input, .cabecalho .ferramentas select { width: auto; }
+.conexao-tv { display: inline-flex; align-items: center; gap: .45rem; font-weight: 500; color: var(--marinho); }
+.conexao-tv .ponto { background: var(--verde); }
+.conexao-tv.off .ponto { background: var(--perigo); }
+
+.numeros { display: flex; align-items: stretch; }
+.numeros div { padding: 0 1.6rem; border-left: 1px solid var(--borda); }
+.numeros div:first-child { border-left: none; padding-left: 0; }
+.numeros strong { display: block; font-size: 1.85rem; line-height: 1.2; color: var(--marinho); }
+.numeros span { font-size: .85rem; color: var(--cinza); }
+
+.cartao { background: #fff; border-radius: var(--raio); box-shadow: var(--sombra); padding: 1.7rem 2rem; margin-bottom: 1.6rem; }
+.cartao h2 { font-size: 1.15rem; margin-bottom: 1.1rem; display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.cartao h2 .contador { font-size: .9rem; font-weight: 400; color: var(--cinza); }
+
+.grade { display: grid; gap: 1.6rem; }
+.grade.duas { grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); }
+.grade.formulario { grid-template-columns: repeat(auto-fit, minmax(min(12.5rem, 100%), 1fr)); gap: .9rem; align-items: end; }
+
+.tabela { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.tabela th { text-align: left; font-size: .75rem; font-weight: 500; color: var(--cinza); padding: .5rem .7rem; border-bottom: 1px solid var(--borda); }
+.tabela td { padding: .75rem .7rem; border-bottom: 1px solid var(--borda); vertical-align: middle; }
+.tabela tr:last-child td { border-bottom: none; }
+.tabela tr.riscado td { color: var(--cinza); }
+.tabela tr.riscado td:nth-child(2) { text-decoration: line-through; }
+.tabela .acoes { display: flex; gap: .35rem; justify-content: flex-end; flex-wrap: wrap; }
+.tabela .codigo, .codigo { font-weight: 700; color: var(--marinho); }
+.tabela .codigo { font-size: 1rem; }
+.tabela-rolagem { overflow-x: auto; }
+
+.vazio-msg { color: var(--cinza); padding: 1.2rem 0; text-align: center; }
+.icone-btn { padding: .45rem; }
+.icone-btn svg { width: 1.2rem; height: 1.2rem; }

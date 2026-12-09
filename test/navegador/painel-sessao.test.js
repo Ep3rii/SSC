@@ -26,10 +26,10 @@ test('primeiro acesso: aviso na tela de login e troca obrigatória da senha', as
 test('bloqueio por inatividade e desbloqueio na mesma tela', async () => {
   const { pagina } = painel;
   await painel.irPara('Relatórios');
-  await pagina.evaluate(async () => { (await import('/painel/inatividade.js')).definirLimite(4 / 60); });
+  await pagina.evaluate(async () => { (await import('/painel/sessao/inatividade.js')).definirLimite(4 / 60); });
   await pagina.waitForSelector('#tela-bloqueio:not(.oculto)', { timeout: 15_000 });
   assert.equal(await pagina.evaluate(() => document.querySelector('#tela-app').inert), true);
-  await pagina.evaluate(async () => { (await import('/painel/inatividade.js')).definirLimite(15); });
+  await pagina.evaluate(async () => { (await import('/painel/sessao/inatividade.js')).definirLimite(15); });
   await pagina.fill('#form-bloqueio [name=senha]', 'errada');
   await pagina.click('#form-bloqueio button[type=submit]');
   await pagina.waitForSelector('#bloqueio-erro:text-is("Senha incorreta.")');

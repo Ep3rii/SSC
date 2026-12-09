@@ -1,0 +1,46 @@
+/** @import { ConfiguracoesSalvas } from './campos-das-configuracoes.js' */
+import { chamarApi } from '../../../shared/cliente-da-api.js';
+import { mostrarAviso } from '../../../shared/avisos-na-tela.js';
+import { escaparHtml } from '../../../shared/escapar-html.js';
+import { areaDeConteudo, elemento } from '../../nucleo/elementos-da-pagina.js';
+import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
+import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
+import { secaoDaAgenda, secaoDePrivacidadeESeguranca, secoesDaClinicaTvETotem } from './campos-das-configuracoes.js';
+
+const CAMPOS_DE_VALOR = ['nome_clinica', 'tv_nome_formato', 'totem_mensagem', 'agenda_inicio', 'agenda_fim', 'agenda_intervalo', 'retencao_dias', 'inatividade_min'];
+const CAIXAS_DE_MARCAR = ['tv_voz', 'totem_impressao'];
+
+/** O servidor guarda as caixas de marcar como '1' e '0'. @param {HTMLFormElement} formulario @returns {Record<string, string>} */
+function lerConfiguracoes(formulario) {
+  /** @param {string} nome */
+  const campo = (nome) => /** @type {HTMLInputElement} */ (formulario.elements.namedItem(nome));
+  return Object.fromEntries([
+    ...CAMPOS_DE_VALOR.map((nome) => [nome, campo(nome).value]),
+    ...CAIXAS_DE_MARCAR.map((nome) => [nome, campo(nome).checked ? '1' : '0']),
+  ]);
+}
+
+/** @param {SubmitEvent} evento @returns {void} */
+function salvarConfiguracoes(evento) {
+  evento.preventDefault();
+  executarComTratamento(async () => {
+    await chamarApi('/admin/config', { metodo: 'PUT', corpo: lerConfiguracoes(/** @type {HTMLFormElement} */ (evento.target)) });
+    estadoDoPainel.configuracao = await chamarApi('/config');
+    mostrarAviso('Configurações salvas.', 'ok');
+  });
+}
+
+/** @returns {Promise<void>} */
+export async function desenharConfiguracoes() {
+  /** @type {ConfiguracoesSalvas} */
+  const salvas = await chamarApi('/admin/config');
+  areaDeConteudo().innerHTML = `
+    <div class="cabecalho"><div><h1>Configurações</h1><div class="subtitulo">Valem para todos os computadores, TVs e totens da clínica · SSC versão ${escaparHtml(salvas._versao || '')}</div></div></div>
+    <form id="form-config" class="cartao form-secoes">
+      ${secoesDaClinicaTvETotem(salvas)}
+      ${secaoDaAgenda(salvas)}
+      ${secaoDePrivacidadeESeguranca(salvas)}
+      <div class="rodape-form"><button class="btn" type="submit">Salvar configurações</button></div>
+    </form>`;
+  elemento('#form-config').addEventListener('submit', (evento) => salvarConfiguracoes(/** @type {SubmitEvent} */ (evento)));
+}

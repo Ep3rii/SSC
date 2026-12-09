@@ -1,0 +1,113 @@
+// Painel (PC): atendimento, agenda, emissão de senhas e administração.
+// Este arquivo só liga as partes: cada tela, componente e regra fica no seu módulo.
+import { chamarApi, apagarLoginGuardadoPorVersaoAntiga } from '../shared/cliente-da-api.js';
+import { calendarioAberto } from './componentes/calendario-do-campo.js';
+import { iniciarCamposDeData } from './componentes/campo-de-data.js';
+import { seletorAberto } from './componentes/painel-do-seletor.js';
+import { iniciarSeletoresDeOpcoes } from './componentes/seletor-de-opcoes.js';
+import { iniciarBotaoInstalarApp } from './layout/botao-instalar-app.js';
+import { iniciarGavetaDoMenu } from './layout/gaveta-do-menu.js';
+import { iniciarMenuRecolhivel, montarMenu } from './layout/menu-lateral.js';
+import { iniciarAcoesDeClique, registrarAcoes } from './nucleo/acoes-de-clique.js';
+import { carregarProfissionais } from './nucleo/cadastros-carregados.js';
+import { estadoDoPainel } from './nucleo/estado-do-painel.js';
+import { fecharJanela, iniciarJanelaModal } from './nucleo/janela-modal.js';
+import { atualizarAoVivo, iniciarRedesenhoAdiado, registrarTelas, renderizar, telaAberta } from './nucleo/renderizacao.js';
+import { conectarTempoReal } from './nucleo/tempo-real.js';
+import { configurarTratamentoDeErros, executarComTratamento } from './nucleo/tratamento-de-erros.js';
+import { mostrarAvisoDeRede } from './sessao/aviso-de-rede.js';
+import { configurarEntrada, encerrarSessao, entrarNoPainel, mostrarNomeDaClinica, sairDoPainel } from './sessao/entrada-no-painel.js';
+import { bloquearTela, definirLimite, iniciarControleDeInatividade, telaBloqueada } from './sessao/inatividade.js';
+import { abrirTrocaDeSenha, exigirTrocaDeSenha } from './sessao/senha-propria.js';
+import { iniciarTelaDeLogin } from './sessao/tela-de-login.js';
+import { registrarAcoesDaAgenda } from './telas/agenda/acoes-da-agenda.js';
+import { registrarAcoesDoAtendimento } from './telas/atendimento/acoes-do-atendimento.js';
+import { atualizarIndicadorDeConexao } from './telas/atendimento/conexao-na-tela.js';
+import { atualizarCronometro } from './telas/atendimento/cronometro.js';
+import { iniciarFechamentoDoMenuDeLocal } from './telas/atendimento/seletor-de-local.js';
+import { registrarAcoesDaAuditoria } from './telas/auditoria/tela-auditoria.js';
+import { registrarAcoesDeLocais } from './telas/cadastros/tela-locais.js';
+import { registrarAcoesDeProfissionais } from './telas/cadastros/tela-profissionais.js';
+import { registrarAcoesDeUsuarios } from './telas/cadastros/tela-usuarios.js';
+import { registrarAcoesDeEmissao } from './telas/emitir/tela-emitir.js';
+import { ITENS_DO_MENU, telasDoMenu } from './telas/lista-de-telas.js';
+import { registrarAcoesDosRelatorios } from './telas/relatorios/tela-relatorios.js';
+
+/** Os tempos de espera mudam com o relógio, mesmo sem novas senhas. */
+const ATUALIZAR_ATENDIMENTO_MS = 30_000;
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let atualizacaoAgendada;
+
+/** @returns {void} */
+function registrarAcoesGerais() {
+  registrarAcoes({
+    aba: ({ id }) => {
+      estadoDoPainel.telaAtual = id ?? 'atendimento';
+      localStorage.setItem('ssc_aba', estadoDoPainel.telaAtual);
+      montarMenu(ITENS_DO_MENU);
+      renderizar();
+    },
+    fecharModal: () => fecharJanela(),
+    sair: () => executarComTratamento(encerrarSessao),
+    trocarSenha: () => abrirTrocaDeSenha(),
+    redeCiente: () => executarComTratamento(async () => {
+      await chamarApi('/admin/rede/ciente', { metodo: 'POST' });
+      await mostrarAvisoDeRede(telaBloqueada());
+    }),
+  });
+  [registrarAcoesDoAtendimento, registrarAcoesDaAgenda, registrarAcoesDeEmissao, registrarAcoesDosRelatorios, registrarAcoesDeLocais,
+    registrarAcoesDeProfissionais, registrarAcoesDeUsuarios, registrarAcoesDaAuditoria].forEach((registrar) => registrar());
+}
+
+/** @param {string | undefined} fila @returns {void} */
+function aoAtualizarFila(fila) {
+  if (fila === 'agenda') carregarProfissionais().catch(() => {});
+  if (!telaAberta()?.aoVivo || !estadoDoPainel.usuario || telaBloqueada()) return;
+  // várias mudanças seguidas viram um único redesenho
+  clearTimeout(atualizacaoAgendada);
+  atualizacaoAgendada = setTimeout(atualizarAoVivo, 250);
+}
+
+/** @returns {void} */
+function ligarTempoReal() {
+  conectarTempoReal({
+    aoAtualizarFila,
+    aoMudarConexao: atualizarIndicadorDeConexao,
+    aoMudarRede: () => mostrarAvisoDeRede(telaBloqueada()),
+    aoMudarConfiguracao: async () => {
+      estadoDoPainel.configuracao = await chamarApi('/config');
+      definirLimite(estadoDoPainel.configuracao.inatividade_min);
+      mostrarNomeDaClinica();
+    },
+  });
+}
+
+/** @returns {void} */
+function iniciarPainel() {
+  apagarLoginGuardadoPorVersaoAntiga();
+  const painelFlutuanteAberto = () => seletorAberto() || calendarioAberto() || Boolean(document.querySelector('.data-painel, .seletor-painel'));
+  configurarTratamentoDeErros({
+    aoExpirarPorInatividade: () => { bloquearTela({ avisarServidor: false }); },
+    telaBloqueada,
+    aoPerderSessao: sairDoPainel,
+    aoExigirTrocaDeSenha: () => exigirTrocaDeSenha(() => entrarNoPainel()),
+  });
+  registrarTelas(telasDoMenu(), { painelFlutuanteAberto: () => seletorAberto() || calendarioAberto(), telaBloqueada });
+  configurarEntrada({ itensDoMenu: ITENS_DO_MENU, aoEntrar: ligarTempoReal });
+  iniciarSeletoresDeOpcoes();
+  iniciarCamposDeData();
+  iniciarJanelaModal(painelFlutuanteAberto);
+  iniciarMenuRecolhivel();
+  iniciarGavetaDoMenu();
+  iniciarBotaoInstalarApp();
+  iniciarControleDeInatividade();
+  iniciarRedesenhoAdiado();
+  iniciarFechamentoDoMenuDeLocal();
+  registrarAcoesGerais();
+  iniciarAcoesDeClique();
+  setInterval(atualizarCronometro, 1000);
+  setInterval(() => { if (estadoDoPainel.usuario && estadoDoPainel.telaAtual === 'atendimento') atualizarAoVivo(); }, ATUALIZAR_ATENDIMENTO_MS);
+  iniciarTelaDeLogin();
+}
+
+iniciarPainel();
