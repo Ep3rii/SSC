@@ -259,12 +259,13 @@ web/
   totem/          tela do totem: emissão, tela de resultado e impressão
   certificado/    página para instalar o certificado da clínica em cada aparelho
   shared/         CSS da marca, cliente da API, formatos, avisos, logos (marca/), fonte Poppins (fontes/) e PWA (pwa.js, ícones)
-  sw.js           service worker (PWA), offline.html
-install.sh        instalador do Linux
+  sw.js           service worker (PWA): rede primeiro; offline.html quando o servidor não responde
+install.sh        instalador do Linux (funções chamadas por principal)
 docs/             SEGURANCA.md (segurança) e PRIVACIDADE-LGPD.md (privacidade)
 .github/          verificação automática (GitHub Actions) e Dependabot
 scripts/
-  empacotar.mjs   gera os pacotes de instalação
+  empacotar.mjs   gera os pacotes de instalação (npm run empacotar)
+  empacotamento/  etapas: aplicação, Node.js oficial, .run do Linux, .exe do Windows (NSIS no Docker) e assinatura
   instalador/     instalador do Windows: script NSIS, serviço (WinSW), ícone e Dockerfile do empacotador
 ```
 

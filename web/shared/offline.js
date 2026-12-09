@@ -1,6 +1,11 @@
-// Página "sem conexão" do PWA: tenta voltar sozinha a cada 5 s (sem script inline, por causa da CSP)
-const voltar = () => location.reload();
-document.getElementById('tentar').addEventListener('click', voltar);
+// Página "sem conexão" do app instalado: volta sozinha quando o servidor responde de novo.
+// Fica em arquivo próprio (e não dentro do HTML) porque a CSP não permite scripts embutidos.
+const VERIFICAR_A_CADA_MS = 5000;
+
+/** @returns {void} */
+const voltarATela = () => location.reload();
+
+document.getElementById('tentar')?.addEventListener('click', voltarATela);
 setInterval(() => {
-  fetch('/api/config', { cache: 'no-store' }).then((r) => { if (r.ok) voltar(); }).catch(() => {});
-}, 5000);
+  fetch('/api/config', { cache: 'no-store' }).then((resposta) => { if (resposta.ok) voltarATela(); }).catch(() => {});
+}, VERIFICAR_A_CADA_MS);

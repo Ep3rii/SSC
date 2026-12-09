@@ -6,7 +6,7 @@
 #   sudo sh SSC-Linux-x64.run
 # Nesse modo nada é baixado da internet: o Node.js e o SSC já vêm no pacote.
 #
-# Sem pacote (repositório acessível pela internet), ele baixa tudo:
+# Sem pacote (só se o repositório estiver acessível pela internet), ele baixa tudo:
 #   curl -fsSL https://raw.githubusercontent.com/Ep3rii/ssc/main/install.sh | sudo bash
 #
 # O que ele faz:
@@ -21,108 +21,140 @@
 # Opções (variáveis de ambiente, todas opcionais):
 #   SSC_PORTA=3000        porta das telas (HTTP)
 #   SSC_PORTA_HTTPS=3443  porta do endereço seguro (HTTPS)
-#   SSC_VERSAO=v2.2.1   instala uma versão específica (padrão: a mais recente)
-#   SSC_NODE=24         linha LTS do Node.js
+#   SSC_VERSAO=v2.6.0     versão a baixar no modo pela internet (padrão: a mais recente)
+#   SSC_NODE=24           linha LTS do Node.js no modo pela internet
 set -euo pipefail
 
-REPO="Ep3rii/ssc"
-# modo offline: install.sh --local <pasta com node-*.tar.gz e ssc-app.tar.gz>
-LOCAL=""
-if [ "${1:-}" = "--local" ]; then LOCAL="${2:-}"; [ -d "$LOCAL" ] || { echo "pasta do pacote não encontrada" >&2; exit 1; }; fi
-PREFIXO="/opt/ssc"
-DADOS="/var/lib/ssc"
-PORTA="${SSC_PORTA:-3000}"
-PORTA_HTTPS="${SSC_PORTA_HTTPS:-3443}"
+readonly REPOSITORIO="Ep3rii/ssc"
+readonly PREFIXO="/opt/ssc"
+readonly DADOS="/var/lib/ssc"
+readonly PORTA="${SSC_PORTA:-3000}"
+readonly PORTA_HTTPS="${SSC_PORTA_HTTPS:-3443}"
+readonly LINHA_DO_NODE="${SSC_NODE:-24}"
+readonly NODE_BIN="$PREFIXO/node/bin/node"
+readonly SERVIDOR="$PREFIXO/app/server/index.js"
+readonly ESPERA_DO_SERVIDOR_S=30
+
+readonly AZUL=$'\033[1;36m' VERDE=$'\033[1;32m' VERMELHO=$'\033[1;31m' AMARELO=$'\033[1;33m' NEGRITO=$'\033[1m' NORMAL=$'\033[0m'
+
+# preenchidos durante a instalação
 VERSAO="${SSC_VERSAO:-}"
-NODE_LINHA="${SSC_NODE:-24}"
-
-msg()  { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
-ok()   { printf '\033[1;32m✔\033[0m  %s\n' "$*"; }
-erro() { printf '\033[1;31mErro:\033[0m %s\n' "$*" >&2; exit 1; }
-
-[ "$(id -u)" -eq 0 ] || erro "rode como administrador (com sudo)."
-for c in tar; do
-  command -v "$c" >/dev/null 2>&1 || erro "o comando '$c' não foi encontrado. Instale-o (ex.: sudo apt install $c) e rode de novo."
-done
-case "$(uname -m)" in
-  x86_64|amd64)  ARQ=x64 ;;
-  aarch64|arm64) ARQ=arm64 ;;
-  *) erro "arquitetura $(uname -m) não suportada (use um computador x64 ou arm64)." ;;
-esac
-case "$PORTA" in ''|*[!0-9]*) erro "SSC_PORTA inválida: $PORTA" ;; esac
-case "$PORTA_HTTPS" in ''|*[!0-9]*) erro "SSC_PORTA_HTTPS inválida: $PORTA_HTTPS" ;; esac
-
-TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
-
-if [ -n "$LOCAL" ]; then
-  # ---------- pacote offline: usa os arquivos que vieram nele ----------
-  ARQUIVO_NODE="$(cd "$LOCAL" && ls node-v*-linux-*.tar.gz 2>/dev/null | head -n1)" || true
-  [ -n "$ARQUIVO_NODE" ] && [ -f "$LOCAL/ssc-app.tar.gz" ] || erro "pacote incompleto."
-  case "$ARQUIVO_NODE" in *"-linux-$ARQ.tar.gz") ;; *) erro "este pacote é para outra arquitetura ($ARQUIVO_NODE); este computador é $ARQ." ;; esac
-  cp "$LOCAL/$ARQUIVO_NODE" "$LOCAL/ssc-app.tar.gz" "$TMP/"
-  VERSAO="v$(tar -xzOf "$TMP/ssc-app.tar.gz" ssc/package.json | grep -m1 '"version"' | sed -E 's/.*"version": *"([^"]+)".*/\1/')"
-  msg "Instalando o SSC $VERSAO a partir do pacote (sem internet)…"
-else
-# ---------- 1. versão do SSC ----------
-for c in curl sha256sum; do
-  command -v "$c" >/dev/null 2>&1 || erro "o comando '$c' não foi encontrado. Instale-o (ex.: sudo apt install $c) e rode de novo."
-done
-if [ -z "$VERSAO" ]; then
-  VERSAO="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" \
-    | grep -m1 '"tag_name"' | sed -E 's/.*"tag_name"[^"]*"([^"]+)".*/\1/')" || true
-fi
-[ -n "$VERSAO" ] || erro "não foi possível descobrir a versão mais recente do SSC (sem internet?)."
-
-# ---------- 2. Node.js (verificado pelo SHA-256 oficial) ----------
-msg "Baixando o Node.js $NODE_LINHA LTS ($ARQ)…"
-BASE_NODE="https://nodejs.org/dist/latest-v${NODE_LINHA}.x"
-LINHA="$(curl -fsSL "$BASE_NODE/SHASUMS256.txt" | grep -E " node-v[0-9.]+-linux-${ARQ}\.tar\.gz$" | head -n1)" || true
-[ -n "$LINHA" ] || erro "Node.js $NODE_LINHA não está disponível para $ARQ."
-SHA_NODE="${LINHA%% *}"
-ARQUIVO_NODE="${LINHA##* }"
-curl -fsSL -o "$TMP/$ARQUIVO_NODE" "$BASE_NODE/$ARQUIVO_NODE"
-echo "$SHA_NODE  $TMP/$ARQUIVO_NODE" | sha256sum -c --status - || erro "o arquivo do Node.js veio corrompido (SHA-256 não confere)."
-ok "Node.js ${ARQUIVO_NODE#node-}"
-
-# ---------- 3. SSC ----------
-msg "Baixando o SSC $VERSAO…"
-curl -fsSL -o "$TMP/ssc-app.tar.gz" "https://github.com/$REPO/releases/download/$VERSAO/ssc-app.tar.gz" \
-  || erro "não foi possível baixar o SSC $VERSAO."
-fi
-
-# ---------- 4. instala (troca a pasta inteira; os dados ficam em $DADOS) ----------
+ARQUITETURA=""
+ARQUIVO_DO_NODE=""
+PASTA_TEMPORARIA=""
 TEM_SYSTEMD=0
-if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then TEM_SYSTEMD=1; fi
-[ "$TEM_SYSTEMD" = 1 ] && systemctl stop ssc 2>/dev/null || true
 
-rm -rf "$PREFIXO.novo"
-mkdir -p "$PREFIXO.novo/node" "$PREFIXO.novo/app"
-tar -xzf "$TMP/$ARQUIVO_NODE" -C "$PREFIXO.novo/node" --strip-components=1
-tar -xzf "$TMP/ssc-app.tar.gz" -C "$PREFIXO.novo/app" --strip-components=1
-"$PREFIXO.novo/node/bin/node" -e 'process.exit(0)' || erro "o Node.js baixado não roda neste sistema."
-rm -rf "$PREFIXO.antigo"
-[ -d "$PREFIXO" ] && mv "$PREFIXO" "$PREFIXO.antigo"
-mv "$PREFIXO.novo" "$PREFIXO"
-rm -rf "$PREFIXO.antigo"
-ok "SSC $VERSAO instalado em $PREFIXO"
+mensagem() { printf '%s==>%s %s\n' "$AZUL" "$NORMAL" "$*"; }
+sucesso() { printf '%s✔%s  %s\n' "$VERDE" "$NORMAL" "$*"; }
+falhar() {
+  printf '%sErro:%s %s\n' "$VERMELHO" "$NORMAL" "$*" >&2
+  exit 1
+}
 
-# ---------- 5. usuário do serviço e pasta de dados ----------
-if ! id ssc >/dev/null 2>&1; then
-  NOLOGIN="$(command -v nologin || echo /usr/sbin/nologin)"
-  useradd --system --home-dir "$DADOS" --no-create-home --shell "$NOLOGIN" ssc
-fi
-mkdir -p "$DADOS"
-chown -R ssc: "$DADOS"
-chmod 700 "$DADOS"
-find "$DADOS" -type f -exec chmod 600 {} + 2>/dev/null || true
+exigir_comando() {
+  command -v "$1" >/dev/null 2>&1 || falhar "o comando '$1' não foi encontrado. Instale-o (ex.: sudo apt install $1) e rode de novo."
+}
 
-NODE_BIN="$PREFIXO/node/bin/node"
-SERVIDOR="$PREFIXO/app/server/index.js"
+exigir_porta() {
+  local nome="$1" valor="$2"
+  case "$valor" in
+    '' | *[!0-9]*) falhar "$nome inválida: recebido '$valor', esperado um número de porta (ex.: 3000)." ;;
+  esac
+}
 
-# ---------- 6. serviço ----------
-if [ "$TEM_SYSTEMD" = 1 ]; then
-  cat > /etc/systemd/system/ssc.service <<UNIT
+detectar_arquitetura() {
+  case "$(uname -m)" in
+    x86_64 | amd64) ARQUITETURA=x64 ;;
+    aarch64 | arm64) ARQUITETURA=arm64 ;;
+    *) falhar "arquitetura $(uname -m) não suportada (use um computador x64 ou arm64)." ;;
+  esac
+}
+
+validar_ambiente() {
+  [ "$(id -u)" -eq 0 ] || falhar "rode como administrador (com sudo)."
+  exigir_comando tar
+  detectar_arquitetura
+  exigir_porta SSC_PORTA "$PORTA"
+  exigir_porta SSC_PORTA_HTTPS "$PORTA_HTTPS"
+  if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then TEM_SYSTEMD=1; fi
+}
+
+# Pacote offline (.run): o Node.js e o SSC vieram na pasta indicada.
+usar_pacote_local() {
+  local pasta="$1"
+  [ -d "$pasta" ] || falhar "pasta do pacote não encontrada: $pasta"
+  ARQUIVO_DO_NODE="$(find "$pasta" -maxdepth 1 -name 'node-v*-linux-*.tar.gz' -printf '%f\n' | head -n1)"
+  [ -n "$ARQUIVO_DO_NODE" ] && [ -f "$pasta/ssc-app.tar.gz" ] || falhar "pacote incompleto em $pasta: faltam o Node.js ou o ssc-app.tar.gz."
+  case "$ARQUIVO_DO_NODE" in
+    *"-linux-$ARQUITETURA.tar.gz") ;;
+    *) falhar "este pacote é para outra arquitetura ($ARQUIVO_DO_NODE); este computador é $ARQUITETURA." ;;
+  esac
+  cp "$pasta/$ARQUIVO_DO_NODE" "$pasta/ssc-app.tar.gz" "$PASTA_TEMPORARIA/"
+  local pacote_json
+  pacote_json="$(tar -xzOf "$PASTA_TEMPORARIA/ssc-app.tar.gz" ssc/package.json)"
+  VERSAO="v$(sed -n -E 's/.*"version": *"([^"]+)".*/\1/p' <<<"$pacote_json" | head -n1)"
+  mensagem "Instalando o SSC $VERSAO a partir do pacote (sem internet)…"
+}
+
+descobrir_versao_mais_recente() {
+  [ -n "$VERSAO" ] && return
+  local resposta
+  resposta="$(curl -fsSL "https://api.github.com/repos/$REPOSITORIO/releases/latest")" || true
+  VERSAO="$(sed -n -E 's/.*"tag_name"[^"]*"([^"]+)".*/\1/p' <<<"$resposta" | head -n1)"
+  [ -n "$VERSAO" ] || falhar "não foi possível descobrir a versão mais recente do SSC (sem internet?)."
+}
+
+# O Node.js baixado é conferido pelo SHA-256 publicado em nodejs.org.
+baixar_node() {
+  local base="https://nodejs.org/dist/latest-v${LINHA_DO_NODE}.x" somas linha
+  mensagem "Baixando o Node.js $LINHA_DO_NODE LTS ($ARQUITETURA)…"
+  somas="$(curl -fsSL "$base/SHASUMS256.txt")" || falhar "não foi possível consultar $base (sem internet?)."
+  linha="$(grep -E " node-v[0-9.]+-linux-${ARQUITETURA}\.tar\.gz$" <<<"$somas" | head -n1)" || true
+  [ -n "$linha" ] || falhar "Node.js $LINHA_DO_NODE não está disponível para $ARQUITETURA."
+  ARQUIVO_DO_NODE="${linha##* }"
+  curl -fsSL -o "$PASTA_TEMPORARIA/$ARQUIVO_DO_NODE" "$base/$ARQUIVO_DO_NODE"
+  echo "${linha%% *}  $PASTA_TEMPORARIA/$ARQUIVO_DO_NODE" | sha256sum -c --status - || falhar "o arquivo do Node.js veio corrompido (SHA-256 não confere)."
+  sucesso "Node.js ${ARQUIVO_DO_NODE#node-}"
+}
+
+baixar_da_internet() {
+  exigir_comando curl
+  exigir_comando sha256sum
+  descobrir_versao_mais_recente
+  baixar_node
+  mensagem "Baixando o SSC $VERSAO…"
+  curl -fsSL -o "$PASTA_TEMPORARIA/ssc-app.tar.gz" "https://github.com/$REPOSITORIO/releases/download/$VERSAO/ssc-app.tar.gz" ||
+    falhar "não foi possível baixar o SSC $VERSAO."
+}
+
+# Monta a versão nova ao lado e troca a pasta inteira de uma vez; os dados ficam em $DADOS.
+instalar_arquivos() {
+  if [ "$TEM_SYSTEMD" = 1 ]; then systemctl stop ssc 2>/dev/null || true; fi
+  rm -rf "$PREFIXO.novo"
+  mkdir -p "$PREFIXO.novo/node" "$PREFIXO.novo/app"
+  tar -xzf "$PASTA_TEMPORARIA/$ARQUIVO_DO_NODE" -C "$PREFIXO.novo/node" --strip-components=1
+  tar -xzf "$PASTA_TEMPORARIA/ssc-app.tar.gz" -C "$PREFIXO.novo/app" --strip-components=1
+  "$PREFIXO.novo/node/bin/node" -e 'process.exit(0)' || falhar "o Node.js do pacote não roda neste sistema."
+  rm -rf "$PREFIXO.antigo"
+  if [ -d "$PREFIXO" ]; then mv "$PREFIXO" "$PREFIXO.antigo"; fi
+  mv "$PREFIXO.novo" "$PREFIXO"
+  rm -rf "$PREFIXO.antigo"
+  sucesso "SSC $VERSAO instalado em $PREFIXO"
+}
+
+# O serviço roda com um usuário próprio, sem login; só ele lê os dados dos pacientes.
+preparar_usuario_e_dados() {
+  if ! id ssc >/dev/null 2>&1; then
+    useradd --system --home-dir "$DADOS" --no-create-home --shell "$(command -v nologin || echo /usr/sbin/nologin)" ssc
+  fi
+  mkdir -p "$DADOS"
+  chown -R ssc: "$DADOS"
+  chmod 700 "$DADOS"
+  find "$DADOS" -type f -exec chmod 600 {} + 2>/dev/null || true
+}
+
+criar_servico_systemd() {
+  cat >/etc/systemd/system/ssc.service <<UNIDADE
 [Unit]
 Description=SSC - Sistema de Senhas de Consultorios/Clinicas
 After=network-online.target
@@ -159,32 +191,45 @@ RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
 
 [Install]
 WantedBy=multi-user.target
-UNIT
+UNIDADE
   systemctl daemon-reload
   systemctl enable --now ssc >/dev/null 2>&1
-  ok "serviço 'ssc' ativo (inicia junto com o computador)"
-else
-  # sem systemd (ex.: contêiner): inicia em segundo plano agora (arquivos criados só para o serviço)
+  sucesso "serviço 'ssc' ativo (inicia junto com o computador)"
+}
+
+# Sem systemd (ex.: contêiner): inicia agora em segundo plano, com arquivos visíveis só para o serviço.
+iniciar_sem_systemd() {
   umask 077
+  local ambiente="PORT=$PORTA SSC_DATA_DIR=$DADOS SSC_HTTPS=auto SSC_PORTA_HTTPS=$PORTA_HTTPS"
   if command -v runuser >/dev/null 2>&1; then
-    runuser -u ssc -- env PORT="$PORTA" SSC_DATA_DIR="$DADOS" SSC_HTTPS=auto SSC_PORTA_HTTPS="$PORTA_HTTPS" nohup "$NODE_BIN" --disable-warning=ExperimentalWarning "$SERVIDOR" >>"$DADOS/servidor.log" 2>&1 &
+    # shellcheck disable=SC2086 # $ambiente são várias atribuições VAR=valor, sem espaços nos valores
+    runuser -u ssc -- env $ambiente nohup "$NODE_BIN" --disable-warning=ExperimentalWarning "$SERVIDOR" >>"$DADOS/servidor.log" 2>&1 &
   elif command -v su >/dev/null 2>&1; then
-    su -s /bin/sh ssc -c "PORT='$PORTA' SSC_DATA_DIR='$DADOS' SSC_HTTPS=auto SSC_PORTA_HTTPS='$PORTA_HTTPS' nohup '$NODE_BIN' --disable-warning=ExperimentalWarning '$SERVIDOR' >>'$DADOS/servidor.log' 2>&1 &"
+    su -s /bin/sh ssc -c "$ambiente nohup '$NODE_BIN' --disable-warning=ExperimentalWarning '$SERVIDOR' >>'$DADOS/servidor.log' 2>&1 &"
   else
-    erro "sem systemd e sem 'runuser'/'su' para iniciar o serviço: instale o pacote util-linux e rode de novo."
+    falhar "sem systemd e sem 'runuser'/'su' para iniciar o serviço: instale o pacote util-linux e rode de novo."
   fi
-  msg "Este sistema não usa systemd: o SSC foi iniciado agora, mas não vai iniciar sozinho no próximo boot."
-fi
+  mensagem "Este sistema não usa systemd: o SSC foi iniciado agora, mas não vai iniciar sozinho no próximo boot."
+}
 
-# ---------- 7. firewall ----------
-if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: active"; then
-  ufw allow "$PORTA/tcp" comment 'SSC' >/dev/null && ufw allow "$PORTA_HTTPS/tcp" comment 'SSC HTTPS' >/dev/null     && ok "portas $PORTA e $PORTA_HTTPS liberadas no firewall (ufw)"
-elif command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then
-  firewall-cmd --permanent --add-port="$PORTA/tcp" --add-port="$PORTA_HTTPS/tcp" >/dev/null && firewall-cmd --reload >/dev/null     && ok "portas $PORTA e $PORTA_HTTPS liberadas no firewall (firewalld)"
-fi
+# Libera as portas só quando o firewall está ligado; o resultado do status é lido antes, sem pipe
+# (com pipefail, "ufw status | grep -q" pode falhar à toa quando o grep termina antes do ufw).
+liberar_firewall() {
+  local situacao_do_ufw=""
+  if command -v ufw >/dev/null 2>&1; then situacao_do_ufw="$(ufw status 2>/dev/null || true)"; fi
+  if grep -q "Status: active" <<<"$situacao_do_ufw"; then
+    ufw allow "$PORTA/tcp" comment 'SSC' >/dev/null
+    ufw allow "$PORTA_HTTPS/tcp" comment 'SSC HTTPS' >/dev/null
+    sucesso "portas $PORTA e $PORTA_HTTPS liberadas no firewall (ufw)"
+  elif command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then
+    firewall-cmd --permanent --add-port="$PORTA/tcp" --add-port="$PORTA_HTTPS/tcp" >/dev/null
+    firewall-cmd --reload >/dev/null
+    sucesso "portas $PORTA e $PORTA_HTTPS liberadas no firewall (firewalld)"
+  fi
+}
 
-# ---------- 7b. desinstalador ----------
-cat > "$PREFIXO/desinstalar.sh" <<DESINST
+criar_desinstalador() {
+  cat >"$PREFIXO/desinstalar.sh" <<DESINSTALADOR
 #!/bin/sh
 # SSC - desinstalador. Uso: sudo sh $PREFIXO/desinstalar.sh   (os dados em $DADOS são mantidos;
 # para apagá-los também: sudo sh $PREFIXO/desinstalar.sh --apagar-dados)
@@ -206,52 +251,73 @@ if [ "\${1:-}" = "--apagar-dados" ]; then
 else
   echo "SSC removido. Os dados continuam em $DADOS (para apagar: sudo rm -rf $DADOS)."
 fi
-DESINST
-chmod 700 "$PREFIXO/desinstalar.sh"
+DESINSTALADOR
+  chmod 700 "$PREFIXO/desinstalar.sh"
+}
 
-# ---------- 8. confere se está no ar ----------
-for _ in $(seq 1 30); do
-  if "$NODE_BIN" -e "fetch('http://127.0.0.1:$PORTA/api/config').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" 2>/dev/null; then NO_AR=1; break; fi
-  sleep 1
-done
-[ "${NO_AR:-0}" = 1 ] || erro "o SSC não respondeu na porta $PORTA. Veja: journalctl -u ssc -n 50 (ou $DADOS/servidor.log)"
+esperar_servidor() {
+  local tentativa
+  for tentativa in $(seq 1 "$ESPERA_DO_SERVIDOR_S"); do
+    if "$NODE_BIN" -e "fetch('http://127.0.0.1:$PORTA/api/config').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" 2>/dev/null; then return; fi
+    [ "$tentativa" -lt "$ESPERA_DO_SERVIDOR_S" ] && sleep 1
+  done
+  falhar "o SSC não respondeu na porta $PORTA em ${ESPERA_DO_SERVIDOR_S}s. Veja: journalctl -u ssc -n 50 (ou $DADOS/servidor.log)"
+}
 
-IP="$(hostname -I 2>/dev/null | awk '{print $1}')" || IP=""
-IP="${IP:-IP-DESTE-COMPUTADOR}"
-SENHA_INICIAL=""
-if [ -f "$DADOS/PRIMEIRO-ACESSO.txt" ]; then
-  SENHA_INICIAL="$(sed -n 's/^Senha inicial: *//p' "$DADOS/PRIMEIRO-ACESSO.txt" | tr -d '
-' | head -n1)"
-fi
-echo
-ok "SSC $VERSAO no ar!"
-echo
-if [ -n "$SENHA_INICIAL" ]; then
-  printf '   [1;33m┌──────────────── PRIMEIRO ACESSO DO ADMINISTRADOR ────────────────┐[0m
-'
-  printf '   [1;33m│[0m  Usuário: [1madmin[0m
-'
-  printf '   [1;33m│[0m  Senha:   [1m%s[0m
-' "$SENHA_INICIAL"
-  printf '   [1;33m│[0m  Anote. No primeiro login o sistema pede uma senha nova.
-'
-  printf '   [1;33m│[0m  Também em %s/PRIMEIRO-ACESSO.txt (apagado após a troca).
-' "$DADOS"
-  printf '   [1;33m└──────────────────────────────────────────────────────────────────┘[0m
-'
-else
-  echo "   Administrador: use a senha que já foi definida (os dados foram mantidos)."
-fi
-echo
-echo "   Painel:  http://$IP:$PORTA/painel"
-echo "   TV:      http://$IP:$PORTA/tv"
-echo "   Totem:   http://$IP:$PORTA/totem"
-echo "   Seguro (HTTPS) e app instalável: https://$IP:$PORTA_HTTPS/painel"
-echo "            cada aparelho confia uma vez no certificado da clínica: http://$IP:$PORTA/certificado"
-echo
-echo "   Dados:   $DADOS   (backup automático diário em $DADOS/backups; copie para fora deste computador)"
-echo "   Licença: uso sujeito aos Termos de Licença ($PREFIXO/app/TERMOS-DE-LICENCA.md)"
-[ "$TEM_SYSTEMD" = 1 ] && echo "   Serviço: sudo systemctl status ssc  |  logs: journalctl -u ssc -f"
-echo "   Atualizar: rode o instalador da versão nova (os dados são mantidos)."
-echo "   Remover:   sudo sh $PREFIXO/desinstalar.sh"
-echo
+# A senha inicial só existe no arquivo protegido da pasta de dados (o servidor nunca a envia nem a registra no log).
+mostrar_primeiro_acesso() {
+  local senha=""
+  if [ -f "$DADOS/PRIMEIRO-ACESSO.txt" ]; then
+    senha="$(sed -n 's/^Senha inicial: *//p' "$DADOS/PRIMEIRO-ACESSO.txt" | tr -d '\r' | head -n1)"
+  fi
+  if [ -z "$senha" ]; then
+    echo "   Administrador: use a senha que já foi definida (os dados foram mantidos)."
+    return
+  fi
+  printf '   %s┌──────────────── PRIMEIRO ACESSO DO ADMINISTRADOR ────────────────┐%s\n' "$AMARELO" "$NORMAL"
+  printf '   %s│%s  Usuário: %sadmin%s\n' "$AMARELO" "$NORMAL" "$NEGRITO" "$NORMAL"
+  printf '   %s│%s  Senha:   %s%s%s\n' "$AMARELO" "$NORMAL" "$NEGRITO" "$senha" "$NORMAL"
+  printf '   %s│%s  Anote. No primeiro login o sistema pede uma senha nova.\n' "$AMARELO" "$NORMAL"
+  printf '   %s│%s  Também em %s/PRIMEIRO-ACESSO.txt (apagado após a troca).\n' "$AMARELO" "$NORMAL" "$DADOS"
+  printf '   %s└──────────────────────────────────────────────────────────────────┘%s\n' "$AMARELO" "$NORMAL"
+}
+
+mostrar_resumo() {
+  local ip
+  ip="$(hostname -I 2>/dev/null | awk '{print $1}')" || ip=""
+  ip="${ip:-IP-DESTE-COMPUTADOR}"
+  echo
+  sucesso "SSC $VERSAO no ar!"
+  echo
+  mostrar_primeiro_acesso
+  echo
+  echo "   Painel:  http://$ip:$PORTA/painel"
+  echo "   TV:      http://$ip:$PORTA/tv"
+  echo "   Totem:   http://$ip:$PORTA/totem"
+  echo "   Seguro (HTTPS) e app instalável: https://$ip:$PORTA_HTTPS/painel"
+  echo "            cada aparelho confia uma vez no certificado da clínica: http://$ip:$PORTA/certificado"
+  echo
+  echo "   Dados:   $DADOS   (backup automático diário em $DADOS/backups; copie para fora deste computador)"
+  echo "   Licença: uso sujeito aos Termos de Licença ($PREFIXO/app/TERMOS-DE-LICENCA.md)"
+  if [ "$TEM_SYSTEMD" = 1 ]; then echo "   Serviço: sudo systemctl status ssc  |  logs: journalctl -u ssc -f"; fi
+  echo "   Atualizar: rode o instalador da versão nova (os dados são mantidos)."
+  echo "   Remover:   sudo sh $PREFIXO/desinstalar.sh"
+  echo
+}
+
+# Uso: install.sh [--local <pasta com node-*.tar.gz e ssc-app.tar.gz>]
+principal() {
+  validar_ambiente
+  PASTA_TEMPORARIA="$(mktemp -d)"
+  trap 'rm -rf "$PASTA_TEMPORARIA"' EXIT
+  if [ "${1:-}" = "--local" ]; then usar_pacote_local "${2:-}"; else baixar_da_internet; fi
+  instalar_arquivos
+  preparar_usuario_e_dados
+  if [ "$TEM_SYSTEMD" = 1 ]; then criar_servico_systemd; else iniciar_sem_systemd; fi
+  liberar_firewall
+  criar_desinstalador
+  esperar_servidor
+  mostrar_resumo
+}
+
+principal "$@"
