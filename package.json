@@ -10,7 +10,7 @@
     "start": "node --disable-warning=ExperimentalWarning server/index.js",
     "dev": "node --disable-warning=ExperimentalWarning --watch server/index.js",
     "empacotar": "node scripts/empacotar.mjs",
-    "test": "node --disable-warning=ExperimentalWarning --test \"test/**/*.test.js\"",
+    "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=4 \"test/**/*.test.js\"",
     "lint": "eslint .",
     "tipos": "tsc",
     "verificar": "npm run lint && npm run tipos && npm test"
@@ -30,6 +30,7 @@
     "@types/node-forge": "^1.3.14",
     "eslint": "^9.39.5",
     "globals": "^17.15.0",
+    "playwright-core": "^1.65.2",
     "typescript": "^5.9.3"
   }
 }
