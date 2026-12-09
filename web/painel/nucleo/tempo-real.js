@@ -21,7 +21,7 @@ export function conectarTempoReal({ aoAtualizarFila, aoMudarRede, aoMudarConfigu
   const canal = io();
   canal.on('connect', () => marcarConexao(true, aoMudarConexao));
   canal.on('disconnect', () => marcarConexao(false, aoMudarConexao));
-  canal.on('atualizacao', ({ fila } = {}) => aoAtualizarFila(fila));
+  canal.on('atualizacao', (/** @type {{ fila?: string } | undefined} */ dados) => aoAtualizarFila(dados?.fila));
   canal.on('rede', () => aoMudarRede());
   canal.on('config', () => aoMudarConfiguracao());
 }

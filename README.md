@@ -255,8 +255,8 @@ web/
     componentes/  seletor de opções e campo de data com calendário
     telas/        uma pasta por tela (atendimento, agenda, emitir, cadastros, auditoria…)
     estilos/      CSS por assunto, carregado em ordem pelo index.html
-  tv/             tela da TV
-  totem/          tela do totem
+  tv/             tela da TV: chamadas na tela, fila de anúncios, campainha e voz
+  totem/          tela do totem: emissão, tela de resultado e impressão
   certificado/    página para instalar o certificado da clínica em cada aparelho
   shared/         CSS da marca, cliente da API, formatos, avisos, logos (marca/), fonte Poppins (fontes/) e PWA (pwa.js, ícones)
   sw.js           service worker (PWA), offline.html

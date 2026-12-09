@@ -100,9 +100,3 @@ export interface GrupoDoMenu {
 export type AcaoDeClique = (dados: DOMStringMap, elemento: HTMLElement) => void;
 export type DadosDoFormulario = Record<string, string | boolean>;
 
-declare global {
-  /** Cliente do Socket.IO, carregado por <script src="/socket.io/socket.io.js">. */
-  function io(): {
-    on(evento: string, ouvinte: (dados?: { fila?: string }) => void): void;
-  };
-}
