@@ -69,6 +69,6 @@ test('falha ao gerar a senha mostra o erro em tela cheia e libera os botões', a
   await pagina.click('#voltar');
   await pagina.waitForSelector('#escolha:not(.oculto)');
   assert.equal(await pagina.locator('.opcao:disabled').count(), 0);
-  assert.equal(await pagina.textContent('.opcao[data-prioridade="normal"] .descricao'), 'Consultas, exames e informações');
+  assert.equal(await pagina.textContent('.opcao[data-prioridade="normal"] .descricao'), 'Consultas, retornos e informações');
   await pagina.unroute('**/api/totem/senha');
 });

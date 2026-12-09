@@ -10,7 +10,8 @@ test('página do certificado: impressão digital, passo a passo por sistema e en
   const { pagina, servidor } = tela;
   const { impressao_digital: impressao, porta } = (await servidor.pedir('GET', '/api/https')).corpo;
   await tela.abrirTela('/certificado/');
-  await pagina.waitForSelector(`#impressao:text-is("${impressao}")`);
+  // a impressão digital tem <wbr> entre os pares (quebra de linha no celular): compara o texto inteiro
+  await pagina.waitForFunction((esperada) => document.getElementById('impressao')?.textContent === esperada, impressao);
   assert.equal(await pagina.locator('#indisponivel.oculto').count(), 1);
   assert.equal(await pagina.locator('[role=tab][aria-selected="true"]').count(), 1);
   await pagina.click('[role=tab][data-aba="android"]');

@@ -15,7 +15,7 @@ function linhaDoTipo(tipo) {
   const marcador = tipo.preferencial ? 'preferencial' : 'normal';
   return `
           <tr>
-            <td class="codigo"><span class="senha-com-tipo"><i class="ponto ${marcador}"></i>${escaparHtml(tipo.letra)}001</span></td>
+            <td class="codigo"><span class="senha-com-tipo"><i class="ponto ${marcador}"></i>${escaparHtml(tipo.letra)}</span><div class="dica">${escaparHtml(tipo.letra)}001, ${escaparHtml(tipo.letra)}002…</div></td>
             <td><strong>${escaparHtml(tipo.nome)}</strong>${tipo.descricao ? `<div class="dica">${escaparHtml(tipo.descricao)}</div>` : ''}</td>
             <td>${tipo.preferencial ? 'Preferencial' : 'Comum'}</td>
             <td>${tipo.ordem ?? ''}</td>
@@ -34,7 +34,7 @@ export async function desenharTiposDeSenha() {
     </div>
     <div class="cartao">
       <table class="tabela">
-        <thead><tr><th>Código</th><th>Nome no totem</th><th>Fila</th><th>Ordem</th><th>Situação</th><th></th></tr></thead>
+        <thead><tr><th>Letra</th><th>Nome no totem</th><th>Fila</th><th>Ordem</th><th>Situação</th><th></th></tr></thead>
         <tbody>${estadoDoPainel.tiposDeSenha.map(linhaDoTipo).join('')}
         </tbody>
       </table>
@@ -58,8 +58,7 @@ function abrirCadastroDeTipo(existente) {
       <label>Descrição (texto menor do botão, opcional)
         <input name="descricao" maxlength="120" value="${escaparHtml(tipo.descricao)}" placeholder="Ex.: Coleta e entrega de resultados"></label>
       <div class="linha-campos">
-        <label>Letra do código <span class="dica">Ex.: E → E001</span>
-          <input name="letra" required maxlength="1" pattern="[A-Za-z]" value="${escaparHtml(tipo.letra)}" class="campo-letra"></label>
+        <label>Letra do código <input name="letra" required maxlength="1" pattern="[A-Za-z]" value="${escaparHtml(tipo.letra)}" class="campo-letra"><span class="dica">Ex.: E → senhas E001, E002…</span></label>
         <label>Ordem no totem <input name="ordem" type="number" min="1" max="99" value="${tipo.ordem}"></label>
       </div>
       <label class="linha-check"><input type="checkbox" name="preferencial" ${tipo.preferencial ? 'checked' : ''}> Preferencial (chamado antes dos comuns)</label>

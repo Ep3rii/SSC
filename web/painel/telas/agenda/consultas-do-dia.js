@@ -4,6 +4,7 @@ import { dataIsoLocal, horaMinutoLocal } from '../../../shared/formatos-de-data.
 import { seloDeStatus } from '../../../shared/selo-de-status.js';
 import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
 import { diaPorExtenso } from './calendario-da-agenda.js';
+import { comPlural } from '../../../shared/plural.js';
 
 /** @typedef {Agendamento & { ehHoje: boolean, horarioPassou: boolean }} SituacaoDaConsulta */
 /** @type {{ quando: (consulta: SituacaoDaConsulta) => boolean, classes: string, atributos: string, rotulo: string, texto: string }[]} */
@@ -52,12 +53,12 @@ function linhaDaConsulta(consulta) {
   const senha = consulta.senha_codigo ? `<span class="codigo">${escaparHtml(consulta.senha_codigo)}</span><div>${seloDeStatus(consulta.senha_status)}</div>` : '';
   return `
             <tr class="${consulta.status === 'cancelado' ? 'riscado' : ''}">
-              <td><strong>${escaparHtml(consulta.hora)}</strong></td>
-              <td>${escaparHtml(consulta.paciente)}${extra(consulta.telefone)}${extra(consulta.observacoes, true)}</td>
-              <td>${escaparHtml(consulta.profissional_nome || '—')}${extra(consulta.consultorio_nome)}</td>
-              <td>${seloDeStatus(consulta.status)}</td>
-              <td>${senha}</td>
-              <td><div class="acoes">${acoesDaConsulta(consulta)}</div></td>
+              <td data-rotulo="Hora"><strong>${escaparHtml(consulta.hora)}</strong></td>
+              <td data-rotulo="Paciente">${escaparHtml(consulta.paciente)}${extra(consulta.telefone)}${extra(consulta.observacoes, true)}</td>
+              <td data-rotulo="Profissional">${escaparHtml(consulta.profissional_nome || '—')}${extra(consulta.consultorio_nome)}</td>
+              <td data-rotulo="Status">${seloDeStatus(consulta.status)}</td>
+              <td data-rotulo="Senha">${senha || '<span class="dica">—</span>'}</td>
+              <td class="celula-acoes"><div class="acoes">${acoesDaConsulta(consulta)}</div></td>
             </tr>`;
 }
 
@@ -65,14 +66,14 @@ function linhaDaConsulta(consulta) {
 export function cartaoDoDia(consultasDoDia) {
   const ativas = consultasDoDia.filter(({ status }) => status !== 'cancelado').length;
   const tabela = consultasDoDia.length ? `
-        <div class="tabela-rolagem"><table class="tabela">
-          <thead><tr><th>Hora</th><th>Paciente</th><th>Profissional</th><th>Status</th><th>Senha</th><th></th></tr></thead>
+        <div class="tabela-rolagem"><table class="tabela em-cartoes">
+          <thead><tr><th>Hora</th><th>Paciente</th><th>Profissional</th><th>Status</th><th>Senha</th><th><span class="sr-only">Ações</span></th></tr></thead>
           <tbody>${consultasDoDia.map(linhaDaConsulta).join('')}
           </tbody>
-        </table></div>` : '<div class="vazio-msg">Nenhum agendamento neste dia.<br><button class="btn claro vazio-acao" data-acao="novoAgendamento">+ Agendar neste dia</button></div>';
+        </table></div>` : '<div class="vazio-msg">Nenhuma consulta neste dia.<br><button class="btn claro vazio-acao" data-acao="novoAgendamento">+ Agendar neste dia</button></div>';
   return `
       <section class="cartao dia-agenda">
-        <h2><span class="dia-titulo">${diaPorExtenso(estadoDoPainel.dataDaAgenda)}</span><span class="contador">${ativas} agendamento(s)</span></h2>
+        <h2><span class="dia-titulo">${diaPorExtenso(estadoDoPainel.dataDaAgenda)}</span><span class="contador">${comPlural(ativas, 'consulta', 'consultas')}</span></h2>
         ${tabela}
       </section>`;
 }

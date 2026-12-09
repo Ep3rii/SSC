@@ -4,7 +4,7 @@ const { ErroHttp } = require('../comum/erro-http');
 
 /** Quem toda clínica já tinha antes dos tipos cadastráveis; também é o começo de uma instalação nova. */
 const TIPOS_DE_SENHA_INICIAIS = [
-  { nome: 'Atendimento Normal', letra: 'N', descricao: 'Consultas, exames e informações', preferencial: 0, ativo: 1, ordem: 1 },
+  { nome: 'Atendimento Normal', letra: 'N', descricao: 'Consultas, retornos e informações', preferencial: 0, ativo: 1, ordem: 1 },
   {
     nome: 'Preferencial', letra: 'P', descricao: 'Idosos 60+, gestantes, lactantes, PcD, autistas e pessoas com criança de colo',
     preferencial: 1, ativo: 1, ordem: 2,

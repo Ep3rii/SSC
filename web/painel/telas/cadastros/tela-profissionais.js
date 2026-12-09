@@ -6,6 +6,7 @@ import { registrarAcoes } from '../../nucleo/acoes-de-clique.js';
 import { carregarLocais, carregarProfissionais } from '../../nucleo/cadastros-carregados.js';
 import { areaDeConteudo } from '../../nucleo/elementos-da-pagina.js';
 import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
+import { estadoVazio } from '../../nucleo/estado-vazio.js';
 import { abrirJanela } from '../../nucleo/janela-modal.js';
 import { opcoesDeConsultorio } from '../../nucleo/opcoes-de-consultorio.js';
 import { renderizar } from '../../nucleo/renderizacao.js';
@@ -31,7 +32,11 @@ export async function desenharProfissionais() {
         <thead><tr><th>Nome</th><th>Especialidade</th><th>Consultório</th><th>Situação</th><th></th></tr></thead>
         <tbody>${profissionais.map(linhaDoProfissional).join('')}
         </tbody>
-      </table>` : '<p class="vazio-msg">Nenhum profissional cadastrado.</p>';
+      </table>` : estadoVazio({
+    titulo: 'Nenhum profissional cadastrado',
+    texto: 'Cadastre quem atende por agendamento (médicos, dentistas, psicólogos…). A agenda só marca consultas para profissionais cadastrados.',
+    passo: { rotulo: '+ Novo profissional', perfil: 'gerente', acao: 'editarProfissional' },
+  });
   areaDeConteudo().innerHTML = `
     <div class="cabecalho">
       <div><h1>Profissionais</h1><div class="subtitulo">Quem atende por agendamento. O consultório informado recebe a senha do paciente no check-in.</div></div>

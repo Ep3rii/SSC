@@ -9,6 +9,7 @@ import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
 import { renderizar } from '../../nucleo/renderizacao.js';
 import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
 import { indicadoresDoDia, senhasPorHora } from './indicadores-do-relatorio.js';
+import { comPlural } from '../../../shared/plural.js';
 
 /** @param {RelatorioDoDia} relatorio @returns {string} */
 function cartaoDasChamadasPorAtendente({ porUsuario }) {
@@ -78,7 +79,7 @@ async function encerrarPendentes() {
   if (!window.confirm(`Cancelar ${total} senha${plural} pendente${plural} (hoje e dias anteriores)?\nElas sairão da fila e da TV.`)) return;
   /** @type {{ encerradas: number }} */
   const { encerradas } = await chamarApi('/admin/encerrar-dia', { metodo: 'POST' });
-  mostrarAviso(`${encerradas} senha(s) encerrada(s).`, 'ok');
+  mostrarAviso(`${comPlural(encerradas, 'senha encerrada', 'senhas encerradas')}.`, 'ok');
   renderizar();
 }
 

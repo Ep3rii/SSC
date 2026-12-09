@@ -10,8 +10,9 @@ const { lerFiltroDeAgendamentos, validarAgendamento } = require('./validar-agend
 const STATUS_PELO_PAINEL = /** @type {const} */ (['agendado', 'faltou', 'cancelado', 'atendido']);
 
 /** Sem o nome do paciente: este texto vai para a auditoria. @param {Agendamento} agendamento @returns {string} */
-function descreverAgendamento({ id, data, hora, profissional_id: profissionalId }) {
-  return `id ${id}: ${data} ${hora}, profissional id ${profissionalId}`;
+function descreverAgendamento({ id, data, hora, profissional_id: profissionalId, profissional_nome: profissional }) {
+  const [ano, mes, dia] = data.split('-');
+  return `consulta ${id}: ${dia}/${mes}/${ano} às ${hora}, ${profissional || `profissional ${profissionalId}`}`;
 }
 
 /** @param {Componentes} componentes @returns {TipoRouter} */

@@ -5,12 +5,24 @@ main { width: min(54rem, 100%); margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
 h1 { font-size: 1.7rem; margin-bottom: .8rem; }
 .intro { color: var(--cinza); line-height: 1.65; margin-bottom: 1.8rem; }
 .cartao { background: #fff; border-radius: var(--raio); box-shadow: var(--sombra); padding: 1.6rem 1.8rem; margin-bottom: 1.2rem; }
-.passo { display: grid; grid-template-columns: auto 1fr; gap: 1.2rem; }
+.passo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.2rem; }
+.passo > div { min-width: 0; }
 .numero { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--verde-texto); color: #fff; font-weight: 700; }
 .passo h2 { font-size: 1.15rem; margin: .35rem 0 .8rem; }
 .passo p { line-height: 1.6; margin-bottom: .8rem; }
 .link-alt { margin-left: 1rem; color: var(--azul); }
 code { padding: .1rem .35rem; border-radius: .3rem; background: var(--nevoa); font-size: .85em; overflow-wrap: anywhere; }
+/* comandos para copiar: numa linha só, com rolagem, para nunca quebrar no meio de uma palavra */
+.instrucoes code { display: block; width: fit-content; max-width: 100%; margin-top: .35rem; padding: .45rem .6rem; overflow-x: auto; overflow-wrap: normal; white-space: pre; }
+/* impressão digital: quebra só entre os pares (o certificado.js põe <wbr> depois de cada ":") */
+#impressao { display: inline-block; overflow-wrap: normal; word-break: normal; font-size: .9em; letter-spacing: .02em; }
+.instrucoes { list-style: lower-alpha; }
+@media (max-width: 480px) {
+  .cartao { padding: 1.3rem 1.1rem; }
+  .passo { grid-template-columns: 1fr; gap: .4rem; }
+  .passo .numero { width: 2rem; height: 2rem; }
+  .link-alt { display: inline-block; margin: .6rem 0 0; }
+}
 .abas { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
 .abas button { padding: .45rem .9rem; border: 1.5px solid var(--borda-campo); border-radius: 999px; background: #fff; color: var(--marinho); font-weight: 500; }
 .abas button[aria-selected="true"] { background: var(--verde-texto); border-color: var(--verde-texto); color: #fff; font-weight: 700; }

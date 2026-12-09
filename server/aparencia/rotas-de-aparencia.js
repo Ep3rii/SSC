@@ -4,6 +4,9 @@ const express = require('express');
 const { cssDoTema, gerarTemaDaClinica } = require('./tema-da-clinica');
 const { TAMANHO_MAXIMO_BYTES } = require('./logo-da-clinica');
 
+/** Aberto direto no navegador, um SVG seria uma página: nada de script, nada vindo de fora. */
+const CSP_DO_LOGO_SVG = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox";
+
 /** @param {Componentes} componentes @returns {TipoRouter} */
 function criarRotasDeAparencia({ auditoria, configuracoes, controleDeAcesso, logoDaClinica, notificador }) {
   const rotas = express.Router();
@@ -20,7 +23,8 @@ function criarRotasDeAparencia({ auditoria, configuracoes, controleDeAcesso, log
       resposta.status(404).end();
       return;
     }
-    resposta.type(logo.tipo).set('Cache-Control', 'no-cache').sendFile(logo.arquivo);
+    if (logo.formato === 'svg') resposta.set('Content-Security-Policy', CSP_DO_LOGO_SVG);
+    resposta.set({ 'Content-Type': logo.tipo, 'Cache-Control': 'no-cache' }).sendFile(logo.arquivo);
   });
 
   // o corpo é a imagem em si; o tamanho e o formato real são conferidos por LogoDaClinica

@@ -54,7 +54,7 @@
 .form-secoes .duas-colunas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem 3rem; align-items: start; }
 .form-secoes .duas-colunas > div { display: flex; flex-direction: column; gap: .8rem; }
 .form-secoes code { overflow-wrap: anywhere; }
-@media (max-width: 1100px) { .form-secoes .duas-colunas { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .form-secoes .duas-colunas { grid-template-columns: minmax(0, 1fr); } }
 
 /* botão "Instalar app" (PWA) no menu lateral */
 .botao-app {

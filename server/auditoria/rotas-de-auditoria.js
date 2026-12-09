@@ -8,6 +8,7 @@ const { ErroHttp } = require('../comum/erro-http');
 const { CATEGORIAS_DE_AUDITORIA } = require('./categorias-de-auditoria');
 const { gerarCsvDaAuditoria } = require('./csv-da-auditoria');
 const { verificarIntegridade } = require('./verificar-integridade');
+const { comPlural } = require('../comum/plural');
 
 /** @param {Request['query']} consulta @param {Relogio} relogio @returns {FiltroDeAuditoria} */
 function lerFiltro(consulta, relogio) {
@@ -42,7 +43,7 @@ function criarRotasDeAuditoria({ auditoria, banco, consultaDeAuditoria, controle
   rotas.get('/api/admin/auditoria.csv', somenteAdmin, (requisicao, resposta) => {
     const filtro = lerFiltro(requisicao.query, relogio);
     const registros = consultaDeAuditoria.listarParaExportar(filtro);
-    auditoria.registrarDaRequisicao(requisicao, 'auditoria_exportada', `${registros.length} registro(s) de ${filtro.de} a ${filtro.ate}`);
+    auditoria.registrarDaRequisicao(requisicao, 'auditoria_exportada', `${comPlural(registros.length, 'registro', 'registros')} de ${filtro.de} a ${filtro.ate}`);
     resposta.setHeader('Content-Type', 'text/csv; charset=utf-8');
     resposta.setHeader('Content-Disposition', `attachment; filename="ssc-auditoria-${filtro.de}_a_${filtro.ate}.csv"`);
     resposta.send(gerarCsvDaAuditoria(registros));

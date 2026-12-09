@@ -50,8 +50,11 @@
 .dia-agenda .tabela td:nth-child(1), .dia-agenda .tabela td:nth-child(4), .dia-agenda .tabela td:nth-child(5) { white-space: nowrap; }
 .dia-agenda .tabela td:nth-child(2), .dia-agenda .tabela td:nth-child(3) { min-width: 8.5rem; }
 .dia-agenda .tabela .dica { white-space: normal; }
+.dia-agenda .tabela td:nth-child(2) { min-width: 10rem; }
+/* ações em até duas linhas (Check-in em cima; Editar, Faltou e Desmarcar embaixo): a tabela nunca estoura o cartão */
 .dia-agenda .tabela td:last-child { width: 1%; }
-.dia-agenda .tabela .acoes { display: flex; flex-wrap: nowrap; align-items: center; gap: .1rem; justify-content: flex-end; }
+.dia-agenda .tabela .acoes { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .1rem; justify-content: flex-end; width: 13.5rem; }
+.dia-agenda .tabela .acoes .btn.claro { flex-basis: 100%; }
 .dia-agenda .tabela .acoes .btn.link { padding-inline: .45rem; }
 
 /* seletor de horários do agendamento */

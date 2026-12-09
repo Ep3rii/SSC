@@ -38,10 +38,10 @@ export function secaoDaAparencia(salvas, logo) {
         <legend>Aparência</legend>
         <div class="duas-colunas">
         <div>
-          <span class="rotulo-campo">Logo da clínica <span class="dica">PNG, JPEG ou WebP, até 1 MB. Aparece no painel, na TV, no totem e na senha impressa.</span></span>
+          <span class="rotulo-campo">Logo da clínica <span class="dica">PNG, JPEG, WebP ou SVG, até 1 MB. Aparece no painel, na TV, no totem e na senha impressa.</span></span>
           <div class="logo-atual" id="logo-atual">${previaDoLogo(logo)}</div>
           <div class="acoes-logo">
-            <label class="btn secundario pequeno">Enviar logo<input type="file" id="arquivo-logo" accept="image/png,image/jpeg,image/webp" hidden></label>
+            <label class="btn secundario pequeno">Enviar logo<input type="file" id="arquivo-logo" accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg" hidden></label>
             <button type="button" class="btn secundario pequeno" id="remover-logo" ${logo ? '' : 'hidden'}>Remover logo</button>
           </div>
         </div>

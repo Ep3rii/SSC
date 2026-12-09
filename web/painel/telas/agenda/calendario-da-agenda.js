@@ -23,7 +23,7 @@ function botaoDoDia(dia, mesVisivel, quantidades) {
   const escolhido = iso === estadoDoPainel.dataDaAgenda;
   const quantidade = quantidades[iso] || 0;
   const classes = classesDoDia(dia, mesVisivel, { hoje: iso === hoje, escolhido });
-  const consultas = quantidade ? `, ${quantidade} ${quantidade === 1 ? 'agendamento' : 'agendamentos'}` : '';
+  const consultas = quantidade ? `, ${quantidade} ${quantidade === 1 ? 'consulta' : 'consultas'}` : '';
   return `<button class="${classes}" data-acao="diaCalendario" data-data="${iso}" tabindex="${escolhido ? 0 : -1}"
       aria-label="${diaPorExtenso(iso)} de ${dia.getFullYear()}${iso === hoje ? ', hoje' : ''}${consultas}" ${escolhido ? 'aria-current="date"' : ''}>
       <span class="num">${dia.getDate()}</span>${quantidade ? `<span class="qtd">${quantidade}</span>` : ''}</button>`;

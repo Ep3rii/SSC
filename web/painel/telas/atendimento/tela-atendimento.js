@@ -12,6 +12,7 @@ import { atendimentoNaTela } from './estado-do-atendimento.js';
 import { cartaoDaFila, cartaoDosAgendados } from './listas-do-atendimento.js';
 import { resumirAtendimento } from './resumo-do-atendimento.js';
 import { blocoDaSenhaAtual, botoesDaSenhaAtual } from './senha-em-atendimento.js';
+import { estadoVazio } from '../../nucleo/estado-vazio.js';
 import { ligarSeletorDeLocal, opcoesDeLocal, seletorDeLocal } from './seletor-de-local.js';
 
 /** Primeira vez neste computador: escolher o guichê ou consultório. @returns {void} */
@@ -21,7 +22,11 @@ function desenharEscolhaDoLocal() {
       <section class="cartao escolha-local">
         <h2>Em qual local você está atendendo?</h2>
         <p class="dica escolha-dica">A escolha fica salva neste computador. Para trocar depois, clique no nome do local no topo da tela.</p>
-        ${opcoesDeLocal() || '<p class="vazio-msg">Nenhum guichê ou consultório cadastrado ainda. Um gerente ou administrador cadastra em Gestão › Guichês e consultórios.</p>'}
+        ${opcoesDeLocal() || estadoVazio({
+    titulo: 'Nenhum guichê ou consultório cadastrado',
+    texto: 'Cadastre os guichês da recepção e os consultórios com os nomes que devem aparecer na TV. Depois, cada computador escolhe aqui onde atende.',
+    passo: { rotulo: 'Cadastrar guichês e consultórios', perfil: 'gerente', tela: 'locais' },
+  })}
       </section>`;
   ligarSeletorDeLocal();
 }

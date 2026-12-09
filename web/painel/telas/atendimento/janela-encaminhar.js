@@ -31,7 +31,7 @@ export async function abrirEncaminhamento(senhaId) {
     corpo: `
       <label>Paciente agendado hoje
         <select name="agendamento_id" id="enc-agendamento">
-          <option value="">— Sem agendamento (encaixe/avulso) —</option>
+          <option value="">— Sem consulta marcada (encaixe ou avulso) —</option>
           ${agenda.map(opcaoDoAgendado).join('')}
         </select>
       </label>

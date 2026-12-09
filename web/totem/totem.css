@@ -97,13 +97,13 @@ html, body { height: 100%; overflow: hidden; user-select: none; -webkit-user-sel
   }
   .impressao .i-logo { height: 18mm; margin: -3mm 0 -2mm; }
   .impressao .i-clinica { font-size: 10pt; font-weight: 500; }
-  .impressao .i-rotulo { margin-top: 5mm; font-size: 10pt; font-weight: 500; letter-spacing: .3em; }
+  .impressao .i-rotulo { margin-top: 5mm; font-size: 10pt; font-weight: 700; letter-spacing: .3em; }
   .impressao .i-codigo { font-size: 50pt; font-weight: 700; line-height: 1.05; }
   .impressao .i-tipo { font-size: 11pt; font-weight: 700; }
-  .impressao .i-frente { font-size: 9.5pt; margin-top: .5mm; }
+  .impressao .i-frente { font-size: 9.5pt; font-weight: 500; margin-top: .5mm; }
   .impressao .i-corte { margin: 4mm 0 3mm; border-top: 1px dashed #000; }
   .impressao .i-rodape { font-size: 9.5pt; font-weight: 500; }
-  .impressao .i-data { margin-top: 1.5mm; font-size: 8.5pt; }
+  .impressao .i-data { margin-top: 1.5mm; font-size: 9.5pt; font-weight: 500; }
 }
 
 /* mais de três tipos de senha: duas colunas, botões mais baixos */
@@ -117,4 +117,20 @@ html, body { height: 100%; overflow: hidden; user-select: none; -webkit-user-sel
 @media print {
   /* impressora térmica: o logo colorido da clínica sai em tons de cinza */
   .com-logo-da-clinica .impressao .i-logo { height: 14mm; max-width: 60mm; margin: 0 auto 1mm; filter: grayscale(1) contrast(1.2); }
+}
+
+/* nome da clínica ao lado do logo, como na TV */
+.marca-totem { display: flex; align-items: center; gap: 2vw; min-width: 0; }
+.marca-totem .divisor { flex: none; width: 2px; height: 4vh; background: var(--borda); }
+.marca-totem .clinica { font-size: clamp(1.1rem, 2.2vh, 2.6rem); color: var(--cinza); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Totem em paisagem (monitor deitado): botões em grade com letra grande, e tudo na mesma margem */
+@media (orientation: landscape) {
+  .topo, .conteudo, .rodape { padding-left: 6vw; padding-right: 6vw; }
+  .topo .logo { margin-left: 0; }
+  .conteudo { gap: 5vh; }
+  .opcoes, .opcoes.em-duas-colunas { display: grid; grid-template-columns: repeat(auto-fit, minmax(26vw, 1fr)); gap: 3vh 2vw; }
+  .opcao, .opcoes.em-duas-colunas .opcao { min-height: 24vh; padding: 3vh 2.4vw; }
+  .opcao .titulo, .opcoes.em-duas-colunas .opcao .titulo { font-size: clamp(1.8rem, 5.2vh, 4.4rem); }
+  .opcao .descricao, .opcoes.em-duas-colunas .opcao .descricao { font-size: clamp(1.1rem, 2.8vh, 2.4rem); }
 }

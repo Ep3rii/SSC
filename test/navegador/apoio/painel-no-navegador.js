@@ -46,9 +46,14 @@ class PainelNoNavegador {
     await this.pagina.goto(`${this.servidor.base}/painel/${aba ? `?aba=${aba}` : ''}`);
   }
 
-  /** Primeiro acesso já concluído pela API, com os locais de exemplo; entra pela tela de login. @returns {Promise<void>} */
-  async entrarComoAdmin() {
-    await this.servidor.cadastrarLocaisDeExemplo(await this.servidor.entrarComoAdmin());
+  /**
+   * Primeiro acesso já concluído pela API; entra pela tela de login.
+   * @param {{ comLocaisDeExemplo?: boolean }} [opcoes] false simula a instalação nova, sem guichês e consultórios
+   * @returns {Promise<void>}
+   */
+  async entrarComoAdmin({ comLocaisDeExemplo = true } = {}) {
+    const token = await this.servidor.entrarComoAdmin();
+    if (comLocaisDeExemplo) await this.servidor.cadastrarLocaisDeExemplo(token);
     await this.abrir();
     await this.pagina.fill('#form-login [name=usuario]', 'admin');
     await this.pagina.fill('#form-login [name=senha]', SENHA_DO_ADMIN);

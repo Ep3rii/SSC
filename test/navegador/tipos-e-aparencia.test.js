@@ -72,7 +72,7 @@ test('logo da clínica substitui o do SSC, que fica só na assinatura discreta',
   await totem.waitForSelector('.topo .logo[src^="/marca/logo-da-clinica"]');
   assert.match(await totem.getAttribute('.impressao .i-logo', 'src'), /^\/marca\/logo-da-clinica/);
   // no menu recolhido, um logo largo ficaria ilegível: entra o selo com as iniciais da clínica
-  assert.equal(await pagina.textContent('.marca .simbolo-da-clinica'), 'SC');
+  assert.equal(await pagina.textContent('.marca .simbolo-da-clinica'), 'C');
   assert.ok(await pagina.isVisible('.marca .simbolo-da-clinica'));
   assert.ok(await pagina.isVisible('.cores-personalizadas'));
   await pagina.click('.opcao-paleta:has-text("Grafite")');
@@ -81,5 +81,12 @@ test('logo da clínica substitui o do SSC, que fica só na assinatura discreta',
   await pagina.waitForSelector('#remover-logo', { state: 'hidden' });
   await tv.waitForSelector('.topo .logo[src="/shared/marca/ssc-logo-horizontal-cor.svg"]');
   assert.equal(await tv.isVisible('.rodape .assinatura-ssc'), false);
+  // sem logo, nada de selo com iniciais (nem no menu, nem na barra do topo das telas estreitas)
+  await pagina.waitForFunction(() => !document.documentElement.classList.contains('com-logo-da-clinica'));
+  assert.equal(await pagina.isVisible('.marca .simbolo-da-clinica'), false);
+  await pagina.setViewportSize({ width: 800, height: 1000 });
+  assert.equal(await pagina.isVisible('.topo-marca .simbolo-da-clinica'), false);
+  assert.ok(await pagina.isVisible('.topo-marca .simbolo'));
+  await pagina.setViewportSize({ width: 1366, height: 768 });
   assert.deepEqual(tela.errosDaPagina, []);
 });

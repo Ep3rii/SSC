@@ -27,6 +27,7 @@ async function carregarConfiguracao() {
     if (!tela.ocupada()) desenharOpcoesDoTotem(publica.tipos_de_senha);
     else tela.aoVoltarAoInicio(() => desenharOpcoesDoTotem(publica.tipos_de_senha));
     Object.assign(configuracao, { nomeDaClinica: publica.nome_clinica, comImpressao: publica.totem_impressao });
+    elementoDoTotem('#nome-clinica').textContent = publica.nome_clinica;
     elementoDoTotem('#mensagem').textContent = publica.totem_mensagem || 'Escolha o tipo de atendimento';
     elementoDoTotem('#rodape-titulo').textContent = tituloDoRodape(publica.totem_impressao);
     document.title = `${publica.nome_clinica} - Totem`;

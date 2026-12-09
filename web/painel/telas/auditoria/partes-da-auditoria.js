@@ -2,7 +2,8 @@
 import { escaparHtml } from '../../../shared/escapar-html.js';
 import { dataBrasileira, dataIsoLocal } from '../../../shared/formatos-de-data.js';
 import { inicioDoPeriodo } from './filtro-da-auditoria.js';
-import { ACOES_DE_ALERTA, ROTULO_DA_ACAO, ROTULO_DA_CATEGORIA } from './rotulos-da-auditoria.js';
+import { ACOES_COM_CONFIGURACOES, ACOES_DE_ALERTA, ROTULO_DA_ACAO, ROTULO_DA_CATEGORIA, ROTULO_DA_CONFIGURACAO } from './rotulos-da-auditoria.js';
+import { comPlural } from '../../../shared/plural.js';
 
 /**
  * @typedef {{ id: number, quando: string, usuario: string | null, acao: string, detalhe: string | null, ip: string | null, categoria: string }} RegistroNaTela
@@ -14,7 +15,7 @@ import { ACOES_DE_ALERTA, ROTULO_DA_ACAO, ROTULO_DA_CATEGORIA } from './rotulos-
 export function faixaDaIntegridade(resultado) {
   if (!resultado) return '';
   const texto = resultado.integra
-    ? `<strong>Trilha íntegra.</strong> ${resultado.verificados} registro(s) verificados: nenhum foi alterado ou removido.`
+    ? `<strong>Trilha íntegra.</strong> ${comPlural(resultado.verificados, 'registro verificado', 'registros verificados')}: nenhum foi alterado ou removido.`
     : `<strong>Atenção: a trilha foi alterada.</strong> Problema no registro nº ${resultado.problema_id} (${escaparHtml(resultado.motivo)}). Preserve o servidor e os backups e veja docs/SEGURANCA.md.`;
   return `<div class="faixa-integridade ${resultado.integra ? 'ok' : 'problema'}" role="status">
       ${texto}
@@ -67,6 +68,12 @@ export function resumoDaAuditoria({ total, logins, falhas, bloqueios, administra
     </div>`;
 }
 
+/** Detalhe legível: chaves de configuração viram nomes ("nome_clinica" → "Nome da clínica"). @param {RegistroNaTela} registro @returns {string} */
+function detalheNaTela({ acao, detalhe }) {
+  if (!detalhe || !ACOES_COM_CONFIGURACOES.includes(acao)) return detalhe ?? '';
+  return detalhe.split(', ').map((chave) => ROTULO_DA_CONFIGURACAO[chave] ?? chave).join(', ');
+}
+
 /** @param {RegistroNaTela} registro @returns {string} */
 function linhaDoRegistro(registro) {
   const alerta = ACOES_DE_ALERTA.includes(registro.acao);
@@ -74,11 +81,11 @@ function linhaDoRegistro(registro) {
   return `
           <tr class="${alerta ? 'linha-alerta' : ''}">
             <td class="nowrap">${dataBrasileira(registro.quando)} <strong>${escaparHtml(registro.quando.slice(11, 19))}</strong></td>
-            <td>${registro.usuario ? escaparHtml(registro.usuario) : '<span class="dica">sistema</span>'}</td>
+            <td>${registro.usuario ? escaparHtml(registro.usuario) : `<span class="dica">${alerta ? '—' : 'sistema'}</span>`}</td>
             <td><span class="selo cat-${registro.categoria}">${ROTULO_DA_CATEGORIA[registro.categoria] || registro.categoria}</span></td>
-            <td>${alerta ? `<span class="selo cancelada">${acao}</span>` : acao}</td>
-            <td>${escaparHtml(registro.detalhe || '')}</td>
-            <td class="dica">${escaparHtml(registro.ip || '')}</td>
+            <td>${alerta ? `<strong class="acao-alerta">${acao}</strong>` : acao}</td>
+            <td>${escaparHtml(detalheNaTela(registro))}</td>
+            <td class="celula-ip">${registro.ip ? escaparHtml(registro.ip) : '<span class="dica">—</span>'}</td>
           </tr>`;
 }
 
@@ -91,9 +98,9 @@ export function tabelaDaAuditoria({ itens, total, pagina, paginas }) {
         </tbody>
       </table></div>
       <div class="paginacao">
-        <span class="dica">${total} registro(s) · página ${pagina} de ${paginas}</span>
+        <span class="dica">${comPlural(total, 'registro', 'registros')} · página ${pagina} de ${paginas}</span>
         <span>
-          <button class="btn pequeno secundario" data-acao="audPagina" data-delta="-1" ${pagina <= 1 ? 'disabled' : ''}>‹ Anteriores</button>
+          <button class="btn pequeno secundario" data-acao="audPagina" data-delta="-1" ${pagina <= 1 ? 'disabled' : ''}>‹ Mais recentes</button>
           <button class="btn pequeno secundario" data-acao="audPagina" data-delta="1" ${pagina >= paginas ? 'disabled' : ''}>Mais antigos ›</button>
         </span>
       </div>`;

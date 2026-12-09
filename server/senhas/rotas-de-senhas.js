@@ -11,7 +11,9 @@ const STATUS_PELO_PAINEL = /** @type {const} */ (['aguardando', 'em_atendimento'
 /** @param {Senha} senha @returns {string} */
 function descreverEmissao({ codigo, fila, prioridade, tipo_nome: tipo }) {
   const onde = fila === 'recepcao' ? `recepção, contingência, ${tipo}` : 'consultório';
-  return `${codigo} (${onde}${prioridade ? ', preferencial' : ''})`;
+  // o tipo "Preferencial" já diz a preferência: sem repetir "Preferencial, preferencial"
+  const preferencia = prioridade && !/preferencial/i.test(onde) ? ', preferencial' : '';
+  return `${codigo} (${onde}${preferencia})`;
 }
 
 /** @param {Senha} senha @param {Local} local @returns {string} */

@@ -58,7 +58,7 @@ Gerentes só criam e alteram atendentes. Ninguém pode desativar o próprio usu�
 - **Entradas:** corpo JSON limitado a 100 KB; textos cortados no tamanho máximo de cada campo; valores de configuração validados por lista.
 - **Banco de dados:** só consultas parametrizadas, sem montar SQL com dados do usuário.
 - **Telas:** todo texto vindo do banco é escapado antes de aparecer (proteção contra XSS).
-- **Logo da clínica:** só o administrador envia. O formato é conferido pelos primeiros bytes do arquivo (PNG, JPEG ou WebP, até 1 MB), e não pelo nome ou pelo tipo declarado. SVG é recusado, porque pode carregar script. O logo é servido com o tipo correto e `nosniff`.
+- **Logo da clínica:** só o administrador envia, até 1 MB. O formato é conferido pelo conteúdo do arquivo, e não pelo nome ou pelo tipo declarado: PNG, JPEG, WebP ou SVG. O SVG é um documento que poderia carregar script, por isso passa por duas barreiras: no envio, é recusado se tiver script, eventos, animações, conteúdo embutido, DOCTYPE/entidades ou links para fora do arquivo; ao ser servido, vai com `Content-Security-Policy: sandbox` e sem permissão para scripts, mesmo se aberto direto no navegador. Todo logo é servido com o tipo correto e `nosniff`.
 - **Cores da clínica:** só no formato `#RRGGBB`, conferido antes de virar folha de estilo: nenhum texto livre entra no CSS.
 - **Erros internos:** mostram só "Erro interno do servidor". Os detalhes vão para o log do servidor.
 - **Tempo real:** o Socket.IO só envia avisos de atualização e as chamadas públicas da TV.

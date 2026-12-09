@@ -79,3 +79,40 @@ test('só o administrador muda o logo', async () => {
   const tokenDoGerente = await servidor.criarUsuarioPronto(token, { nome: 'Gil', usuario: 'gil', perfil: 'gerente' });
   assert.equal((await enviarLogo(PNG, 'image/png', tokenDoGerente)).status, 403);
 });
+
+const SVG_LIMPO = '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 40"><style>.a{fill:#B0264F}</style>'
+  + '<defs><linearGradient id="g"><stop offset="0" stop-color="#4A0B1F"/></linearGradient></defs>'
+  + '<circle class="a" cx="20" cy="20" r="18"/><use href="#g"/><text x="44" y="26" fill="url(#g)">Clínica</text></svg>';
+
+test('logo em SVG: aceito quando limpo e servido sem poder rodar script, mesmo aberto direto', async () => {
+  const resposta = await enviarLogo(SVG_LIMPO, 'image/svg+xml');
+  assert.equal(resposta.status, 200, await resposta.text());
+  const endereco = (await servidor.pedir('GET', '/api/config')).corpo.logo_da_clinica;
+  const imagem = await fetch(servidor.base + endereco);
+  assert.equal(imagem.headers.get('content-type'), 'image/svg+xml; charset=utf-8');
+  assert.match(imagem.headers.get('content-security-policy'), /sandbox/);
+  assert.match(imagem.headers.get('content-security-policy'), /script-src 'none'|default-src 'none'/);
+  assert.equal(await imagem.text(), SVG_LIMPO);
+});
+
+test('logo em SVG: recusa script, eventos, links externos, conteúdo embutido e entidades', async () => {
+  const perigosos = [
+    '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>',
+    '<svg xmlns="http://www.w3.org/2000/svg"><a href="javascript:alert(1)"><text>x</text></a></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg"><image href="https://exemplo.com/rastreio.png"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg"><foreignObject><body xmlns="http://www.w3.org/1999/xhtml"/></foreignObject></svg>',
+    '<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY a "aaaa">]><svg xmlns="http://www.w3.org/2000/svg">&a;</svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg"><style>@import url(https://exemplo.com/x.css);</style></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg"><set attributeName="href" to="javascript:alert(1)"/></svg>',
+    '<html><body>não é svg</body></html>',
+  ];
+  for (const svg of perigosos) assert.equal((await enviarLogo(svg, 'image/svg+xml')).status, 400, svg);
+});
+
+test('logo em SVG exportado pelo Illustrator (com DOCTYPE simples e comentário) é aceito', async () => {
+  const doIllustrator = '<?xml version="1.0" encoding="utf-8"?>\n<!-- Generator: Adobe Illustrator 27.0 -->\n'
+    + '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n'
+    + '<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>\n';
+  assert.equal((await enviarLogo(doIllustrator, 'image/svg+xml')).status, 200);
+});

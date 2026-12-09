@@ -6,7 +6,7 @@ const { FORMATO_HEX } = require('../aparencia/cores-acessiveis');
 const { TAMANHO_MAXIMO_BYTES } = require('../aparencia/logo-da-clinica');
 const { PALETAS_PRONTAS, PALETA_PERSONALIZADA } = require('../aparencia/paletas-prontas');
 
-const EXTENSOES_DO_LOGO = ['.png', '.jpg', '.jpeg', '.webp'];
+const EXTENSOES_DO_LOGO = ['.png', '.jpg', '.jpeg', '.webp', '.svg'];
 const TAMANHO_MAXIMO_DO_NOME = 80;
 /** Ordem mostrada no instalador: o número digitado escolhe a paleta. */
 const ORDEM_DAS_PALETAS = [...Object.keys(PALETAS_PRONTAS), PALETA_PERSONALIZADA];
@@ -31,7 +31,7 @@ function paletaDaResposta(resposta) {
 /** @param {string} caminho @returns {string | null} problema, ou null se o logo serve */
 function problemaDoLogo(caminho) {
   if (!fs.existsSync(caminho) || !fs.statSync(caminho).isFile()) return `Logo não encontrado: ${caminho}.`;
-  if (!EXTENSOES_DO_LOGO.includes(path.extname(caminho).toLowerCase())) return `Logo em formato não aceito (${path.basename(caminho)}): use PNG, JPEG ou WebP.`;
+  if (!EXTENSOES_DO_LOGO.includes(path.extname(caminho).toLowerCase())) return `Logo em formato não aceito (${path.basename(caminho)}): use PNG, JPEG, WebP ou SVG.`;
   const tamanho = fs.statSync(caminho).size;
   return tamanho > TAMANHO_MAXIMO_BYTES ? `Logo grande demais: ${tamanho} bytes, máximo ${TAMANHO_MAXIMO_BYTES} (1 MB).` : null;
 }

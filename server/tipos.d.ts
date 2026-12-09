@@ -113,6 +113,8 @@ export interface Agendamento extends DadosDoAgendamento {
   id: number;
   status: StatusDoAgendamento;
   senha_id: number | null;
+  /** trazido da tabela de profissionais pela consulta do repositório */
+  profissional_nome?: string | null;
 }
 
 export interface Configuracoes {

@@ -6,6 +6,7 @@
 /** @import { BackupDiario } from './backup-diario' */
 const { dataLocalDiasAntes } = require('../comum/data-hora-local');
 const { anonimizarPacientesAnterioresA } = require('./anonimizar-pacientes');
+const { comPlural } = require('../comum/plural');
 
 const AUDITORIA_GUARDADA_DIAS = 730;
 
@@ -51,7 +52,7 @@ class ManutencaoPeriodica {
     const { senhas, agendamentos } = anonimizarPacientesAnterioresA(banco, dataLocalDiasAntes(relogio(), diasGuardados));
     if (!senhas && !agendamentos) return;
     logger.info('pacientes_anonimizados', { senhas, agendamentos });
-    auditoria.registrar({ acao: 'anonimizacao', detalhe: `${senhas} senha(s) e ${agendamentos} agendamento(s)` });
+    auditoria.registrar({ acao: 'anonimizacao', detalhe: `${comPlural(senhas, 'senha', 'senhas')} e ${comPlural(agendamentos, 'agendamento', 'agendamentos')}` });
   }
 
   /** @returns {void} */

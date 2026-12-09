@@ -1,6 +1,7 @@
 /** @import { Router as TipoRouter } from 'express' */
 /** @import { Componentes } from '../aplicacao/compor-componentes' */
 const { Router } = require('express');
+const { comPlural } = require('../comum/plural');
 
 /** @param {Componentes} componentes @returns {TipoRouter} */
 function criarRotasDeEncerramentoDoDia({ auditoria, controleDeAcesso, notificador, senhas }) {
@@ -12,7 +13,7 @@ function criarRotasDeEncerramentoDoDia({ auditoria, controleDeAcesso, notificado
 
   rotas.post('/api/admin/encerrar-dia', controleDeAcesso.exigirPerfil('gerente'), (requisicao, resposta) => {
     const encerradas = senhas.cancelarPendentes();
-    auditoria.registrarDaRequisicao(requisicao, 'senhas_encerradas', `${encerradas} senha(s) pendente(s)`);
+    auditoria.registrarDaRequisicao(requisicao, 'senhas_encerradas', comPlural(encerradas, 'senha pendente', 'senhas pendentes'));
     notificador.filaAtualizada();
     resposta.json({ encerradas });
   });

@@ -21,10 +21,16 @@ function mostrarAba(aba) {
   document.querySelectorAll('[data-painel]').forEach((painel) => painel.classList.toggle('oculto', /** @type {HTMLElement} */ (painel).dataset.painel !== aba));
 }
 
+/** Quebra de linha só entre os pares ("A9:21:" e não "A9:2"), para conferir sem confusão no celular. @param {string} impressao @returns {void} */
+function mostrarImpressaoDigital(impressao) {
+  const campo = elemento('#impressao');
+  campo.replaceChildren(...impressao.split(':').flatMap((par, posicao, pares) => (posicao < pares.length - 1 ? [`${par}:`, document.createElement('wbr')] : [par])));
+}
+
 /** @param {SituacaoDoHttps} situacao @returns {void} */
 function mostrarCertificado({ impressao_digital: impressao, porta }) {
   elemento('#conteudo').classList.remove('oculto');
-  elemento('#impressao').textContent = impressao ?? '';
+  mostrarImpressaoDigital(impressao ?? '');
   const base = escaparHtml(`https://${location.hostname}:${porta}`);
   elemento('#enderecos').innerHTML = TELAS.map(([nome, caminho]) => `<li><strong>${nome}:</strong> <a href="${base}${caminho}">${base}${caminho}</a></li>`).join('');
 }

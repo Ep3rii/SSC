@@ -7,6 +7,21 @@ const painel = new PainelNoNavegador(4231);
 before(() => painel.iniciar());
 after(() => painel.parar());
 
+test('senha errada: o erro aparece dentro do cartão de login e a senha é limpa', async () => {
+  const { pagina } = painel;
+  await painel.abrir();
+  await pagina.waitForSelector('#tela-login:not(.oculto)');
+  await pagina.fill('#form-login [name=usuario]', 'admin');
+  await pagina.fill('#form-login [name=senha]', 'senha-errada-1');
+  await pagina.click('#form-login button[type=submit]');
+  await pagina.waitForSelector('#form-login #login-erro[role=alert]:not(:empty)');
+  assert.match(await pagina.textContent('#login-erro'), /senha/i);
+  assert.equal(await pagina.inputValue('#form-login [name=senha]'), '');
+  assert.equal(await pagina.evaluate(() => document.activeElement?.getAttribute('name')), 'senha');
+  await pagina.fill('#form-login [name=senha]', 'x');
+  assert.equal(await pagina.textContent('#login-erro'), '', 'o erro some quando a pessoa volta a digitar');
+});
+
 test('primeiro acesso: aviso na tela de login e troca obrigatória da senha', async () => {
   const { pagina } = painel;
   await painel.abrir();

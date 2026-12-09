@@ -100,7 +100,7 @@ Function PaginaAparencia
   Pop $0
   ${NSD_CreateText} 0 12u 100% 13u "$NomeClinica"
   Pop $CampoNome
-  ${NSD_CreateLabel} 0 33u 100% 10u "Logo da clínica: PNG, JPEG ou WebP, até 1 MB (opcional)"
+  ${NSD_CreateLabel} 0 33u 100% 10u "Logo da clínica: PNG, JPEG, WebP ou SVG, até 1 MB (opcional)"
   Pop $0
   ${NSD_CreateText} 0 45u -66u 13u "$ArquivoLogo"
   Pop $CampoLogo
@@ -131,7 +131,7 @@ FunctionEnd
 
 Function EscolherLogo
   Pop $0
-  nsDialogs::SelectFileDialog open "" "Imagens (PNG, JPEG, WebP)|*.png;*.jpg;*.jpeg;*.webp"
+  nsDialogs::SelectFileDialog open "" "Imagens (PNG, JPEG, WebP, SVG)|*.png;*.jpg;*.jpeg;*.webp;*.svg"
   Pop $0
   ${If} $0 != ""
     ${NSD_SetText} $CampoLogo $0

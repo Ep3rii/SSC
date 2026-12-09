@@ -88,10 +88,11 @@
 .marca .simbolo, .topo-marca .simbolo { height: 2.75rem; }
 .topo-marca .simbolo { height: 2.2rem; }
 /* com logo da clínica, o símbolo do menu vira um selo com as iniciais dela (o logo inteiro fica no login) */
-.simbolo-da-clinica { display: none; }
+/* seletores com .marca/.topo-marca: precisam vencer ".marca span" e ".topo-marca span" */
+.marca .simbolo-da-clinica, .topo-marca .simbolo-da-clinica { display: none; }
 .com-logo-da-clinica .marca .simbolo, .com-logo-da-clinica .topo-marca .simbolo { display: none; }
-.com-logo-da-clinica .simbolo-da-clinica {
-  display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: .8rem;
+.com-logo-da-clinica .marca .simbolo-da-clinica, .com-logo-da-clinica .topo-marca .simbolo-da-clinica {
+  display: grid; place-items: center; flex: none; max-width: none; width: 2.75rem; height: 2.75rem; border-radius: .8rem;
   background: var(--marinho); color: #fff; font-size: 1rem; font-weight: 700; letter-spacing: .02em;
 }
 .com-logo-da-clinica .topo-marca .simbolo-da-clinica { width: 2.2rem; height: 2.2rem; font-size: .85rem; }

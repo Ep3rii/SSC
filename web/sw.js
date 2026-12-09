@@ -7,7 +7,7 @@
 const servico = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self));
 
 /** Mudar o nome descarta o cache das versões anteriores. */
-const NOME_DO_CACHE = 'ssc-app-v5';
+const NOME_DO_CACHE = 'ssc-app-v6';
 /** Guardados já na instalação: a página "sem conexão" precisa de todos eles para funcionar offline. */
 const ARQUIVOS_ESSENCIAIS = [
   '/offline.html',

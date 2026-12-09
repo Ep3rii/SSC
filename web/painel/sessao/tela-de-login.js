@@ -1,9 +1,9 @@
 /** @import { ConfiguracaoPublica, UsuarioDoPainel } from '../tipos-do-painel' */
 import { aplicarMarcaDaClinica } from '../../shared/marca-da-clinica.js';
 import { chamarApi, tokenDaSessao } from '../../shared/cliente-da-api.js';
+import { ErroApi } from '../../shared/erro-api.js';
 import { elemento } from '../nucleo/elementos-da-pagina.js';
 import { estadoDoPainel } from '../nucleo/estado-do-painel.js';
-import { executarComTratamento } from '../nucleo/tratamento-de-erros.js';
 import { entrarNoPainel } from './entrada-no-painel.js';
 
 /** @returns {HTMLFormElement} */
@@ -29,24 +29,41 @@ async function retomarSessao() {
   }
 }
 
-/** @param {SubmitEvent} evento @returns {void} */
-function entrarComUsuarioESenha(evento) {
+/**
+ * O erro fica dentro do cartão, perto do campo: o tratamento geral entende 401 como "sessão expirada"
+ * e não mostraria nada aqui. A senha é limpa para a próxima tentativa.
+ * @param {unknown} erro
+ * @returns {void}
+ */
+function mostrarErroDoLogin(erro) {
+  const campoSenha = /** @type {HTMLInputElement} */ (elemento('[name=senha]', formularioDeLogin()));
+  const senhaErrada = erro instanceof ErroApi && erro.status === 401;
+  elemento('#login-erro').textContent = senhaErrada ? 'Usuário ou senha incorretos.' : (erro instanceof Error && erro.message) || 'Não foi possível entrar.';
+  campoSenha.value = '';
+  campoSenha.focus();
+}
+
+/** @param {SubmitEvent} evento @returns {Promise<void>} */
+async function entrarComUsuarioESenha(evento) {
   evento.preventDefault();
-  executarComTratamento(async () => {
-    const formulario = formularioDeLogin();
-    const dados = Object.fromEntries(new FormData(formulario));
+  const formulario = formularioDeLogin();
+  elemento('#login-erro').textContent = '';
+  try {
     /** @type {{ token: string, usuario: UsuarioDoPainel }} */
-    const resposta = await chamarApi('/auth/login', { metodo: 'POST', corpo: dados });
+    const resposta = await chamarApi('/auth/login', { metodo: 'POST', corpo: Object.fromEntries(new FormData(formulario)) });
     tokenDaSessao.guardar(resposta.token);
     estadoDoPainel.usuario = resposta.usuario;
     formulario.reset();
     entrarNoPainel();
-  });
+  } catch (erro) {
+    mostrarErroDoLogin(erro);
+  }
 }
 
 /** @returns {Promise<void>} */
 export async function iniciarTelaDeLogin() {
   formularioDeLogin().addEventListener('submit', (evento) => entrarComUsuarioESenha(/** @type {SubmitEvent} */ (evento)));
+  formularioDeLogin().addEventListener('input', () => { elemento('#login-erro').textContent = ''; });
   /** @type {ConfiguracaoPublica} */
   const configuracao = await /** @type {Promise<ConfiguracaoPublica>} */ (chamarApi('/config')).catch(() => ({}));
   estadoDoPainel.configuracao = configuracao;

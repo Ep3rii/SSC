@@ -25,15 +25,13 @@ function linhaDaSenha(senha) {
   const voltar = podeVoltar ? `<button class="btn pequeno claro" data-acao="status" data-status="aguardando" data-id="${senha.id}" aria-label="Voltar ${codigo} à fila">Voltar à fila</button>` : '';
   return `
     <tr>
-      <td class="codigo"><span class="senha-com-tipo"><i class="ponto ${tipoDaSenha(senha)}" title="${rotuloDoTipo(senha)}"></i>${codigo}</span></td>
-      <td>${seloDeStatus(senha.status)}</td>
-      <td>${senha.fila === 'recepcao' ? 'Recepção' : 'Consultório'}<div class="dica">${rotuloDoTipo(senha)}</div></td>
-      <td>${senha.paciente ? escaparHtml(senha.paciente) : nada}${senha.consultorio_nome ? `<div class="dica">${escaparHtml(senha.consultorio_nome)}</div>` : ''}</td>
-      <td>${horaDe(senha.criada_em)}</td>
-      <td>${chamada}</td>
-      <td><div class="acoes">
-        ${voltar}
-      </div></td>
+      <td class="codigo" data-rotulo="Senha"><span class="senha-com-tipo"><i class="ponto ${tipoDaSenha(senha)}" title="${rotuloDoTipo(senha)}"></i>${codigo}</span></td>
+      <td data-rotulo="Status">${seloDeStatus(senha.status)}</td>
+      <td class="celula-fila" data-rotulo="Fila">${senha.fila === 'recepcao' ? 'Recepção' : 'Consultório'}<div class="dica">${rotuloDoTipo(senha)}</div></td>
+      <td data-rotulo="Paciente">${senha.paciente ? escaparHtml(senha.paciente) : nada}${senha.consultorio_nome ? `<div class="dica">${escaparHtml(senha.consultorio_nome)}</div>` : ''}</td>
+      <td data-rotulo="Emitida">${horaDe(senha.criada_em)}</td>
+      <td data-rotulo="Chamada">${chamada}</td>
+      <td class="celula-acoes"><div class="acoes">${voltar}</div></td>
     </tr>`;
 }
 
@@ -85,9 +83,9 @@ export async function desenharSenhasDoDia() {
   const senhas = await chamarApi(`/senhas?data=${estadoDoPainel.dataDasSenhas}${fila}`);
   senhasCarregadas = senhas.sort((primeira, segunda) => segunda.id - primeira.id);
   const tabela = senhas.length ? `
-      <div class="tabela-rolagem"><table class="tabela tabela-senhas">
+      <div class="tabela-rolagem"><table class="tabela tabela-senhas em-cartoes">
         <colgroup><col class="c-senha"><col class="c-status"><col class="c-fila"><col><col class="c-emitida"><col class="c-chamada"><col class="c-acoes"></colgroup>
-        <thead><tr><th>Senha</th><th>Status</th><th>Fila</th><th>Paciente</th><th>Emitida</th><th>Chamada</th><th></th></tr></thead>
+        <thead><tr><th>Senha</th><th>Status</th><th>Fila</th><th>Paciente</th><th>Emitida</th><th>Chamada</th><th><span class="sr-only">Ações</span></th></tr></thead>
         <tbody id="corpo-senhas"></tbody>
       </table></div>
       <p class="vazio-msg oculto" id="busca-vazia">Nenhuma senha corresponde à busca.</p>` : '<p class="vazio-msg">Nenhuma senha encontrada.</p>';

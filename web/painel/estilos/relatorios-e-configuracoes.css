@@ -14,11 +14,12 @@
 .tabela-horas .h-totais { width: 1%; white-space: nowrap; text-align: right; color: var(--cinza); font-size: .85rem; font-variant-numeric: tabular-nums; }
 
 /* ---------- formulários soltos (configurações) ---------- */
-#form-config { max-width: 72rem; }
-.form-secoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.6rem 3rem; }
+/* duas colunas com seções em pares de altura parecida (Clínica|TV, Totem|Agenda); Aparência e Privacidade
+   ocupam a largura toda. Mesma largura das outras telas. */
+.form-secoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 3rem; align-items: start; }
 .form-secoes fieldset { display: flex; flex-direction: column; gap: .8rem; min-width: 0; margin: 0; padding: 0; border: none; }
-.form-secoes .rodape-form { grid-column: 1 / -1; }
-@media (max-width: 1100px) { .form-secoes { grid-template-columns: 1fr; } }
+.form-secoes .secao-larga, .form-secoes .rodape-form { grid-column: 1 / -1; }
+@media (max-width: 1100px) { .form-secoes { grid-template-columns: minmax(0, 1fr); } }
 .form-secoes legend { padding: 0; margin-bottom: .8rem; font-size: 1.05rem; font-weight: 700; color: var(--marinho); }
 .form-secoes legend + .dica { margin-top: -.5rem; }
 .rodape-form { display: flex; justify-content: flex-end; padding-top: 1.2rem; border-top: 1px solid var(--borda); }
@@ -40,3 +41,6 @@
 .cores-personalizadas { display: flex; gap: 1.2rem; margin-top: .8rem; }
 .cores-personalizadas input[type=color] { width: 4rem; height: 2.4rem; padding: .15rem; border: 1px solid var(--borda-campo); border-radius: .5rem; background: #fff; }
 .aviso-tema { margin-top: .7rem; padding: .6rem .8rem; border-radius: var(--raio-pequeno); background: var(--alerta-claro); color: var(--alerta); font-size: .85rem; }
+.bloco-backup { display: flex; flex-direction: column; gap: .45rem; }
+.bloco-backup strong { font-weight: 500; color: var(--marinho); }
+.caminho-backup { display: block; padding: .5rem .7rem; border-radius: .5rem; background: var(--nevoa); overflow-x: auto; white-space: nowrap; font-size: .85rem; }

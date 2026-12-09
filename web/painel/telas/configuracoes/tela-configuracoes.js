@@ -43,8 +43,8 @@ export async function desenharConfiguracoes() {
     <div class="cabecalho"><div><h1>Configurações</h1><div class="subtitulo">Valem para todos os computadores, TVs e totens da clínica · SSC versão ${escaparHtml(salvas._versao || '')}</div></div></div>
     <form id="form-config" class="cartao form-secoes">
       ${secoesDaClinicaTvETotem(salvas)}
-      ${secaoDaAparencia(salvas, estadoDoPainel.configuracao.logo_da_clinica)}
       ${secaoDaAgenda(salvas)}
+      ${secaoDaAparencia(salvas, estadoDoPainel.configuracao.logo_da_clinica)}
       ${secaoDePrivacidadeESeguranca(salvas)}
       <div class="rodape-form"><button class="btn" type="submit">Salvar configurações</button></div>
     </form>`;

@@ -79,7 +79,7 @@ export function abrirAgendamento(consulta = null) {
     return;
   }
   abrirJanela({
-    titulo: consulta ? 'Editar agendamento' : 'Novo agendamento',
+    titulo: consulta ? 'Editar consulta' : 'Nova consulta',
     ok: consulta ? 'Salvar' : 'Agendar',
     largo: true,
     corpo: campos(consulta, profissionais),

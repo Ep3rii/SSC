@@ -83,7 +83,12 @@ export function secaoDePrivacidadeESeguranca(salvas) {
         </label>
         <p class="dica">Sem teclado, mouse ou toque nesse tempo, a sessão é encerrada e a tela pede a senha de novo. Fechar o navegador também exige a senha, e cada login vale no máximo 12 horas.</p>
         </div>
-        <p class="dica">Backup automático diário: ${ultimo}, guardando os últimos ${backup?.dias || 14} dias em <code>${escaparHtml(backup?.pasta || '')}</code>. Copie essa pasta para fora deste computador regularmente.</p>
+        <div class="bloco-backup">
+          <strong>Backup automático</strong>
+          <p class="dica">Todo dia, ${ultimo}. Guarda os últimos ${backup?.dias || 14} dias na pasta:</p>
+          <code class="caminho-backup">${escaparHtml(backup?.pasta || '')}</code>
+          <p class="dica">Copie essa pasta para fora deste computador regularmente (HD externo ou nuvem da clínica).</p>
+        </div>
         </div>
       </fieldset>`;
 }

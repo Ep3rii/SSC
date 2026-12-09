@@ -43,7 +43,7 @@ async function perguntarOQueFalta(respostas) {
   const perguntar = criarPerguntador();
   escrever('\nPersonalização (Enter pula e mantém como está; tudo pode ser mudado depois em Configurações › Aparência)');
   const nome = respostas.nome ?? await perguntar('  Nome da clínica: ');
-  const logo = respostas.logo ?? await perguntar('  Arquivo do logo (PNG, JPEG ou WebP, até 1 MB): ');
+  const logo = respostas.logo ?? await perguntar('  Arquivo do logo (PNG, JPEG, WebP ou SVG, até 1 MB): ');
   const paleta = respostas.paleta ?? await perguntar(`  Paleta de cores:\n${listaDasPaletas()}\n  Número da paleta: `);
   const completas = { ...respostas, nome, logo, paleta };
   if (conferirEscolhas({ paleta }).escolhas.paleta !== PALETA_PERSONALIZADA) return completas;

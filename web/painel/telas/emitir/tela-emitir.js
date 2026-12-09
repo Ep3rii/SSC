@@ -4,9 +4,10 @@ import { mostrarAviso } from '../../../shared/avisos-na-tela.js';
 import { escaparHtml } from '../../../shared/escapar-html.js';
 import { registrarAcoes } from '../../nucleo/acoes-de-clique.js';
 import { carregarTiposDeSenha } from '../../nucleo/cadastros-carregados.js';
-import { areaDeConteudo, elemento } from '../../nucleo/elementos-da-pagina.js';
+import { areaDeConteudo } from '../../nucleo/elementos-da-pagina.js';
 import { opcoesDeConsultorio } from '../../nucleo/opcoes-de-consultorio.js';
 import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
+import { estadoVazio } from '../../nucleo/estado-vazio.js';
 import { descricaoDoAtendimento, tipoDaSenha } from '../../nucleo/tipo-da-senha.js';
 import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
 
@@ -46,6 +47,27 @@ const botaoDeContingencia = ({ id, nome, letra, preferencial }) => `
             <button class="btn secundario" data-acao="senhaRecepcao" data-tipo-id="${id}">
               <i class="ponto ${preferencial ? 'preferencial' : 'normal'}"></i>${escaparHtml(nome)} (${escaparHtml(letra)})</button>`;
 
+/** Sem consultório ativo não há para onde mandar a senha: o formulário dá lugar ao próximo passo. @returns {string} */
+function cartaoDoConsultorio() {
+  const temConsultorio = estadoDoPainel.locais.some(({ tipo, ativo }) => tipo === 'consultorio' && ativo);
+  const conteudo = temConsultorio ? `
+        <form id="form-emitir" class="modal-corpo">
+          <label>Nome do paciente <input name="paciente" required maxlength="120"></label>
+          <label>Consultório <select name="consultorio_id">${opcoesDeConsultorio(null, { qualquer: true })}</select></label>
+          <label class="linha-check"><input type="checkbox" name="prioridade"> Atendimento preferencial</label>
+          <button class="btn grande" type="submit">Gerar senha</button>
+        </form>
+        <p class="dica nota-rodape">Pacientes agendados: use o botão <strong>Check-in</strong> na Agenda ou em "Agendados hoje", no Atendimento do guichê.</p>`
+    : estadoVazio({
+      titulo: 'Nenhum consultório cadastrado',
+      texto: 'As senhas de consultório chamam o paciente para um consultório. Cadastre os consultórios para emiti-las.',
+      passo: { rotulo: 'Cadastrar consultórios', perfil: 'gerente', tela: 'locais' },
+    });
+  return `<div class="cartao">
+        <h2>Senha para consultório</h2>${conteudo}
+      </div>`;
+}
+
 /** @returns {Promise<void>} */
 export async function desenharEmitir() {
   await carregarTiposDeSenha();
@@ -53,16 +75,7 @@ export async function desenharEmitir() {
   areaDeConteudo().innerHTML = `
     <div class="cabecalho"><h1>Emitir senha</h1></div>
     <div class="grade duas">
-      <div class="cartao">
-        <h2>Senha para consultório</h2>
-        <form id="form-emitir" class="modal-corpo">
-          <label>Nome do paciente <input name="paciente" required maxlength="120"></label>
-          <label>Consultório <select name="consultorio_id">${opcoesDeConsultorio(null, { qualquer: true })}</select></label>
-          <label class="linha-check"><input type="checkbox" name="prioridade"> Atendimento preferencial</label>
-          <button class="btn grande" type="submit">Gerar senha</button>
-        </form>
-        <p class="dica nota-rodape">Pacientes agendados: use o botão <strong>Check-in</strong> na Agenda ou em "Agendados hoje", no Atendimento do guichê.</p>
-      </div>
+      ${cartaoDoConsultorio()}
       <div class="coluna-dir">
         <section class="cartao">
           <h2>Resultado</h2>
@@ -77,7 +90,7 @@ export async function desenharEmitir() {
         </section>
       </div>
     </div>`;
-  elemento('#form-emitir').addEventListener('submit', (evento) => emitirParaConsultorio(/** @type {SubmitEvent} */ (evento)));
+  document.getElementById('form-emitir')?.addEventListener('submit', (evento) => emitirParaConsultorio(/** @type {SubmitEvent} */ (evento)));
 }
 
 /** Contingência: senha da recepção pelo painel, quando o totem está fora. @returns {void} */

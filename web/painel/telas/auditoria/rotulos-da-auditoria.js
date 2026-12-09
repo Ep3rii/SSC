@@ -5,6 +5,8 @@ export const ROTULO_DA_ACAO = {
   senha_trocada: 'Trocou a própria senha', usuario_criado: 'Criou usuário', usuario_alterado: 'Alterou usuário',
   config_alterada: 'Alterou configurações', local_criado: 'Criou local', local_alterado: 'Alterou local',
   profissional_criado: 'Criou profissional', profissional_alterado: 'Alterou profissional',
+  tipo_de_senha_criado: 'Criou tipo de senha', tipo_de_senha_alterado: 'Alterou tipo de senha',
+  logo_alterado: 'Alterou o logo da clínica', personalizacao_da_instalacao: 'Aparência escolhida na instalação',
   senha_emitida: 'Emitiu senha', senha_chamada: 'Chamou senha', senha_status: 'Mudou situação da senha', senha_encaminhada: 'Encaminhou ao consultório',
   senhas_encerradas: 'Encerrou senhas pendentes',
   agendamento_criado: 'Marcou consulta', agendamento_alterado: 'Alterou consulta', agendamento_status: 'Mudou situação da consulta', agendamento_checkin: 'Fez check-in',
@@ -20,3 +22,14 @@ export const ROTULO_DA_CATEGORIA = {
 
 /** Tentativas de invasão aparecem em destaque. */
 export const ACOES_DE_ALERTA = ['login_falhou', 'login_bloqueado'];
+
+/** Nomes das configurações, para o detalhe de "Alterou configurações" (o servidor registra as chaves). @type {Record<string, string>} */
+export const ROTULO_DA_CONFIGURACAO = {
+  nome_clinica: 'Nome da clínica', tv_nome_formato: 'Nome do paciente na TV', tv_voz: 'Voz na TV', totem_mensagem: 'Mensagem do totem',
+  totem_impressao: 'Impressão no totem', agenda_inicio: 'Início da agenda', agenda_fim: 'Fim da agenda', agenda_intervalo: 'Duração das consultas',
+  retencao_dias: 'Prazo para apagar dados de pacientes', inatividade_min: 'Bloqueio por inatividade', paleta: 'Paleta de cores',
+  cor_principal: 'Cor principal', cor_destaque: 'Cor de destaque', logo: 'Logo',
+};
+
+/** Ações cujo detalhe é uma lista de configurações. */
+export const ACOES_COM_CONFIGURACOES = ['config_alterada', 'personalizacao_da_instalacao'];

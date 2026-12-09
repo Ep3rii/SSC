@@ -19,7 +19,11 @@
 <body>
   <div class="tela">
     <header class="topo">
-      <img src="/shared/marca/ssc-logo-horizontal-cor.svg" alt="SSC" class="logo" data-logo-da-clinica>
+      <div class="marca-totem">
+        <img src="/shared/marca/ssc-logo-horizontal-cor.svg" alt="SSC" class="logo" data-logo-da-clinica>
+        <span class="divisor"></span>
+        <span id="nome-clinica" class="clinica"></span>
+      </div>
       <div class="relogio" id="relogio"></div>
     </header>
 
@@ -32,7 +36,7 @@
         <!-- trocados pelos tipos cadastrados no painel assim que a configuração chega -->
         <button class="opcao normal" data-prioridade="normal" data-letra="N">
           <span class="titulo">Atendimento Normal</span>
-          <span class="descricao">Consultas, exames e informações</span>
+          <span class="descricao">Consultas, retornos e informações</span>
         </button>
         <button class="opcao preferencial" data-prioridade="preferencial" data-letra="P">
           <span class="titulo">Preferencial</span>

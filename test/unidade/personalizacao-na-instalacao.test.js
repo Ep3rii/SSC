@@ -33,14 +33,17 @@ test('escolhas: vazias não mudam nada; paleta por número ou nome; cor só #RRG
   assert.deepEqual(ruins.escolhas, {});
 });
 
-test('logo: só PNG, JPEG ou WebP de até 1 MB', () => {
+test('logo: só PNG, JPEG, WebP ou SVG de até 1 MB', () => {
   const { pasta, logo } = pastasDeTeste();
   assert.equal(conferirEscolhas({ logo }).logo, logo);
   const grande = path.join(pasta, 'grande.png');
   fs.writeFileSync(grande, Buffer.alloc(1024 * 1024 + 1));
   const svg = path.join(pasta, 'logo.svg');
-  fs.writeFileSync(svg, '<svg/>');
-  for (const ruim of [grande, svg]) assert.equal(conferirEscolhas({ logo: ruim }).problemas.length, 1, ruim);
+  fs.writeFileSync(svg, '<svg xmlns="http://www.w3.org/2000/svg"/>');
+  assert.equal(conferirEscolhas({ logo: svg }).logo, svg);
+  const gif = path.join(pasta, 'logo.gif');
+  fs.writeFileSync(gif, 'GIF89a');
+  for (const ruim of [grande, gif]) assert.equal(conferirEscolhas({ logo: ruim }).problemas.length, 1, ruim);
   fs.rmSync(pasta, { recursive: true, force: true });
 });
 
