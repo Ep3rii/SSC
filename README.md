@@ -197,7 +197,7 @@ npm install
 npm start          # ou: npm run dev (reinicia ao salvar)
 ```
 
-O servidor mostra os endereços da rede local ao iniciar. Os dados ficam em `data/ssc.db`, que **não** vai para o Git.
+O log (uma linha JSON por evento) mostra os endereços da rede local e o arquivo com a senha inicial. Antes de enviar uma mudança, rode `npm run verificar` (estilo, tipos e testes). As regras de código estão em [CLAUDE.md](CLAUDE.md). Os dados ficam em `data/ssc.db`, que **não** vai para o Git.
 
 | Variável | Padrão | Descrição |
 |---|---|---|
@@ -234,25 +234,38 @@ Anexe os pacotes ao release da versão no GitHub. Como o repositório é privado
 
 ```
 server/
-  index.js        rotas da API, Socket.IO (tempo real) e servidor
-  db.js           esquema SQLite, migrações, configurações e dados iniciais
-  auth.js         senhas (scrypt), política de senhas, sessões, perfis e bloqueio de tentativas
-  seguranca.js    cabeçalhos HTTP de segurança e auditoria (cadeia de hashes, filtros, exportação)
-  rede.js         avisa quando o IP do servidor muda
-  https-local.js  HTTPS automático: autoridade certificadora da clínica e certificado do servidor
-  manutencao.js   backup diário, anonimização (LGPD) e limpeza automática
+  index.js        monta e inicia o servidor
+  aplicacao/      ambiente, composição dos componentes, rotas, portas e tarefas periódicas
+  autenticacao/   login, sessões, política de senhas, perfis e primeiro acesso
+  auditoria/      trilha com cadeia de hashes, consulta, integridade e CSV
+  banco/          acesso ao SQLite, esquema e migrações
+  senhas/  agendamentos/  locais/  profissionais/  usuarios/  relatorios/  configuracoes/
+  telas-publicas/ dados da TV e do totem
+  certificados/   HTTPS automático da clínica
+  rede/           endereços do servidor e aviso de mudança de IP
+  manutencao/     backup diário, anonimização (LGPD) e limpeza
+  comum/          datas, validação de campos, erros e log estruturado
+  tipos.d.ts      tipos do servidor
+test/             testes de API (api/), de unidade (unidade/) e do painel no navegador (navegador/)
 web/
-  painel/         tela do PC (painel.js) e componentes de seletor e de data
-  tv/             tela da TV
-  totem/          tela do totem
+  painel/         tela do PC: principal.js liga as partes
+    nucleo/       estado, janelas, redesenho, ações de clique, tempo real
+    sessao/       login, troca de senha, bloqueio por inatividade, aviso de rede
+    layout/       menu lateral, gaveta (telas estreitas) e botão de instalar o app
+    componentes/  seletor de opções e campo de data com calendário
+    telas/        uma pasta por tela (atendimento, agenda, emitir, cadastros, auditoria…)
+    estilos/      CSS por assunto, carregado em ordem pelo index.html
+  tv/             tela da TV: chamadas na tela, fila de anúncios, campainha e voz
+  totem/          tela do totem: emissão, tela de resultado e impressão
   certificado/    página para instalar o certificado da clínica em cada aparelho
-  shared/         CSS da marca (base.css), utilitários, logos (marca/), fonte Poppins (fontes/) e PWA (pwa.js, ícones)
-  sw.js           service worker (PWA), offline.html
-install.sh        instalador do Linux
+  shared/         CSS da marca, cliente da API, formatos, avisos, logos (marca/), fonte Poppins (fontes/) e PWA (pwa.js, ícones)
+  sw.js           service worker (PWA): rede primeiro; offline.html quando o servidor não responde
+install.sh        instalador do Linux (funções chamadas por principal)
 docs/             SEGURANCA.md (segurança) e PRIVACIDADE-LGPD.md (privacidade)
 .github/          verificação automática (GitHub Actions) e Dependabot
 scripts/
-  empacotar.mjs   gera os pacotes de instalação
+  empacotar.mjs   gera os pacotes de instalação (npm run empacotar)
+  empacotamento/  etapas: aplicação, Node.js oficial, .run do Linux, .exe do Windows (NSIS no Docker) e assinatura
   instalador/     instalador do Windows: script NSIS, serviço (WinSW), ícone e Dockerfile do empacotador
 ```
 

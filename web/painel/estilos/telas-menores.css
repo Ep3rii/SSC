@@ -1,0 +1,85 @@
+/* ---------- telas menores ---------- */
+@media (max-width: 1100px) {
+  /* minmax(0, …): uma tabela larga não alarga a coluna (ela rola dentro do cartão) */
+  .atendimento, .agenda { grid-template-columns: minmax(0, 1fr); }
+  .agenda .calendario { max-width: 28rem; }
+}
+/* barra do topo e gaveta: só em telas estreitas */
+.barra-topo, .fechar-gaveta, .fundo-gaveta { display: none; }
+@media (max-width: 800px) {
+  .tela-app { padding-left: 0; }
+  .barra-topo {
+    position: sticky;
+    top: 0;
+    z-index: 150;
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    min-height: 3.6rem;
+    padding: .45rem 1rem;
+    background: #fff;
+    border-bottom: 1px solid var(--borda);
+  }
+  .btn-menu {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    border: 1px solid var(--borda-campo);
+    border-radius: var(--raio-pequeno);
+    background: #fff;
+    color: var(--marinho);
+  }
+  .btn-menu svg { width: 1.4rem; height: 1.4rem; }
+  .btn-menu:hover { border-color: var(--verde); background: var(--verde-claro); }
+  .btn-menu:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  .topo-marca { display: flex; align-items: center; gap: .6rem; min-width: 0; flex: 1; }
+  .topo-marca .simbolo { width: 2.2rem; flex: none; }
+  .topo-marca div { min-width: 0; }
+  .topo-marca strong { display: block; font-size: 1.15rem; line-height: 1.1; color: var(--marinho); }
+  .topo-marca span { display: block; font-size: .72rem; color: var(--cinza); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topo-avatar { flex: none; }
+
+  /* menu em gaveta: fora da tela (e fora do Tab) até ser aberto */
+  .lateral, .lateral.aberta {
+    width: min(18rem, 86vw);
+    transform: translateX(-105%);
+    visibility: hidden;
+    box-shadow: none;
+    z-index: 300;
+    transition: transform .22s ease, visibility 0s linear .22s;
+  }
+  .lateral.gaveta {
+    transform: none;
+    visibility: visible;
+    box-shadow: .75rem 0 2.5rem rgba(11, 42, 74, .25);
+    transition: transform .22s ease;
+  }
+  .lateral .rotulo { opacity: 1; }
+  .lateral:not(.aberta) .acoes-usuario { visibility: visible; height: auto; margin: 0; }
+  .marca { cursor: default; padding-right: 3.5rem; }
+  .fechar-gaveta {
+    position: absolute;
+    top: 1.25rem;
+    right: .8rem;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: none;
+    border-radius: var(--raio-pequeno);
+    background: none;
+    color: var(--cinza);
+  }
+  .fechar-gaveta svg { width: 1.3rem; height: 1.3rem; }
+  .fechar-gaveta:hover { background: var(--nevoa); color: var(--marinho); }
+  .fechar-gaveta:focus-visible { outline: 3px solid var(--foco); outline-offset: -3px; }
+  /* tabelas largas rolam dentro do próprio cartão, sem empurrar a página para o lado */
+  .cartao { min-width: 0; }
+  .cartao:has(> .tabela, > div > .tabela) { overflow-x: auto; }
+  .fundo-gaveta:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 250; background: rgba(7, 26, 48, .45); animation: painel-surgir .15s ease-out; }
+  .conteudo { padding: 1.4rem 1rem; }
+  .numeros div { padding: 0 1rem; }
+  .painel-atual .codigo-gigante { font-size: 5.5rem; }
+}

@@ -1,0 +1,76 @@
+// Totem: o paciente retira a senha da recepção (Normal ou Preferencial).
+import { chamarApi } from '../shared/cliente-da-api.js';
+import { registrarErroNoConsole } from '../shared/erros-no-console.js';
+import '../shared/pwa.js';
+import { mostrarRelogio } from '../shared/relogio-na-tela.js';
+import { imprimirSenha } from './impressao-da-senha.js';
+import { elementoDoTotem, TelaDoTotem } from './tela-do-totem.js';
+import { pessoasAFrente, segundosNaTelaDaSenha, tipoDoAtendimento, tituloDoRodape } from './textos-do-totem.js';
+
+const SEGUNDOS_NA_TELA_DE_ERRO = 6;
+/** Espera a tela da senha aparecer antes de abrir a impressão. */
+const ATRASO_DA_IMPRESSAO_MS = 100;
+
+const tela = new TelaDoTotem();
+const configuracao = { nomeDaClinica: 'SSC', comImpressao: true };
+
+/** @returns {Promise<void>} */
+async function carregarConfiguracao() {
+  try {
+    /** @type {{ nome_clinica: string, totem_mensagem: string, totem_impressao: boolean }} */
+    const publica = await chamarApi('/config');
+    Object.assign(configuracao, { nomeDaClinica: publica.nome_clinica, comImpressao: publica.totem_impressao });
+    elementoDoTotem('#mensagem').textContent = publica.totem_mensagem || 'Escolha o tipo de atendimento';
+    elementoDoTotem('#rodape-titulo').textContent = tituloDoRodape(publica.totem_impressao);
+    document.title = `${publica.nome_clinica} - Totem`;
+  } catch (erro) {
+    registrarErroNoConsole('totem_configuracao_falhou', erro);
+  }
+}
+
+/** @param {{ rotulo: string, codigo: string, tipo: string, classeDoTipo: string, informacao: string }} textos @returns {void} */
+function mostrarResultado({ rotulo, codigo, tipo, classeDoTipo, informacao }) {
+  elementoDoTotem('#senha-rotulo').textContent = rotulo;
+  elementoDoTotem('#senha-codigo').textContent = codigo;
+  elementoDoTotem('#senha-tipo').textContent = tipo;
+  elementoDoTotem('#senha-tipo').className = `tipo ${classeDoTipo}`;
+  elementoDoTotem('#senha-info').textContent = informacao;
+  tela.mostrar('resultado');
+}
+
+/** Erro em tela cheia, legível de pé, em vez de um aviso pequeno. @param {unknown} erro @returns {void} */
+function mostrarErro(erro) {
+  elementoDoTotem('#resultado').classList.add('erro');
+  const informacao = erro instanceof Error ? erro.message : '';
+  mostrarResultado({ rotulo: 'NÃO FOI POSSÍVEL GERAR A SENHA', codigo: '', tipo: 'Por favor, procure a recepção.', classeDoTipo: 'erro', informacao });
+  tela.voltarEm(SEGUNDOS_NA_TELA_DE_ERRO);
+}
+
+/** @param {string} prioridade normal ou preferencial @returns {Promise<void>} */
+async function emitirSenha(prioridade) {
+  tela.bloquearOpcoes(prioridade);
+  try {
+    /** @type {{ codigo: string, prioridade: number, a_frente: number }} */
+    const senha = await chamarApi('/totem/senha', { metodo: 'POST', corpo: { prioridade } });
+    mostrarResultado({
+      rotulo: 'SUA SENHA', codigo: senha.codigo, tipo: tipoDoAtendimento(senha),
+      classeDoTipo: senha.prioridade ? 'preferencial' : 'normal', informacao: pessoasAFrente(senha.a_frente),
+    });
+    if (configuracao.comImpressao) setTimeout(() => imprimirSenha(senha, configuracao.nomeDaClinica), ATRASO_DA_IMPRESSAO_MS);
+    tela.voltarEm(segundosNaTelaDaSenha(configuracao.comImpressao));
+  } catch (erro) {
+    mostrarErro(erro);
+  }
+}
+
+mostrarRelogio(elementoDoTotem('#relogio'));
+document.querySelectorAll('.opcao').forEach((opcao) => {
+  opcao.addEventListener('click', () => emitirSenha(/** @type {HTMLElement} */ (opcao).dataset.prioridade ?? 'normal'));
+});
+elementoDoTotem('#voltar').addEventListener('click', () => tela.voltarAoInicio());
+// em tela de toque, segurar o dedo abriria o menu do navegador
+document.addEventListener('contextmenu', (evento) => evento.preventDefault());
+const canal = io();
+canal.on('connect', carregarConfiguracao);
+canal.on('config', carregarConfiguracao);
+carregarConfiguracao();

@@ -1,0 +1,74 @@
+/* ---------- seletores (todos os <select> do painel; ver componentes/seletor-de-opcoes.js) ---------- */
+.seletor-nativo { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; border: 0 !important; opacity: 0; pointer-events: none; }
+.seletor-campo { position: relative; display: flex; width: 100%; }
+.ferramentas .seletor-campo { width: auto; }
+.seletor-botao-campo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  width: 100%;
+  min-height: 2.65rem;
+  padding: .5rem .75rem .5rem .85rem;
+  border: 1px solid var(--borda-campo);
+  border-radius: var(--raio-pequeno);
+  background: #fff;
+  color: var(--marinho);
+  font-weight: 500;
+  font-size: .95rem;
+  text-align: left;
+}
+.seletor-botao-campo .seletor-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seletor-botao-campo.vazio .seletor-texto { color: var(--cinza); font-weight: 400; }
+.seletor-seta { width: 1.15rem; height: 1.15rem; flex: none; color: var(--cinza); transition: transform .15s; }
+.seletor-botao-campo[aria-expanded="true"] { border-color: var(--verde); outline: 3px solid var(--verde-claro); }
+.seletor-botao-campo[aria-expanded="true"] .seletor-seta { transform: rotate(180deg); }
+.seletor-botao-campo:hover { border-color: var(--verde); }
+.seletor-botao-campo:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.seletor-botao-campo:disabled { opacity: .55; cursor: not-allowed; }
+.seletor-botao-campo.invalido { border-color: var(--perigo); outline: 3px solid var(--perigo-claro); }
+
+.seletor-painel {
+  position: fixed;
+  z-index: 900;
+  overflow-y: auto;
+  padding: .9rem;
+  border-radius: var(--raio);
+  background: #fff;
+  box-shadow: 0 1.2rem 3rem rgba(11, 42, 74, .2), 0 0 0 1px var(--borda);
+  animation: painel-surgir .12s ease-out;
+}
+.seletor-grupo + .seletor-grupo, .seletor-grade + .seletor-grupo, .seletor-grupo + .seletor-grade { margin-top: .9rem; }
+.seletor-grupo-titulo { margin: 0 .15rem .5rem; font-size: .75rem; font-weight: 700; color: var(--marinho); text-transform: uppercase; letter-spacing: .06em; }
+.seletor-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(10.5rem, 100%), 1fr)); gap: .45rem; }
+.seletor-opcao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  min-height: 2.75rem;
+  padding: .55rem .8rem;
+  border: 1.5px solid var(--borda);
+  border-radius: var(--raio-pequeno);
+  background: #fff;
+  color: var(--marinho);
+  font-weight: 500;
+  font-size: .9rem;
+  text-align: left;
+}
+.seletor-opcao small { display: block; font-size: .75rem; font-weight: 400; color: var(--cinza); }
+.seletor-opcao.nula { color: var(--cinza); font-weight: 400; }
+.seletor-opcao:hover:not(:disabled) { border-color: var(--verde); background: var(--verde-claro); }
+.seletor-opcao:focus-visible { outline: 3px solid var(--foco); outline-offset: 1px; }
+.seletor-opcao:disabled { opacity: .45; cursor: not-allowed; }
+.seletor-opcao.atual { border-color: var(--verde); background: var(--verde-claro); }
+.seletor-check { width: 1.05rem; height: 1.05rem; flex: none; color: var(--verde); visibility: hidden; }
+.seletor-opcao.atual .seletor-check { visibility: visible; }
+@keyframes painel-surgir { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.seletor-painel.compacto .seletor-grade { grid-template-columns: repeat(auto-fill, minmax(max(4.8rem, var(--coluna-min, 0rem)), 1fr)); gap: .4rem; }
+.seletor-painel.compacto .seletor-opcao { justify-content: center; min-height: 2.4rem; padding: .4rem .6rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.seletor-painel.compacto .seletor-check { display: none; }
+.seletor-painel.compacto .seletor-opcao.atual { background: var(--verde-texto); border-color: var(--verde-texto); color: #fff; font-weight: 700; }
+.seletor-opcao.hoje { box-shadow: inset 0 0 0 2px var(--verde); }
+.seletor-painel.compacto.anos .seletor-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.seletor-painel.compacto.anos .seletor-opcao { min-height: 2.9rem; }

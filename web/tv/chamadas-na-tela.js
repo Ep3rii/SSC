@@ -1,0 +1,76 @@
+/** @import { ChamadaNaTv } from './regras-da-tv.js' */
+import { escaparHtml } from '../shared/escapar-html.js';
+import { classeDoTipo } from './regras-da-tv.js';
+
+const CHAMADAS_NO_HISTORICO = 3;
+
+/** @param {ChamadaNaTv} chamada @returns {string} senha, paciente, local e profissional */
+export function blocoDaChamada(chamada) {
+  return `
+    <div class="rotulo">SENHA</div>
+    <div class="codigo">${escaparHtml(chamada.codigo)}</div>
+    ${chamada.paciente ? `<div class="paciente">${escaparHtml(chamada.paciente)}</div>` : ''}
+    <div class="traco"></div>
+    <div class="local">${escaparHtml(chamada.local || '')}</div>
+    ${chamada.profissional ? `<div class="profissional">${escaparHtml(chamada.profissional)}</div>` : ''}`;
+}
+
+/** Local ou nome muito longo: usa a versão compacta, que cabe sem cortar. @param {HTMLElement} cartao @returns {void} */
+export function compactarSeNaoCouber(cartao) {
+  cartao.classList.remove('compacta');
+  if (cartao.scrollHeight > cartao.clientHeight + 2) cartao.classList.add('compacta');
+}
+
+/** No histórico, tira os cartões que não cabem na altura da TV. @param {HTMLElement} lista @returns {void} */
+function limitarHistorico(lista) {
+  while (lista.children.length > 1 && lista.scrollHeight > lista.clientHeight + 2) lista.lastElementChild?.remove();
+}
+
+/** @param {ChamadaNaTv} chamada @returns {string} */
+function itemDoHistorico(chamada) {
+  return `
+    <li class="${classeDoTipo(chamada)}">
+      <span class="h-codigo">${escaparHtml(chamada.codigo)}</span>
+      <span class="h-local">${escaparHtml(chamada.local || '')}</span>
+      ${chamada.paciente ? `<span class="h-paciente">${escaparHtml(chamada.paciente)}</span>` : ''}
+    </li>`;
+}
+
+/** Destaca a chamada atual e lista as anteriores; anima só quando ela muda (inclusive rechamada). */
+export class ChamadasNaTela {
+  /** @param {{ atual: HTMLElement, historico: HTMLElement }} elementos */
+  constructor({ atual, historico }) {
+    this.atual = atual;
+    this.historico = historico;
+    /** @type {string | null} */
+    this.chaveDaAtual = null;
+  }
+
+  /** @param {ChamadaNaTv[]} chamadas da mais recente para a mais antiga @returns {void} */
+  desenhar([atual, ...anteriores]) {
+    if (atual) this.desenharAtual(atual);
+    else this.desenharEspera();
+    this.historico.innerHTML = anteriores.slice(0, CHAMADAS_NO_HISTORICO).map(itemDoHistorico).join('');
+    limitarHistorico(this.historico);
+  }
+
+  /** @param {ChamadaNaTv} chamada @returns {void} */
+  desenharAtual(chamada) {
+    const chave = `${chamada.id}-${chamada.vezes_chamada}`;
+    this.atual.className = 'chamada-atual';
+    this.atual.innerHTML = blocoDaChamada(chamada);
+    compactarSeNaoCouber(this.atual);
+    if (this.chaveDaAtual && this.chaveDaAtual !== chave) {
+      // ler offsetWidth reinicia a animação CSS mesmo se a classe já estava aplicada
+      void this.atual.offsetWidth;
+      this.atual.classList.add('nova');
+    }
+    this.chaveDaAtual = chave;
+  }
+
+  /** @returns {void} */
+  desenharEspera() {
+    this.atual.className = 'chamada-atual vazio';
+    this.atual.innerHTML = '<img class="simbolo" src="/shared/marca/ssc-simbolo-cor.svg" alt=""><p>Aguardando chamadas</p>';
+  }
+}

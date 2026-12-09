@@ -1,0 +1,32 @@
+/** @import { CorpoDaRequisicao } from '../tipos' */
+const { ErroHttp } = require('../comum/erro-http');
+const { exigirHoraMinuto, exigirOpcao, textoOuNulo } = require('../comum/campos-da-requisicao');
+const { FORMATOS_DO_NOME_NA_TV, INTERVALOS_DA_AGENDA_MIN, INATIVIDADES_MIN, RETENCOES_DIAS } = require('./configuracoes-padrao');
+
+/** @type {{ chave: string, opcoes: (string | number)[], nome: string }[]} */
+const CAMPOS_COM_OPCOES = [
+  { chave: 'agenda_intervalo', opcoes: INTERVALOS_DA_AGENDA_MIN, nome: 'Intervalo da agenda' },
+  { chave: 'retencao_dias', opcoes: RETENCOES_DIAS, nome: 'Prazo de retenção' },
+  { chave: 'inatividade_min', opcoes: INATIVIDADES_MIN, nome: 'Tempo de inatividade' },
+  { chave: 'tv_nome_formato', opcoes: FORMATOS_DO_NOME_NA_TV, nome: 'Formato do nome na TV' },
+];
+const CAMPOS_DE_TEXTO = [{ chave: 'nome_clinica', tamanhoMaximo: 80 }, { chave: 'totem_mensagem', tamanhoMaximo: 120 }];
+
+/** @param {CorpoDaRequisicao} corpo @returns {void} */
+function validarHorarioDaAgenda({ agenda_inicio: inicio, agenda_fim: fim }) {
+  if (inicio === undefined && fim === undefined) return;
+  if (exigirHoraMinuto(inicio) < exigirHoraMinuto(fim)) return;
+  throw new ErroHttp(400, `Horário da agenda inválido: o início (${inicio}) deve ser antes do fim (${fim}).`);
+}
+
+/** @param {CorpoDaRequisicao} corpo @returns {CorpoDaRequisicao} valores prontos para salvar */
+function validarConfiguracoes(corpo) {
+  validarHorarioDaAgenda(corpo);
+  const comOpcoes = CAMPOS_COM_OPCOES.filter(({ chave }) => corpo[chave] !== undefined);
+  for (const { chave, opcoes, nome } of comOpcoes) exigirOpcao(corpo[chave], opcoes, nome);
+  const textos = CAMPOS_DE_TEXTO.filter(({ chave }) => corpo[chave] !== undefined)
+    .map(({ chave, tamanhoMaximo }) => [chave, textoOuNulo(corpo[chave], tamanhoMaximo) ?? '']);
+  return { ...corpo, ...Object.fromEntries(textos) };
+}
+
+module.exports = { validarConfiguracoes };

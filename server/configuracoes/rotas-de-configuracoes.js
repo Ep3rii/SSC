@@ -1,0 +1,31 @@
+/** @import { Router as TipoRouter } from 'express' */
+/** @import { Componentes } from '../aplicacao/compor-componentes' */
+const { Router } = require('express');
+const { corpoDaRequisicao } = require('../comum/campos-da-requisicao');
+const { validarConfiguracoes } = require('./validar-configuracoes');
+
+/** @param {Componentes} componentes @returns {TipoRouter} */
+function criarRotasDeConfiguracoes({ ambiente, auditoria, backup, configuracoes, controleDeAcesso, manutencao, notificador }) {
+  const rotas = Router();
+
+  rotas.get('/api/admin/config', controleDeAcesso.exigirPerfil('admin'), (requisicao, resposta) => {
+    const situacaoDoBackup = { ultimo: backup.dataDoUltimo(), pasta: ambiente.pastaDeBackup, dias: ambiente.diasDeBackup };
+    resposta.json({ ...configuracoes.ler(), _versao: ambiente.versao, _backup: situacaoDoBackup });
+  });
+
+  rotas.put('/api/admin/config', controleDeAcesso.exigirPerfil('admin'), (requisicao, resposta) => {
+    const antes = Object.entries(configuracoes.ler());
+    configuracoes.salvar(validarConfiguracoes(corpoDaRequisicao(requisicao)));
+    const depois = configuracoes.ler();
+    const alteradas = antes.filter(([chave, valor]) => Object(depois)[chave] !== valor).map(([chave]) => chave);
+    if (alteradas.length) auditoria.registrarDaRequisicao(requisicao, 'config_alterada', alteradas.join(', '));
+    // prazo menor vale na hora, sem esperar a próxima manutenção
+    if (alteradas.includes('retencao_dias')) manutencao.executar();
+    notificador.configuracoesAlteradas();
+    resposta.json(depois);
+  });
+
+  return rotas;
+}
+
+module.exports = { criarRotasDeConfiguracoes };

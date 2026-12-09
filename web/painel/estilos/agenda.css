@@ -1,0 +1,80 @@
+/* ---------- agenda (calendário) ---------- */
+.agenda { display: grid; grid-template-columns: minmax(17rem, 22rem) minmax(0, 1fr); gap: clamp(1.2rem, 2vw, 2rem); align-items: start; }
+.agenda .cartao { margin: 0; }
+.calendario { padding: 1.4rem 1.4rem 1.2rem; }
+.cal-topo { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+.cal-topo h2 { margin: 0; text-transform: capitalize; }
+.cal-grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .2rem; }
+.cal-grade .sem { padding: .3rem 0; text-align: center; font-size: max(.75rem, 11px); font-weight: 500; color: var(--cinza); }
+.dia {
+  position: relative;
+  min-width: 0;
+  height: 3.1rem;
+  padding: 0 0 .9rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .1rem;
+  border: none;
+  border-radius: .7rem;
+  background: none;
+  color: var(--marinho);
+  font-weight: 500;
+}
+.dia:hover { background: var(--nevoa); }
+.dia:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.dia.fora { color: var(--cinza); font-weight: 400; }
+.dia.domingo .num { color: var(--perigo); }
+.dia.domingo.fora .num { color: var(--cinza); }
+.dia.hoje { box-shadow: inset 0 0 0 1.5px var(--verde); }
+.dia.selecionado { background: var(--verde-texto); color: #fff; }
+.dia.selecionado .num { color: #fff; opacity: 1; }
+.dia .qtd {
+  position: absolute;
+  bottom: .15rem;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 1.3rem;
+  padding: 0 .3rem;
+  border-radius: 999px;
+  background: var(--nevoa);
+  color: var(--marinho);
+  font-size: max(.7rem, 11px);
+  font-weight: 700;
+  line-height: 1.15rem;
+}
+.dia.selecionado .qtd { background: #fff; color: var(--verde-texto); }
+.cal-hoje { width: 100%; margin-top: 1rem; }
+.dia-agenda h2 .dia-titulo::first-letter { text-transform: uppercase; }
+.dia-agenda .tabela td:nth-child(1), .dia-agenda .tabela td:nth-child(4), .dia-agenda .tabela td:nth-child(5) { white-space: nowrap; }
+.dia-agenda .tabela td:nth-child(2), .dia-agenda .tabela td:nth-child(3) { min-width: 8.5rem; }
+.dia-agenda .tabela .dica { white-space: normal; }
+.dia-agenda .tabela td:last-child { width: 1%; }
+.dia-agenda .tabela .acoes { display: flex; flex-wrap: nowrap; align-items: center; gap: .1rem; justify-content: flex-end; }
+.dia-agenda .tabela .acoes .btn.link { padding-inline: .45rem; }
+
+/* seletor de horários do agendamento */
+.campo-horarios { display: flex; flex-direction: column; gap: .5rem; }
+.rotulo-campo { font-size: .85rem; font-weight: 500; color: var(--cinza); }
+.hora-escolhida { color: var(--verde-texto); font-weight: 700; }
+.hora-escolhida.alerta { color: var(--alerta); }
+.horarios { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.4rem, 1fr)); gap: .4rem; max-height: 14rem; overflow-y: auto; padding: .15rem; }
+.horario {
+  padding: .5rem 0;
+  border: 1.5px solid var(--borda);
+  border-radius: .6rem;
+  background: #fff;
+  color: var(--marinho);
+  font-weight: 500;
+  font-size: .88rem;
+  font-variant-numeric: tabular-nums;
+}
+.horario:hover:not(:disabled) { border-color: var(--verde); }
+.horario:focus-visible { outline: 3px solid var(--foco); outline-offset: 1px; }
+.horario[aria-checked="true"] { background: var(--verde-texto); border-color: var(--verde-texto); color: #fff; font-weight: 700; }
+.horario:disabled { cursor: not-allowed; color: #A9B5C3; background: var(--nevoa); border-color: transparent; }
+.horario.ocupado:disabled { text-decoration: line-through; }
+.horarios .dica, .horarios .sem-horario { grid-column: 1 / -1; }
+.encaixe { flex-direction: row; align-items: center; gap: .6rem; font-weight: 400; }
+.encaixe input { width: 6.5rem; text-align: center; font-variant-numeric: tabular-nums; }

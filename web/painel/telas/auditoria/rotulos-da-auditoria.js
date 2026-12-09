@@ -1,0 +1,22 @@
+/** @type {Record<string, string>} */
+export const ROTULO_DA_ACAO = {
+  login: 'Entrou no sistema', logout: 'Saiu do sistema', sessao_bloqueada: 'Tela bloqueada por inatividade', sessao_expirada: 'Sessão encerrada por inatividade',
+  login_falhou: 'Tentativa de login falhou', login_bloqueado: 'Login bloqueado (muitas tentativas)',
+  senha_trocada: 'Trocou a própria senha', usuario_criado: 'Criou usuário', usuario_alterado: 'Alterou usuário',
+  config_alterada: 'Alterou configurações', local_criado: 'Criou local', local_alterado: 'Alterou local',
+  profissional_criado: 'Criou profissional', profissional_alterado: 'Alterou profissional',
+  senha_emitida: 'Emitiu senha', senha_chamada: 'Chamou senha', senha_status: 'Mudou situação da senha', senha_encaminhada: 'Encaminhou ao consultório',
+  senhas_encerradas: 'Encerrou senhas pendentes',
+  agendamento_criado: 'Marcou consulta', agendamento_alterado: 'Alterou consulta', agendamento_status: 'Mudou situação da consulta', agendamento_checkin: 'Fez check-in',
+  servidor_iniciado: 'Servidor iniciado', backup: 'Backup automático', anonimizacao: 'Anonimização (LGPD)', certificado_emitido: 'Certificado HTTPS emitido',
+  ip_alterado: 'IP do servidor mudou', ip_confirmado: 'Confirmou o novo IP do servidor',
+  auditoria_exportada: 'Exportou a auditoria', auditoria_verificada: 'Verificou a integridade da auditoria',
+};
+
+/** @type {Record<string, string>} */
+export const ROTULO_DA_CATEGORIA = {
+  acesso: 'Acesso', usuarios: 'Usuários', cadastros: 'Cadastros', configuracoes: 'Configurações', atendimento: 'Atendimento', agenda: 'Agenda', sistema: 'Sistema',
+};
+
+/** Tentativas de invasão aparecem em destaque. */
+export const ACOES_DE_ALERTA = ['login_falhou', 'login_bloqueado'];

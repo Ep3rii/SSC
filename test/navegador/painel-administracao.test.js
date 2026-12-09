@@ -1,0 +1,62 @@
+const assert = require('node:assert/strict');
+const { after, before, test } = require('node:test');
+const { PainelNoNavegador } = require('./apoio/painel-no-navegador');
+
+const painel = new PainelNoNavegador(4221);
+before(async () => {
+  await painel.iniciar();
+  await painel.entrarComoAdmin();
+});
+after(() => painel.parar());
+
+test('locais e usuários: cadastrar pelas janelas', async () => {
+  const { pagina } = painel;
+  await painel.irPara('Guichês e consultórios');
+  await pagina.click('[data-acao="editarLocal"]');
+  await pagina.fill('#modal [name=nome]', 'Guichê 7');
+  await pagina.click('#modal-ok');
+  await pagina.waitForSelector('.tabela td:has-text("Guichê 7")');
+  await painel.irPara('Usuários');
+  await pagina.click('[data-acao="editarUsuario"]');
+  await pagina.fill('#modal [name=nome]', 'Bruna Costa');
+  await pagina.fill('#modal [name=usuario]', 'bruna');
+  await pagina.fill('#modal [name=senha]', 'Provisoria-55');
+  await pagina.click('#modal-ok');
+  await pagina.waitForSelector('.tabela td:text-is("bruna")');
+  assert.deepEqual(painel.errosDaPagina, []);
+});
+
+test('configurações salvam e mudam o nome no menu', async () => {
+  const { pagina } = painel;
+  await painel.irPara('Configurações');
+  await pagina.fill('#form-config [name=nome_clinica]', 'Clínica Sorriso');
+  await painel.escolher('Bloquear o painel', '30 minutos');
+  await pagina.click('#form-config button[type=submit]');
+  await painel.esperarAviso('Configurações salvas');
+  await pagina.waitForSelector('#app-clinica:text-is("Clínica Sorriso")');
+});
+
+test('auditoria: filtrar por categoria e verificar a integridade', async () => {
+  const { pagina } = painel;
+  await painel.irPara('Auditoria');
+  await painel.escolher('Categoria', 'Usuários');
+  await pagina.waitForSelector('.tabela-aud td:has-text("Criou usuário")');
+  await pagina.click('[data-acao="audVerificar"]');
+  await pagina.waitForSelector('.faixa-integridade.ok');
+  assert.deepEqual(painel.errosDaPagina, []);
+});
+
+test('trocar a própria senha e entrar de novo', async () => {
+  const { pagina } = painel;
+  await painel.clicarNoMenuDoUsuario('trocarSenha');
+  await pagina.fill('#modal [name=atual]', 'Definitiva-2026');
+  await pagina.fill('#modal [name=nova]', 'Outra-Senha-2027');
+  await pagina.fill('#modal [name=confirmacao]', 'Outra-Senha-2027');
+  await pagina.click('#modal-ok');
+  await painel.esperarAviso('Senha alterada');
+  await painel.clicarNoMenuDoUsuario('sair');
+  await pagina.fill('#form-login [name=usuario]', 'admin');
+  await pagina.fill('#form-login [name=senha]', 'Outra-Senha-2027');
+  await pagina.click('#form-login button[type=submit]');
+  await pagina.waitForSelector('#tela-app:not(.oculto)');
+});

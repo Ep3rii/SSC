@@ -1,0 +1,98 @@
+const ESQUEMA_DO_BANCO = `
+CREATE TABLE IF NOT EXISTS usuarios (
+  id          INTEGER PRIMARY KEY,
+  nome        TEXT NOT NULL,
+  usuario     TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  senha_hash  TEXT NOT NULL,
+  perfil      TEXT NOT NULL CHECK (perfil IN ('admin','gerente','atendente')),
+  ativo       INTEGER NOT NULL DEFAULT 1,
+  criado_em   TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+
+CREATE TABLE IF NOT EXISTS sessoes (
+  token       TEXT PRIMARY KEY,
+  usuario_id  INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  criado_em   TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+
+-- Locais de chamada: guichês (recepção) e consultórios
+CREATE TABLE IF NOT EXISTS locais (
+  id           INTEGER PRIMARY KEY,
+  nome         TEXT NOT NULL,
+  tipo         TEXT NOT NULL CHECK (tipo IN ('guiche','consultorio')),
+  profissional TEXT,
+  ativo        INTEGER NOT NULL DEFAULT 1
+);
+
+-- Profissionais atendidos por agendamento (médico, dentista, psicólogo...)
+CREATE TABLE IF NOT EXISTS profissionais (
+  id              INTEGER PRIMARY KEY,
+  nome            TEXT NOT NULL,
+  especialidade   TEXT,
+  consultorio_id  INTEGER REFERENCES locais(id),
+  ativo           INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS agendamentos (
+  id              INTEGER PRIMARY KEY,
+  paciente        TEXT NOT NULL,
+  telefone        TEXT,
+  documento       TEXT,
+  consultorio_id  INTEGER REFERENCES locais(id),
+  profissional_id INTEGER REFERENCES profissionais(id),
+  data            TEXT NOT NULL,
+  hora            TEXT NOT NULL,
+  observacoes     TEXT,
+  status          TEXT NOT NULL DEFAULT 'agendado'
+                  CHECK (status IN ('agendado','chegou','atendido','faltou','cancelado')),
+  senha_id        INTEGER,
+  criado_por      INTEGER REFERENCES usuarios(id),
+  criado_em       TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+
+-- fila 'recepcao'   = senhas do totem, chamadas para um guichê
+-- fila 'consultorio' = senhas emitidas pelo painel, chamadas para um consultório
+CREATE TABLE IF NOT EXISTS senhas (
+  id              INTEGER PRIMARY KEY,
+  codigo          TEXT NOT NULL,
+  fila            TEXT NOT NULL CHECK (fila IN ('recepcao','consultorio')),
+  prioridade      INTEGER NOT NULL DEFAULT 0,
+  origem          TEXT NOT NULL CHECK (origem IN ('totem','painel')),
+  paciente        TEXT,
+  consultorio_id  INTEGER REFERENCES locais(id),
+  agendamento_id  INTEGER REFERENCES agendamentos(id),
+  senha_origem_id INTEGER REFERENCES senhas(id),
+  status          TEXT NOT NULL DEFAULT 'aguardando'
+                  CHECK (status IN ('aguardando','chamada','em_atendimento','finalizada','ausente','cancelada')),
+  data            TEXT NOT NULL,
+  criada_em       TEXT NOT NULL,
+  criada_por      INTEGER REFERENCES usuarios(id),
+  chamada_em      TEXT,
+  local_id        INTEGER REFERENCES locais(id),
+  chamada_por     INTEGER REFERENCES usuarios(id),
+  vezes_chamada   INTEGER NOT NULL DEFAULT 0,
+  finalizada_em   TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_senhas_data ON senhas (data, fila, status);
+CREATE INDEX IF NOT EXISTS idx_agendamentos_data ON agendamentos (data);
+
+CREATE TABLE IF NOT EXISTS config (
+  chave TEXT PRIMARY KEY,
+  valor TEXT
+);
+
+-- quem fez o quê e quando (sem dados de pacientes)
+CREATE TABLE IF NOT EXISTS auditoria (
+  id          INTEGER PRIMARY KEY,
+  quando      TEXT NOT NULL,
+  usuario_id  INTEGER,
+  usuario     TEXT,
+  acao        TEXT NOT NULL,
+  detalhe     TEXT,
+  ip          TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_auditoria_quando ON auditoria (quando);
+CREATE INDEX IF NOT EXISTS idx_sessoes_criado ON sessoes (criado_em);
+`;
+
+module.exports = { ESQUEMA_DO_BANCO };
