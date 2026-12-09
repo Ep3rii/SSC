@@ -21,7 +21,7 @@
 # Opções (variáveis de ambiente, todas opcionais):
 #   SSC_PORTA=3000        porta das telas (HTTP)
 #   SSC_PORTA_HTTPS=3443  porta do endereço seguro (HTTPS)
-#   SSC_VERSAO=v2.6.0     versão a baixar no modo pela internet (padrão: a mais recente)
+#   SSC_VERSAO=v2.6.1     versão a baixar no modo pela internet (padrão: a mais recente)
 #   SSC_NODE=24           linha LTS do Node.js no modo pela internet
 set -euo pipefail
 
@@ -127,9 +127,36 @@ baixar_da_internet() {
     falhar "não foi possível baixar o SSC $VERSAO."
 }
 
+# PIDs do servidor do SSC em execução. Procura em /proc, e não com ps/pkill, porque sistemas mínimos não têm o procps.
+pids_do_servidor() {
+  local processo linha_de_comando
+  for processo in /proc/[0-9]*; do
+    [ "$(stat -c %U "$processo" 2>/dev/null)" = ssc ] || continue
+    linha_de_comando="$(tr '\0' ' ' 2>/dev/null <"$processo/cmdline")" || continue
+    [[ "$linha_de_comando" == *"$SERVIDOR"* ]] || continue
+    echo "${processo#/proc/}"
+  done
+}
+
+# Sem systemd não há serviço para parar: na atualização, a versão anterior continuaria com a porta e o banco,
+# a nova não subiria e a checagem de saúde passaria respondida pela antiga. Encerra e espera ela sair.
+parar_servidor_sem_systemd() {
+  local pids tentativa
+  pids="$(pids_do_servidor)"
+  [ -n "$pids" ] || return 0
+  mensagem "Parando o SSC em execução…"
+  # shellcheck disable=SC2086 # um PID por palavra
+  kill $pids 2>/dev/null || true
+  for tentativa in $(seq 1 20); do
+    [ -z "$(pids_do_servidor)" ] && return 0
+    [ "$tentativa" -lt 20 ] && sleep 0.5
+  done
+  falhar "o SSC em execução (PID $pids) não encerrou; pare-o e rode o instalador de novo."
+}
+
 # Monta a versão nova ao lado e troca a pasta inteira de uma vez; os dados ficam em $DADOS.
 instalar_arquivos() {
-  if [ "$TEM_SYSTEMD" = 1 ]; then systemctl stop ssc 2>/dev/null || true; fi
+  if [ "$TEM_SYSTEMD" = 1 ]; then systemctl stop ssc 2>/dev/null || true; else parar_servidor_sem_systemd; fi
   rm -rf "$PREFIXO.novo"
   mkdir -p "$PREFIXO.novo/node" "$PREFIXO.novo/app"
   tar -xzf "$PASTA_TEMPORARIA/$ARQUIVO_DO_NODE" -C "$PREFIXO.novo/node" --strip-components=1
@@ -239,7 +266,10 @@ if command -v systemctl >/dev/null 2>&1; then
   rm -f /etc/systemd/system/ssc.service
   systemctl daemon-reload 2>/dev/null || true
 fi
-pkill -u ssc -f "$SERVIDOR" 2>/dev/null || true
+# sem systemd o SSC roda solto: encerra pelo /proc (sistemas mínimos não têm pkill)
+for p in /proc/[0-9]*; do
+  case "\$(tr '\\0' ' ' 2>/dev/null < "\$p/cmdline")" in *"$SERVIDOR"*) kill "\${p#/proc/}" 2>/dev/null ;; esac
+done
 if command -v ufw >/dev/null 2>&1; then ufw delete allow $PORTA/tcp >/dev/null 2>&1; ufw delete allow $PORTA_HTTPS/tcp >/dev/null 2>&1; fi
 if command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then
   firewall-cmd --permanent --remove-port=$PORTA/tcp --remove-port=$PORTA_HTTPS/tcp >/dev/null 2>&1; firewall-cmd --reload >/dev/null 2>&1
