@@ -2,6 +2,8 @@
 .cabecalho { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 1rem 2rem; margin-bottom: 1.8rem; }
 .cabecalho .ferramentas { min-height: 2.3rem; }
 .cabecalho h1 { font-size: 2rem; line-height: 1.15; }
+/* título e subtítulo encolhem e quebram linha: o botão "+ Novo" fica à direita em todas as telas */
+.cabecalho > div:first-child { flex: 1 1 22rem; min-width: 0; }
 .cabecalho .subtitulo { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem 1.4rem; margin-top: .35rem; color: var(--cinza); font-size: 1.05rem; }
 .cabecalho .ferramentas { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
 .cabecalho .ferramentas input, .cabecalho .ferramentas select { width: auto; }
@@ -21,6 +23,9 @@
 
 .grade { display: grid; gap: 1.6rem; }
 .grade.duas { grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); }
+/* cartões de alturas bem diferentes: cada um com a própria altura, sem vazio esticado no menor */
+.grade.no-topo { align-items: start; }
+.nota-rodape strong { white-space: nowrap; }
 .grade.formulario { grid-template-columns: repeat(auto-fit, minmax(min(12.5rem, 100%), 1fr)); gap: .9rem; align-items: end; }
 
 .tabela { width: 100%; border-collapse: collapse; font-size: .9rem; }
@@ -39,7 +44,7 @@
 .icone-btn svg { width: 1.2rem; height: 1.2rem; }
 
 /* "Fila" com o tipo embaixo não quebra em três linhas */
-.tabela .celula-fila { white-space: nowrap; }
+.tabela .celula-fila { white-space: nowrap; padding-right: 1.6rem; }
 
 /* Tabelas marcadas com .em-cartoes viram cartões no celular: cada célula mostra o próprio rótulo (data-rotulo)
    em vez de colunas cortadas na borda da tela. */

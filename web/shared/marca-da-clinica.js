@@ -18,10 +18,19 @@ function trocarImagens(logo) {
   });
 }
 
+/** A barra do navegador (e do app instalado) acompanha a cor primária da paleta. @returns {void} */
+function pintarBarraDoNavegador() {
+  const primaria = getComputedStyle(document.documentElement).getPropertyValue('--marinho').trim();
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta && primaria) meta.setAttribute('content', primaria);
+}
+
 /** O endereço muda a cada versão: força o navegador a buscar as cores novas. @returns {void} */
 function recarregarCores() {
   const folha = /** @type {HTMLLinkElement | null} */ (document.querySelector('link[data-aparencia]'));
-  if (folha) folha.href = `/aparencia.css?v=${Date.now()}`;
+  if (!folha) return;
+  folha.addEventListener('load', pintarBarraDoNavegador, { once: true });
+  folha.href = `/aparencia.css?v=${Date.now()}`;
 }
 
 /**
@@ -34,4 +43,5 @@ export function aplicarMarcaDaClinica(configuracao, opcoes = {}) {
   document.documentElement.classList.toggle('com-logo-da-clinica', Boolean(logoAtual));
   trocarImagens(logoAtual);
   if (opcoes.recarregarCores) recarregarCores();
+  else pintarBarraDoNavegador();
 }

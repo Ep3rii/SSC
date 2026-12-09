@@ -3,6 +3,10 @@
 const { Router } = require('express');
 const { corpoDaRequisicao } = require('../comum/campos-da-requisicao');
 const { gerarTemaDaClinica } = require('../aparencia/tema-da-clinica');
+const { PALETAS_PRONTAS } = require('../aparencia/paletas-prontas');
+
+/** As paletas vão para o painel daqui: a tela de Configurações não guarda uma cópia que poderia divergir. */
+const PALETAS_PARA_O_PAINEL = Object.entries(PALETAS_PRONTAS).map(([id, paleta]) => ({ id, ...paleta }));
 const { validarConfiguracoes } = require('./validar-configuracoes');
 
 /** @param {Componentes} componentes @returns {TipoRouter} */
@@ -13,7 +17,8 @@ function criarRotasDeConfiguracoes({ ambiente, auditoria, backup, configuracoes,
     const situacaoDoBackup = { ultimo: backup.dataDoUltimo(), pasta: ambiente.pastaDeBackup, dias: ambiente.diasDeBackup };
     const salvas = configuracoes.ler();
     // _tema.ajustes: cores escurecidas para manter a leitura, mostradas como aviso no painel
-    resposta.json({ ...salvas, _versao: ambiente.versao, _backup: situacaoDoBackup, _tema: { ajustes: gerarTemaDaClinica(salvas).ajustes } });
+    const tema = { ajustes: gerarTemaDaClinica(salvas).ajustes };
+    resposta.json({ ...salvas, _versao: ambiente.versao, _backup: situacaoDoBackup, _tema: tema, _paletas: PALETAS_PARA_O_PAINEL });
   });
 
   rotas.put('/api/admin/config', controleDeAcesso.exigirPerfil('admin'), (requisicao, resposta) => {

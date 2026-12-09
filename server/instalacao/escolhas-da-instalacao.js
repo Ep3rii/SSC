@@ -11,7 +11,7 @@ const TAMANHO_MAXIMO_DO_NOME = 80;
 /** Ordem mostrada no instalador: o número digitado escolhe a paleta. */
 const ORDEM_DAS_PALETAS = [...Object.keys(PALETAS_PRONTAS), PALETA_PERSONALIZADA];
 
-/** @typedef {{ nome?: string, logo?: string, paleta?: string, corPrincipal?: string, corDestaque?: string }} RespostasDaInstalacao */
+/** @typedef {{ nome?: string, logo?: string, paleta?: string, corPrincipal?: string, corDestaque?: string, corTerciaria?: string }} RespostasDaInstalacao */
 /** @typedef {{ escolhas: Record<string, string>, logo: string | null, problemas: string[] }} EscolhasConferidas */
 
 /** @param {string} id @returns {string} */
@@ -41,8 +41,9 @@ function problemaDoLogo(caminho) {
  * @param {RespostasDaInstalacao} respostas @param {Record<string, string>} escolhas @param {string[]} problemas
  * @returns {void}
  */
-function conferirCores({ corPrincipal, corDestaque }, escolhas, problemas) {
-  for (const [chave, nome, valor] of [['cor_principal', 'Cor principal', corPrincipal], ['cor_destaque', 'Cor de destaque', corDestaque]]) {
+function conferirCores({ corPrincipal, corDestaque, corTerciaria }, escolhas, problemas) {
+  const cores = [['cor_principal', 'Cor primária', corPrincipal], ['cor_destaque', 'Cor secundária', corDestaque], ['cor_terciaria', 'Cor terciária', corTerciaria]];
+  for (const [chave, nome, valor] of cores) {
     if (!valor?.trim()) continue;
     if (FORMATO_HEX.test(valor.trim())) escolhas[/** @type {string} */ (chave)] = valor.trim().toUpperCase();
     else problemas.push(`${nome} inválida: "${valor}", esperado o formato #RRGGBB (ex.: #1F5FD6).`);

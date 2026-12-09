@@ -74,7 +74,7 @@ export async function desenharEmitir() {
   const ativos = estadoDoPainel.tiposDeSenha.filter(({ ativo }) => ativo);
   areaDeConteudo().innerHTML = `
     <div class="cabecalho"><h1>Emitir senha</h1></div>
-    <div class="grade duas">
+    <div class="grade duas no-topo">
       ${cartaoDoConsultorio()}
       <div class="coluna-dir">
         <section class="cartao">

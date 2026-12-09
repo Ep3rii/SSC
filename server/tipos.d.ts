@@ -134,9 +134,11 @@ export interface Configuracoes {
   inatividade_min: string;
   /** id de uma paleta pronta ou 'personalizada' */
   paleta: string;
-  /** #RRGGBB; usadas só com a paleta 'personalizada' */
+  /** #RRGGBB; usadas só com a paleta 'personalizada': primária, secundária e terciária */
   cor_principal: string;
   cor_destaque: string;
+  /** vazia nas instalações de antes das três cores: vale a terciária da paleta padrão */
+  cor_terciaria: string;
   /** hash curto do logo da clínica; vazio = sem logo */
   logo_versao: string;
   logo_formato: string;

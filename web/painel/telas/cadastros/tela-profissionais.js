@@ -16,11 +16,11 @@ import { botaoEditar, caixaAtivo, situacaoDoCadastro } from './situacao-do-cadas
 function linhaDoProfissional(profissional) {
   return `
           <tr>
-            <td><strong>${escaparHtml(profissional.nome)}</strong></td>
-            <td>${escaparHtml(profissional.especialidade || '')}</td>
-            <td>${escaparHtml(profissional.consultorio_nome || 'Qualquer consultório')}</td>
-            <td>${situacaoDoCadastro(profissional.ativo)}</td>
-            <td>${botaoEditar('editarProfissional', profissional.id)}</td>
+            <td data-rotulo="Nome"><strong>${escaparHtml(profissional.nome)}</strong></td>
+            <td data-rotulo="Especialidade">${escaparHtml(profissional.especialidade || '')}</td>
+            <td data-rotulo="Consultório">${escaparHtml(profissional.consultorio_nome || 'Qualquer consultório')}</td>
+            <td data-rotulo="Situação">${situacaoDoCadastro(profissional.ativo)}</td>
+            <td class="celula-acoes">${botaoEditar('editarProfissional', profissional.id)}</td>
           </tr>`;
 }
 
@@ -28,7 +28,7 @@ function linhaDoProfissional(profissional) {
 export async function desenharProfissionais() {
   await Promise.all([carregarProfissionais(), carregarLocais()]);
   const { profissionais } = estadoDoPainel;
-  const tabela = profissionais.length ? `<table class="tabela">
+  const tabela = profissionais.length ? `<table class="tabela em-cartoes">
         <thead><tr><th>Nome</th><th>Especialidade</th><th>Consultório</th><th>Situação</th><th></th></tr></thead>
         <tbody>${profissionais.map(linhaDoProfissional).join('')}
         </tbody>

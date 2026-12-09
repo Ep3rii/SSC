@@ -7,7 +7,7 @@
 .indicador.alerta strong { color: var(--perigo); }
 .tabela-aud td { vertical-align: top; }
 .tabela-aud .nowrap { white-space: nowrap; }
-.tabela-aud tr.linha-alerta td { background: #FFF7F7; }
+.tabela-aud tr.linha-alerta td { background: color-mix(in srgb, var(--perigo-claro) 60%, #fff); }
 .paginacao { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; flex-wrap: wrap; }
 .paginacao .btn + .btn { margin-left: .4rem; }
 .faixa-rede { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .8rem 1.5rem; padding: .9rem clamp(1.2rem, 3vw, 3.4rem); background: #fff; border-left: 4px solid var(--alerta); border-bottom: 1px solid var(--borda); line-height: 1.5; }
@@ -16,10 +16,10 @@
 .faixa-integridade.ok { background: var(--verde-claro); color: var(--verde-texto-claro); border-left: 4px solid var(--verde-texto); }
 .faixa-integridade.problema { background: var(--perigo-claro); color: var(--perigo); border-left: 4px solid var(--perigo); }
 .selo.cat-acesso { background: var(--azul-claro); color: var(--azul); }
-.selo.cat-usuarios, .selo.cat-configuracoes { background: #EDE7F6; color: #5B3BA8; }
+.selo.cat-usuarios, .selo.cat-configuracoes { background: color-mix(in srgb, var(--marinho) 14%, #fff); color: var(--marinho); }
 .selo.cat-cadastros { background: var(--nevoa); color: var(--marinho); }
 .selo.cat-atendimento { background: var(--verde-claro); color: var(--verde-texto-claro); }
-.selo.cat-agenda { background: #FFF4DE; color: var(--alerta); }
+.selo.cat-agenda { background: var(--alerta-claro); color: var(--alerta); }
 .selo.cat-sistema { background: var(--nevoa); color: var(--cinza); }
 @media (max-width: 1100px) { .grade-filtros, .resumo-aud { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* falha de login: a linha já fica rosada; o texto em vermelho basta (sem selo diferente das outras ações) */

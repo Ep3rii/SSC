@@ -16,13 +16,15 @@
 }
 .lateral.aberta {
   width: var(--lateral-aberta);
-  box-shadow: .75rem 0 2.5rem rgba(11, 42, 74, .12);
+  box-shadow: .75rem 0 2.5rem color-mix(in srgb, var(--marinho) 12%, transparent);
 }
 /* textos do menu só aparecem com o menu aberto */
 .lateral .rotulo { opacity: 0; transition: opacity .12s; white-space: nowrap; }
 .lateral.aberta .rotulo { opacity: 1; transition-delay: .06s; }
 
-.marca { display: flex; align-items: center; gap: .8rem; padding: 1.6rem 0 1.1rem 1.1rem; cursor: pointer; }
+/* símbolo centrado no eixo dos ícones do menu e do avatar (2,75rem da borda) */
+.marca { display: flex; align-items: center; gap: .8rem; padding: 1.6rem 0 1.1rem 1.375rem; cursor: pointer; }
+.com-logo-da-clinica .marca { padding-left: .55rem; }
 .marca .simbolo { width: 2.75rem; flex: none; }
 .marca strong { display: block; font-size: 1.4rem; line-height: 1; color: var(--marinho); }
 .marca span { display: block; font-size: .72rem; color: var(--cinza); max-width: 11rem; overflow: hidden; text-overflow: ellipsis; }
@@ -87,12 +89,26 @@
 .marca strong { font-size: 1.05rem; line-height: 1.2; max-width: 11rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .marca .simbolo, .topo-marca .simbolo { height: 2.75rem; }
 .topo-marca .simbolo { height: 2.2rem; }
-/* com logo da clínica, o símbolo do menu vira um selo com as iniciais dela (o logo inteiro fica no login) */
-/* seletores com .marca/.topo-marca: precisam vencer ".marca span" e ".topo-marca span" */
-.marca .simbolo-da-clinica, .topo-marca .simbolo-da-clinica { display: none; }
-.com-logo-da-clinica .marca .simbolo, .com-logo-da-clinica .topo-marca .simbolo { display: none; }
-.com-logo-da-clinica .marca .simbolo-da-clinica, .com-logo-da-clinica .topo-marca .simbolo-da-clinica {
-  display: grid; place-items: center; flex: none; max-width: none; width: 2.75rem; height: 2.75rem; border-radius: .8rem;
-  background: var(--marinho); color: #fff; font-size: 1rem; font-weight: 700; letter-spacing: .02em;
+/* o logo da clínica entra no lugar do símbolo: usa quase toda a largura do menu recolhido (5,5rem),
+   centrado no eixo dos ícones (2,75rem da borda), para um logo largo continuar legível */
+.com-logo-da-clinica .marca .simbolo { width: 4.4rem; height: 2.75rem; object-fit: contain; }
+.com-logo-da-clinica .topo-marca .simbolo { width: 4.4rem; height: 2.2rem; object-fit: contain; }
+
+/* Telas baixas (notebook 1366x768, monitor deitado em 1280x480): o menu inteiro cabe sem rolar,
+   com itens mais baixos; os 11 itens + marca + usuário pedem ~860 px na altura normal */
+@media (max-height: 900px) {
+  .marca { padding-top: 1rem; padding-bottom: .7rem; }
+  .menu { gap: .1rem; padding-top: .3rem; padding-bottom: .3rem; }
+  .menu button { min-height: 2.5rem; }
+  .menu .grupo { margin: .3rem .5rem; }
+  .usuario { gap: .5rem; padding-top: .6rem; padding-bottom: .9rem; }
 }
-.com-logo-da-clinica .topo-marca .simbolo-da-clinica { width: 2.2rem; height: 2.2rem; font-size: .85rem; }
+@media (max-height: 620px) {
+  .marca { padding-top: .6rem; padding-bottom: .4rem; }
+  .menu button { min-height: 2.1rem; }
+  /* ícone menor, mesma posição do centro (2,75rem da borda) */
+  .menu button { padding: 0 .85rem; }
+  .menu button svg { width: 1.3rem; height: 1.3rem; }
+  .menu .grupo { margin: .15rem .5rem; }
+  .usuario { padding-top: .4rem; padding-bottom: .6rem; }
+}

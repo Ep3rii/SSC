@@ -2,40 +2,78 @@
 const { BRANCO, PRETO, ajustarAteContraste, misturar } = require('./cores-acessiveis');
 const { PALETAS_PRONTAS, PALETA_PADRAO, PALETA_PERSONALIZADA } = require('./paletas-prontas');
 
-// Contrastes mínimos da WCAG 2.1 AA: texto comum 4,5:1; botões e texto grande 3:1.
+/** @typedef {{ principal: string, destaque: string, terciaria: string }} TresCores */
+/** @typedef {Pick<Configuracoes, 'paleta' | 'cor_principal' | 'cor_destaque' | 'cor_terciaria'>} EscolhaDaPaleta */
+
+// Contrastes mínimos da WCAG 2.1 AA: texto comum 4,5:1; botões, contornos e texto grande 3:1.
 const CONTRASTE_DE_TEXTO = 4.5;
 const CONTRASTE_DE_BOTAO = 3;
-/** Fundo claro das telas (--nevoa), onde a cor principal aparece como texto. */
-const FUNDO_CLARO = '#EEF3F8';
+// A terciária também é texto sobre o próprio tom claro (selo "Chamada"): sobre o branco ela precisa
+// de folga, pois o tom claro (88% de branco) tira até ~15% do contraste.
+const CONTRASTE_DA_TERCIARIA = 5.3;
+/** O fundo claro é a primária com 93% de branco: nunca fica mais escuro que este cinza (o da primária preta). */
+const FUNDO_CLARO_MAIS_ESCURO = '#EDEDED';
+/** Cinza neutro que, misturado à primária, dá os textos de apoio. */
+const CINZA_NEUTRO = '#6B6B6B';
 
-/** @param {Pick<Configuracoes, 'paleta' | 'cor_principal' | 'cor_destaque'>} configuracoes @returns {{ principal: string, destaque: string }} */
-function coresEscolhidas({ paleta, cor_principal: principal, cor_destaque: destaque }) {
+/** @param {EscolhaDaPaleta} configuracoes @returns {TresCores} */
+function coresEscolhidas({ paleta, cor_principal: principal, cor_destaque: destaque, cor_terciaria: terciaria }) {
   const padrao = PALETAS_PRONTAS[PALETA_PADRAO];
-  if (paleta === PALETA_PERSONALIZADA) return { principal: principal || padrao.principal, destaque: destaque || padrao.destaque };
-  return PALETAS_PRONTAS[paleta] ?? padrao;
+  if (paleta !== PALETA_PERSONALIZADA) return PALETAS_PRONTAS[paleta] ?? padrao;
+  return { principal: principal || padrao.principal, destaque: destaque || padrao.destaque, terciaria: terciaria || padrao.terciaria };
 }
 
 /**
- * Garante a leitura: a principal é texto sobre fundo claro; o destaque é fundo de botão com texto branco.
- * @param {{ principal: string, destaque: string }} cores
- * @returns {{ principal: string, destaque: string, ajustes: string[] }}
+ * Escurece a cor até o contraste pedido e explica o ajuste, se houve.
+ * @param {string} cor @param {string} fundo @param {number} minimo @param {string} motivo @param {string[]} ajustes
+ * @returns {string}
  */
-function coresLegiveis({ principal, destaque }) {
-  const ajustes = [];
-  const principalLegivel = ajustarAteContraste(principal, FUNDO_CLARO, CONTRASTE_DE_TEXTO, 'escurecer');
-  if (principalLegivel !== principal.toUpperCase()) ajustes.push(`Cor principal escurecida de ${principal} para ${principalLegivel}: textos ficariam difíceis de ler.`);
-  const destaqueLegivel = ajustarAteContraste(destaque, BRANCO, CONTRASTE_DE_BOTAO, 'escurecer');
-  if (destaqueLegivel !== destaque.toUpperCase()) ajustes.push(`Cor de destaque escurecida de ${destaque} para ${destaqueLegivel}: o texto branco dos botões ficaria difícil de ler.`);
-  return { principal: principalLegivel, destaque: destaqueLegivel, ajustes };
+function escurecerSePreciso(cor, fundo, minimo, motivo, ajustes) {
+  const legivel = ajustarAteContraste(cor, fundo, minimo, 'escurecer');
+  if (legivel !== cor.toUpperCase()) ajustes.push(`${motivo}: escurecida de ${cor} para ${legivel}.`);
+  return legivel;
 }
 
-/** @param {string} principal @param {string} destaque @returns {Record<string, string>} */
-function variaveisDerivadas(principal, destaque) {
+/**
+ * Garante a leitura: a primária é texto sobre o fundo claro; secundária e terciária são fundos de botão com texto branco.
+ * @param {TresCores} cores
+ * @returns {TresCores & { ajustes: string[] }}
+ */
+function coresLegiveis({ principal, destaque, terciaria }) {
+  /** @type {string[]} */
+  const ajustes = [];
+  return {
+    principal: escurecerSePreciso(principal, FUNDO_CLARO_MAIS_ESCURO, CONTRASTE_DE_TEXTO, 'Cor primária (textos ficariam difíceis de ler)', ajustes),
+    destaque: escurecerSePreciso(destaque, BRANCO, CONTRASTE_DE_BOTAO, 'Cor secundária (o texto branco dos botões ficaria difícil de ler)', ajustes),
+    terciaria: escurecerSePreciso(terciaria, BRANCO, CONTRASTE_DA_TERCIARIA, 'Cor terciária (chamadas e links ficariam difíceis de ler)', ajustes),
+    ajustes,
+  };
+}
+
+/**
+ * Fundo, bordas e textos de apoio puxam para a primária: nada de cinza-azulado do SSC numa paleta vinho.
+ * @param {string} principal
+ * @returns {Record<string, string>}
+ */
+function neutrosDaPrimaria(principal) {
+  const nevoa = misturar(principal, BRANCO, 0.93);
   const noite = misturar(principal, PRETO, 0.35);
-  const destaqueClaro = misturar(destaque, BRANCO, 0.88);
   return {
     '--marinho': principal,
     '--noite': noite,
+    '--nevoa': nevoa,
+    '--borda': misturar(principal, BRANCO, 0.86),
+    '--borda-campo': ajustarAteContraste(misturar(principal, BRANCO, 0.55), BRANCO, CONTRASTE_DE_BOTAO, 'escurecer'),
+    '--cinza': ajustarAteContraste(misturar(principal, CINZA_NEUTRO, 0.7), nevoa, CONTRASTE_DE_TEXTO, 'escurecer'),
+    // textos claros sobre o fundo escuro da TV e do totem
+    '--texto-no-escuro': ajustarAteContraste(misturar(principal, BRANCO, 0.8), noite, CONTRASTE_DE_TEXTO, 'clarear'),
+  };
+}
+
+/** @param {string} destaque @param {string} noite @returns {Record<string, string>} */
+function tonsDaSecundaria(destaque, noite) {
+  const destaqueClaro = misturar(destaque, BRANCO, 0.88);
+  return {
     '--verde': destaque,
     '--verde-escuro': misturar(destaque, PRETO, 0.15),
     '--verde-claro': destaqueClaro,
@@ -46,16 +84,24 @@ function variaveisDerivadas(principal, destaque) {
   };
 }
 
+/** @param {string} terciaria @returns {Record<string, string>} */
+const tonsDaTerciaria = (terciaria) => ({
+  '--azul': terciaria,
+  '--azul-escuro': misturar(terciaria, PRETO, 0.15),
+  '--azul-claro': misturar(terciaria, BRANCO, 0.88),
+});
+
 /**
  * Cores das telas a partir da paleta escolhida. A paleta padrão não muda nada: valem os tons
  * escolhidos à mão do guia de marca (web/shared/base.css).
- * @param {Pick<Configuracoes, 'paleta' | 'cor_principal' | 'cor_destaque'>} configuracoes
+ * @param {EscolhaDaPaleta} configuracoes
  * @returns {TemaDaClinica}
  */
 function gerarTemaDaClinica(configuracoes) {
   if (configuracoes.paleta === PALETA_PADRAO || !configuracoes.paleta) return { variaveis: {}, ajustes: [] };
-  const { principal, destaque, ajustes } = coresLegiveis(coresEscolhidas(configuracoes));
-  return { variaveis: variaveisDerivadas(principal, destaque), ajustes };
+  const { principal, destaque, terciaria, ajustes } = coresLegiveis(coresEscolhidas(configuracoes));
+  const neutros = neutrosDaPrimaria(principal);
+  return { variaveis: { ...neutros, ...tonsDaSecundaria(destaque, neutros['--noite']), ...tonsDaTerciaria(terciaria) }, ajustes };
 }
 
 /** @param {TemaDaClinica} tema @returns {string} folha de estilo carregada depois do base.css */

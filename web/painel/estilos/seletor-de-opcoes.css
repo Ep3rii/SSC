@@ -35,7 +35,7 @@
   padding: .9rem;
   border-radius: var(--raio);
   background: #fff;
-  box-shadow: 0 1.2rem 3rem rgba(11, 42, 74, .2), 0 0 0 1px var(--borda);
+  box-shadow: var(--sombra-flutuante);
   animation: painel-surgir .12s ease-out;
 }
 .seletor-grupo + .seletor-grupo, .seletor-grade + .seletor-grupo, .seletor-grupo + .seletor-grade { margin-top: .9rem; }

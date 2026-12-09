@@ -1,4 +1,6 @@
-/* TV de chamadas — layout 16:9 (modelo 1920x1080); medidas em vh/vw para escalar em qualquer TV */
+/* TV de chamadas — layout 16:9 (modelo 1920x1080). As medidas usam --u, que vale 1vh numa TV comum:
+   em tela quase quadrada ou em pé, --u diminui para o texto continuar cabendo na largura. */
+:root { --u: min(1vh, .75vw); }
 html, body {
   height: 100%;
   overflow: hidden;
@@ -13,19 +15,19 @@ body { display: flex; flex-direction: column; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 12.2vh;
+  height: calc(12.2 * var(--u));
   padding: 0 3.6vw;
   background: #fff;
   border-bottom: 1px solid var(--borda);
 }
 .topo .marca { display: flex; align-items: center; gap: 1.6vw; min-width: 0; }
-/* o SVG do logo tem margem interna; a altura compensa para o símbolo ficar com ~5vh */
-.topo .logo { height: 9.5vh; margin: 0 -1.2vw 0 -1.6vw; }
-.topo .divisor { width: 2px; height: 4.4vh; background: var(--borda); }
-.topo .clinica { font-size: 3vh; color: var(--cinza); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* o SVG do logo tem margem interna; a altura compensa para o símbolo ficar com ~calc(5 * var(--u)) */
+.topo .logo { height: calc(9.5 * var(--u)); margin: 0 -1.2vw 0 -1.6vw; }
+.topo .divisor { width: 2px; height: calc(4.4 * var(--u)); background: var(--borda); }
+.topo .clinica { font-size: calc(3 * var(--u)); color: var(--cinza); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .relogio { display: flex; align-items: baseline; gap: 1.6vw; white-space: nowrap; }
-.relogio span { font-size: 2.6vh; color: var(--cinza); }
-.relogio strong { font-size: 4.8vh; color: var(--marinho); font-variant-numeric: tabular-nums; }
+.relogio span { font-size: calc(2.6 * var(--u)); color: var(--cinza); }
+.relogio strong { font-size: calc(4.8 * var(--u)); color: var(--marinho); font-variant-numeric: tabular-nums; }
 
 /* ---------- palco ---------- */
 .palco { flex: 1; display: grid; grid-template-columns: 1fr 27vw; min-height: 0; }
@@ -37,33 +39,33 @@ body { display: flex; flex-direction: column; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 2vh 3vw;
+  padding: calc(2 * var(--u)) 3vw;
   text-align: center;
   background: #fff;
 }
-.chamada-atual .rotulo { font-size: 3.6vh; font-weight: 700; letter-spacing: .35em; margin-right: -.35em; color: var(--marinho); opacity: .7; }
-.chamada-atual .codigo { font-size: 31vh; font-weight: 700; line-height: .95; color: var(--marinho); letter-spacing: .01em; }
-.chamada-atual .paciente { max-width: 90%; margin-top: 1vh; font-size: 6vh; font-weight: 500; line-height: 1.15; color: var(--marinho); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.chamada-atual .traco { width: 7.3vw; height: .75vh; margin: 4.2vh 0 3.4vh; border-radius: 1vh; background: var(--verde); }
-.chamada-atual .local { padding: 0 3vw; font-size: 8.4vh; font-weight: 700; line-height: 1.1; color: var(--verde); text-wrap: balance; }
+.chamada-atual .rotulo { font-size: calc(3.6 * var(--u)); font-weight: 700; letter-spacing: .35em; margin-right: -.35em; color: var(--marinho); opacity: .7; }
+.chamada-atual .codigo { font-size: calc(31 * var(--u)); font-weight: 700; line-height: .95; color: var(--marinho); letter-spacing: .01em; }
+.chamada-atual .paciente { max-width: 90%; margin-top: calc(1 * var(--u)); font-size: calc(6 * var(--u)); font-weight: 500; line-height: 1.15; color: var(--marinho); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chamada-atual .traco { width: 7.3vw; height: calc(.75 * var(--u)); margin: calc(4.2 * var(--u)) 0 calc(3.4 * var(--u)); border-radius: calc(1 * var(--u)); background: var(--verde); }
+.chamada-atual .local { padding: 0 3vw; font-size: calc(8.4 * var(--u)); font-weight: 700; line-height: 1.1; color: var(--verde); text-wrap: balance; }
 /* locais/nomes longos: versão compacta aplicada pelo tv.js quando o conteúdo não cabe */
-.chamada-atual.compacta .codigo { font-size: 25vh; }
-.chamada-atual.compacta .local { font-size: 6.5vh; }
-.chamada-atual.compacta .traco { margin: 2.5vh 0 2vh; }
-.chamada-atual .profissional { margin-top: 1.6vh; font-size: 3.9vh; color: var(--cinza); }
-.chamada-atual.vazio .simbolo { width: 14vh; opacity: .9; margin-bottom: 3vh; }
-.chamada-atual.vazio p { font-size: 4vh; color: var(--cinza); }
+.chamada-atual.compacta .codigo { font-size: calc(25 * var(--u)); }
+.chamada-atual.compacta .local { font-size: calc(6.5 * var(--u)); }
+.chamada-atual.compacta .traco { margin: calc(2.5 * var(--u)) 0 calc(2 * var(--u)); }
+.chamada-atual .profissional { margin-top: calc(1.6 * var(--u)); font-size: calc(3.9 * var(--u)); color: var(--cinza); }
+.chamada-atual.vazio .simbolo { width: calc(14 * var(--u)); opacity: .9; margin-bottom: calc(3 * var(--u)); }
+.chamada-atual.vazio p { font-size: calc(4 * var(--u)); color: var(--cinza); }
 .chamada-atual.nova .codigo { animation: pulsar .9s ease-in-out 3; }
 
-.ultimas { display: flex; flex-direction: column; min-height: 0; padding: 5vh 3.1vw 2vh; background: var(--nevoa); overflow: hidden; }
-.ultimas h2 { margin-bottom: 3.3vh; font-size: 2.5vh; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--marinho); }
-.historico { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2.8vh; overflow: hidden; min-height: 0; flex: 1; }
+.ultimas { display: flex; flex-direction: column; min-height: 0; padding: calc(5 * var(--u)) 3.1vw calc(2 * var(--u)); background: var(--nevoa); overflow: hidden; }
+.ultimas h2 { margin-bottom: calc(3.3 * var(--u)); font-size: calc(2.5 * var(--u)); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--marinho); }
+.historico { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: calc(2.8 * var(--u)); overflow: hidden; min-height: 0; flex: 1; }
 .historico li {
   position: relative;
-  padding: 2.6vh 2vw 2.6vh 2.3vw;
-  border-radius: 1.8vh;
+  padding: calc(2.6 * var(--u)) 2vw calc(2.6 * var(--u)) 2.3vw;
+  border-radius: calc(1.8 * var(--u));
   background: #fff;
-  box-shadow: 0 .4vh 1.6vh rgba(11, 42, 74, .06);
+  box-shadow: 0 calc(.4 * var(--u)) calc(1.6 * var(--u)) color-mix(in srgb, var(--marinho) 6%, transparent);
 }
 .historico li::before {
   content: "";
@@ -72,20 +74,18 @@ body { display: flex; flex-direction: column; }
   top: 0;
   bottom: 0;
   width: .42vw;
-  border-radius: 1.8vh 0 0 1.8vh;
+  border-radius: calc(1.8 * var(--u)) 0 0 calc(1.8 * var(--u));
   background: var(--azul);
 }
 .historico li.preferencial::before { background: var(--verde); }
 .historico li.agendada::before { background: var(--marinho); }
 /* cor escolhida para o tipo de senha (Cadastros › Tipos de senha) */
 .historico li[style*="--cor-do-tipo"]::before { background: var(--cor-do-tipo); }
-/* com o logo da clínica, o nome escrito ao lado seria repetido */
-.com-logo-da-clinica .topo .divisor, .com-logo-da-clinica .topo .clinica { display: none; }
-.historico .h-codigo { display: block; font-size: 6.2vh; font-weight: 700; line-height: 1.1; color: var(--marinho); }
-.historico .h-local { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 3.2vh; line-height: 1.2; color: var(--marinho); opacity: .8; }
+.historico .h-codigo { display: block; font-size: calc(6.2 * var(--u)); font-weight: 700; line-height: 1.1; color: var(--marinho); }
+.historico .h-local { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: calc(3.2 * var(--u)); line-height: 1.2; color: var(--marinho); opacity: .8; }
 /* antes da primeira chamada do dia, a coluna não fica em branco */
-.historico:empty::after { content: "Nenhuma chamada ainda"; font-size: 2.9vh; color: var(--cinza); }
-.historico .h-paciente { display: block; font-size: 2.9vh; font-weight: 500; color: var(--marinho); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.historico:empty::after { content: "Nenhuma chamada ainda"; font-size: calc(2.9 * var(--u)); color: var(--cinza); }
+.historico .h-paciente { display: block; font-size: calc(2.9 * var(--u)); font-weight: 500; color: var(--marinho); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- rodapé ---------- */
 .rodape {
@@ -93,16 +93,16 @@ body { display: flex; flex-direction: column; }
   display: flex;
   align-items: center;
   gap: 1vw;
-  height: 9.3vh;
+  height: calc(9.3 * var(--u));
   padding: 0 4.2vw;
   background: var(--nevoa);
-  font-size: 2.9vh;
+  font-size: calc(2.9 * var(--u));
   font-weight: 500;
   color: var(--marinho);
   white-space: nowrap;
   overflow: hidden;
 }
-.rodape .ponto { width: 1.5vh; height: 1.5vh; background: var(--verde); margin-right: .4vw; }
+.rodape .ponto { width: calc(1.5 * var(--u)); height: calc(1.5 * var(--u)); background: var(--verde); margin-right: .4vw; }
 .rodape .sep { color: var(--cinza); }
 
 /* ---------- chamada em destaque (tela cheia, durante o anúncio) ---------- */
@@ -114,19 +114,19 @@ body { display: flex; flex-direction: column; }
   align-items: center;
   justify-content: center;
   background: var(--noite);
-  border-top: 1.2vh solid var(--verde);
+  border-top: calc(1.2 * var(--u)) solid var(--verde);
   text-align: center;
   z-index: 50;
   animation: entrar .35s ease-out;
 }
-.destaque .rotulo { font-size: 4.2vh; font-weight: 500; letter-spacing: .35em; margin-right: -.35em; color: var(--aqua); }
-.destaque .codigo { font-size: 34vh; font-weight: 700; line-height: .95; color: #fff; }
-.destaque .paciente { max-width: 92vw; margin-top: 1vh; font-size: 8vh; font-weight: 700; line-height: 1.1; color: #fff; padding: 0 4vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.destaque .traco { width: 8vw; height: .8vh; margin: 4vh 0 3vh; border-radius: 1vh; background: var(--aqua); }
-.destaque .local { padding: 0 4vw; font-size: 10vh; font-weight: 700; line-height: 1.1; color: var(--aqua); text-wrap: balance; }
-.destaque.compacta .codigo { font-size: 28vh; }
-.destaque.compacta .local { font-size: 8vh; }
-.destaque .profissional { margin-top: 1.6vh; font-size: 4vh; color: #C9D6E5; }
+.destaque .rotulo { font-size: calc(4.2 * var(--u)); font-weight: 500; letter-spacing: .35em; margin-right: -.35em; color: var(--aqua); }
+.destaque .codigo { font-size: calc(34 * var(--u)); font-weight: 700; line-height: .95; color: #fff; }
+.destaque .paciente { max-width: 92vw; margin-top: calc(1 * var(--u)); font-size: calc(8 * var(--u)); font-weight: 700; line-height: 1.1; color: #fff; padding: 0 4vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.destaque .traco { width: 8vw; height: calc(.8 * var(--u)); margin: calc(4 * var(--u)) 0 calc(3 * var(--u)); border-radius: calc(1 * var(--u)); background: var(--aqua); }
+.destaque .local { padding: 0 4vw; font-size: calc(10 * var(--u)); font-weight: 700; line-height: 1.1; color: var(--aqua); text-wrap: balance; }
+.destaque.compacta .codigo { font-size: calc(28 * var(--u)); }
+.destaque.compacta .local { font-size: calc(8 * var(--u)); }
+.destaque .profissional { margin-top: calc(1.6 * var(--u)); font-size: calc(4 * var(--u)); color: var(--texto-no-escuro); }
 
 .ativar-som {
   position: fixed;
@@ -140,20 +140,20 @@ body { display: flex; flex-direction: column; }
   cursor: pointer;
   padding: 4vw;
 }
-.ativar-som .logo-som { height: 16vh; margin-bottom: 4vh; }
-.ativar-som .grande { font-size: 4vh; font-weight: 700; margin-bottom: 1.5vh; }
-.ativar-som p { font-size: 2.2vh; color: #C9D6E5; }
+.ativar-som .logo-som { height: calc(16 * var(--u)); margin-bottom: calc(4 * var(--u)); }
+.ativar-som .grande { font-size: calc(4 * var(--u)); font-weight: 700; margin-bottom: calc(1.5 * var(--u)); }
+.ativar-som p { font-size: calc(2.2 * var(--u)); color: var(--texto-no-escuro); }
 
 .conexao {
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
-  padding: 1vh;
+  padding: calc(1 * var(--u));
   text-align: center;
   background: var(--perigo);
   color: #fff;
-  font-size: 2.2vh;
+  font-size: calc(2.2 * var(--u));
   font-weight: 700;
   z-index: 60;
 }
@@ -162,7 +162,20 @@ body { display: flex; flex-direction: column; }
 @keyframes entrar { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
 
 /* logo da clínica: sem a margem que compensa o SVG do SSC; logos largos ficam limitados */
-.com-logo-da-clinica .topo .logo { height: 7.5vh; max-width: 32vw; margin: 0 1.2vw 0 0; }
-.chamada-atual.vazio .simbolo { width: auto; height: 14vh; max-width: 40vw; }
-.com-logo-da-clinica .ativar-som .logo-som { height: 14vh; max-width: 60vw; padding: 2vh 3vw; border-radius: 2vh; background: #fff; }
-.rodape .assinatura-ssc { margin-left: auto; font-size: 1.4vh; }
+.com-logo-da-clinica .topo .logo { height: calc(7.5 * var(--u)); max-width: 32vw; margin: 0 1.2vw 0 0; }
+.chamada-atual.vazio .simbolo { width: auto; height: calc(14 * var(--u)); max-width: 40vw; }
+.com-logo-da-clinica .ativar-som .logo-som { height: calc(14 * var(--u)); max-width: 60vw; padding: calc(2 * var(--u)); border-radius: calc(2 * var(--u)); background: #fff; }
+.rodape .assinatura-ssc { margin-left: auto; font-size: calc(1.4 * var(--u)); }
+
+/* TV em pé (retrato): a chamada atual em cima e as últimas chamadas numa linha embaixo */
+@media (orientation: portrait) {
+  :root { --u: min(1vw, .6vh); }
+  .topo { height: auto; padding: calc(3 * var(--u)) 4vw; gap: 3vw; }
+  .relogio span { display: none; }
+  .palco { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
+  .ultimas { padding: calc(4 * var(--u)) 4vw; }
+  .historico { flex-direction: row; flex: none; }
+  .historico li { flex: 1 1 0; min-width: 0; }
+  .historico li:nth-child(n+4) { display: none; }
+  .rodape .sep, .rodape .sep + span { display: none; }
+}

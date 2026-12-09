@@ -20,11 +20,11 @@ const podeEditar = ({ perfil }) => estadoDoPainel.usuario?.perfil === 'admin' ||
 function linhaDoUsuario(usuario) {
   return `
           <tr>
-            <td><strong>${escaparHtml(usuario.nome)}</strong></td>
-            <td>${escaparHtml(usuario.usuario)}</td>
-            <td>${ROTULO_DO_PERFIL[usuario.perfil]}</td>
-            <td>${situacaoDoCadastro(usuario.ativo)}</td>
-            <td>${podeEditar(usuario) ? botaoEditar('editarUsuario', usuario.id) : '<div class="acoes"></div>'}</td>
+            <td data-rotulo="Nome"><strong>${escaparHtml(usuario.nome)}</strong></td>
+            <td data-rotulo="Usuário">${escaparHtml(usuario.usuario)}</td>
+            <td data-rotulo="Perfil">${ROTULO_DO_PERFIL[usuario.perfil]}</td>
+            <td data-rotulo="Situação">${situacaoDoCadastro(usuario.ativo)}</td>
+            <td class="celula-acoes">${podeEditar(usuario) ? botaoEditar('editarUsuario', usuario.id) : '<div class="acoes"></div>'}</td>
           </tr>`;
 }
 
@@ -37,7 +37,7 @@ export async function desenharUsuarios() {
       <div class="ferramentas"><button class="btn" data-acao="editarUsuario">+ Novo usuário</button></div>
     </div>
     <div class="cartao">
-      <table class="tabela">
+      <table class="tabela em-cartoes">
         <thead><tr><th>Nome</th><th>Usuário</th><th>Perfil</th><th>Situação</th><th></th></tr></thead>
         <tbody>${usuariosCarregados.map(linhaDoUsuario).join('')}
         </tbody>

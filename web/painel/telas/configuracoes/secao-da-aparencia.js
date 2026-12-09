@@ -1,24 +1,26 @@
-// Aparência da clínica: logo, paleta de cores e cores personalizadas.
-// As paletas são as mesmas de server/aparencia/paletas-prontas.js (o servidor recusa outras).
-/** @import { ConfiguracoesSalvas } from './campos-das-configuracoes.js' */
+// Aparência da clínica: logo, paleta de cores (primária, secundária e terciária) e cores personalizadas.
+// As paletas prontas vêm do servidor (_paletas em /api/admin/config), que recusa outras.
+/** @import { ConfiguracoesSalvas, PaletaPronta } from './campos-das-configuracoes.js' */
 import { chamarApi } from '../../../shared/cliente-da-api.js';
 import { mostrarAviso } from '../../../shared/avisos-na-tela.js';
 import { escaparHtml } from '../../../shared/escapar-html.js';
 import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
 
-/** [id, nome, principal, destaque] */
-const PALETAS = [
-  ['ssc', 'SSC (padrão)', '#0B2A4A', '#0FA08A'], ['oceano', 'Oceano', '#0B3A44', '#0E7C86'], ['verde', 'Verde saúde', '#0E3B2E', '#2E8B57'],
-  ['vinho', 'Vinho', '#4A0B1F', '#B0264F'], ['grafite', 'Grafite', '#1F2933', '#3E6E8E'], ['violeta', 'Violeta', '#2E1A4A', '#6B3FA0'],
-  ['terracota', 'Terracota', '#3B2317', '#B5552B'],
+/** Sem a lista do servidor (versão antiga), a personalizada começa nas cores do SSC. */
+const CORES_DO_SSC = { principal: '#0B2A4A', destaque: '#0FA08A', terciaria: '#1F5FD6' };
+/** [campo, rótulo, onde a cor aparece] */
+const CAMPOS_DE_COR = [
+  ['cor_principal', 'Primária', 'títulos, textos, menu e fundo da TV'],
+  ['cor_destaque', 'Secundária', 'botões, seleções e senha preferencial'],
+  ['cor_terciaria', 'Terciária', 'chamadas, senha normal e links'],
 ];
-export const CAMPOS_DA_APARENCIA = ['paleta', 'cor_principal', 'cor_destaque'];
+export const CAMPOS_DA_APARENCIA = ['paleta', ...CAMPOS_DE_COR.map(([campo]) => campo)];
 
 /** @param {string} id @param {string} nome @param {string[]} cores @param {string} atual @returns {string} */
 const opcaoDePaleta = (id, nome, cores, atual) => `
           <label class="opcao-paleta">
             <input type="radio" name="paleta" value="${id}" ${id === atual ? 'checked' : ''}>
-            <span class="amostras">${cores.map((cor) => `<i style="background:${cor}"></i>`).join('')}</span>
+            <span class="amostras">${cores.map((cor) => `<i style="background:${escaparHtml(cor)}"></i>`).join('')}</span>
             <span>${nome}</span>
           </label>`;
 
@@ -31,8 +33,11 @@ const previaDoLogo = (endereco) => (endereco
 export function secaoDaAparencia(salvas, logo) {
   const atual = salvas.paleta || 'ssc';
   const ajustes = salvas._tema?.ajustes ?? [];
-  const principal = salvas.cor_principal || '#0B2A4A';
-  const destaque = salvas.cor_destaque || '#0FA08A';
+  /** @type {PaletaPronta[]} */
+  const paletas = salvas._paletas ?? [];
+  const personalizadas = [
+    salvas.cor_principal || CORES_DO_SSC.principal, salvas.cor_destaque || CORES_DO_SSC.destaque, salvas.cor_terciaria || CORES_DO_SSC.terciaria,
+  ];
   return `
       <fieldset class="secao-larga secao-aparencia">
         <legend>Aparência</legend>
@@ -47,12 +52,12 @@ export function secaoDaAparencia(salvas, logo) {
         </div>
         <div>
           <span class="rotulo-campo">Paleta de cores</span>
-          <div class="paletas">${PALETAS.map(([id, nome, ...cores]) => opcaoDePaleta(id, nome, cores, atual)).join('')}
-            ${opcaoDePaleta('personalizada', 'Personalizada', [principal, destaque], atual)}
+          <div class="paletas">${paletas.map(({ id, nome, principal, destaque, terciaria }) => opcaoDePaleta(id, nome, [principal, destaque, terciaria], atual)).join('')}
+            ${opcaoDePaleta('personalizada', 'Personalizada', personalizadas, atual)}
           </div>
           <div class="cores-personalizadas" ${atual === 'personalizada' ? '' : 'hidden'}>
-            <label>Cor principal <input type="color" name="cor_principal" value="${escaparHtml(principal)}"></label>
-            <label>Cor de destaque <input type="color" name="cor_destaque" value="${escaparHtml(destaque)}"></label>
+            ${CAMPOS_DE_COR.map(([campo, rotulo, uso], posicao) => `
+            <label>${rotulo} <input type="color" name="${campo}" value="${escaparHtml(personalizadas[posicao])}"><span class="dica">${uso}</span></label>`).join('')}
           </div>
           ${ajustes.map((ajuste) => `<p class="aviso-tema" role="note">${escaparHtml(ajuste)}</p>`).join('')}
         </div>
@@ -65,7 +70,7 @@ export function lerAparencia(formulario) {
   const paleta = /** @type {HTMLInputElement | null} */ (formulario.querySelector('[name=paleta]:checked'))?.value ?? 'ssc';
   /** @param {string} nome */
   const cor = (nome) => /** @type {HTMLInputElement} */ (formulario.elements.namedItem(nome)).value.toUpperCase();
-  return { paleta, cor_principal: cor('cor_principal'), cor_destaque: cor('cor_destaque') };
+  return { paleta, ...Object.fromEntries(CAMPOS_DE_COR.map(([campo]) => [campo, cor(campo)])) };
 }
 
 /** @param {string | null} endereco @returns {void} */

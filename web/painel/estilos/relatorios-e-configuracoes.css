@@ -38,7 +38,8 @@
 .amostras { display: inline-flex; }
 .amostras i { width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--borda); }
 .amostras i + i { margin-left: -.35rem; }
-.cores-personalizadas { display: flex; gap: 1.2rem; margin-top: .8rem; }
+.cores-personalizadas { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 1rem; margin-top: .8rem; }
+.cores-personalizadas .dica { font-weight: 400; line-height: 1.35; }
 .cores-personalizadas input[type=color] { width: 4rem; height: 2.4rem; padding: .15rem; border: 1px solid var(--borda-campo); border-radius: .5rem; background: #fff; }
 .aviso-tema { margin-top: .7rem; padding: .6rem .8rem; border-radius: var(--raio-pequeno); background: var(--alerta-claro); color: var(--alerta); font-size: .85rem; }
 .bloco-backup { display: flex; flex-direction: column; gap: .45rem; }

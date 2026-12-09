@@ -112,7 +112,7 @@ Durante a instalação, o terminal pergunta o **nome da clínica**, o **arquivo 
 sudo SSC_SEM_PERGUNTAS=1 SSC_NOME_CLINICA="Clínica Sol" SSC_LOGO=/home/ana/logo.png SSC_PALETA=vinho sh SSC-Linux-x64.run
 ```
 
-Paletas: `ssc` (padrão), `oceano`, `verde`, `vinho`, `grafite`, `violeta`, `terracota` ou `personalizada` (com `SSC_COR_PRINCIPAL` e `SSC_COR_DESTAQUE` no formato `#RRGGBB`).
+Paletas: `ssc` (padrão), `oceano`, `verde`, `vinho`, `grafite`, `violeta`, `terracota` ou `personalizada` (com `SSC_COR_PRINCIPAL`, `SSC_COR_DESTAQUE` e `SSC_COR_TERCIARIA` no formato `#RRGGBB`: primária, secundária e terciária).
 
 Para usar outras portas: `sudo SSC_PORTA=8080 SSC_PORTA_HTTPS=8443 sh SSC-Linux-x64.run`
 
@@ -325,4 +325,4 @@ scripts/
 
 ### Identidade visual
 
-As telas seguem o pacote de identidade visual SSC v1.1. As cores são Marinho `#0B2A4A`, Azul Chamada `#1F5FD6`, Verde-água `#0FA08A`, Aqua `#2DD4BF`, Noite `#071A30`, Névoa `#EEF3F8` e Cinza `#5B6B80`, e a fonte é a Poppins. As cores são variáveis em `web/shared/base.css`, com tons derivados para texto pequeno que atendem ao contraste WCAG AA. Por tipo de senha: comum em azul, preferencial na cor de destaque e agendada na cor principal. Cada clínica pode trocar o logo e a paleta (Configurações › Aparência): o logo dela ocupa o lugar do SSC, que fica numa assinatura discreta (na TV e no totem, o logo substitui também o nome escrito), e as cores são ajustadas automaticamente quando ficariam difíceis de ler. A senha impressa sai só em preto, para impressoras térmicas. O painel se ajusta ao tamanho do monitor, de 1366×768 a 2K.
+As telas seguem o pacote de identidade visual SSC v1.1. As cores são Marinho `#0B2A4A`, Azul Chamada `#1F5FD6`, Verde-água `#0FA08A`, Aqua `#2DD4BF`, Noite `#071A30`, Névoa `#EEF3F8` e Cinza `#5B6B80`, e a fonte é a Poppins. As cores são variáveis em `web/shared/base.css`, com tons derivados para texto pequeno que atendem ao contraste WCAG AA. Cada clínica pode trocar o logo e a paleta (Configurações › Aparência). A paleta tem três cores: a primária (títulos, textos, menu e fundo da TV, e que tinge também fundos, bordas e textos de apoio), a secundária (botões, seleções e senha preferencial) e a terciária (chamadas, senha normal, links e foco). Por tipo de senha: comum na terciária, preferencial na secundária e agendada na primária, salvo quando o tipo tem cor própria. O logo da clínica ocupa o lugar do SSC no painel, na TV e no totem, com o nome escrito ao lado; o SSC fica numa assinatura discreta. As cores são ajustadas automaticamente quando ficariam difíceis de ler. A senha impressa sai só em preto, para impressoras térmicas. O painel se ajusta ao tamanho do monitor, de 1280×600 a 2K; a TV funciona deitada ou em pé, e o totem de tablets de 320 px a monitores 4K.

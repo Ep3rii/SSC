@@ -22,6 +22,7 @@ const CONFIGURACOES_PADRAO = {
   paleta: 'ssc',
   cor_principal: '',
   cor_destaque: '',
+  cor_terciaria: '',
   // mantidas por LogoDaClinica; nunca vindas do formulário de configurações
   logo_versao: '',
   logo_formato: '',

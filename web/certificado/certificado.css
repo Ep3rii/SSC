@@ -18,6 +18,8 @@ code { padding: .1rem .35rem; border-radius: .3rem; background: var(--nevoa); fo
 #impressao { display: inline-block; overflow-wrap: normal; word-break: normal; font-size: .9em; letter-spacing: .02em; }
 .instrucoes { list-style: lower-alpha; }
 @media (max-width: 480px) {
+  h1 { font-size: 1.35rem; }
+  main { padding-top: 1.6rem; }
   .cartao { padding: 1.3rem 1.1rem; }
   .passo { grid-template-columns: 1fr; gap: .4rem; }
   .passo .numero { width: 2rem; height: 2rem; }
@@ -31,5 +33,7 @@ code { padding: .1rem .35rem; border-radius: .3rem; background: var(--nevoa); fo
 .enderecos { list-style: none; margin: 0 0 1rem; padding: 0; line-height: 2; }
 .enderecos a { color: var(--azul); font-weight: 500; }
 .aviso-caixa { border-left: 4px solid var(--alerta); }
+.aviso-caixa h2 { font-size: 1.15rem; margin-bottom: .5rem; }
+.aviso-caixa p { line-height: 1.6; }
 .dica { font-size: .85rem; color: var(--cinza); }
 a.btn { text-decoration: none; }

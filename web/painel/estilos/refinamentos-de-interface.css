@@ -19,7 +19,7 @@
 .fechamento .dica { max-width: 46rem; font-size: .85rem; }
 .cal-hoje:disabled { opacity: .5; }
 .cal-nav:focus-visible, .cal-atalho:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
-.data-passo:disabled { color: #A9B5C3; }
+.data-passo:disabled { color: var(--desativado); }
 
 /* telas baixas (notebook 1366x768 com barra do navegador): menos respiro vertical */
 @media (max-height: 820px) {
@@ -37,10 +37,10 @@
 
 /* ---------- ajustes da verificação independente ---------- */
 /* setas do calendário desabilitadas parecem desabilitadas */
-.cal-nav:disabled { color: #A9B5C3; border-color: var(--borda); background: #fff; cursor: not-allowed; }
+.cal-nav:disabled { color: var(--desativado); border-color: var(--borda); background: #fff; cursor: not-allowed; }
 .cal-nav:disabled:hover { border-color: var(--borda); background: #fff; }
 /* dias fora do limite (inclusive domingos) em cinza claro, sem tom rosado */
-.cal-dia:disabled, .cal-dia.domingo:disabled { color: #A9B5C3; opacity: 1; }
+.cal-dia:disabled, .cal-dia.domingo:disabled { color: var(--desativado); opacity: 1; }
 /* cartões lado a lado terminam alinhados */
 .grade > .cartao { margin-bottom: 0; }
 /* a grade de cartões guarda o mesmo espaço que um cartão para o que vem depois (ex.: Fechamento do dia) */
@@ -63,7 +63,7 @@
   color: var(--verde-texto-claro); font-weight: 700; font-size: .88rem; text-align: left;
 }
 .botao-app svg { width: 1.5rem; height: 1.5rem; flex: none; }
-.botao-app:hover { background: #cdeee6; }
+.botao-app:hover { background: var(--verde-claro-forte); }
 .botao-app[hidden] { display: none; }
 
 /* login: aviso oficial de primeiro acesso */

@@ -64,7 +64,9 @@ test('cor personalizada clara demais é ajustada e o painel avisa', async () => 
   await pagina.click('.opcao-paleta:has-text("Personalizada")');
   await pagina.locator('#form-config [name=cor_destaque]').fill('#ffe066');
   await pagina.click('#form-config button[type=submit]');
-  await pagina.waitForSelector('.aviso-tema:has-text("Cor de destaque escurecida")');
+  await pagina.waitForSelector('.aviso-tema:has-text("Cor secundária")');
+  // as três cores da personalizada: primária, secundária e terciária
+  assert.equal(await pagina.locator('.cores-personalizadas input[type=color]').count(), 3);
 });
 
 test('logo da clínica substitui o do SSC, que fica só na assinatura discreta', async () => {
@@ -74,14 +76,14 @@ test('logo da clínica substitui o do SSC, que fica só na assinatura discreta',
   await pagina.waitForSelector('#logo-atual img[src^="/marca/logo-da-clinica"]');
   await tv.waitForSelector('.topo .logo[src^="/marca/logo-da-clinica"]');
   assert.ok(await tv.isVisible('.rodape .assinatura-ssc'));
-  // o logo da clínica já identifica a clínica: o nome escrito ao lado sai da TV e do totem
-  assert.equal(await tv.isVisible('#nome-clinica'), false);
-  await totem.waitForSelector('#nome-clinica', { state: 'hidden' });
+  // o nome da clínica continua ao lado do logo na TV e no totem
+  assert.ok(await tv.isVisible('#nome-clinica'));
   await totem.waitForSelector('.topo .logo[src^="/marca/logo-da-clinica"]');
+  assert.ok(await totem.isVisible('#nome-clinica'));
   assert.match(await totem.getAttribute('.impressao .i-logo', 'src'), /^\/marca\/logo-da-clinica/);
-  // no menu recolhido, um logo largo ficaria ilegível: entra o selo com as iniciais da clínica
-  assert.equal(await pagina.textContent('.marca .simbolo-da-clinica'), 'C');
-  assert.ok(await pagina.isVisible('.marca .simbolo-da-clinica'));
+  // o menu do painel mostra o logo da clínica no lugar do símbolo do SSC
+  await pagina.waitForSelector('.marca .simbolo[src^="/marca/logo-da-clinica"]');
+  assert.ok(await pagina.isVisible('.marca .simbolo'));
   assert.ok(await pagina.isVisible('.cores-personalizadas'));
   await pagina.click('.opcao-paleta:has-text("Grafite")');
   assert.equal(await pagina.isVisible('.cores-personalizadas'), false);
@@ -90,11 +92,10 @@ test('logo da clínica substitui o do SSC, que fica só na assinatura discreta',
   await tv.waitForSelector('.topo .logo[src="/shared/marca/ssc-logo-horizontal-cor.svg"]');
   assert.equal(await tv.isVisible('.rodape .assinatura-ssc'), false);
   assert.ok(await tv.isVisible('#nome-clinica'));
-  // sem logo, nada de selo com iniciais (nem no menu, nem na barra do topo das telas estreitas)
-  await pagina.waitForFunction(() => !document.documentElement.classList.contains('com-logo-da-clinica'));
-  assert.equal(await pagina.isVisible('.marca .simbolo-da-clinica'), false);
+  // sem logo, o símbolo do SSC volta ao menu e à barra do topo das telas estreitas
+  await pagina.waitForSelector('.marca .simbolo[src="/shared/marca/ssc-simbolo-cor.svg"]');
   await pagina.setViewportSize({ width: 800, height: 1000 });
-  assert.equal(await pagina.isVisible('.topo-marca .simbolo-da-clinica'), false);
+  assert.equal(await pagina.getAttribute('.topo-marca .simbolo', 'src'), '/shared/marca/ssc-simbolo-cor.svg');
   assert.ok(await pagina.isVisible('.topo-marca .simbolo'));
   await pagina.setViewportSize({ width: 1366, height: 768 });
   assert.deepEqual(tela.errosDaPagina, []);

@@ -76,7 +76,7 @@
 .horario:hover:not(:disabled) { border-color: var(--verde); }
 .horario:focus-visible { outline: 3px solid var(--foco); outline-offset: 1px; }
 .horario[aria-checked="true"] { background: var(--verde-texto); border-color: var(--verde-texto); color: #fff; font-weight: 700; }
-.horario:disabled { cursor: not-allowed; color: #A9B5C3; background: var(--nevoa); border-color: transparent; }
+.horario:disabled { cursor: not-allowed; color: var(--desativado); background: var(--nevoa); border-color: transparent; }
 .horario.ocupado:disabled { text-decoration: line-through; }
 .horarios .dica, .horarios .sem-horario { grid-column: 1 / -1; }
 .encaixe { flex-direction: row; align-items: center; gap: .6rem; font-weight: 400; }

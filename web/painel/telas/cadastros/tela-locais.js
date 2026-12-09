@@ -15,11 +15,11 @@ function linhaDoLocal(local) {
   const profissional = profissionaisDoConsultorio(local.id) || local.profissional || '';
   return `
           <tr>
-            <td><strong>${escaparHtml(local.nome)}</strong></td>
-            <td>${local.tipo === 'guiche' ? 'Guichê' : 'Consultório'}</td>
-            <td>${escaparHtml(profissional) || '<span class="dica">—</span>'}</td>
-            <td>${situacaoDoCadastro(local.ativo)}</td>
-            <td>${botaoEditar('editarLocal', local.id)}</td>
+            <td data-rotulo="Nome"><strong>${escaparHtml(local.nome)}</strong></td>
+            <td data-rotulo="Tipo">${local.tipo === 'guiche' ? 'Guichê' : 'Consultório'}</td>
+            <td data-rotulo="Profissional">${escaparHtml(profissional) || '<span class="dica">—</span>'}</td>
+            <td data-rotulo="Situação">${situacaoDoCadastro(local.ativo)}</td>
+            <td class="celula-acoes">${botaoEditar('editarLocal', local.id)}</td>
           </tr>`;
 }
 
@@ -32,7 +32,7 @@ export async function desenharLocais() {
       <div class="ferramentas"><button class="btn" data-acao="editarLocal">+ Novo local</button></div>
     </div>
     <div class="cartao">
-      <table class="tabela">
+      <table class="tabela em-cartoes">
         <thead><tr><th>Nome</th><th>Tipo</th><th>Profissional</th><th>Situação</th><th></th></tr></thead>
         <tbody>${estadoDoPainel.locais.map(linhaDoLocal).join('')}
         </tbody>

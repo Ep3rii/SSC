@@ -1,7 +1,7 @@
 // Personalização escolhida durante a instalação: nome da clínica, logo e paleta de cores.
 // Os instaladores chamam este programa com o Node do próprio SSC, antes de iniciar o serviço:
 //   node personalizar-na-instalacao.js --pasta-de-dados <pasta> [--perguntar]
-// Sem --perguntar usa só as variáveis SSC_NOME_CLINICA, SSC_LOGO, SSC_PALETA, SSC_COR_PRINCIPAL e SSC_COR_DESTAQUE.
+// Sem --perguntar usa só as variáveis SSC_NOME_CLINICA, SSC_LOGO, SSC_PALETA, SSC_COR_PRINCIPAL, SSC_COR_DESTAQUE e SSC_COR_TERCIARIA.
 // Grava os arquivos que o servidor aplica ao iniciar; nada aqui interrompe a instalação.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -25,7 +25,7 @@ function lerArgumentos(argumentos) {
 /** @param {NodeJS.ProcessEnv} ambiente @returns {RespostasDaInstalacao} */
 const respostasDoAmbiente = (ambiente) => ({
   nome: ambiente.SSC_NOME_CLINICA, logo: ambiente.SSC_LOGO, paleta: ambiente.SSC_PALETA,
-  corPrincipal: ambiente.SSC_COR_PRINCIPAL, corDestaque: ambiente.SSC_COR_DESTAQUE,
+  corPrincipal: ambiente.SSC_COR_PRINCIPAL, corDestaque: ambiente.SSC_COR_DESTAQUE, corTerciaria: ambiente.SSC_COR_TERCIARIA,
 });
 
 /** Lê linha a linha; entrada encerrada conta como "Enter" (pular). @returns {(pergunta: string) => Promise<string>} */
@@ -47,8 +47,9 @@ async function perguntarOQueFalta(respostas) {
   const paleta = respostas.paleta ?? await perguntar(`  Paleta de cores:\n${listaDasPaletas()}\n  Número da paleta: `);
   const completas = { ...respostas, nome, logo, paleta };
   if (conferirEscolhas({ paleta }).escolhas.paleta !== PALETA_PERSONALIZADA) return completas;
-  completas.corPrincipal = respostas.corPrincipal ?? await perguntar('  Cor principal (#RRGGBB): ');
-  completas.corDestaque = respostas.corDestaque ?? await perguntar('  Cor de destaque (#RRGGBB): ');
+  completas.corPrincipal = respostas.corPrincipal ?? await perguntar('  Cor primária, de textos e menu (#RRGGBB): ');
+  completas.corDestaque = respostas.corDestaque ?? await perguntar('  Cor secundária, de botões e preferencial (#RRGGBB): ');
+  completas.corTerciaria = respostas.corTerciaria ?? await perguntar('  Cor terciária, de chamadas e senha normal (#RRGGBB): ');
   return completas;
 }
 

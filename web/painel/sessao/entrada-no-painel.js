@@ -9,7 +9,6 @@ import { fecharJanela } from '../nucleo/janela-modal.js';
 import { renderizar, telasRegistradas } from '../nucleo/renderizacao.js';
 import { esconderAvisoDeRede, mostrarAvisoDeRede } from './aviso-de-rede.js';
 import { iniciarInatividade, pararInatividade, telaBloqueada } from './inatividade.js';
-import { iniciaisDaClinica } from './iniciais-da-clinica.js';
 import { exigirTrocaDeSenha } from './senha-propria.js';
 
 /** @type {{ itensDoMenu: (TelaDoPainel | GrupoDoMenu)[], aoEntrar: () => void }} */
@@ -36,7 +35,6 @@ export function mostrarNomeDaClinica(opcoes = {}) {
   const nome = estadoDoPainel.configuracao.nome_clinica || 'SSC';
   elemento('#app-clinica').textContent = nome;
   elemento('#topo-clinica').textContent = nome;
-  document.querySelectorAll('.simbolo-da-clinica').forEach((selo) => { selo.textContent = iniciaisDaClinica(nome); });
   aplicarMarcaDaClinica(estadoDoPainel.configuracao, opcoes);
 }
 

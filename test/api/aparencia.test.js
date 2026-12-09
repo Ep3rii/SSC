@@ -40,23 +40,31 @@ test('aplica a personalização escolhida na instalação e apaga os arquivos de
 test('paleta pronta e personalizada viram as cores das telas', async () => {
   await pedir('PUT', '/api/admin/config', { paleta: 'grafite' });
   assert.match(await temaAtual(), /--marinho:\s*#1F2933/i);
-  await pedir('PUT', '/api/admin/config', { paleta: 'personalizada', cor_principal: '#123456', cor_destaque: '#0A7D6B' });
+  await pedir('PUT', '/api/admin/config', { paleta: 'personalizada', cor_principal: '#123456', cor_destaque: '#0A7D6B', cor_terciaria: '#8C5A0F' });
   const tema = await temaAtual();
   assert.match(tema, /--marinho:\s*#123456/i);
   assert.match(tema, /--verde:\s*#0A7D6B/i);
+  assert.match(tema, /--azul:\s*#8C5A0F/i);
   assert.deepEqual((await pedir('GET', '/api/admin/config')).corpo._tema.ajustes, []);
+});
+
+test('o painel recebe as paletas prontas com as três cores (primária, secundária e terciária)', async () => {
+  const { _paletas: paletas } = (await pedir('GET', '/api/admin/config')).corpo;
+  const vinho = paletas.find(({ id }) => id === 'vinho');
+  assert.deepEqual(vinho, { id: 'vinho', nome: 'Vinho', principal: '#4A0B1F', destaque: '#B0264F', terciaria: '#8C5A0F' });
+  assert.equal(paletas[0].id, 'ssc');
 });
 
 test('cor clara demais é escurecida para manter a leitura, e o painel é avisado', async () => {
   await pedir('PUT', '/api/admin/config', { paleta: 'personalizada', cor_principal: '#123456', cor_destaque: '#FFE066' });
   const { ajustes } = (await pedir('GET', '/api/admin/config')).corpo._tema;
   assert.equal(ajustes.length, 1);
-  assert.match(ajustes[0], /destaque/i);
+  assert.match(ajustes[0], /secundária/i);
   assert.doesNotMatch(await temaAtual(), /--verde:\s*#FFE066/i);
 });
 
 test('recusa cor e paleta inválidas (nada de CSS injetado)', async () => {
-  for (const ruim of [{ cor_principal: 'red;} body{display:none' }, { cor_destaque: '#12345' }, { paleta: 'arco-iris' }]) {
+  for (const ruim of [{ cor_principal: 'red;} body{display:none' }, { cor_destaque: '#12345' }, { cor_terciaria: 'url(x)' }, { paleta: 'arco-iris' }]) {
     assert.equal((await pedir('PUT', '/api/admin/config', ruim)).status, 400, JSON.stringify(ruim));
   }
 });

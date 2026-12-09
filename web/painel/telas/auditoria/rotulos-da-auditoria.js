@@ -28,7 +28,7 @@ export const ROTULO_DA_CONFIGURACAO = {
   nome_clinica: 'Nome da clínica', tv_nome_formato: 'Nome do paciente na TV', tv_voz: 'Voz na TV', totem_mensagem: 'Mensagem do totem',
   totem_impressao: 'Impressão no totem', agenda_inicio: 'Início da agenda', agenda_fim: 'Fim da agenda', agenda_intervalo: 'Duração das consultas',
   retencao_dias: 'Prazo para apagar dados de pacientes', inatividade_min: 'Bloqueio por inatividade', paleta: 'Paleta de cores',
-  cor_principal: 'Cor principal', cor_destaque: 'Cor de destaque', logo: 'Logo',
+  cor_principal: 'Cor primária', cor_destaque: 'Cor secundária', cor_terciaria: 'Cor terciária', logo: 'Logo',
 };
 
 /** Ações cujo detalhe é uma lista de configurações. */

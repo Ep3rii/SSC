@@ -53,7 +53,7 @@
   .lateral.gaveta {
     transform: none;
     visibility: visible;
-    box-shadow: .75rem 0 2.5rem rgba(11, 42, 74, .25);
+    box-shadow: .75rem 0 2.5rem color-mix(in srgb, var(--marinho) 25%, transparent);
     transition: transform .22s ease;
   }
   .lateral .rotulo { opacity: 1; }
@@ -78,7 +78,7 @@
   /* tabelas largas rolam dentro do próprio cartão, sem empurrar a página para o lado */
   .cartao { min-width: 0; }
   .cartao:has(> .tabela, > div > .tabela) { overflow-x: auto; }
-  .fundo-gaveta:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 250; background: rgba(7, 26, 48, .45); animation: painel-surgir .15s ease-out; }
+  .fundo-gaveta:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 250; background: var(--veu); animation: painel-surgir .15s ease-out; }
   .conteudo { padding: 1.4rem 1rem; }
   .numeros div { padding: 0 1rem; }
   .painel-atual .codigo-gigante { font-size: 5.5rem; }

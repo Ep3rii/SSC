@@ -13,7 +13,9 @@ const CAMPOS_COM_OPCOES = [
   { chave: 'tv_nome_formato', opcoes: FORMATOS_DO_NOME_NA_TV, nome: 'Formato do nome na TV' },
   { chave: 'paleta', opcoes: PALETAS_ACEITAS, nome: 'Paleta de cores' },
 ];
-const CAMPOS_DE_COR = [{ chave: 'cor_principal', nome: 'Cor principal' }, { chave: 'cor_destaque', nome: 'Cor de destaque' }];
+const CAMPOS_DE_COR = [
+  { chave: 'cor_principal', nome: 'Cor primária' }, { chave: 'cor_destaque', nome: 'Cor secundária' }, { chave: 'cor_terciaria', nome: 'Cor terciária' },
+];
 /** Só o envio do logo muda estas chaves. */
 const CHAVES_INTERNAS = ['logo_versao', 'logo_formato'];
 

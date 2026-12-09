@@ -13,7 +13,11 @@ const HORARIOS_OFERECIDOS = 37;
 
 /**
  * @typedef {Record<string, string> & { _versao?: string, _backup?: { ultimo: string | null, dias: number, pasta: string },
- *   _tema?: { ajustes: string[] } }} ConfiguracoesSalvas
+ *   _tema?: { ajustes: string[] }, _paletas?: PaletaPronta[] }} ConfiguracoesSalvas
+ */
+/**
+ * Paleta pronta, como o servidor envia (server/aparencia/paletas-prontas.js).
+ * @typedef {{ id: string, nome: string, principal: string, destaque: string, terciaria: string }} PaletaPronta
  */
 
 /** @param {(string | number)[][]} opcoes [valor, texto] @param {string | number} atual @returns {string} */
@@ -84,7 +88,7 @@ export function secaoDePrivacidadeESeguranca(salvas) {
         <p class="dica">Sem teclado, mouse ou toque nesse tempo, a sessão é encerrada e a tela pede a senha de novo. Fechar o navegador também exige a senha, e cada login vale no máximo 12 horas.</p>
         </div>
         <div class="bloco-backup">
-          <strong>Backup automático</strong>
+          <span class="rotulo-campo">Backup automático</span>
           <p class="dica">Todo dia, ${ultimo}. Guarda os últimos ${backup?.dias || 14} dias na pasta:</p>
           <code class="caminho-backup">${escaparHtml(backup?.pasta || '')}</code>
           <p class="dica">Copie essa pasta para fora deste computador regularmente (HD externo ou nuvem da clínica).</p>

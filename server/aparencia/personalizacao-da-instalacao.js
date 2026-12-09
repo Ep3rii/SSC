@@ -7,7 +7,7 @@ const { validarConfiguracoes } = require('../configuracoes/validar-configuracoes
 // O servidor aplica ao iniciar e apaga os arquivos: numa atualização sem escolhas, nada muda.
 const ARQUIVO_DAS_ESCOLHAS = 'personalizacao-da-instalacao.json';
 const INICIO_DO_ARQUIVO_DO_LOGO = 'personalizacao-logo.';
-const CHAVES_ESCOLHIDAS_NA_INSTALACAO = ['nome_clinica', 'paleta', 'cor_principal', 'cor_destaque'];
+const CHAVES_ESCOLHIDAS_NA_INSTALACAO = ['nome_clinica', 'paleta', 'cor_principal', 'cor_destaque', 'cor_terciaria'];
 
 /** @param {string} pastaDeDados @returns {string[]} */
 const arquivosDaPersonalizacao = (pastaDeDados) => fs.readdirSync(pastaDeDados)

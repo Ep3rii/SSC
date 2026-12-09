@@ -37,9 +37,18 @@
   --fundo: var(--nevoa);
   --branco: #ffffff;
 
+  /* tons que acompanham a paleta da clínica (/aparencia.css redefine as cores acima; estes seguem) */
+  --azul-escuro: #1A51B8;                                              /* hover da terciária */
+  --verde-claro-forte: color-mix(in srgb, var(--verde-claro), var(--verde) 12%);  /* hover do tom claro */
+  --texto-no-escuro: #C9D6E5;                                          /* texto de apoio na TV e telas escuras */
+  --desativado: color-mix(in srgb, var(--cinza) 50%, #fff);            /* datas e botões indisponíveis */
+  --veu: color-mix(in srgb, var(--noite) 50%, transparent);            /* fundo atrás de janelas e da gaveta */
+  --sombra-flutuante: 0 1.2rem 3rem color-mix(in srgb, var(--marinho) 20%, transparent), 0 0 0 1px var(--borda);
+  --perigo-escuro: #A52020;
+
   --raio: 1.25rem;
   --raio-pequeno: .75rem;
-  --sombra: 0 1px 2px rgba(11, 42, 74, .04), 0 6px 20px rgba(11, 42, 74, .05);
+  --sombra: 0 1px 2px color-mix(in srgb, var(--marinho) 4%, transparent), 0 6px 20px color-mix(in srgb, var(--marinho) 5%, transparent);
   --fonte: "Poppins", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
 }
 
@@ -82,22 +91,22 @@ button { font: inherit; cursor: pointer; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 /* ação secundária: mesmo verde, em tom claro */
 .btn.claro { background: var(--verde-claro); color: var(--verde-texto-claro); font-weight: 700; }
-.btn.claro:hover { background: #cdeee6; }
+.btn.claro:hover { background: var(--verde-claro-forte); }
 .btn.secundario { background: var(--branco); color: var(--marinho); border-color: var(--borda); }
 .btn.secundario:hover { background: var(--nevoa); }
 .btn.azul { background: var(--azul); }
-.btn.azul:hover { background: #1a51b8; }
+.btn.azul:hover { background: var(--azul-escuro); }
 .btn.marinho { background: var(--marinho); }
 .btn.marinho:hover { background: var(--noite); }
 .btn.perigo { background: var(--perigo); }
-.btn.perigo:hover { background: #a52020; }
+.btn.perigo:hover { background: var(--perigo-escuro); }
 .btn.sucesso { background: var(--verde); }
 .btn.alerta { background: var(--azul); }
-.btn.alerta:hover { background: #1a51b8; }
+.btn.alerta:hover { background: var(--azul-escuro); }
 .btn.link { background: none; color: var(--cinza); padding: .4rem .6rem; }
 .btn.link:hover { color: var(--marinho); background: none; text-decoration: underline; }
 .btn.link.perigo-texto { color: var(--perigo); }
-.btn.link.perigo-texto:hover { color: #a52020; }
+.btn.link.perigo-texto:hover { color: var(--perigo-escuro); }
 /* ação destrutiva rara: contorno em vez de vermelho cheio */
 .btn.perigo-contorno { background: #fff; color: var(--perigo); border-color: #F2B8B8; font-weight: 700; }
 .btn.perigo-contorno:hover { background: var(--perigo-claro); }
@@ -118,8 +127,10 @@ input, select, textarea {
   background: var(--branco);
   color: var(--marinho);
 }
-input:not([type=checkbox]):not([type=radio]), select { min-height: 2.65rem; }
-input[type=checkbox], input[type=radio] { width: auto; min-height: 0; }
+/* altura fixa: campo de texto, seletor e campo de data alinham na mesma linha (filtros, formulários) */
+input:not([type=checkbox]):not([type=radio]), select { height: 2.65rem; min-height: 2.65rem; }
+/* caixas de marcar no tamanho do texto (em telas grandes o padrão do navegador fica minúsculo) e na cor da paleta */
+input[type=checkbox], input[type=radio] { width: 1.1em; height: 1.1em; min-height: 0; flex: none; accent-color: var(--verde-texto); }
 input::placeholder, textarea::placeholder { color: var(--cinza); font-weight: 400; opacity: 1; }
 input:focus, select:focus, textarea:focus {
   outline: 3px solid var(--verde-claro);
@@ -168,7 +179,7 @@ label {
   border-radius: var(--raio-pequeno);
   background: var(--marinho);
   color: #fff;
-  box-shadow: 0 10px 30px rgba(7, 26, 48, .25);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--noite) 25%, transparent);
   z-index: 1000;
   font-weight: 500;
   animation: surgir .2s ease-out;

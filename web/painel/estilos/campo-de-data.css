@@ -56,7 +56,7 @@
 .data-passo svg { width: 1.1rem; height: 1.1rem; }
 .data-passo:hover:not(:disabled) { background: var(--verde-claro); color: var(--verde-texto-claro); }
 .data-passo:focus-visible { outline: 3px solid var(--foco); outline-offset: -2px; position: relative; z-index: 1; }
-.data-passo:disabled { color: #A9B5C3; cursor: not-allowed; }
+.data-passo:disabled { color: var(--desativado); cursor: not-allowed; }
 
 .data-painel {
   position: fixed;
@@ -65,7 +65,7 @@
   padding: 1rem;
   border-radius: var(--raio);
   background: #fff;
-  box-shadow: 0 1.2rem 3rem rgba(11, 42, 74, .2), 0 0 0 1px var(--borda);
+  box-shadow: var(--sombra-flutuante);
   animation: painel-surgir .12s ease-out;
 }
 .cal-cabeca { display: flex; align-items: center; justify-content: space-between; margin-bottom: .6rem; }
@@ -86,7 +86,7 @@
 .cal-dia:disabled { opacity: .35; cursor: not-allowed; }
 .cal-rodape { display: flex; gap: .4rem; margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--borda); }
 .cal-atalho { flex: 1; padding: .45rem; border: none; border-radius: .6rem; background: var(--verde-claro); color: var(--verde-texto-claro); font-weight: 700; font-size: .82rem; }
-.cal-atalho:hover:not(:disabled) { background: #cdeee6; }
+.cal-atalho:hover:not(:disabled) { background: var(--verde-claro-forte); }
 .cal-atalho:disabled { opacity: .4; cursor: not-allowed; }
 /* calendário: títulos clicáveis (mês / ano) e grades de meses e anos */
 .cal-titulos { display: flex; gap: .15rem; }

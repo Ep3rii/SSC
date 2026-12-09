@@ -28,12 +28,12 @@ function linhaDoTipo(tipo) {
   const marcador = tipo.preferencial ? 'preferencial' : 'normal';
   return `
           <tr>
-            <td class="codigo"><span class="senha-com-tipo"><i class="ponto ${marcador}"${estiloDaCorDoTipo(tipo.cor)}></i>${escaparHtml(tipo.letra)}</span><div class="dica">${escaparHtml(tipo.letra)}001, ${escaparHtml(tipo.letra)}002…</div></td>
-            <td><strong>${escaparHtml(tipo.nome)}</strong>${tipo.descricao ? `<div class="dica">${escaparHtml(tipo.descricao)}</div>` : ''}</td>
-            <td>${tipo.preferencial ? 'Preferencial' : 'Comum'}</td>
-            <td>${tipo.ordem ?? ''}</td>
-            <td>${situacaoDoCadastro(tipo.ativo)}</td>
-            <td>${botaoEditar('editarTipoDeSenha', tipo.id)}</td>
+            <td data-rotulo="Letra" class="codigo"><span class="senha-com-tipo"><i class="ponto ${marcador}"${estiloDaCorDoTipo(tipo.cor)}></i>${escaparHtml(tipo.letra)}</span><div class="dica">${escaparHtml(tipo.letra)}001, ${escaparHtml(tipo.letra)}002…</div></td>
+            <td data-rotulo="Nome no totem"><strong>${escaparHtml(tipo.nome)}</strong>${tipo.descricao ? `<div class="dica">${escaparHtml(tipo.descricao)}</div>` : ''}</td>
+            <td data-rotulo="Fila">${tipo.preferencial ? 'Preferencial' : 'Comum'}</td>
+            <td data-rotulo="Ordem">${tipo.ordem ?? ''}</td>
+            <td data-rotulo="Situação">${situacaoDoCadastro(tipo.ativo)}</td>
+            <td class="celula-acoes">${botaoEditar('editarTipoDeSenha', tipo.id)}</td>
           </tr>`;
 }
 
@@ -46,7 +46,7 @@ export async function desenharTiposDeSenha() {
       <div class="ferramentas"><button class="btn" data-acao="editarTipoDeSenha">+ Novo tipo</button></div>
     </div>
     <div class="cartao">
-      <table class="tabela">
+      <table class="tabela em-cartoes">
         <thead><tr><th>Letra</th><th>Nome no totem</th><th>Fila</th><th>Ordem</th><th>Situação</th><th></th></tr></thead>
         <tbody>${estadoDoPainel.tiposDeSenha.map(linhaDoTipo).join('')}
         </tbody>
