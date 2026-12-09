@@ -246,13 +246,19 @@ server/
   manutencao/     backup diário, anonimização (LGPD) e limpeza
   comum/          datas, validação de campos, erros e log estruturado
   tipos.d.ts      tipos do servidor
-test/             testes de API (api/) e de unidade (unidade/)
+test/             testes de API (api/), de unidade (unidade/) e do painel no navegador (navegador/)
 web/
-  painel/         tela do PC (painel.js) e componentes de seletor e de data
+  painel/         tela do PC: principal.js liga as partes
+    nucleo/       estado, janelas, redesenho, ações de clique, tempo real
+    sessao/       login, troca de senha, bloqueio por inatividade, aviso de rede
+    layout/       menu lateral, gaveta (telas estreitas) e botão de instalar o app
+    componentes/  seletor de opções e campo de data com calendário
+    telas/        uma pasta por tela (atendimento, agenda, emitir, cadastros, auditoria…)
+    estilos/      CSS por assunto, carregado em ordem pelo index.html
   tv/             tela da TV
   totem/          tela do totem
   certificado/    página para instalar o certificado da clínica em cada aparelho
-  shared/         CSS da marca (base.css), utilitários, logos (marca/), fonte Poppins (fontes/) e PWA (pwa.js, ícones)
+  shared/         CSS da marca, cliente da API, formatos, avisos, logos (marca/), fonte Poppins (fontes/) e PWA (pwa.js, ícones)
   sw.js           service worker (PWA), offline.html
 install.sh        instalador do Linux
 docs/             SEGURANCA.md (segurança) e PRIVACIDADE-LGPD.md (privacidade)

@@ -1,0 +1,24 @@
+/* ---------- relatórios ---------- */
+.indicadores { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.2rem; margin-bottom: 1.6rem; }
+.indicador { display: flex; flex-direction: column; justify-content: space-between; gap: .3rem; }
+.indicador { background: #fff; border-radius: var(--raio); box-shadow: var(--sombra); padding: 1.2rem 1.4rem; }
+.indicador span { display: block; font-size: .82rem; color: var(--cinza); }
+.indicador strong { font-size: 1.9rem; color: var(--marinho); }
+.barra { height: .6rem; border-radius: .3rem; background: var(--marinho); min-width: 2px; }
+.barra.consultorio { background: var(--cinza); margin-top: 3px; }
+.ponto.recepcao { background: var(--marinho); }
+.ponto.consultorio { background: var(--cinza); }
+.legenda { display: inline-flex; gap: 1rem; font-size: .8rem; font-weight: 500; color: var(--cinza); }
+.legenda > span { display: inline-flex; align-items: center; gap: .35rem; }
+.tabela-horas .h-hora { width: 3.6rem; }
+.tabela-horas .h-totais { width: 1%; white-space: nowrap; text-align: right; color: var(--cinza); font-size: .85rem; font-variant-numeric: tabular-nums; }
+
+/* ---------- formulários soltos (configurações) ---------- */
+#form-config { max-width: 72rem; }
+.form-secoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.6rem 3rem; }
+.form-secoes fieldset { display: flex; flex-direction: column; gap: .8rem; min-width: 0; margin: 0; padding: 0; border: none; }
+.form-secoes .rodape-form { grid-column: 1 / -1; }
+@media (max-width: 1100px) { .form-secoes { grid-template-columns: 1fr; } }
+.form-secoes legend { padding: 0; margin-bottom: .8rem; font-size: 1.05rem; font-weight: 700; color: var(--marinho); }
+.form-secoes legend + .dica { margin-top: -.5rem; }
+.rodape-form { display: flex; justify-content: flex-end; padding-top: 1.2rem; border-top: 1px solid var(--borda); }

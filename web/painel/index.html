@@ -13,7 +13,19 @@
   <meta name="apple-mobile-web-app-title" content="SSC">
   <link rel="preload" href="/shared/fontes/poppins-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/shared/base.css">
-  <link rel="stylesheet" href="/painel/painel.css">
+  <!-- a ordem importa: regras posteriores refinam as anteriores -->
+  <link rel="stylesheet" href="/painel/estilos/escala-e-login.css">
+  <link rel="stylesheet" href="/painel/estilos/layout.css">
+  <link rel="stylesheet" href="/painel/estilos/componentes.css">
+  <link rel="stylesheet" href="/painel/estilos/atendimento.css">
+  <link rel="stylesheet" href="/painel/estilos/agenda.css">
+  <link rel="stylesheet" href="/painel/estilos/relatorios-e-configuracoes.css">
+  <link rel="stylesheet" href="/painel/estilos/janela-modal.css">
+  <link rel="stylesheet" href="/painel/estilos/telas-menores.css">
+  <link rel="stylesheet" href="/painel/estilos/seletor-de-opcoes.css">
+  <link rel="stylesheet" href="/painel/estilos/campo-de-data.css">
+  <link rel="stylesheet" href="/painel/estilos/refinamentos-de-interface.css">
+  <link rel="stylesheet" href="/painel/estilos/auditoria.css">
 </head>
 <body>
   <!-- Login -->
@@ -117,6 +129,6 @@
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
-  <script type="module" src="/painel/painel.js"></script>
+  <script type="module" src="/painel/principal.js"></script>
 </body>
 </html>

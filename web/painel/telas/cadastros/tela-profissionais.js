@@ -1,0 +1,68 @@
+/** @import { Profissional } from '../../tipos-do-painel' */
+import { chamarApi } from '../../../shared/cliente-da-api.js';
+import { mostrarAviso } from '../../../shared/avisos-na-tela.js';
+import { escaparHtml } from '../../../shared/escapar-html.js';
+import { registrarAcoes } from '../../nucleo/acoes-de-clique.js';
+import { carregarLocais, carregarProfissionais } from '../../nucleo/cadastros-carregados.js';
+import { areaDeConteudo } from '../../nucleo/elementos-da-pagina.js';
+import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
+import { abrirJanela } from '../../nucleo/janela-modal.js';
+import { opcoesDeConsultorio } from '../../nucleo/opcoes-de-consultorio.js';
+import { renderizar } from '../../nucleo/renderizacao.js';
+import { botaoEditar, caixaAtivo, situacaoDoCadastro } from './situacao-do-cadastro.js';
+
+/** @param {Profissional} profissional @returns {string} */
+function linhaDoProfissional(profissional) {
+  return `
+          <tr>
+            <td><strong>${escaparHtml(profissional.nome)}</strong></td>
+            <td>${escaparHtml(profissional.especialidade || '')}</td>
+            <td>${escaparHtml(profissional.consultorio_nome || 'Qualquer consultório')}</td>
+            <td>${situacaoDoCadastro(profissional.ativo)}</td>
+            <td>${botaoEditar('editarProfissional', profissional.id)}</td>
+          </tr>`;
+}
+
+/** @returns {Promise<void>} */
+export async function desenharProfissionais() {
+  await Promise.all([carregarProfissionais(), carregarLocais()]);
+  const { profissionais } = estadoDoPainel;
+  const tabela = profissionais.length ? `<table class="tabela">
+        <thead><tr><th>Nome</th><th>Especialidade</th><th>Consultório</th><th>Situação</th><th></th></tr></thead>
+        <tbody>${profissionais.map(linhaDoProfissional).join('')}
+        </tbody>
+      </table>` : '<p class="vazio-msg">Nenhum profissional cadastrado.</p>';
+  areaDeConteudo().innerHTML = `
+    <div class="cabecalho">
+      <div><h1>Profissionais</h1><div class="subtitulo">Quem atende por agendamento. O consultório informado recebe a senha do paciente no check-in.</div></div>
+      <div class="ferramentas"><button class="btn" data-acao="editarProfissional">+ Novo profissional</button></div>
+    </div>
+    <div class="cartao">
+      ${tabela}
+    </div>`;
+}
+
+/** @param {Profissional | null} profissional null para um profissional novo @returns {void} */
+function abrirCadastroDeProfissional(profissional) {
+  abrirJanela({
+    titulo: profissional ? 'Editar profissional' : 'Novo profissional',
+    corpo: `
+      <label>Nome <input name="nome" required maxlength="80" value="${escaparHtml(profissional?.nome || '')}" placeholder="Ex.: Dra. Ana Souza"></label>
+      <label>Especialidade / função <input name="especialidade" maxlength="60" value="${escaparHtml(profissional?.especialidade || '')}" placeholder="Ex.: Clínico geral, Dentista, Psicóloga"></label>
+      <label>Consultório onde atende <select name="consultorio_id">${opcoesDeConsultorio(profissional?.consultorio_id, { qualquer: true })}</select></label>
+      ${caixaAtivo(profissional)}`,
+    aoConfirmar: async (dados) => {
+      await chamarApi(profissional ? `/profissionais/${profissional.id}` : '/profissionais', { metodo: profissional ? 'PUT' : 'POST', corpo: dados });
+      mostrarAviso('Profissional salvo.', 'ok');
+      await carregarProfissionais();
+      renderizar();
+    },
+  });
+}
+
+/** @returns {void} */
+export function registrarAcoesDeProfissionais() {
+  registrarAcoes({
+    editarProfissional: ({ id }) => abrirCadastroDeProfissional(estadoDoPainel.profissionais.find((profissional) => profissional.id === Number(id)) ?? null),
+  });
+}

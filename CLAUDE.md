@@ -20,5 +20,7 @@ Código, comentários, commits e mensagens ao usuário em português do Brasil. 
 
 ## Situação
 
-- `server/` e `test/` seguem a política, e o ESLint e o `tsc` cobram.
-- `web/` e `scripts/` ainda são anteriores a ela. Ao reorganizar uma parte, inclua-a no `eslint.config.js` e no `tsconfig.json`.
+- `server/`, `test/`, `web/painel/` e os módulos de `web/shared/` seguem a política; o ESLint e o `tsc` (`tsconfig.json` e `tsconfig.web.json`) cobram.
+- No painel, os tipos ficam em `web/painel/tipos-do-painel.d.ts`, cada tela em `web/painel/telas/<tela>/` e a ligação entre as partes em `web/painel/principal.js`.
+- Testes: `test/api` (servidor real), `test/unidade` e `test/navegador` (painel real no Chrome instalado; outro canal com `SSC_NAVEGADOR=msedge`).
+- Ainda anteriores à política: `web/tv`, `web/totem`, `web/certificado`, `web/sw.js` e `scripts/`. Ao reorganizar uma parte, inclua-a no `eslint.config.js` e no `tsconfig.web.json`.

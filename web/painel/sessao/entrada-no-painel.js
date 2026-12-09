@@ -1,0 +1,93 @@
+/** @import { GrupoDoMenu, TelaDoPainel, UsuarioDoPainel } from '../tipos-do-painel' */
+import { chamarApi, tokenDaSessao } from '../../shared/cliente-da-api.js';
+import { montarMenu } from '../layout/menu-lateral.js';
+import { carregarLocais, carregarProfissionais } from '../nucleo/cadastros-carregados.js';
+import { elemento } from '../nucleo/elementos-da-pagina.js';
+import { ROTULO_DO_PERFIL, estadoDoPainel, perfilDoNivel, usuarioTemPerfil } from '../nucleo/estado-do-painel.js';
+import { fecharJanela } from '../nucleo/janela-modal.js';
+import { renderizar, telasRegistradas } from '../nucleo/renderizacao.js';
+import { esconderAvisoDeRede, mostrarAvisoDeRede } from './aviso-de-rede.js';
+import { iniciarInatividade, pararInatividade, telaBloqueada } from './inatividade.js';
+import { exigirTrocaDeSenha } from './senha-propria.js';
+
+/** @type {{ itensDoMenu: (TelaDoPainel | GrupoDoMenu)[], aoEntrar: () => void }} */
+const configuracaoDaEntrada = { itensDoMenu: [], aoEntrar: () => {} };
+
+/** @param {typeof configuracaoDaEntrada} configuracao @returns {void} */
+export function configurarEntrada(configuracao) {
+  Object.assign(configuracaoDaEntrada, configuracao);
+}
+
+/** @param {UsuarioDoPainel} usuario @returns {void} */
+function mostrarUsuario({ nome, perfil }) {
+  const partesDoNome = nome.trim().split(/\s+/);
+  const iniciais = ((partesDoNome[0]?.[0] || '') + (partesDoNome.length > 1 ? partesDoNome[partesDoNome.length - 1][0] : '')).toUpperCase();
+  elemento('#usuario-nome').textContent = nome;
+  elemento('#usuario-perfil').textContent = ROTULO_DO_PERFIL[perfil];
+  elemento('#usuario-iniciais').textContent = iniciais;
+  elemento('#topo-iniciais').textContent = iniciais;
+  mostrarNomeDaClinica();
+}
+
+/** @returns {void} */
+export function mostrarNomeDaClinica() {
+  const nome = estadoDoPainel.configuracao.nome_clinica || '';
+  elemento('#app-clinica').textContent = nome;
+  elemento('#topo-clinica').textContent = nome;
+}
+
+/** @returns {void} */
+function ligarBloqueioPorInatividade() {
+  iniciarInatividade(estadoDoPainel.configuracao.inatividade_min, {
+    usuario: () => estadoDoPainel.usuario,
+    // nada de dados de pacientes à vista: fecha janelas e painéis abertos (a tela fica coberta e inerte)
+    aoBloquear: () => {
+      fecharJanela({ forcar: true });
+      document.querySelectorAll('.seletor-painel, .data-painel').forEach((painel) => painel.remove());
+    },
+    aoDesbloquear: (usuario) => {
+      estadoDoPainel.usuario = usuario;
+      entrarNoPainel();
+    },
+    aoTrocarUsuario: () => sairDoPainel(),
+  });
+}
+
+/** @returns {Promise<void>} */
+export async function entrarNoPainel() {
+  const usuario = estadoDoPainel.usuario;
+  if (!usuario) return;
+  elemento('#tela-login').classList.add('oculto');
+  elemento('#tela-app').classList.remove('oculto');
+  mostrarUsuario(usuario);
+  ligarBloqueioPorInatividade();
+  if (usuario.trocar_senha) {
+    exigirTrocaDeSenha(() => entrarNoPainel());
+    return;
+  }
+  await Promise.all([carregarLocais(), carregarProfissionais()]);
+  const permitida = telasRegistradas().some(({ id, nivel }) => id === estadoDoPainel.telaAtual && usuarioTemPerfil(perfilDoNivel(nivel)));
+  if (!permitida) estadoDoPainel.telaAtual = 'atendimento';
+  montarMenu(configuracaoDaEntrada.itensDoMenu);
+  renderizar();
+  configuracaoDaEntrada.aoEntrar();
+  mostrarAvisoDeRede(telaBloqueada());
+}
+
+/** Volta à tela de login sem avisar o servidor (sessão já encerrada ou perdida). @returns {void} */
+export function sairDoPainel() {
+  esconderAvisoDeRede();
+  pararInatividade();
+  tokenDaSessao.apagar();
+  estadoDoPainel.usuario = null;
+  elemento('#tela-app').classList.add('oculto');
+  elemento('#tela-login').classList.remove('oculto');
+  fecharJanela();
+}
+
+/** @returns {Promise<void>} */
+export async function encerrarSessao() {
+  await chamarApi('/auth/logout', { metodo: 'POST' }).catch(() => {});
+  fecharJanela({ forcar: true });
+  sairDoPainel();
+}

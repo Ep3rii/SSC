@@ -1,0 +1,50 @@
+/* ---------- escala fluida ----------
+   Todo o painel é medido em rem; o tamanho-base acompanha a largura e a altura do monitor
+   (≈14,5px num notebook 1366x768, 16px em 1440x900, 18,5px em Full HD, até 22px em 2K/4K). */
+html { font-size: clamp(13px, min(0.62vw + 7px, 1.25vh + 5px), 22px); scrollbar-gutter: stable; }
+
+/* ---------- login ---------- */
+.tela-login {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: var(--noite);
+  border-top: .5rem solid var(--verde);
+  padding: 1rem;
+}
+.tela-bloqueio { position: fixed; inset: 0; z-index: 3000; overflow-y: auto; }
+html.bloqueado, html.bloqueado body { background: var(--noite); overflow: hidden; }
+.bloqueio-titulo { text-align: center; font-size: 1.3rem; color: var(--marinho); margin: 0; }
+.bloqueio-usuario { display: flex; align-items: center; justify-content: center; gap: .7rem; padding: .7rem; border-radius: var(--raio-pequeno); background: var(--nevoa); }
+.bloqueio-usuario strong { color: var(--marinho); font-weight: 500; }
+.bloqueio-usuario .avatar { background: #fff; }
+.bloqueio-erro { min-height: 1.2em; margin: -.4rem 0 0; color: var(--perigo); font-size: .85rem; font-weight: 500; }
+.bloqueio-erro:empty { display: none; }
+.aviso-inatividade {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5rem;
+  z-index: 2500;
+  transform: translateX(-50%);
+  width: min(34rem, calc(100% - 2rem));
+  padding: .9rem 1.2rem;
+  border-radius: var(--raio-pequeno);
+  border-left: 4px solid var(--alerta);
+  background: var(--marinho);
+  color: #fff;
+  font-weight: 500;
+  box-shadow: 0 1rem 2.5rem rgba(7, 26, 48, .35);
+}
+.cartao-login {
+  width: min(25rem, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 2.4rem 2.2rem;
+  border-radius: var(--raio);
+  background: #fff;
+  box-shadow: 0 1.5rem 3.75rem rgba(0, 0, 0, .35);
+}
+.logo-login { width: 16rem; max-width: 100%; align-self: center; margin-bottom: .2rem; }
+.cartao-login .sub { text-align: center; color: var(--cinza); font-weight: 500; margin-top: -.4rem; }
+.cartao-login .sub:empty { display: none; }
