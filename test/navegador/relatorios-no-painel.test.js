@@ -114,3 +114,17 @@ test('o "i" abre e fecha ao tocar, fecha com Esc, tem área de toque de 24 px e 
   await pagina.setViewportSize({ width: 1280, height: 900 });
   assert.deepEqual(tela.errosDaPagina, []);
 });
+
+test('impressão / PDF: cabeçalho com clínica, período, filtros e quem gerou; sem os controles e os "i"', async () => {
+  const { pagina } = tela;
+  await tela.abrir('relatorios');
+  await pagina.waitForSelector('.grupo-recepcao');
+  await pagina.emulateMedia({ media: 'print' });
+  assert.ok(await pagina.isVisible('.cabecalho-da-impressao'));
+  assert.match(await pagina.textContent('.cabecalho-da-impressao') ?? '', /Relatório de atendimento[\s\S]*Período[\s\S]*Filtros[\s\S]*Gerado em[\s\S]*por Administrador/);
+  for (const escondido of ['.barra-do-relatorio', '.cabecalho-da-tela', '.grupo-recepcao .info', '.fechamento']) {
+    assert.equal(await pagina.isVisible(escondido), false, escondido);
+  }
+  await pagina.emulateMedia({ media: 'screen' });
+  assert.equal(await pagina.isVisible('.cabecalho-da-impressao'), false, 'na tela, o cabeçalho do papel não aparece');
+});

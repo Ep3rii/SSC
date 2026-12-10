@@ -266,8 +266,48 @@ label:has([name="totem_qr"]:not(:checked)) + .campos-do-qr { display: none; }
   background: var(--azul-claro); color: var(--texto-forte); font-size: .85rem; font-weight: 500;
 }
 .grupo-vazio { margin: 0; padding: 1rem 1.2rem; border: 1px dashed var(--borda); border-radius: var(--raio-pequeno); color: var(--cinza); }
-@media print { .indicadores-do-grupo { grid-template-columns: repeat(8, minmax(0, 1fr)); } .info { display: none; } }
 
 /* filtro que não vale com os outros escolhidos (ex.: profissional com a recepção): apagado, com o motivo */
 .filtros-do-relatorio .filtro.bloqueado { color: var(--cinza); }
 .filtros-do-relatorio .filtro.bloqueado .dica { font-size: .72rem; line-height: 1.3; }
+
+/* Relatórios no papel e no PDF ("Imprimir / PDF"): cabeçalho próprio, indicadores em 4 colunas, sem os "i" e os
+   controles da tela, cartões e tabelas inteiros em cada página, e o número da página no rodapé */
+.cabecalho-da-impressao { display: none; }
+@media print {
+  @page {
+    size: A4; margin: 14mm 12mm 16mm;
+    @bottom-left { content: "SSC · Relatório de atendimento"; font-size: 8pt; color: #5B6B80; }
+    @bottom-right { content: "Página " counter(page) " de " counter(pages); font-size: 8pt; color: #5B6B80; }
+  }
+  html { font-size: 12px; }
+  .cabecalho-da-tela, .comparacao-do-relatorio + .dica, .indicador .info, .indicador .explicacao { display: none !important; }
+  .cabecalho-da-impressao {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem; margin-bottom: 1.2rem; padding-bottom: .9rem;
+    border-bottom: 2px solid var(--texto-forte); break-inside: avoid;
+  }
+  .marca-da-impressao { display: flex; align-items: center; gap: .8rem; }
+  .marca-da-impressao img { height: 3rem; max-width: 9rem; object-fit: contain; }
+  .marca-da-impressao strong { display: block; font-size: 1.35rem; color: var(--texto-forte); }
+  .marca-da-impressao span { font-size: 1rem; color: var(--cinza); }
+  .cabecalho-da-impressao dl { display: grid; grid-template-columns: auto auto; gap: .15rem .8rem; margin: 0; font-size: .9rem; }
+  .cabecalho-da-impressao dl div { display: contents; }
+  .cabecalho-da-impressao dt { color: var(--cinza); }
+  .cabecalho-da-impressao dd { margin: 0; color: var(--texto-forte); font-weight: 500; }
+  .comparacao-do-relatorio { margin-bottom: .6rem; }
+  .grupo-de-indicadores { margin-bottom: 1rem; break-inside: avoid; }
+  .indicadores-do-grupo { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
+  .indicadores-do-grupo .indicador, .indicadores-do-grupo .indicador.destaque, .indicadores-do-grupo .indicador.discreto {
+    padding: .55rem .7rem; border: 1px solid var(--borda); border-radius: 6px; box-shadow: none; background: none;
+  }
+  .indicadores-do-grupo .indicador.destaque { border-top: 3px solid var(--texto-forte); }
+  .indicadores-do-grupo .indicador.pede-acao { border-top-color: var(--alerta-na-tela); }
+  .indicadores-do-grupo .indicador.destaque strong { font-size: 1.7rem; }
+  .indicadores-do-grupo .indicador.discreto strong { font-size: 1.25rem; }
+  .indicadores-do-grupo .indicador strong.sem-valor { font-size: .95rem; }
+  .cartao { padding: .9rem 1rem; border-radius: 6px; }
+  .tabela th, .tabela td { padding: .35rem .5rem; }
+  .tabela thead { display: table-header-group; }
+  .tabela tr { break-inside: avoid; }
+  .alcance-dos-filtros { padding: .15rem .6rem; }
+}

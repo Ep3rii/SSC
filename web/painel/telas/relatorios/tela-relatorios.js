@@ -3,7 +3,7 @@
 import { chamarApi } from '../../../shared/cliente-da-api.js';
 import { mostrarAviso } from '../../../shared/avisos-na-tela.js';
 import { escaparHtml } from '../../../shared/escapar-html.js';
-import { dataBrasileira } from '../../../shared/formatos-de-data.js';
+import { dataBrasileira, dataIsoLocal, horaMinutoLocal } from '../../../shared/formatos-de-data.js';
 import { comPlural } from '../../../shared/plural.js';
 import { registrarAcoes } from '../../nucleo/acoes-de-clique.js';
 import { baixarArquivoDaApi } from '../../nucleo/baixar-arquivo.js';
@@ -50,6 +50,28 @@ async function opcoesDosFiltros() {
 const linhaDaComparacao = (relatorio) => (relatorio.anterior
   ? `<p class="dica comparacao-do-relatorio">${referenciaDaComparacao(relatorio, relatorio.hoje ?? relatorio.ate).legenda}</p>` : '');
 
+/**
+ * Só no papel (e no PDF): quem é a clínica, o que é o documento, o período, os filtros e quando foi gerado.
+ * @param {string} periodo @param {string} filtros @returns {string}
+ */
+function cabecalhoDaImpressao(periodo, filtros) {
+  const { configuracao, usuario } = estadoDoPainel;
+  const logo = configuracao.logos?.painel ?? configuracao.logo_da_clinica ?? '/shared/marca/ssc-logo-horizontal-cor.svg';
+  const agora = new Date();
+  return `
+    <header class="cabecalho-da-impressao" aria-hidden="true">
+      <div class="marca-da-impressao">
+        <img src="${escaparHtml(logo)}" alt="">
+        <div><strong>${escaparHtml(configuracao.nomes?.painel || configuracao.nome_clinica || '')}</strong><span>Relatório de atendimento</span></div>
+      </div>
+      <dl>
+        <div><dt>Período</dt><dd>${escaparHtml(periodo)}</dd></div>
+        <div><dt>Filtros</dt><dd>${escaparHtml(filtros || 'Nenhum (todos os atendimentos)')}</dd></div>
+        <div><dt>Gerado em</dt><dd>${dataBrasileira(dataIsoLocal(agora))} às ${horaMinutoLocal(agora)}${usuario ? `, por ${escaparHtml(usuario.nome)}` : ''}</dd></div>
+      </dl>
+    </header>`;
+}
+
 /** @returns {Promise<void>} */
 export async function desenharRelatorios() {
   const periodo = estadoDoPainel.periodoDoRelatorio;
@@ -61,10 +83,11 @@ export async function desenharRelatorios() {
   const variosDias = periodo.de !== periodo.ate;
   const filtros = textoDosFiltros(opcoes);
   areaDeConteudo().innerHTML = `
-    <div class="cabecalho">
+    ${cabecalhoDaImpressao(textoDoPeriodo(periodo), filtros)}
+    <div class="cabecalho cabecalho-da-tela">
       <div>
         <h1>Relatórios</h1>
-        <div class="subtitulo">${textoDoPeriodo(periodo)}${filtros ? ` · ${escaparHtml(filtros)}` : ''}<span class="so-na-impressao">${escaparHtml(estadoDoPainel.configuracao.nome_clinica || '')}</span></div>
+        <div class="subtitulo">${textoDoPeriodo(periodo)}${filtros ? ` · ${escaparHtml(filtros)}` : ''}</div>
       </div>
       <div class="ferramentas">
         <button class="btn secundario" data-acao="relPlanilha" title="Uma aba por tabela, para ver e analisar no Excel">Exportar planilha</button>
