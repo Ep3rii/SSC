@@ -63,7 +63,8 @@ export async function desenharRelatorios() {
         <div class="subtitulo">${textoDoPeriodo(periodo)}<span class="so-na-impressao">${escaparHtml(estadoDoPainel.configuracao.nome_clinica || '')}</span></div>
       </div>
       <div class="ferramentas">
-        <button class="btn secundario" data-acao="relCsv">Exportar CSV</button>
+        <button class="btn secundario" data-acao="relPlanilha" title="Uma aba por tabela, para ver e analisar no Excel">Exportar planilha</button>
+        <button class="btn secundario" data-acao="relDados" title="Uma linha por senha, sem nome de paciente, para importar em outro sistema">Exportar dados (CSV)</button>
         <button class="btn secundario" data-acao="relImprimir">Imprimir / PDF</button>
       </div>
     </div>
@@ -117,11 +118,16 @@ async function encerrarPendentes() {
   renderizar();
 }
 
-/** @returns {Promise<void>} */
-async function exportarCsv() {
+/** @param {'planilha' | 'dados'} formato @returns {Promise<void>} */
+async function exportar(formato) {
   const { de, ate } = estadoDoPainel.periodoDoRelatorio;
-  await baixarArquivoDaApi(`/api/relatorios.csv?de=${de}&ate=${ate}`, `ssc-relatorio-${de}_a_${ate}.csv`);
-  mostrarAviso('Relatório exportado. Abra o arquivo no Excel ou no LibreOffice.', 'ok');
+  if (formato === 'planilha') {
+    await baixarArquivoDaApi(`/api/relatorios.xlsx?de=${de}&ate=${ate}`, `ssc-relatorio-${de}_a_${ate}.xlsx`);
+    mostrarAviso('Planilha exportada: uma aba por tabela. Abra no Excel, no LibreOffice ou no Google Planilhas.', 'ok');
+    return;
+  }
+  await baixarArquivoDaApi(`/api/relatorios/senhas.csv?de=${de}&ate=${ate}`, `ssc-senhas-${de}_a_${ate}.csv`);
+  mostrarAviso('Dados exportados: uma linha por senha, sem nome de paciente, para importar em outro sistema.', 'ok');
 }
 
 /** @returns {void} */
@@ -132,7 +138,8 @@ export function registrarAcoesDosRelatorios() {
       estadoDoPainel.periodoDoRelatorio = periodoDoAtalho(atalho || 'hoje');
       renderizar();
     },
-    relCsv: () => executarComTratamento(exportarCsv),
+    relPlanilha: () => executarComTratamento(() => exportar('planilha')),
+    relDados: () => executarComTratamento(() => exportar('dados')),
     // a impressão do navegador também salva em PDF; o estilo de impressão tira o menu e os botões
     relImprimir: () => window.print(),
   });

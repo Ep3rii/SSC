@@ -5,7 +5,8 @@ const path = require('node:path');
 const { after, before, test } = require('node:test');
 const { abrirBanco } = require('../../server/banco/abrir-banco');
 const { gerarRelatorioDoPeriodo, exigirPeriodo } = require('../../server/relatorios/relatorio-do-periodo');
-const { gerarCsvDoRelatorio } = require('../../server/relatorios/csv-do-relatorio');
+const { abasDoRelatorio } = require('../../server/relatorios/planilha-do-relatorio');
+const { gerarCsvDasSenhas, listarSenhasParaExportar } = require('../../server/relatorios/senhas-do-periodo');
 
 /** As linhas do node:sqlite não têm protótipo: viram objetos comuns para comparar. */
 const relatorioDoPeriodo = () => JSON.parse(JSON.stringify(gerarRelatorioDoPeriodo(banco, { de: '2026-12-01', ate: '2026-12-02' })));
@@ -78,11 +79,21 @@ test('período: datas válidas, início antes do fim e no máximo um ano', () =>
   assert.throws(() => exigirPeriodo({ de: '01/12/2026', ate: '2026-12-31' }), /AAAA-MM-DD/);
 });
 
-test('CSV: abre no Excel brasileiro (ponto e vírgula, acentos) com uma seção por tabela', () => {
-  const csv = gerarCsvDoRelatorio(relatorioDoPeriodo());
-  assert.ok(csv.startsWith('﻿'));
-  const cabecalhoPorDia = '"Data";"Emitidas";"Finalizadas";"Ausentes";"Espera média (min)";"Atendimento médio (min)"';
-  assert.ok(csv.includes(`"Por dia"\r\n${cabecalhoPorDia}\r\n"01/12/2026";"3";"3";"0";"10,7";"16,7"`));
-  assert.match(csv, /"Por tipo de senha"/);
-  assert.match(csv, /"Dra\. Ana";"2";"1";"1";"0";"20"/);
+test('planilha do relatório: abas Resumo, Por dia, Por tipo, Por profissional, Por consultório e Atendentes', () => {
+  const abas = abasDoRelatorio(relatorioDoPeriodo());
+  assert.deepEqual(abas.map(({ nome }) => nome), ['Resumo', 'Por dia', 'Por tipo de senha', 'Por profissional', 'Por consultório', 'Atendentes']);
+  const porDia = abas[1];
+  assert.deepEqual(porDia.colunas.map(({ titulo }) => titulo), ['Data', 'Emitidas', 'Finalizadas', 'Ausentes', 'Espera média (min)', 'Atendimento médio (min)']);
+  assert.deepEqual(porDia.linhas[0], ['2026-12-01', 3, 3, 0, 10.7, 16.7]);
+  assert.deepEqual(abas[3].linhas, [['Dra. Ana', 2, 1, 1, 0, 20]]);
+});
+
+test('dados para importar: uma linha por senha, sem nome de paciente, num CSV padrão (vírgula, ponto decimal)', () => {
+  const linhas = listarSenhasParaExportar(banco, { de: '2026-12-01', ate: '2026-12-02' });
+  assert.equal(linhas.length, 5);
+  const csv = gerarCsvDasSenhas(linhas);
+  const [cabecalho, primeira] = csv.replace(/^\uFEFF/, '').split('\r\n');
+  assert.equal(cabecalho, 'data,codigo,fila,tipo,preferencial,origem,consultorio,local_da_chamada,situacao,emitida_em,chamada_em,finalizada_em,espera_min,atendimento_min,vezes_chamada,atendente');
+  assert.equal(primeira, '2026-12-01,N001,recepcao,Atendimento Normal,0,totem,,,finalizada,2026-12-01 08:00:00,2026-12-01 08:10:00,2026-12-01 08:20:00,10,10,0,');
+  assert.doesNotMatch(csv, /Maria|paciente/i);
 });

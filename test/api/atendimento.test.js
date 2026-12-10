@@ -83,10 +83,13 @@ test('relatório por período: tabelas por dia e por tipo, CSV para o Excel e pe
   const { corpo: periodo } = await pedir('GET', `/api/relatorios?de=2026-01-01&ate=${hoje}`);
   assert.equal(periodo.de, '2026-01-01');
   assert.ok(periodo.porDia.length && periodo.porTipo.length);
-  const csv = await fetch(`${servidor.base}/api/relatorios.csv?de=${hoje}&ate=${hoje}`, { headers: { Authorization: `Bearer ${token}` } });
-  assert.equal(csv.status, 200);
-  assert.match(csv.headers.get('content-disposition') ?? '', /ssc-relatorio-/);
-  assert.match(await csv.text(), /"Por tipo de senha"/);
+  const autorizacao = { headers: { Authorization: `Bearer ${token}` } };
+  const planilha = await fetch(`${servidor.base}/api/relatorios.xlsx?de=${hoje}&ate=${hoje}`, autorizacao);
+  assert.equal(planilha.status, 200);
+  assert.match(planilha.headers.get('content-disposition') ?? '', /ssc-relatorio-.*\.xlsx/);
+  assert.equal(Buffer.from(await planilha.arrayBuffer()).subarray(0, 2).toString(), 'PK', 'o .xlsx é um ZIP');
+  const dados = await fetch(`${servidor.base}/api/relatorios/senhas.csv?de=${hoje}&ate=${hoje}`, autorizacao);
+  assert.match((await dados.text()).split('\r\n')[0], /^\uFEFF?data,codigo,fila,tipo,/);
   assert.equal((await pedir('GET', '/api/relatorios?de=2026-12-10&ate=2026-12-01')).status, 400);
   assert.equal((await pedir('GET', '/api/relatorios?de=2020-01-01&ate=2026-12-01')).status, 400);
 });

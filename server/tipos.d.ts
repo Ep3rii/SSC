@@ -224,6 +224,26 @@ export interface RelatorioDoPeriodo {
   porConsultorio: { local: string; emitidas: number; chamadas: number; espera_media_min: Minutos; atendimento_medio_min: Minutos }[];
 }
 
+/** Uma senha no CSV de dados (Relatórios › Exportar dados): sem o nome do paciente. */
+export interface SenhaParaExportar {
+  data: string;
+  codigo: string;
+  fila: string;
+  tipo: string | null;
+  preferencial: number;
+  origem: string;
+  consultorio: string | null;
+  local_da_chamada: string | null;
+  situacao: string;
+  emitida_em: string;
+  chamada_em: string | null;
+  finalizada_em: string | null;
+  espera_min: number | null;
+  atendimento_min: number | null;
+  vezes_chamada: number;
+  atendente: string | null;
+}
+
 /** Um arquivo da pasta de backups, como o painel o mostra. */
 export interface ItemDeBackup {
   nome: string;
