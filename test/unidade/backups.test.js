@@ -1,0 +1,77 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { test } = require('node:test');
+const { abrirBanco, abrirBancoEm } = require('../../server/banco/abrir-banco');
+const { ListaDeBackups, conferirBackup } = require('../../server/manutencao/lista-de-backups');
+const { RestauracaoDeBackup } = require('../../server/manutencao/restauracao-de-backup');
+
+const AGORA = new Date(2026, 11, 9, 21, 5, 30);
+
+/** Instalação de teste: banco com um administrador e um guichê. */
+function instalacao() {
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'ssc-backups-'));
+  const banco = abrirBanco(pasta);
+  banco.executar("INSERT INTO usuarios (nome, usuario, senha_hash, perfil) VALUES ('Administrador', 'admin', 'x', 'admin')");
+  banco.executar("INSERT INTO locais (nome, tipo) VALUES ('Guichê 1', 'guiche')");
+  const lista = new ListaDeBackups({ banco, pasta: path.join(pasta, 'backups'), relogio: () => AGORA });
+  const restauracao = new RestauracaoDeBackup({ banco, caminhoDoBanco: path.join(pasta, 'ssc.db'), lista, abrirBancoEm });
+  return { pasta, banco, lista, restauracao, apagar: () => { banco.conexao.close(); fs.rmSync(pasta, { recursive: true, force: true }); } };
+}
+
+const nomesDosLocais = (banco) => banco.buscarTodos('SELECT nome FROM locais ORDER BY id').map(({ nome }) => nome);
+
+test('backup manual entra na lista com data, tamanho e tipo; nomes fora do padrão não são aceitos', () => {
+  const { lista, apagar } = instalacao();
+  const nome = lista.fazerManual();
+  assert.equal(nome, 'ssc-2026-12-09-210530-manual.db');
+  const [item] = lista.listar();
+  assert.equal(item.nome, nome);
+  assert.equal(item.tipo, 'manual');
+  assert.ok(item.tamanho > 0);
+  for (const ruim of ['../ssc.db', 'ssc.db', 'ssc-x.db/../../ssc.db', 'nao-existe.db', 'ssc-2026-01-01.db']) {
+    assert.throws(() => lista.caminhoDe(ruim), /Backup não encontrado/, ruim);
+  }
+  apagar();
+});
+
+test('conferência: só aceita um banco do SSC íntegro e com administrador', () => {
+  const { pasta, lista, apagar } = instalacao();
+  const bom = path.join(pasta, 'backups', lista.fazerManual());
+  assert.equal(conferirBackup(bom), null);
+  const texto = path.join(pasta, 'texto.db');
+  fs.writeFileSync(texto, 'isto não é um banco');
+  assert.match(conferirBackup(texto) ?? '', /não é um banco do SSC/);
+  const outroSqlite = path.join(pasta, 'outro');
+  fs.mkdirSync(outroSqlite);
+  const outro = abrirBanco(outroSqlite);
+  outro.conexao.close();
+  assert.match(conferirBackup(path.join(outroSqlite, 'ssc.db')) ?? '', /administrador/);
+  apagar();
+});
+
+test('restaurar volta os dados do backup, guarda antes o estado atual e encerra as sessões', () => {
+  const { banco, lista, restauracao, apagar } = instalacao();
+  const nome = lista.fazerManual();
+  banco.executar("INSERT INTO locais (nome, tipo) VALUES ('Consultório depois do backup', 'consultorio')");
+  banco.executar("INSERT INTO sessoes (token, usuario_id) VALUES ('abc', 1)");
+  const { seguranca } = restauracao.restaurar(nome);
+  assert.deepEqual(nomesDosLocais(banco), ['Guichê 1']);
+  assert.equal(banco.contar('SELECT COUNT(*) AS total FROM sessoes'), 0);
+  assert.match(seguranca, /^ssc-2026-12-09-210530-antes-da-restauracao\.db$/);
+  assert.equal(lista.listar().find((item) => item.nome === seguranca)?.tipo, 'seguranca');
+  // a cópia de segurança tem o estado de antes: dá para desfazer a restauração
+  restauracao.restaurar(seguranca);
+  assert.deepEqual(nomesDosLocais(banco), ['Guichê 1', 'Consultório depois do backup']);
+  apagar();
+});
+
+test('arquivo enviado: conferido antes de entrar na lista; inválido é recusado e não fica guardado', () => {
+  const { pasta, lista, apagar } = instalacao();
+  const bom = fs.readFileSync(path.join(pasta, 'backups', lista.fazerManual()));
+  assert.equal(lista.guardarEnviado(bom), 'ssc-2026-12-09-210530-enviado.db');
+  assert.throws(() => lista.guardarEnviado(Buffer.from('lixo')), /não é um banco do SSC/);
+  assert.deepEqual(lista.listar().map(({ tipo }) => tipo).sort(), ['enviado', 'manual']);
+  apagar();
+});

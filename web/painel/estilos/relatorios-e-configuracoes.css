@@ -42,13 +42,14 @@
 .cores-personalizadas .dica { font-weight: 400; line-height: 1.35; }
 .cores-personalizadas input[type=color] { width: 4rem; height: 2.4rem; padding: .15rem; border: 1px solid var(--borda-campo); border-radius: .5rem; background: #fff; }
 .aviso-tema { margin-top: .7rem; padding: .6rem .8rem; border-radius: var(--raio-pequeno); background: var(--alerta-claro); color: var(--alerta); font-size: .85rem; }
-.bloco-backup { display: flex; flex-direction: column; gap: .45rem; }
-.bloco-backup strong { font-weight: 500; color: var(--marinho); }
 .caminho-backup { display: block; padding: .5rem .7rem; border-radius: .5rem; background: var(--nevoa); overflow-x: auto; white-space: nowrap; font-size: .85rem; }
 
-/* Configurações › Rede */
-.secao-rede { display: flex; flex-direction: column; gap: .8rem; margin-top: 1.6rem; }
-.secao-rede h2 { font-size: 1.05rem; }
+/* Configurações › Backups e Rede: cartões fora do formulário (agem na hora, sem "Salvar") */
+.secao-rede, .secao-backups { display: flex; flex-direction: column; gap: .8rem; margin-top: 1.6rem; }
+.secao-rede h2, .secao-backups h2 { font-size: 1.05rem; }
+.topo-da-secao { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .8rem 1.5rem; }
+.acoes-da-secao { display: flex; flex-wrap: wrap; gap: .6rem; }
+.conteudo-dos-backups { display: flex; flex-direction: column; gap: .6rem; }
 .conteudo-da-rede { display: flex; flex-direction: column; gap: .8rem; }
 .dados-da-rede { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: .6rem 2rem; margin: 0; }
 .dados-da-rede dt { font-size: .8rem; font-weight: 500; color: var(--cinza); }

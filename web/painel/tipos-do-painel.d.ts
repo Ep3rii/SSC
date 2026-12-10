@@ -129,3 +129,11 @@ export interface SituacaoDoIp {
   erro: string | null;
   ipDoServidor: string | null;
 }
+
+/** Configurações › Backups (GET /api/admin/backups). Mesmo formato de ItemDeBackup em server/tipos.d.ts. */
+export interface ItemDeBackup {
+  nome: string;
+  tipo: 'automatico' | 'manual' | 'seguranca' | 'enviado';
+  criadoEm: string;
+  tamanho: number;
+}

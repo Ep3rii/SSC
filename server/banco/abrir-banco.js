@@ -14,10 +14,13 @@ function prepararBanco(conexao) {
   return banco;
 }
 
+/** Um backup antigo também passa pelas migrações ao ser aberto. @param {string} caminho do arquivo .db @returns {BancoDeDados} */
+const abrirBancoEm = (caminho) => prepararBanco(new DatabaseSync(caminho));
+
 /** @param {string} pastaDeDados @returns {BancoDeDados} */
 function abrirBanco(pastaDeDados) {
   fs.mkdirSync(pastaDeDados, { recursive: true });
-  return prepararBanco(new DatabaseSync(path.join(pastaDeDados, 'ssc.db')));
+  return abrirBancoEm(path.join(pastaDeDados, 'ssc.db'));
 }
 
-module.exports = { abrirBanco, prepararBanco };
+module.exports = { abrirBanco, abrirBancoEm, prepararBanco };

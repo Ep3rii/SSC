@@ -206,6 +206,17 @@ export interface AlertaDeIp {
   atual: string;
 }
 
+/** Um arquivo da pasta de backups, como o painel o mostra. */
+export interface ItemDeBackup {
+  nome: string;
+  /** diário, feito pelo painel, guardado antes de uma restauração, ou enviado de outro computador */
+  tipo: 'automatico' | 'manual' | 'seguranca' | 'enviado';
+  /** ISO 8601 */
+  criadoEm: string;
+  /** bytes */
+  tamanho: number;
+}
+
 /** Rede principal do servidor, como o rede.ps1 a descreve. */
 export interface DescricaoDaRede {
   nome: string;

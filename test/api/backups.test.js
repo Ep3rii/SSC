@@ -1,0 +1,72 @@
+const assert = require('node:assert/strict');
+const { after, before, test } = require('node:test');
+const { ServidorDeTeste, SENHA_DO_ADMIN } = require('../apoio/servidor-de-teste');
+
+const servidor = new ServidorDeTeste(4145);
+let token = '';
+const pedir = (metodo, caminho, corpo, comToken = token) => servidor.pedir(metodo, caminho, { token: comToken, corpo });
+const nomesDosLocais = async () => (await pedir('GET', '/api/locais?todos=1')).corpo.map(({ nome }) => nome);
+
+/** @param {string} nome @returns {Promise<Response>} */
+const baixar = (nome) => fetch(`${servidor.base}/api/admin/backups/${encodeURIComponent(nome)}`, { headers: { Authorization: `Bearer ${token}` } });
+
+/** @param {Buffer | string} conteudo @returns {Promise<Response>} */
+const enviar = (conteudo) => fetch(`${servidor.base}/api/admin/backups/enviar`, {
+  method: 'POST', headers: { 'Content-Type': 'application/octet-stream', Authorization: `Bearer ${token}` }, body: conteudo,
+});
+
+before(async () => {
+  await servidor.iniciar();
+  token = await servidor.entrarComoAdmin();
+  await pedir('POST', '/api/locais', { nome: 'Guichê 1', tipo: 'guiche' });
+});
+after(() => servidor.parar());
+
+test('fazer backup agora: entra na lista e pode ser baixado (só pelo administrador)', async () => {
+  const feito = await pedir('POST', '/api/admin/backups');
+  assert.equal(feito.status, 200);
+  assert.match(feito.corpo.nome, /^ssc-\d{4}-\d{2}-\d{2}-\d{6}-manual\.db$/);
+  const { corpo: lista } = await pedir('GET', '/api/admin/backups');
+  assert.equal(lista.itens[0].nome, feito.corpo.nome);
+  assert.equal(lista.itens[0].tipo, 'manual');
+  const arquivo = await baixar(feito.corpo.nome);
+  assert.equal(arquivo.status, 200);
+  assert.match(arquivo.headers.get('content-disposition') ?? '', /attachment; filename="?ssc-/);
+  assert.equal(Buffer.from(await arquivo.arrayBuffer()).subarray(0, 15).toString(), 'SQLite format 3');
+  assert.equal((await baixar('..%2Fssc.db')).status, 404);
+  const gerente = await servidor.criarUsuarioPronto(token, { nome: 'Gerente', usuario: 'gerente', perfil: 'gerente' });
+  assert.equal((await pedir('GET', '/api/admin/backups', undefined, gerente)).status, 403);
+  const registros = JSON.stringify((await pedir('GET', '/api/admin/auditoria')).corpo);
+  assert.match(registros, /backup_manual/);
+  assert.match(registros, /backup_baixado/);
+});
+
+test('restaurar: pede a senha, volta os dados, guarda o estado de antes e todos entram de novo', async () => {
+  const { corpo: { nome } } = await pedir('POST', '/api/admin/backups');
+  await pedir('POST', '/api/locais', { nome: 'Consultório criado depois', tipo: 'consultorio' });
+  assert.equal((await pedir('POST', `/api/admin/backups/${nome}/restaurar`, { senha: 'errada' })).status, 403);
+  const restaurado = await pedir('POST', `/api/admin/backups/${nome}/restaurar`, { senha: SENHA_DO_ADMIN });
+  assert.equal(restaurado.status, 200);
+  assert.match(restaurado.corpo.seguranca, /antes-da-restauracao\.db$/);
+  // a sessão de quem restaurou também acabou: entra de novo
+  assert.equal((await pedir('GET', '/api/admin/backups')).status, 401);
+  token = await servidor.entrar('admin', SENHA_DO_ADMIN);
+  assert.deepEqual(await nomesDosLocais(), ['Guichê 1']);
+  const registros = JSON.stringify((await pedir('GET', '/api/admin/auditoria')).corpo);
+  assert.match(registros, /backup_restaurado/);
+  // desfazer: restaurar a cópia de segurança traz de volta o que foi criado depois
+  await pedir('POST', `/api/admin/backups/${restaurado.corpo.seguranca}/restaurar`, { senha: SENHA_DO_ADMIN });
+  token = await servidor.entrar('admin', SENHA_DO_ADMIN);
+  assert.deepEqual(await nomesDosLocais(), ['Guichê 1', 'Consultório criado depois']);
+});
+
+test('enviar arquivo: um backup do SSC entra na lista como "enviado"; outro arquivo é recusado', async () => {
+  const { corpo: { nome } } = await pedir('POST', '/api/admin/backups');
+  const conteudo = Buffer.from(await (await baixar(nome)).arrayBuffer());
+  const aceito = await enviar(conteudo);
+  assert.equal(aceito.status, 200);
+  assert.match((await aceito.json()).nome, /-enviado\.db$/);
+  const recusado = await enviar('isto não é um banco');
+  assert.equal(recusado.status, 400);
+  assert.match((await recusado.json()).erro, /não é um banco do SSC/);
+});

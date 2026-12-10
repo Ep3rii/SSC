@@ -1,0 +1,121 @@
+/** @import { BancoDeDados } from '../banco/banco-de-dados' */
+/** @import { ItemDeBackup, Relogio } from '../tipos' */
+const fs = require('node:fs');
+const path = require('node:path');
+const { DatabaseSync } = require('node:sqlite');
+const { ErroHttp } = require('../comum/erro-http');
+const { dataHoraLocal } = require('../comum/data-hora-local');
+const { copiarBancoPara } = require('./copiar-banco');
+
+// Nomes na pasta de backups: o diário (ssc-AAAA-MM-DD.db, apagado depois do prazo pelo BackupDiario) e os
+// feitos pelo painel, que ficam até alguém apagar: ssc-AAAA-MM-DD-HHMMSS[-N]-<tipo>.db (N quando já existe
+// um no mesmo segundo: uma cópia nunca sobrescreve outra).
+const BACKUP_DIARIO = /^ssc-\d{4}-\d{2}-\d{2}\.db$/;
+const BACKUP_DO_PAINEL = /^ssc-\d{4}-\d{2}-\d{2}-\d{6}(?:-\d+)?-(manual|antes-da-restauracao|enviado)\.db$/;
+const TIPO_DO_SUFIXO = { manual: 'manual', 'antes-da-restauracao': 'seguranca', enviado: 'enviado' };
+/** Tabelas sem as quais o arquivo não é um banco do SSC. */
+const TABELAS_ESSENCIAIS = ['usuarios', 'config', 'locais', 'senhas', 'auditoria'];
+const CABECALHO_DO_SQLITE = 'SQLite format 3\u0000';
+
+/**
+ * Confere sem alterar o arquivo: cabeçalho do SQLite, integridade, tabelas do SSC e um administrador ativo.
+ * @param {string} caminho
+ * @returns {string | null} o problema, ou null se o backup serve
+ */
+function conferirBackup(caminho) {
+  const cabecalho = Buffer.alloc(16);
+  const descritor = fs.openSync(caminho, 'r');
+  fs.readSync(descritor, cabecalho, 0, 16, 0);
+  fs.closeSync(descritor);
+  if (cabecalho.toString('latin1') !== CABECALHO_DO_SQLITE) return 'O arquivo não é um banco do SSC (esperado um backup .db do SSC).';
+  const conexao = new DatabaseSync(caminho, { readOnly: true });
+  try {
+    const integridade = /** @type {{ integrity_check: string }} */ (conexao.prepare('PRAGMA integrity_check').get());
+    if (integridade.integrity_check !== 'ok') return `O backup está danificado (verificação do SQLite: ${integridade.integrity_check.slice(0, 80)}).`;
+    const tabelas = conexao.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map(({ name }) => String(name));
+    const faltando = TABELAS_ESSENCIAIS.filter((tabela) => !tabelas.includes(tabela));
+    if (faltando.length) return `O arquivo não é um banco do SSC: faltam as tabelas ${faltando.join(', ')}.`;
+    const administradores = /** @type {{ total: number }} */ (conexao.prepare("SELECT COUNT(*) AS total FROM usuarios WHERE perfil = 'admin' AND ativo = 1").get());
+    return administradores.total ? null : 'O backup não tem nenhum administrador ativo: depois de restaurado, ninguém conseguiria entrar.';
+  } catch (erro) {
+    return `O arquivo não é um banco do SSC (${erro instanceof Error ? erro.message : String(erro)}).`;
+  } finally {
+    conexao.close();
+  }
+}
+
+/** Backups da pasta de backups: lista, cópia na hora, cópia de segurança e arquivo enviado pelo painel. */
+class ListaDeBackups {
+  /** @param {{ banco: BancoDeDados, pasta: string, relogio: Relogio }} dependencias */
+  constructor({ banco, pasta, relogio }) {
+    this.banco = banco;
+    this.pasta = pasta;
+    this.relogio = relogio;
+  }
+
+  /** @returns {ItemDeBackup[]} do mais novo ao mais antigo */
+  listar() {
+    if (!fs.existsSync(this.pasta)) return [];
+    return fs.readdirSync(this.pasta).filter((nome) => BACKUP_DIARIO.test(nome) || BACKUP_DO_PAINEL.test(nome))
+      .map((nome) => {
+        const { size, mtime } = fs.statSync(path.join(this.pasta, nome));
+        const sufixo = /** @type {keyof typeof TIPO_DO_SUFIXO | undefined} */ (nome.match(BACKUP_DO_PAINEL)?.[1]);
+        /** @type {ItemDeBackup['tipo']} */
+        const tipo = sufixo ? /** @type {ItemDeBackup['tipo']} */ (TIPO_DO_SUFIXO[sufixo]) : 'automatico';
+        return { nome, tipo, criadoEm: mtime.toISOString(), tamanho: size };
+      })
+      .sort((a, b) => b.criadoEm.localeCompare(a.criadoEm) || b.nome.localeCompare(a.nome));
+  }
+
+  /** Só nomes da lista: nada de "../" chegando a outros arquivos. @param {string} nome @returns {string} */
+  caminhoDe(nome) {
+    const valido = BACKUP_DIARIO.test(nome) || BACKUP_DO_PAINEL.test(nome);
+    const caminho = path.join(this.pasta, path.basename(String(nome)));
+    if (!valido || !fs.existsSync(caminho)) throw new ErroHttp(404, `Backup não encontrado: "${String(nome).slice(0, 60)}".`);
+    return caminho;
+  }
+
+  /** @param {string} sufixo @returns {string} nome do arquivo novo */
+  nomeNovo(sufixo) {
+    fs.mkdirSync(this.pasta, { recursive: true, mode: 0o700 });
+    const [data, hora] = dataHoraLocal(this.relogio()).split(' ');
+    const base = `ssc-${data}-${hora.replaceAll(':', '')}`;
+    let nome = `${base}-${sufixo}.db`;
+    for (let numero = 2; fs.existsSync(path.join(this.pasta, nome)); numero++) nome = `${base}-${numero}-${sufixo}.db`;
+    return nome;
+  }
+
+  /** @param {string} sufixo @returns {string} */
+  copiarBancoAtual(sufixo) {
+    const nome = this.nomeNovo(sufixo);
+    copiarBancoPara(this.banco, path.join(this.pasta, nome));
+    return nome;
+  }
+
+  /** @returns {string} */
+  fazerManual() {
+    return this.copiarBancoAtual('manual');
+  }
+
+  /** O estado de antes de uma restauração, para poder desfazê-la. @returns {string} */
+  guardarCopiaDeSeguranca() {
+    return this.copiarBancoAtual('antes-da-restauracao');
+  }
+
+  /** @param {Buffer} conteudo @returns {string} nome guardado na lista */
+  guardarEnviado(conteudo) {
+    const nome = this.nomeNovo('enviado');
+    const destino = path.join(this.pasta, nome);
+    const temporario = `${destino}.tmp`;
+    fs.writeFileSync(temporario, conteudo, { mode: 0o600 });
+    const problema = conteudo.length < 16 ? 'O arquivo não é um banco do SSC (esperado um backup .db do SSC).' : conferirBackup(temporario);
+    if (problema) {
+      fs.rmSync(temporario, { force: true });
+      throw new ErroHttp(400, problema);
+    }
+    fs.renameSync(temporario, destino);
+    return nome;
+  }
+}
+
+module.exports = { ListaDeBackups, conferirBackup };

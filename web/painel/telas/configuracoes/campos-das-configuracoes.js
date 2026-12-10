@@ -1,6 +1,5 @@
 // Opções iguais às validadas pelo servidor (server/configuracoes/configuracoes-padrao.js).
 import { escaparHtml } from '../../../shared/escapar-html.js';
-import { dataBrasileira } from '../../../shared/formatos-de-data.js';
 
 const FORMATOS_DO_NOME_NA_TV = [
   ['abreviado', 'Abreviado — "Maria S." (recomendado / LGPD)'], ['completo', 'Completo'],
@@ -71,27 +70,21 @@ export function secaoDaAgenda(salvas) {
 
 /** @param {ConfiguracoesSalvas} salvas @returns {string} */
 export function secaoDePrivacidadeESeguranca(salvas) {
-  const backup = salvas._backup;
-  const ultimo = backup?.ultimo ? `último em <strong>${dataBrasileira(backup.ultimo)}</strong>` : '<strong>ainda não feito</strong>';
   return `
       <fieldset class="secao-larga">
-        <legend>Privacidade (LGPD), segurança e backup</legend>
+        <legend>Privacidade (LGPD) e segurança</legend>
         <div class="duas-colunas">
         <div>
         <label>Apagar nomes e contatos de pacientes depois de
           <select name="retencao_dias">${opcoes(RETENCOES, salvas.retencao_dias)}</select>
         </label>
         <p class="dica">Senhas e agendamentos mais antigos que o prazo ficam sem o nome, o telefone, o documento e as observações. Os números dos relatórios continuam.</p>
+        </div>
+        <div>
         <label>Bloquear o painel após ficar sem uso por
           <select name="inatividade_min">${opcoes(INATIVIDADES_MIN.map((minutos) => [minutos, `${minutos} minutos`]), salvas.inatividade_min)}</select>
         </label>
         <p class="dica">Sem teclado, mouse ou toque nesse tempo, a sessão é encerrada e a tela pede a senha de novo. Fechar o navegador também exige a senha, e cada login vale no máximo 12 horas.</p>
-        </div>
-        <div class="bloco-backup">
-          <span class="rotulo-campo">Backup automático</span>
-          <p class="dica">Todo dia, ${ultimo}. Guarda os últimos ${backup?.dias || 14} dias na pasta:</p>
-          <code class="caminho-backup">${escaparHtml(backup?.pasta || '')}</code>
-          <p class="dica">Copie essa pasta para fora deste computador regularmente (HD externo ou nuvem da clínica).</p>
         </div>
         </div>
       </fieldset>`;

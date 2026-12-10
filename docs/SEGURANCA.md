@@ -124,13 +124,17 @@ Com o HTTPS confiável, o painel, a TV e o totem podem ser **instalados como apl
 - [ ] **Desativar** o usuário de quem sair da equipe no mesmo dia.
 - [ ] Manter o servidor com **IP fixo**, **sistema operacional atualizado** e antivírus.
 - [ ] **Não expor** a porta do SSC à internet. Separar a rede de visitantes da rede da clínica.
-- [ ] **Copiar os backups** (`dados/backups`) para fora do servidor regularmente (HD externo ou nuvem da clínica) e testar a restauração.
+- [ ] **Guardar backups fora do servidor** regularmente (*Configurações › Backups › Baixar*, para um HD externo ou a nuvem da clínica) e testar a restauração.
 - [ ] Definir o **prazo de retenção** em *Configurações › Privacidade*.
 - [ ] Bloquear a tela dos computadores do painel quando ficarem sem uso.
 - [ ] Consultar a **Auditoria** periodicamente (tentativas de login que falharam e bloqueios).
 - [ ] Instalar as **atualizações** do SSC quando forem disponibilizadas.
 
 ## 4. Restaurar um backup
+
+**Pelo painel (recomendado):** em *Configurações › Backups*, o administrador clica em **Restaurar** no backup desejado e confirma a própria senha. Um backup guardado fora do servidor entra pela opção **Enviar um backup**: o SSC confere se é um banco do SSC íntegro, com administrador, e o coloca na lista. Antes de restaurar, o SSC guarda os dados de agora como um backup **Antes da restauração** (para desfazer, restaure esse). Depois, todos os computadores precisam entrar de novo. Tudo fica registrado na auditoria.
+
+**À mão** (se o painel não abrir):
 
 1. Pare o SSC.
    - **Windows:** `C:\SSC\ssc-servico.exe stop` (prompt como administrador).

@@ -6,6 +6,7 @@ const CATEGORIAS_DE_AUDITORIA = {
   configuracoes: [
     'config_alterada', 'logo_alterado', 'personalizacao_da_instalacao',
     'ip_fixado', 'ip_fixar_falhou', 'ip_automatico', 'ip_automatico_falhou', 'ip_senha_incorreta',
+    'backup_manual', 'backup_enviado', 'backup_baixado', 'backup_restaurado', 'backup_senha_incorreta',
   ],
   atendimento: ['senha_emitida', 'senha_chamada', 'senha_status', 'senha_encaminhada', 'senhas_encerradas'],
   agenda: ['agendamento_criado', 'agendamento_alterado', 'agendamento_status', 'agendamento_checkin'],

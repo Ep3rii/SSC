@@ -55,6 +55,16 @@ class BancoDeDados {
   executarScript(sql) {
     this.conexao.exec(sql);
   }
+
+  /**
+   * Restauração de backup: os repositórios guardam este objeto, então o arquivo do banco é trocado
+   * por baixo dele (cada consulta prepara o comando na hora, sem nada preso à conexão antiga).
+   * @param {DatabaseSync} conexao já aberta e preparada
+   * @returns {void}
+   */
+  trocarConexao(conexao) {
+    this.conexao = conexao;
+  }
 }
 
 module.exports = { BancoDeDados };

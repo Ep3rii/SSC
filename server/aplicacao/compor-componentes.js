@@ -16,7 +16,10 @@ const { CofreDeCertificados } = require('../certificados/cofre-de-certificados')
 const { HttpsDaClinica } = require('../certificados/https-da-clinica');
 const { RepositorioDeConfiguracoes } = require('../configuracoes/repositorio-de-configuracoes');
 const { RepositorioDeLocais } = require('../locais/repositorio-de-locais');
+const { abrirBancoEm } = require('../banco/abrir-banco');
 const { BackupDiario } = require('../manutencao/backup-diario');
+const { ListaDeBackups } = require('../manutencao/lista-de-backups');
+const { RestauracaoDeBackup } = require('../manutencao/restauracao-de-backup');
 const { ManutencaoPeriodica } = require('../manutencao/manutencao-periodica');
 const { RepositorioDeProfissionais } = require('../profissionais/repositorio-de-profissionais');
 const { descobrirIpDaRota, listarEnderecosDoServidor, listarIpsDaMaquina } = require('../rede/enderecos-do-servidor');
@@ -60,8 +63,12 @@ function comporComponentes(base) {
   const senhas = new RepositorioDeSenhas({ banco, relogio });
   const servicoDeSenhas = new ServicoDeSenhas({ agendamentos, configuracoes, notificador, senhas });
   const backup = new BackupDiario({ banco, pasta: ambiente.pastaDeBackup, diasMantidos: ambiente.diasDeBackup, relogio });
+  const listaDeBackups = new ListaDeBackups({ banco, pasta: ambiente.pastaDeBackup, relogio });
   return {
-    ...base, agendamentos, auditoria, backup, configuracoes, limiteDeTentativas, profissionais, senhas, servicoDeSenhas, sessoes, usuarios,
+    ...base, agendamentos, auditoria, backup, listaDeBackups,
+    restauracaoDeBackup: new RestauracaoDeBackup({
+      banco, caminhoDoBanco: path.join(ambiente.pastaDeDados, 'ssc.db'), lista: listaDeBackups, abrirBancoEm,
+    }), configuracoes, limiteDeTentativas, profissionais, senhas, servicoDeSenhas, sessoes, usuarios,
     consultaDeAuditoria: new ConsultaDeAuditoria({ banco }),
     controleDeAcesso: new ControleDeAcesso({ auditoria, configuracoes, sessoes }),
     httpsDaClinica: new HttpsDaClinica({

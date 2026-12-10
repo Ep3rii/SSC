@@ -129,7 +129,7 @@ Cada instalação gera uma **senha inicial aleatória** para o usuário **`admin
 
 Entre no painel com esse usuário e senha. O sistema **obriga** a criar uma senha nova (mínimo de 8 caracteres, com letras e números) e então apaga o `PRIMEIRO-ACESSO.txt`. Enquanto isso não acontece, a tela de login mostra onde encontrar a senha inicial. Depois:
 
-1. **Configurações**: nome da clínica, **aparência** (logo e paleta de cores), como o nome do paciente aparece na TV, os horários da agenda e a **rede** (IP do servidor; no Windows, manter o IP fixo).
+1. **Configurações**: nome da clínica, **aparência** (logo e paleta de cores), como o nome do paciente aparece na TV, os horários da agenda, os **backups** (fazer na hora, baixar, enviar e restaurar) e a **rede** (IP do servidor; no Windows, manter o IP fixo).
 2. **Guichês e consultórios**: cadastre os guichês e consultórios com os nomes que devem aparecer na TV. A instalação começa sem nenhum.
 3. **Tipos de senha**: os botões do totem. Já vêm **Atendimento Normal** (N) e **Preferencial** (P); acrescente outros, como Exames (E) ou Retorno (R), cada um com a sua letra e, se quiser, a sua cor no totem (de uma lista de cores sempre legíveis).
 4. **Profissionais**: cadastre médicos, dentistas e outros profissionais, cada um com o seu consultório. Isso é necessário para a agenda.
@@ -141,7 +141,7 @@ Entre no painel com esse usuário e senha. O sistema **obriga** a criar uma senh
 | | Windows | Linux |
 |---|---|---|
 | **Atualizar** | Rode o instalador da versão nova | Rode o `.run` da versão nova |
-| **Backup** (automático, diário) | Fica em `C:\SSC\dados\backups`. Copie para fora do computador | Fica em `/var/lib/ssc/backups`. Copie para fora do computador |
+| **Backup** (automático, diário) | Fica em `C:\SSC\dados\backups`. Baixe pelo painel e guarde fora do computador | Fica em `/var/lib/ssc/backups`. Baixe pelo painel e guarde fora do computador |
 | **Ver o serviço** | *Serviços* (`services.msc`) › **SSC - Sistema de Senhas** · logs em `C:\SSC\dados\logs` | `sudo systemctl status ssc` · logs: `journalctl -u ssc -f` |
 | **Desinstalar** | *Configurações › Aplicativos* › **SSC - Sistema de Senhas** (pergunta se apaga os dados) | `sudo sh /opt/ssc/desinstalar.sh` (mantém os dados; `--apagar-dados` remove tudo) |
 
@@ -228,7 +228,7 @@ Os principais controles do SSC:
 - **Perfis de acesso:** verificados pelo servidor em cada operação.
 - **Navegador:** cabeçalhos de segurança, com CSP sem scripts embutidos.
 - **Auditoria:** acessos, ações administrativas, atendimento, agenda e sistema, com filtros, exportação CSV e cadeia de hashes contra adulteração.
-- **Backup:** automático, todos os dias.
+- **Backup:** automático, todos os dias; pelo painel, o administrador faz um na hora, baixa, envia e restaura (com a senha confirmada e cópia de segurança antes).
 - **HTTPS automático:** certificado próprio da clínica, renovado sozinho, e app instalável (PWA).
 - **Senha inicial aleatória** por instalação, com troca obrigatória.
 - **Instaladores:** reforçados no Windows e no Linux.

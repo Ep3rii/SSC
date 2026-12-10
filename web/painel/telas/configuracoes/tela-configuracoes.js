@@ -9,6 +9,7 @@ import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
 import { secaoDaAgenda, secaoDePrivacidadeESeguranca, secoesDaClinicaTvETotem } from './campos-das-configuracoes.js';
 import { lerAparencia, ligarSecaoDaAparencia, secaoDaAparencia } from './secao-da-aparencia.js';
 import { ligarSecaoDaRede, secaoDaRede } from './secao-da-rede.js';
+import { ligarSecaoDeBackups, secaoDeBackups } from './secao-de-backups.js';
 
 const CAMPOS_DE_VALOR = ['nome_clinica', 'tv_nome_formato', 'totem_mensagem', 'agenda_inicio', 'agenda_fim', 'agenda_intervalo', 'retencao_dias', 'inatividade_min'];
 const CAIXAS_DE_MARCAR = ['tv_voz', 'totem_impressao'];
@@ -49,10 +50,12 @@ export async function desenharConfiguracoes() {
       ${secaoDePrivacidadeESeguranca(salvas)}
       <div class="rodape-form"><button class="btn" type="submit">Salvar configurações</button></div>
     </form>
+    ${secaoDeBackups()}
     ${secaoDaRede()}`;
   const formulario = /** @type {HTMLFormElement} */ (elemento('#form-config'));
   formulario.addEventListener('submit', (evento) => salvarConfiguracoes(/** @type {SubmitEvent} */ (evento)));
   ligarSecaoDaAparencia(formulario);
   // fora do formulário: a rede muda na hora, com a senha confirmada, e não pelo "Salvar configurações"
   ligarSecaoDaRede();
+  ligarSecaoDeBackups();
 }
