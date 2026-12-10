@@ -1,11 +1,11 @@
-/** @import { Agendamento, BloqueioDeAgenda } from '../../tipos-do-painel' */
+/** @import { Agendamento, BloqueioDeAgenda, Profissional } from '../../tipos-do-painel' */
 /** @import { Indisponibilidades } from './indisponibilidades-da-agenda.js' */
 import { chamarApi } from '../../../shared/cliente-da-api.js';
 import { escaparHtml } from '../../../shared/escapar-html.js';
 import { dataIsoLocal, horaMinutoLocal } from '../../../shared/formatos-de-data.js';
 import { elemento } from '../../nucleo/elementos-da-pagina.js';
 import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
-import { ehHoraMinuto, formatarEncaixe, horariosDaAgenda } from './horarios-da-agenda.js';
+import { ehHoraMinuto, formatarEncaixe, horariosDoDia } from './horarios-da-agenda.js';
 import { bloqueioCobre, carregarIndisponibilidades, descricaoDoDiaSemAtendimento } from './indisponibilidades-da-agenda.js';
 
 /** @typedef {{ ocupadoPor?: string, bloqueio?: BloqueioDeAgenda, passou: boolean }} SituacaoNaGrade */
@@ -115,19 +115,21 @@ export class GradeDeHorarios {
       carregarIndisponibilidades({ de: data, ate: data, profissionalId }).catch(() => ({ dias: [], bloqueios: [] })),
     ]);
     // a pessoa trocou de data ou profissional enquanto carregava
-    if (pedido === this.ultimoPedido) this.desenhar(data, marcadas, indisponiveis);
+    const profissional = estadoDoPainel.profissionais.find(({ id }) => id === Number(profissionalId)) ?? null;
+    if (pedido === this.ultimoPedido) this.desenhar(data, marcadas, indisponiveis, profissional);
   }
 
   /**
-   * Dia sem atendimento: nenhum horário, nem encaixe. Na edição, o horário original continua (para corrigir um telefone, por exemplo).
-   * @param {string} data @param {string} descricao @returns {void}
+   * Dia sem atendimento (da clínica ou do profissional): nenhum horário, nem encaixe. Na edição, o horário original
+   * continua (para corrigir um telefone, por exemplo).
+   * @param {string} data @param {string} motivo ex.: "Não há atendimento neste dia (Natal)." @returns {void}
    */
-  desenharDiaSemAtendimento(data, descricao) {
+  desenharSemHorarios(data, motivo) {
     const original = this.ehOHorarioOriginal(data, this.campoDaHora.value);
     this.encaixe.disabled = true;
     this.encaixe.value = '';
     const texto = original ? 'Mantido o horário já marcado; para mudar, escolha outra data.' : 'Escolha outra data.';
-    this.grade.innerHTML = `<p class="dica sem-horario">Não há atendimento neste dia (${escaparHtml(descricao)}). ${texto}</p>`;
+    this.grade.innerHTML = `<p class="dica sem-horario">${escaparHtml(motivo)} ${texto}</p>`;
     if (!original) this.escolher('', this.campoDaHora.value ? 'escolha outra data' : '');
   }
 
@@ -137,17 +139,25 @@ export class GradeDeHorarios {
     return Object.fromEntries(valendo.map(({ hora, paciente }) => [hora, paciente]));
   }
 
-  /** @param {string} data @param {Agendamento[]} marcadas @param {Indisponibilidades} indisponiveis @returns {void} */
-  desenhar(data, marcadas, { dias, bloqueios }) {
+  /**
+   * @param {string} data @param {Agendamento[]} marcadas @param {Indisponibilidades} indisponiveis
+   * @param {Profissional | null} profissional o horário próprio dele, se tiver, define os horários oferecidos
+   * @returns {void}
+   */
+  desenhar(data, marcadas, { dias, bloqueios }, profissional) {
     const feriado = descricaoDoDiaSemAtendimento(dias, data);
+    const horarios = horariosDoDia(estadoDoPainel.configuracao, profissional?.horario, data);
     if (feriado) {
-      this.desenharDiaSemAtendimento(data, feriado);
+      this.desenharSemHorarios(data, `Não há atendimento neste dia (${feriado}).`);
+      return;
+    }
+    if (profissional?.horario && !horarios.length) {
+      this.desenharSemHorarios(data, `${profissional.nome} não atende neste dia da semana.`);
       return;
     }
     const ocupados = this.ocupados(marcadas);
     const passou = horarioJaPassou(data);
     const diaPassou = data < dataIsoLocal();
-    const horarios = horariosDaAgenda(estadoDoPainel.configuracao);
     /** @param {string} hora @returns {SituacaoNaGrade} */
     const situacao = (hora) => ({
       ocupadoPor: ocupados[hora], bloqueio: bloqueios.find((bloqueio) => bloqueioCobre(bloqueio, data, hora)), passou: passou(hora),

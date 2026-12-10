@@ -14,7 +14,9 @@ import { renderizar } from '../../nucleo/renderizacao.js';
 const REPETICOES = [['', 'Não repete'], ['semanal', 'Toda semana'], ['quinzenal', 'A cada 2 semanas'], ['mensal', 'Todo mês (no mesmo dia)']];
 const VEZES_PADRAO = 4;
 /** @type {Record<DataDaSerie['situacao'], string>} */
-const NOMES_DAS_SITUACOES = { livre: 'Livre', ocupada: 'Ocupado', sem_atendimento: 'Dia sem atendimento', bloqueada: 'Horário bloqueado' };
+const NOMES_DAS_SITUACOES = {
+  livre: 'Livre', ocupada: 'Ocupado', sem_atendimento: 'Dia sem atendimento', bloqueada: 'Horário bloqueado', fora_do_horario: 'Fora do horário',
+};
 
 /** @param {ConsultaPreenchida | null} inicial @returns {string} só na consulta nova */
 export function camposDaRepeticao(inicial) {

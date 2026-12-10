@@ -208,3 +208,6 @@
   .dia-agenda .tabela.em-cartoes td:last-child { width: auto; }
   .dia-agenda .tabela.em-cartoes .acoes { width: 100%; justify-content: flex-start; }
 }
+
+/* profissional filtrado com horário próprio: os dias em que ele não atende ficam apagados */
+.dia.fora-do-horario:not(.selecionado) { color: var(--desativado); font-weight: 400; background: repeating-linear-gradient(135deg, transparent 0 .3rem, var(--nevoa) .3rem .6rem); }

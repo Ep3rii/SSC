@@ -325,7 +325,7 @@ Cada pedido tem uma situação: aguardando, encaixado ou desistiu.
 
 ### Fora do escopo do item 9
 
-**Horário de atendimento de cada profissional** (por exemplo, "Dra. Ana só às terças e quintas, das 8h às 12h"). Hoje o horário é único para a clínica toda. É o passo natural depois do 9 e pode ser a 2.23.
+**Horário de atendimento de cada profissional** (por exemplo, "Dra. Ana só às terças e quintas, das 8h às 12h"): feito na 2.23, junto com o backup para pen drive ou rede (ideia 10) e os ajustes da voz da TV (ideia 11).
 
 ---
 

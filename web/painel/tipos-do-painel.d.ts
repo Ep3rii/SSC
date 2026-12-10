@@ -23,6 +23,8 @@ export interface Profissional {
   consultorio_id: number | null;
   consultorio_nome: string | null;
   ativo: number;
+  /** dia da semana ("0" = domingo) → intervalos [início, fim]; null: o horário da clínica */
+  horario?: Record<string, [string, string][]> | null;
 }
 export interface Senha {
   id: number;
@@ -112,7 +114,7 @@ export interface ConsultaEmConflito {
 export interface DataDaSerie {
   data: string;
   hora: string;
-  situacao: 'livre' | 'ocupada' | 'sem_atendimento' | 'bloqueada';
+  situacao: 'livre' | 'ocupada' | 'sem_atendimento' | 'bloqueada' | 'fora_do_horario';
   motivo: string | null;
 }
 export interface HorarioLiberado {

@@ -5,9 +5,14 @@
 const { Router } = require('express');
 const { temPerfil } = require('../autenticacao/controle-de-acesso');
 const { corpoDaRequisicao, exigirPreenchido, inteiroOuNulo, situacaoAtivo, textoOuNulo } = require('../comum/campos-da-requisicao');
+const { validarHorario } = require('./horario-do-profissional');
 
-/** @param {CorpoDaRequisicao} corpo @param {RepositorioDeLocais} locais @returns {DadosDoProfissional} */
-function validarProfissional(corpo, locais) {
+/**
+ * Sem o campo horario (painel antigo em cache), o horário salvo continua.
+ * @param {CorpoDaRequisicao} corpo @param {RepositorioDeLocais} locais @param {DadosDoProfissional['horario']} [horarioAtual]
+ * @returns {DadosDoProfissional}
+ */
+function validarProfissional(corpo, locais, horarioAtual = null) {
   const consultorioId = inteiroOuNulo(corpo.consultorio_id);
   if (consultorioId) locais.exigirConsultorioAtivo(consultorioId);
   return {
@@ -15,6 +20,7 @@ function validarProfissional(corpo, locais) {
     especialidade: textoOuNulo(corpo.especialidade, 60),
     consultorio_id: consultorioId,
     ativo: situacaoAtivo(corpo.ativo),
+    horario: corpo.horario === undefined ? horarioAtual : validarHorario(corpo.horario),
   };
 }
 
@@ -34,8 +40,9 @@ function criarRotasDeProfissionais({ agendamentos, auditoria, controleDeAcesso, 
   });
 
   rotas.put('/api/profissionais/:id', controleDeAcesso.exigirPerfil('gerente'), (requisicao, resposta) => {
-    const dados = validarProfissional(corpoDaRequisicao(requisicao), locais);
-    const profissional = profissionais.alterar(inteiroOuNulo(requisicao.params.id), dados);
+    const atual = profissionais.exigirPorId(inteiroOuNulo(requisicao.params.id));
+    const dados = validarProfissional(corpoDaRequisicao(requisicao), locais, atual.horario);
+    const profissional = profissionais.alterar(atual.id, dados);
     agendamentos.mudarConsultorioDosAbertos(profissional.id, profissional.consultorio_id);
     const situacao = profissional.ativo ? '' : ', inativo';
     auditoria.registrarDaRequisicao(requisicao, 'profissional_alterado', `${profissional.nome} (id ${profissional.id})${situacao}`);

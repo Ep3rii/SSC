@@ -77,12 +77,12 @@ function componentesDasTelasPublicas({ ambiente, banco, relogio }) {
 
 /**
  * Dias sem atendimento, bloqueios, séries e lista de espera: tudo o que decide se um horário pode receber consulta.
- * @param {BancoDeDados} banco @param {RepositorioDeAgendamentos} agendamentos
+ * @param {BancoDeDados} banco @param {RepositorioDeAgendamentos} agendamentos @param {RepositorioDeProfissionais} profissionais
  */
-function componentesDaAgenda(banco, agendamentos) {
+function componentesDaAgenda(banco, agendamentos, profissionais) {
   const bloqueios = new RepositorioDeBloqueios({ banco });
   const diasSemAtendimento = new RepositorioDeDiasSemAtendimento({ banco });
-  const disponibilidade = new DisponibilidadeDaAgenda({ agendamentos, bloqueios, diasSemAtendimento });
+  const disponibilidade = new DisponibilidadeDaAgenda({ agendamentos, bloqueios, diasSemAtendimento, profissionais });
   return {
     bloqueios, diasSemAtendimento, disponibilidade,
     servicoDeSeries: new ServicoDeSeries({ banco, agendamentos, disponibilidade }),
@@ -133,7 +133,7 @@ function comporComponentes(base) {
     servicoDeLogin: new ServicoDeLogin({ limiteDeTentativas, usuarios }),
     tiposDeSenha: new RepositorioDeTiposDeSenha({ banco }),
     ...componentesDasTelasPublicas(base),
-    ...componentesDaAgenda(banco, agendamentos),
+    ...componentesDaAgenda(banco, agendamentos, profissionais),
     vigiaDoIp: new VigiaDoIp({ configuracoes, listarIps: listarIpsDaMaquina, descobrirIpDaRota }),
     verificadorDeAtualizacao: new VerificadorDeAtualizacao({
       buscarUltimaVersao: ambiente.enderecoDeAtualizacao ? criarConsultaAoGitHub(ambiente.enderecoDeAtualizacao, fetch) : null,

@@ -42,6 +42,7 @@ function migrarBancoAntigo(banco) {
   criarColunaSeFaltar(banco, 'tipos_de_senha', 'cor', 'TEXT');
   criarColunaSeFaltar(banco, 'senhas', 'token_publico', 'TEXT');
   criarColunaSeFaltar(banco, 'agendamentos', 'serie_id', 'INTEGER');
+  criarColunaSeFaltar(banco, 'profissionais', 'horario', 'TEXT');
   // só depois das colunas: os índices podem depender das que acabaram de ser criadas
   banco.executarScript(`
     CREATE INDEX IF NOT EXISTS idx_agendamentos_prof ON agendamentos (profissional_id, data);

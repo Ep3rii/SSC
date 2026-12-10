@@ -18,6 +18,25 @@ export function horariosDaAgenda({ agenda_inicio: inicio = '07:00', agenda_fim: 
   return Array.from({ length: total }, (_, posicao) => emHoraMinuto(emMinutos(inicio) + posicao * passo));
 }
 
+/** @param {string} inicio @param {string} fim @param {number} passo @returns {string[]} de inicio até antes de fim */
+function horariosEntre(inicio, fim, passo) {
+  const total = Math.max(0, Math.ceil((emMinutos(fim) - emMinutos(inicio)) / passo));
+  return Array.from({ length: total }, (_, posicao) => emHoraMinuto(emMinutos(inicio) + posicao * passo));
+}
+
+/**
+ * Horários oferecidos ao profissional no dia: os intervalos do horário próprio dele (no passo da agenda),
+ * ou o horário da clínica. Dia em que ele não atende: nenhum.
+ * @param {ConfiguracaoPublica} configuracao @param {Record<string, [string, string][]> | null | undefined} horario @param {string} data AAAA-MM-DD
+ * @returns {string[]}
+ */
+export function horariosDoDia(configuracao, horario, data) {
+  if (!horario) return horariosDaAgenda(configuracao);
+  const passo = Number(configuracao.agenda_intervalo) || 30;
+  const diaDaSemana = new Date(`${data}T12:00:00`).getDay();
+  return (horario[String(diaDaSemana)] ?? []).flatMap(([inicio, fim]) => horariosEntre(inicio, fim, passo));
+}
+
 /** @param {string} valor @returns {boolean} */
 export const ehHoraMinuto = (valor) => HORA_MINUTO.test(valor);
 

@@ -183,3 +183,18 @@ label:has([name="totem_qr"]:not(:checked)) + .campos-do-qr { display: none; }
 .barra-de-espaco i { display: block; height: 100%; border-radius: inherit; background: var(--verde-texto); }
 .espaco-em-disco.quase-cheio .barra-de-espaco i { background: var(--alerta-na-tela); }
 .espaco-em-disco.quase-cheio strong { color: var(--alerta-na-tela); }
+
+/* Cadastro do profissional › Horário de atendimento */
+.horario-do-profissional { display: flex; flex-direction: column; gap: .4rem; margin: .4rem 0 0; padding: .8rem 1rem; border: 1px solid var(--borda); border-radius: var(--raio-pequeno); }
+.horario-do-profissional legend { padding: 0 .3rem; font-size: .85rem; color: var(--cinza); }
+.dias-do-horario { display: flex; flex-direction: column; gap: .35rem; margin-top: .3rem; }
+.dias-do-horario[hidden] { display: none; }
+.dia-do-horario { display: grid; grid-template-columns: 7rem auto auto auto; align-items: center; gap: .4rem .6rem; }
+.dia-do-horario .intervalo { display: inline-flex; align-items: center; gap: .35rem; }
+.dia-do-horario input[type=time] { width: 7.2rem; }
+.dia-do-horario .e-tambem { color: var(--cinza); font-size: .85rem; }
+.dia-do-horario.desligado .intervalo, .dia-do-horario.desligado .e-tambem { opacity: .4; }
+@media (max-width: 640px) {
+  .dia-do-horario { grid-template-columns: 1fr; padding-bottom: .4rem; border-bottom: 1px solid var(--borda); }
+  .dia-do-horario .e-tambem { display: none; }
+}

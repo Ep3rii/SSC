@@ -28,12 +28,16 @@ export interface Local {
 }
 export type DadosDoLocal = Omit<Local, 'id'>;
 
+/** Dia da semana ("0" = domingo) → intervalos [início, fim]; o dia ausente é dia sem atendimento do profissional. */
+export type HorarioDoProfissional = Record<string, [string, string][]>;
 export interface Profissional {
   id: number;
   nome: string;
   especialidade: string | null;
   consultorio_id: number | null;
   ativo: number;
+  /** null: o horário da clínica */
+  horario: HorarioDoProfissional | null;
 }
 export type DadosDoProfissional = Omit<Profissional, 'id'>;
 
@@ -127,7 +131,7 @@ export interface Agendamento extends DadosDoAgendamento {
 
 /** Situação de um horário para receber consulta (o motivo: a descrição do feriado, do bloqueio ou quem ocupa). */
 export interface SituacaoDoHorario {
-  situacao: 'livre' | 'ocupada' | 'sem_atendimento' | 'bloqueada';
+  situacao: 'livre' | 'ocupada' | 'sem_atendimento' | 'bloqueada' | 'fora_do_horario';
   motivo: string | null;
 }
 export interface DataDaSerie extends SituacaoDoHorario {

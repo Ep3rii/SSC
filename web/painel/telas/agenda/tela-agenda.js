@@ -67,7 +67,7 @@ export async function desenharAgenda() {
       </div>
     </div>
     <div class="agenda">
-      ${cartaoDoCalendario(consultas, indisponiveis.dias)}
+      ${cartaoDoCalendario(consultas, indisponiveis.dias, estadoDoPainel.profissionais.find(({ id }) => id === Number(estadoDoPainel.profissionalFiltrado)) ?? null)}
       ${cartaoDoDia(consultas.filter(({ data }) => data === dia), doDia)}
       ${cartaoDaListaDeEspera(pedidos)}
     </div>`;
