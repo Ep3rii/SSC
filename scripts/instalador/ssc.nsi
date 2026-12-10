@@ -86,16 +86,24 @@ Function LerRede
   InitPluginsDir
   File "/oname=$PLUGINSDIR\rede.ps1" "payload\rede.ps1"
   Delete "$PLUGINSDIR\rede.ini"
-  nsExec::Exec /TIMEOUT=30000 '${POWERSHELL} -File "$PLUGINSDIR\rede.ps1" -Acao Info -Saida "$PLUGINSDIR\rede.ini"'
-  Pop $0
+  ; a primeira consulta de rede do Windows pode demorar (carrega o WMI): até 60 s
+  nsExec::Exec /TIMEOUT=60000 '${POWERSHELL} -File "$PLUGINSDIR\rede.ps1" -Acao Info -Saida "$PLUGINSDIR\rede.ini"'
+  Pop $3
   ReadINIStr $RedeIp "$PLUGINSDIR\rede.ini" "Rede" "Ip"
   ReadINIStr $RedeNome "$PLUGINSDIR\rede.ini" "Rede" "Nome"
   ReadINIStr $RedeGateway "$PLUGINSDIR\rede.ini" "Rede" "Gateway"
   ReadINIStr $0 "$PLUGINSDIR\rede.ini" "Rede" "Dhcp"
   ReadINIStr $1 "$PLUGINSDIR\rede.ini" "Rede" "Virtual"
   ReadINIStr $2 "$PLUGINSDIR\rede.ini" "Rede" "SemFio"
+  ReadINIStr $4 "$PLUGINSDIR\rede.ini" "Rede" "Erro"
   StrCpy $PodeFixar 0
   ${If} $RedeIp == ""
+  ${AndIf} $3 == "timeout"
+    StrCpy $RedeSituacao "O Windows demorou demais para informar a rede. Clique em Verificar de novo. A instalação pode seguir assim mesmo: o endereço do SSC aparece no fim."
+  ${ElseIf} $RedeIp == ""
+  ${AndIf} $4 != ""
+    StrCpy $RedeSituacao "Não foi possível ler a rede deste computador: $4$\r$\nClique em Verificar de novo. A instalação pode seguir assim mesmo: o endereço do SSC aparece no fim."
+  ${ElseIf} $RedeIp == ""
     StrCpy $RedeSituacao "Nenhuma rede encontrada. Conecte este computador à rede principal da clínica e clique em Verificar de novo."
   ${Else}
     StrCpy $RedeSituacao "Conexão: $RedeNome$\r$\nIP deste computador: $RedeIp$\r$\nRoteador: $RedeGateway"
@@ -170,8 +178,15 @@ FunctionEnd
     nsExec::ExecToLog '"$INSTDIR\ssc-servico.exe" stop'
     nsExec::ExecToLog '"$INSTDIR\ssc-servico.exe" uninstall'
   ${EndIf}
-  nsExec::ExecToLog 'schtasks /End /TN "SSC"'
-  nsExec::ExecToLog 'schtasks /Delete /TN "SSC" /F'
+  ; tarefa agendada das versões antigas: só mexe se existir (sem ela, o schtasks mostraria um "ERRO" no log)
+  nsExec::Exec 'schtasks /Query /TN "SSC"'
+  Pop $0
+  ${If} $0 == 0
+    nsExec::Exec 'schtasks /End /TN "SSC"'
+    Pop $0
+    nsExec::Exec 'schtasks /Delete /TN "SSC" /F'
+    Pop $0
+  ${EndIf}
   Sleep 2000
 !macroend
 
@@ -185,8 +200,10 @@ Section "SSC" SecPrincipal
   ; pastas criadas em C:\ deixam qualquer usuário alterar os arquivos, e o serviço roda como SYSTEM:
   ; só o sistema e administradores podem gravar; os demais usuários apenas leem
   DetailPrint "Protegendo a pasta do programa…"
-  nsExec::ExecToLog 'icacls "$INSTDIR" /setowner "*S-1-5-32-544"'
-  nsExec::ExecToLog 'icacls "$INSTDIR" /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-32-545:(OI)(CI)RX"'
+  ; icacls sem log: a saída dele vem em outra página de código e os acentos sairiam trocados
+  nsExec::Exec 'icacls "$INSTDIR" /setowner "*S-1-5-32-544"'
+  Pop $0
+  nsExec::Exec 'icacls "$INSTDIR" /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-32-545:(OI)(CI)RX"'
   Pop $0
   ${If} $0 != 0
     MessageBox MB_ICONSTOP "Não foi possível proteger a pasta $INSTDIR (código $0). A instalação foi interrompida." /SD IDOK
@@ -204,7 +221,8 @@ Section "SSC" SecPrincipal
 
   DetailPrint "Protegendo a pasta de dados (somente sistema e administradores)…"
   CreateDirectory "$INSTDIR\dados"
-  nsExec::ExecToLog 'icacls "$INSTDIR\dados" /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F"'
+  nsExec::Exec 'icacls "$INSTDIR\dados" /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F"'
+  Pop $0
 
   ; antes de iniciar o serviço: o servidor aplica a personalização ao subir. Os valores vão por variáveis
   ; de ambiente (o processo filho as herda), sem passar nome e caminho pela linha de comando.

@@ -30,18 +30,18 @@ Function PaginaAparencia
   ${EndIf}
   ${NSD_CreateLabel} 0 0 100% 10u "Nome da clínica (em branco mantém o atual)"
   Pop $0
-  ${NSD_CreateText} 0 11u 100% 13u "$NomeClinica"
+  ${NSD_CreateText} 0 10u 100% 13u "$NomeClinica"
   Pop $CampoNome
-  ${NSD_CreateLabel} 0 29u 100% 10u "Logo da clínica: PNG, JPEG, WebP ou SVG, até 1 MB (opcional)"
+  ${NSD_CreateLabel} 0 27u 100% 10u "Logo da clínica: PNG, JPEG, WebP ou SVG, até 1 MB (opcional)"
   Pop $0
-  ${NSD_CreateText} 0 40u -66u 13u "$ArquivoLogo"
+  ${NSD_CreateText} 0 37u -66u 13u "$ArquivoLogo"
   Pop $CampoLogo
-  ${NSD_CreateBrowseButton} -62u 39u 62u 15u "Procurar…"
+  ${NSD_CreateBrowseButton} -62u 36u 62u 15u "Procurar…"
   Pop $0
   ${NSD_OnClick} $0 EscolherLogo
-  ${NSD_CreateLabel} 0 58u 100% 10u "Paleta de cores"
+  ${NSD_CreateLabel} 0 54u 100% 10u "Paleta de cores"
   Pop $0
-  ${NSD_CreateDropList} 0 69u 55% 100u ""
+  ${NSD_CreateDropList} 0 64u 55% 100u ""
   Pop $CampoPaleta
   ${NSD_CB_AddString} $CampoPaleta "${NAO_MUDAR_PALETA}"
   ${NSD_CB_AddString} $CampoPaleta "SSC (padrão)"
@@ -60,7 +60,7 @@ Function PaginaAparencia
   ${NSD_OnChange} $CampoPaleta AoMudarPaleta
   Call CriarCamposDeCor
   Call LiberarCamposDeCor
-  ${NSD_CreateLabel} 0 120u 100% 20u "Personalizada: primária para textos e menu, secundária para botões e senha preferencial, terciária para chamadas e senha normal. Cores difíceis de ler são escurecidas automaticamente."
+  ${NSD_CreateLabel} 0 110u 100% 24u "Primária: textos e menu. Secundária: botões e senha preferencial. Terciária: chamadas e senha normal. Cores difíceis de ler são escurecidas automaticamente."
   Pop $0
   nsDialogs::Show
 FunctionEnd
@@ -72,17 +72,17 @@ Function CriarCamposDeCor
     StrCpy $CorSecundaria "#0FA08A"
     StrCpy $CorTerciaria "#1F5FD6"
   ${EndIf}
-  ${NSD_CreateLabel} 0 88u 31% 10u "Cor primária"
+  ${NSD_CreateLabel} 0 82u 31% 10u "Cor primária"
   Pop $0
-  ${NSD_CreateText} 0 99u 31% 13u "$CorPrimaria"
+  ${NSD_CreateText} 0 92u 31% 13u "$CorPrimaria"
   Pop $CampoPrimaria
-  ${NSD_CreateLabel} 34% 88u 31% 10u "Cor secundária"
+  ${NSD_CreateLabel} 34% 82u 31% 10u "Cor secundária"
   Pop $0
-  ${NSD_CreateText} 34% 99u 31% 13u "$CorSecundaria"
+  ${NSD_CreateText} 34% 92u 31% 13u "$CorSecundaria"
   Pop $CampoSecundaria
-  ${NSD_CreateLabel} 68% 88u 32% 10u "Cor terciária"
+  ${NSD_CreateLabel} 68% 82u 32% 10u "Cor terciária"
   Pop $0
-  ${NSD_CreateText} 68% 99u 32% 13u "$CorTerciaria"
+  ${NSD_CreateText} 68% 92u 32% 13u "$CorTerciaria"
   Pop $CampoTerciaria
   ${NSD_Edit_SetTextLimit} $CampoPrimaria 7
   ${NSD_Edit_SetTextLimit} $CampoSecundaria 7

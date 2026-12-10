@@ -17,25 +17,59 @@ function Ler-Registro([string]$Guid) {
   Get-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\$Guid" -ErrorAction SilentlyContinue
 }
 
+# Uma rota padrão vira a descrição da rede; adaptador com problema (comum em virtuais) é só ignorado
+function Descrever-Rota($Rota) {
+  if ($Rota.NextHop -eq '0.0.0.0') { return }
+  $placa = Get-NetAdapter -InterfaceIndex $Rota.ifIndex -ErrorAction SilentlyContinue
+  if (-not $placa -or $placa.Status -ne 'Up') { return }
+  $ip = Get-NetIPAddress -InterfaceIndex $Rota.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+    Where-Object { $_.AddressState -eq 'Preferred' -and $_.IPAddress -notlike '169.254.*' } | Select-Object -First 1
+  if (-not $ip) { return }
+  $interface = Get-NetIPInterface -InterfaceIndex $Rota.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue
+  [pscustomobject]@{
+    Indice = $Rota.ifIndex; Guid = $placa.InterfaceGuid; Nome = $placa.Name
+    Ip = $ip.IPAddress; Prefixo = [int]$ip.PrefixLength; Gateway = $Rota.NextHop
+    Dhcp = ("$($interface.Dhcp)" -eq 'Enabled'); Virtual = (-not $placa.HardwareInterface)
+    SemFio = ("$($placa.PhysicalMediaType)" -match '802\.11|Wireless')
+    Metrica = [int]$Rota.RouteMetric + [int]$interface.InterfaceMetric
+  }
+}
+
 # Adaptador com saída para o roteador; placas físicas antes das virtuais (VPN, WSL, máquinas virtuais)
-function Obter-Rede {
+function Obter-RedePeloWindows {
   $lista = foreach ($rota in @(Get-NetRoute -AddressFamily IPv4 -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue)) {
-    if ($rota.NextHop -eq '0.0.0.0') { continue }
-    $placa = Get-NetAdapter -InterfaceIndex $rota.ifIndex -ErrorAction SilentlyContinue
-    if (-not $placa -or $placa.Status -ne 'Up') { continue }
-    $ip = Get-NetIPAddress -InterfaceIndex $rota.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue |
-      Where-Object { $_.AddressState -eq 'Preferred' -and $_.IPAddress -notlike '169.254.*' } | Select-Object -First 1
-    if (-not $ip) { continue }
-    $interface = Get-NetIPInterface -InterfaceIndex $rota.ifIndex -AddressFamily IPv4
-    [pscustomobject]@{
-      Indice = $rota.ifIndex; Guid = $placa.InterfaceGuid; Nome = $placa.Name
-      Ip = $ip.IPAddress; Prefixo = [int]$ip.PrefixLength; Gateway = $rota.NextHop
-      Dhcp = ("$($interface.Dhcp)" -eq 'Enabled'); Virtual = (-not $placa.HardwareInterface)
-      SemFio = ("$($placa.PhysicalMediaType)" -match '802\.11|Wireless')
-      Metrica = [int]$rota.RouteMetric + [int]$interface.InterfaceMetric
-    }
+    try { Descrever-Rota $rota } catch { Write-Verbose "Adaptador ignorado: $($_.Exception.Message)" }
   }
   $lista | Sort-Object Virtual, Metrica | Select-Object -First 1
+}
+
+# Plano B sem os comandos de rede do Windows (dependem do WMI, que às vezes está lento ou corrompido)
+function Obter-RedePeloDotNet {
+  $lista = foreach ($placa in [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) {
+    if ("$($placa.OperationalStatus)" -ne 'Up' -or "$($placa.NetworkInterfaceType)" -eq 'Loopback') { continue }
+    $propriedades = $placa.GetIPProperties()
+    $gateway = $propriedades.GatewayAddresses |
+      Where-Object { "$($_.Address.AddressFamily)" -eq 'InterNetwork' -and "$($_.Address)" -ne '0.0.0.0' } | Select-Object -First 1
+    $ip = $propriedades.UnicastAddresses |
+      Where-Object { "$($_.Address.AddressFamily)" -eq 'InterNetwork' -and "$($_.Address)" -notlike '169.254.*' } | Select-Object -First 1
+    if (-not $gateway -or -not $ip) { continue }
+    $ipv4 = $propriedades.GetIPv4Properties()
+    [pscustomobject]@{
+      Indice = $ipv4.Index; Guid = $placa.Id; Nome = $placa.Name
+      Ip = "$($ip.Address)"; Prefixo = [int]$ip.PrefixLength; Gateway = "$($gateway.Address)"
+      Dhcp = [bool]$ipv4.IsDhcpEnabled
+      Virtual = ($placa.Description -match 'Hyper-V|Virtual|VMware|VirtualBox|TAP-|WSL|vEthernet|VPN|WireGuard|Tailscale|ZeroTier')
+      SemFio = ("$($placa.NetworkInterfaceType)" -eq 'Wireless80211'); Metrica = 0
+    }
+  }
+  $lista | Sort-Object Virtual | Select-Object -First 1
+}
+
+function Obter-Rede {
+  $rede = $null
+  try { $rede = Obter-RedePeloWindows } catch { Write-Verbose "Comandos de rede falharam: $($_.Exception.Message)" }
+  if ($rede) { return $rede }
+  Obter-RedePeloDotNet
 }
 
 function Obter-Mascara([int]$Prefixo) {
@@ -127,10 +161,15 @@ if ($Interativo) {
 
 try {
   if ($Acao -eq 'Info') {
-    $r = Obter-Rede
     $linhas = @('[Rede]')
-    if ($r) {
-      $linhas += "Nome=$($r.Nome)", "Ip=$($r.Ip)", "Gateway=$($r.Gateway)", "Dhcp=$([int]$r.Dhcp)", "Virtual=$([int]$r.Virtual)", "SemFio=$([int]$r.SemFio)"
+    try {
+      $r = Obter-Rede
+      if ($r) {
+        $linhas += "Nome=$($r.Nome)", "Ip=$($r.Ip)", "Gateway=$($r.Gateway)", "Dhcp=$([int]$r.Dhcp)", "Virtual=$([int]$r.Virtual)", "SemFio=$([int]$r.SemFio)"
+      }
+    } catch {
+      # a tela do instalador mostra o motivo, em vez de só "nenhuma rede"
+      $linhas += "Erro=$($_.Exception.Message -replace '\s+', ' ')"
     }
     Set-Content -LiteralPath $Saida -Value $linhas -Encoding Unicode
     exit 0
