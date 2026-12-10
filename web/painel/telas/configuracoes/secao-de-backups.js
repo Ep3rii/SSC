@@ -1,6 +1,7 @@
 // Configurações › Backups: cópias do banco (automáticas, manuais, de segurança e enviadas), baixar para
 // guardar fora do servidor e restaurar. Restaurar troca todos os dados: pede a senha e desconecta todos.
-/** @import { ItemDeBackup } from '../../tipos-do-painel' */
+/** @import { ItemDeBackup, SituacaoDaCopiaDoBackup } from '../../tipos-do-painel' */
+/** @typedef {{ pasta: string, dias: number, itens: ItemDeBackup[], copia: SituacaoDaCopiaDoBackup }} BackupsDoServidor */
 import { chamarApi } from '../../../shared/cliente-da-api.js';
 import { mostrarAviso } from '../../../shared/avisos-na-tela.js';
 import { escaparHtml } from '../../../shared/escapar-html.js';
@@ -9,6 +10,7 @@ import { baixarArquivoDaApi } from '../../nucleo/baixar-arquivo.js';
 import { abrirJanela } from '../../nucleo/janela-modal.js';
 import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
 import { sairDoPainel } from '../../sessao/entrada-no-painel.js';
+import { agirNaCopia, blocoDaCopia } from './copia-do-backup.js';
 
 const NOME_DO_TIPO = { automatico: 'Automático', manual: 'Manual', seguranca: 'Antes da restauração', enviado: 'Enviado' };
 
@@ -46,8 +48,8 @@ const linhaDoBackup = ({ nome, tipo, criadoEm, tamanho }) => `
             </div></td>
           </tr>`;
 
-/** @param {{ pasta: string, dias: number, itens: ItemDeBackup[] }} backups @returns {string} */
-function conteudoDosBackups({ pasta, dias, itens }) {
+/** @param {BackupsDoServidor} backups @returns {string} */
+function conteudoDosBackups({ pasta, dias, itens, copia }) {
   const tabela = itens.length ? `
       <div class="tabela-rolagem"><table class="tabela em-cartoes">
         <thead><tr><th>Data</th><th>Tipo</th><th>Tamanho</th><th></th></tr></thead>
@@ -56,7 +58,7 @@ function conteudoDosBackups({ pasta, dias, itens }) {
   return `
       <p class="dica">Todo dia o SSC guarda uma cópia dos dados e mantém os últimos ${dias} dias, nesta pasta do servidor:</p>
       <code class="caminho-backup">${escaparHtml(pasta)}</code>
-      <p class="dica">Baixe um backup de vez em quando e guarde fora deste computador (HD externo ou nuvem da clínica): se o servidor quebrar, é com ele que a clínica volta.</p>
+      ${blocoDaCopia(copia)}
       ${tabela}`;
 }
 
@@ -64,7 +66,7 @@ function conteudoDosBackups({ pasta, dias, itens }) {
 export async function carregarSecaoDeBackups() {
   const backups = await chamarApi('/admin/backups');
   const conteudo = document.querySelector('#secao-backups .conteudo-dos-backups');
-  if (conteudo) conteudo.innerHTML = conteudoDosBackups(/** @type {{ pasta: string, dias: number, itens: ItemDeBackup[] }} */ (backups));
+  if (conteudo) conteudo.innerHTML = conteudoDosBackups(/** @type {BackupsDoServidor} */ (backups));
 }
 
 /** @param {string} nome @param {string} quando ISO @returns {void} */
@@ -89,6 +91,10 @@ function confirmarRestauracao(nome, quando) {
 function aoClicar(botao) {
   const { backup: acao, nome = '', quando = '' } = botao.dataset;
   if (acao === 'restaurar') return confirmarRestauracao(nome, quando);
+  if (acao === 'salvarDestino' || acao === 'copiarAgora' || acao === 'desligarCopia') {
+    executarComTratamento(async () => { await agirNaCopia(acao); await carregarSecaoDeBackups(); });
+    return undefined;
+  }
   executarComTratamento(async () => {
     if (acao === 'baixar') return baixarArquivoDaApi(`/api/admin/backups/${encodeURIComponent(nome)}`, nome);
     await chamarApi('/admin/backups', { metodo: 'POST' });

@@ -13,6 +13,8 @@ export const ROTULO_DA_ACAO = {
   senha_emitida: 'Emitiu senha', senha_chamada: 'Chamou senha', senha_status: 'Mudou situação da senha', senha_encaminhada: 'Encaminhou ao consultório',
   senhas_encerradas: 'Encerrou senhas pendentes',
   agendamento_criado: 'Marcou consulta', agendamento_alterado: 'Alterou consulta', agendamento_status: 'Mudou situação da consulta', agendamento_checkin: 'Fez check-in',
+  backup_copiado: 'Copiou o backup para fora do servidor', backup_copia_falhou: 'Cópia do backup falhou',
+  backup_destino_alterado: 'Mudou a pasta da cópia do backup',
   serie_criada: 'Marcou série de consultas', bloqueio_criado: 'Bloqueou horário', bloqueio_removido: 'Removeu bloqueio de horário',
   dia_sem_atendimento_criado: 'Cadastrou dia sem atendimento', dia_sem_atendimento_removido: 'Removeu dia sem atendimento',
   espera_criada: 'Adicionou à lista de espera', espera_alterada: 'Alterou pedido da lista de espera',

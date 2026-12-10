@@ -9,12 +9,12 @@ const { corpoDaRequisicao } = require('../comum/campos-da-requisicao');
 const TAMANHO_MAXIMO_DO_ENVIO = '300mb';
 
 /** @param {Componentes} componentes @returns {TipoRouter} */
-function criarRotasDeBackup({ ambiente, auditoria, controleDeAcesso, listaDeBackups, notificador, restauracaoDeBackup, usuarios }) {
+function criarRotasDaListaDeBackups({ ambiente, auditoria, controleDeAcesso, copiaDoBackup, listaDeBackups, notificador, restauracaoDeBackup, usuarios }) {
   const rotas = Router();
   const somenteAdmin = controleDeAcesso.exigirPerfil('admin');
 
   rotas.get('/api/admin/backups', somenteAdmin, (requisicao, resposta) => {
-    resposta.json({ pasta: ambiente.pastaDeBackup, dias: ambiente.diasDeBackup, itens: listaDeBackups.listar() });
+    resposta.json({ pasta: ambiente.pastaDeBackup, dias: ambiente.diasDeBackup, itens: listaDeBackups.listar(), copia: copiaDoBackup.situacao() });
   });
 
   rotas.post('/api/admin/backups', somenteAdmin, (requisicao, resposta) => {
@@ -53,5 +53,45 @@ function criarRotasDeBackup({ ambiente, auditoria, controleDeAcesso, listaDeBack
 
   return rotas;
 }
+
+/** Cópia num pen drive ou pasta da rede. @param {Componentes} componentes @returns {TipoRouter} */
+function criarRotasDaCopiaDoBackup({ auditoria, backup, controleDeAcesso, copiaDoBackup }) {
+  const rotas = Router();
+  const somenteAdmin = controleDeAcesso.exigirPerfil('admin');
+
+  // a faixa de aviso do painel: cópia que falhou, atrasada, ou disco quase cheio
+  rotas.get('/api/admin/backups/alertas', somenteAdmin, (requisicao, resposta) => {
+    resposta.json(copiaDoBackup.situacao().alertas);
+  });
+
+  // pen drive ou pasta da rede; vazio desliga. Já tenta copiar o backup de hoje
+  rotas.put('/api/admin/backups/destino', somenteAdmin, (requisicao, resposta) => {
+    const destino = copiaDoBackup.definirDestino(corpoDaRequisicao(requisicao).destino);
+    auditoria.registrarDaRequisicao(requisicao, 'backup_destino_alterado', destino || 'cópia desligada');
+    if (destino) copiarAgora(requisicao);
+    resposta.json(copiaDoBackup.situacao());
+  });
+
+  rotas.post('/api/admin/backups/copiar', somenteAdmin, (requisicao, resposta) => {
+    copiarAgora(requisicao);
+    resposta.json(copiaDoBackup.situacao());
+  });
+
+  /** Sem backup de hoje, faz um antes. A falha fica na situação (alerta), e não derruba a resposta. @param {import('express').Request} requisicao */
+  function copiarAgora(requisicao) {
+    try {
+      backup.fazerSeFaltar();
+      const arquivo = copiaDoBackup.copiarSeFaltar();
+      if (arquivo) auditoria.registrarDaRequisicao(requisicao, 'backup_copiado', `${arquivo} → ${copiaDoBackup.destino()}`);
+    } catch {
+      // a mensagem já está em situacao().erro
+    }
+  }
+
+  return rotas;
+}
+
+/** @param {Componentes} componentes @returns {TipoRouter} */
+const criarRotasDeBackup = (componentes) => Router().use(criarRotasDaCopiaDoBackup(componentes), criarRotasDaListaDeBackups(componentes));
 
 module.exports = { criarRotasDeBackup };

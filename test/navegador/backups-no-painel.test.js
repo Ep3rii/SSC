@@ -44,3 +44,24 @@ test('restaurar pede a senha, explica o que acontece e volta à tela de login', 
   assert.equal(await pagina.locator('#conteudo', { hasText: 'Depois do backup' }).count(), 0);
   assert.deepEqual(tela.errosDaPagina, []);
 });
+
+test('cópia fora do servidor: escolher a pasta copia na hora; pen drive tirado mostra a faixa de aviso no topo', async () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const { pagina } = tela;
+  const pendrive = fs.mkdtempSync(path.join(os.tmpdir(), 'ssc-pendrive-painel-'));
+  await tela.irPara('Configurações');
+  await pagina.fill('#destino-do-backup', pendrive);
+  await pagina.click('[data-backup="salvarDestino"]');
+  await tela.esperarAviso('Cópia em dia');
+  await pagina.waitForSelector('#secao-backups .situacao-da-copia:has-text("Última cópia")');
+  assert.ok(await pagina.isVisible('#secao-backups .espaco-em-disco'));
+  fs.rmSync(pendrive, { recursive: true, force: true });
+  await pagina.click('[data-backup="copiarAgora"]');
+  await tela.esperarAviso('A cópia não foi feita');
+  await pagina.waitForSelector('#faixa-backup:not(.oculto):has-text("falhou")');
+  await pagina.click('[data-backup="desligarCopia"]');
+  await pagina.waitForSelector('#faixa-backup.oculto', { state: 'attached' });
+  assert.deepEqual(tela.errosDaPagina, []);
+});

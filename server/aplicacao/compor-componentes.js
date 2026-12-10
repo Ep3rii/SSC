@@ -45,6 +45,7 @@ const { ServicoDeSeries } = require('../agendamentos/servico-de-series');
 const { RepositorioDeBloqueios } = require('../bloqueios-de-agenda/repositorio-de-bloqueios');
 const { RepositorioDeDiasSemAtendimento } = require('../dias-sem-atendimento/repositorio-de-dias-sem-atendimento');
 const { RepositorioDaListaDeEspera } = require('../lista-de-espera/repositorio-da-lista-de-espera');
+const { CopiaExternaDoBackup } = require('../manutencao/copia-externa-do-backup');
 const { RepositorioDeUsuarios } = require('../usuarios/repositorio-de-usuarios');
 
 /** @typedef {{ ambiente: Ambiente, banco: BancoDeDados, logger: Logger, notificador: NotificadorDasTelas, relogio: Relogio }} Base */
@@ -107,11 +108,12 @@ function comporComponentes(base) {
   const senhas = new RepositorioDeSenhas({ banco, relogio });
   const servicoDeSenhas = new ServicoDeSenhas({ agendamentos, configuracoes, notificador, senhas });
   const backup = new BackupDiario({ banco, pasta: ambiente.pastaDeBackup, diasMantidos: ambiente.diasDeBackup, relogio });
+  const copiaDoBackup = new CopiaExternaDoBackup({ configuracoes, backup, diasMantidos: ambiente.diasDeBackup, relogio });
   const listaDeBackups = new ListaDeBackups({ banco, pasta: ambiente.pastaDeBackup, relogio });
   const logoDaClinica = new LogoDaClinica({ pastaDeDados: ambiente.pastaDeDados, configuracoes });
   const acervoDeLogos = new AcervoDeLogos({ pasta: path.join(ambiente.pastaDeDados, 'marca', 'perfis') });
   return {
-    ...base, acervoDeLogos, agendamentos, auditoria, backup, listaDeBackups, logoDaClinica,
+    ...base, acervoDeLogos, agendamentos, auditoria, backup, copiaDoBackup, listaDeBackups, logoDaClinica,
     perfisDeAparencia: new PerfisDeAparencia({
       configuracoes, logoDaClinica, acervo: acervoDeLogos, repositorio: new RepositorioDePerfisDeAparencia({ banco }), relogio, logger,
     }),
@@ -125,7 +127,7 @@ function comporComponentes(base) {
       cofre: () => new CofreDeCertificados({ pasta: path.join(ambiente.pastaDeDados, 'https') }), configuracoes, auditoria, relogio, logger,
     }),
     locais: new RepositorioDeLocais({ banco }),
-    manutencao: new ManutencaoPeriodica({ auditoria, backup, banco, configuracoes, logger, relogio, sessoes }),
+    manutencao: new ManutencaoPeriodica({ auditoria, backup, banco, configuracoes, copiaDoBackup, logger, relogio, sessoes }),
     primeiroAcesso: new PrimeiroAcesso({ pastaDeDados: ambiente.pastaDeDados }),
     servicoDeCheckin: new ServicoDeCheckin({ agendamentos, profissionais, servicoDeSenhas }),
     servicoDeLogin: new ServicoDeLogin({ limiteDeTentativas, usuarios }),

@@ -9,6 +9,7 @@ import { ROTULO_DO_PERFIL, estadoDoPainel, perfilDoNivel, usuarioTemPerfil } fro
 import { fecharJanela } from '../nucleo/janela-modal.js';
 import { renderizar, telasRegistradas } from '../nucleo/renderizacao.js';
 import { esconderAvisoDeAtualizacao, mostrarAvisoDeAtualizacao } from './aviso-de-atualizacao.js';
+import { esconderAvisoDeBackup, vigiarBackup } from './aviso-de-backup.js';
 import { esconderAvisoDeRede, mostrarAvisoDeRede } from './aviso-de-rede.js';
 import { iniciarInatividade, pararInatividade, telaBloqueada } from './inatividade.js';
 import { exigirTrocaDeSenha } from './senha-propria.js';
@@ -82,12 +83,14 @@ export async function entrarNoPainel() {
   configuracaoDaEntrada.aoEntrar();
   mostrarAvisoDeRede(telaBloqueada());
   mostrarAvisoDeAtualizacao();
+  vigiarBackup();
 }
 
 /** Volta à tela de login sem avisar o servidor (sessão já encerrada ou perdida). @returns {void} */
 export function sairDoPainel() {
   esconderAvisoDeRede();
   esconderAvisoDeAtualizacao();
+  esconderAvisoDeBackup();
   pararInatividade();
   tokenDaSessao.apagar();
   estadoDoPainel.usuario = null;

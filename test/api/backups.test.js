@@ -83,3 +83,29 @@ test('enviar arquivo: um backup do SSC entra na lista como "enviado"; outro arqu
   assert.equal(recusado.status, 400);
   assert.match((await recusado.json()).erro, /não é um banco do SSC/);
 });
+
+test('cópia num pen drive ou pasta da rede: escolher a pasta já copia o backup do dia; pasta que não existe é recusada', async () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const pendrive = fs.mkdtempSync(path.join(os.tmpdir(), 'ssc-pendrive-'));
+  const escolhida = await pedir('PUT', '/api/admin/backups/destino', { destino: pendrive });
+  assert.equal(escolhida.status, 200, JSON.stringify(escolhida.corpo));
+  assert.equal(escolhida.corpo.destino, pendrive);
+  assert.equal(escolhida.corpo.erro, null);
+  assert.ok(escolhida.corpo.ultima_copia, 'copiou na hora');
+  assert.equal(fs.readdirSync(path.join(pendrive, 'SSC-backups')).filter((nome) => /^ssc-\d{4}-\d{2}-\d{2}\.db$/.test(nome)).length, 1);
+  assert.ok(escolhida.corpo.espaco.servidor.total > 0);
+  assert.equal((await pedir('PUT', '/api/admin/backups/destino', { destino: path.join(pendrive, 'nao-existe') })).status, 400);
+  assert.deepEqual((await pedir('GET', '/api/admin/backups')).corpo.copia.destino, pendrive, 'a pasta recusada não troca a escolhida');
+  // pen drive tirado: "Copiar agora" mostra o motivo, e o alerta aparece para a faixa do painel
+  fs.rmSync(pendrive, { recursive: true, force: true });
+  const falhou = await pedir('POST', '/api/admin/backups/copiar');
+  assert.match(falhou.corpo.erro, /não foi encontrada/);
+  assert.deepEqual((await pedir('GET', '/api/admin/backups/alertas')).corpo.map(({ tipo }) => tipo).filter((tipo) => tipo.startsWith('copia')), ['copia_falhou']);
+  const atendente = await servidor.criarUsuarioPronto(token, { nome: 'Lia', usuario: 'lia', perfil: 'atendente' });
+  assert.equal((await pedir('PUT', '/api/admin/backups/destino', { destino: os.tmpdir() }, atendente)).status, 403);
+  const desligada = await pedir('PUT', '/api/admin/backups/destino', { destino: '' });
+  assert.equal(desligada.corpo.destino, '');
+  assert.deepEqual(desligada.corpo.alertas.filter(({ tipo }) => tipo.startsWith('copia')), []);
+});

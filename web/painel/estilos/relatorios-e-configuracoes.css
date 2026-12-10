@@ -168,3 +168,18 @@ label:has([name="totem_qr"]:not(:checked)) + .campos-do-qr { display: none; }
 .qr-da-tv { display: flex; flex-direction: column; align-items: center; gap: .7rem; text-align: center; }
 .qr-da-tv img { width: min(100%, 16rem); border-radius: .5rem; background: #fff; }
 .qr-da-tv code { overflow-wrap: anywhere; }
+
+/* Configurações › Backups › cópia fora do servidor */
+.copia-do-backup { margin: 1.2rem 0; padding: 1rem 1.2rem; border: 1px solid var(--borda); border-radius: var(--raio-pequeno); background: var(--nevoa); }
+.copia-do-backup h3 { margin: 0 0 .3rem; font-size: 1rem; }
+.linha-da-copia { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6rem; margin: .8rem 0 .4rem; }
+.linha-da-copia label { flex: 1 1 18rem; min-width: 0; }
+.linha-da-copia input { font-family: ui-monospace, Consolas, monospace; }
+.situacao-da-copia code { overflow-wrap: anywhere; }
+.espacos-em-disco { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: .6rem 1.4rem; margin-top: .6rem; }
+.espaco-em-disco { display: flex; flex-direction: column; gap: .3rem; font-size: .85rem; color: var(--cinza); }
+.espaco-em-disco strong { color: var(--texto-forte); }
+.barra-de-espaco { display: block; height: .5rem; border-radius: 999px; background: var(--borda); overflow: hidden; }
+.barra-de-espaco i { display: block; height: 100%; border-radius: inherit; background: var(--verde-texto); }
+.espaco-em-disco.quase-cheio .barra-de-espaco i { background: var(--alerta-na-tela); }
+.espaco-em-disco.quase-cheio strong { color: var(--alerta-na-tela); }

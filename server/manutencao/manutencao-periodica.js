@@ -4,6 +4,7 @@
 /** @import { RepositorioDeConfiguracoes } from '../configuracoes/repositorio-de-configuracoes' */
 /** @import { Logger, Relogio } from '../tipos' */
 /** @import { BackupDiario } from './backup-diario' */
+/** @import { CopiaExternaDoBackup } from './copia-externa-do-backup' */
 const { dataLocalDiasAntes } = require('../comum/data-hora-local');
 const { anonimizarPacientesAnterioresA } = require('./anonimizar-pacientes');
 const { comPlural } = require('../comum/plural');
@@ -13,7 +14,7 @@ const AUDITORIA_GUARDADA_DIAS = 730;
 class ManutencaoPeriodica {
   /**
    * @param {{ auditoria: TrilhaDeAuditoria, backup: BackupDiario, banco: BancoDeDados, configuracoes: RepositorioDeConfiguracoes,
-   *   logger: Logger, relogio: Relogio, sessoes: RepositorioDeSessoes }} dependencias
+   *   copiaDoBackup: CopiaExternaDoBackup, logger: Logger, relogio: Relogio, sessoes: RepositorioDeSessoes }} dependencias
    */
   constructor(dependencias) {
     this.dependencias = dependencias;
@@ -22,6 +23,8 @@ class ManutencaoPeriodica {
   /** Uma tarefa com erro não impede as outras. @returns {void} */
   executar() {
     this.tentar('backup', () => this.fazerBackup());
+    // depois do backup: o pen drive ou a pasta da rede recebem o do dia (ou o que ficou para trás)
+    this.tentar('copia_do_backup', () => this.copiarBackup());
     this.tentar('anonimizacao', () => this.anonimizarPacientes());
     this.tentar('limpeza', () => this.limparRegistrosVencidos());
   }
@@ -42,6 +45,22 @@ class ManutencaoPeriodica {
     if (!arquivo) return;
     logger.info('backup_feito', { arquivo });
     auditoria.registrar({ acao: 'backup', detalhe: arquivo });
+  }
+
+  /** Uma falha repetida a cada 6 horas não enche a auditoria: só entra quando o motivo muda. @returns {void} */
+  copiarBackup() {
+    const { auditoria, copiaDoBackup, logger } = this.dependencias;
+    const erroAnterior = copiaDoBackup.situacao().erro;
+    try {
+      const arquivo = copiaDoBackup.copiarSeFaltar();
+      if (!arquivo) return;
+      logger.info('backup_copiado', { arquivo });
+      auditoria.registrar({ acao: 'backup_copiado', detalhe: `${arquivo} → ${copiaDoBackup.destino()}` });
+    } catch (erro) {
+      const motivo = erro instanceof Error ? erro.message : String(erro);
+      if (motivo !== erroAnterior) auditoria.registrar({ acao: 'backup_copia_falhou', detalhe: motivo });
+      throw erro;
+    }
   }
 
   /** @returns {void} */

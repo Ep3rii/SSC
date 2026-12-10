@@ -217,6 +217,23 @@ export interface ItemDeBackup {
   tamanho: number;
 }
 
+/** Configurações › Backups › Cópia fora do servidor. Mesmo formato de server/tipos.d.ts. */
+export interface EspacoEmDisco {
+  livre: number;
+  total: number;
+}
+export interface AlertaDoBackup {
+  tipo: 'copia_falhou' | 'copia_atrasada' | 'disco_cheio_servidor' | 'disco_cheio_destino';
+  mensagem: string;
+}
+export interface SituacaoDaCopiaDoBackup {
+  destino: string;
+  ultima_copia: string | null;
+  erro: string | null;
+  espaco: { servidor: EspacoEmDisco | null; destino: EspacoEmDisco | null };
+  alertas: AlertaDoBackup[];
+}
+
 /** Cadastros › TVs (GET /api/tvs). Mesmo formato de TvCadastrada em server/tipos.d.ts. */
 export interface TvCadastrada {
   id: number;

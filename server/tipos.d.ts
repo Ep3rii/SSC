@@ -196,6 +196,24 @@ export interface PedidoDeEspera extends DadosDoPedidoDeEspera {
   profissional_nome: string | null;
 }
 
+export interface EspacoEmDisco {
+  livre: number;
+  total: number;
+}
+export interface AlertaDoBackup {
+  tipo: 'copia_falhou' | 'copia_atrasada' | 'disco_cheio_servidor' | 'disco_cheio_destino';
+  mensagem: string;
+}
+/** Cópia do backup num pen drive ou numa pasta da rede (Configurações › Backups). */
+export interface SituacaoDaCopiaDoBackup {
+  /** vazio: cópia desligada */
+  destino: string;
+  ultima_copia: string | null;
+  erro: string | null;
+  espaco: { servidor: EspacoEmDisco | null; destino: EspacoEmDisco | null };
+  alertas: AlertaDoBackup[];
+}
+
 export interface Configuracoes {
   nome_clinica: string;
   /** nome próprio de cada tela; vazio = usa o nome_clinica */
