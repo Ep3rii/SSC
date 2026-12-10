@@ -181,9 +181,11 @@ body { display: flex; flex-direction: column; }
 @keyframes aviso-entra { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .aviso-na-tv.entrando { animation: none; } }
 .aviso-imagem { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: calc(1.2 * var(--u)); }
-.aviso-texto { max-width: 58vw; text-align: center; }
-.aviso-titulo { font-size: calc(7 * var(--u)); line-height: 1.15; color: var(--texto-forte); text-wrap: balance; overflow-wrap: break-word; }
-.aviso-mensagem { margin-top: calc(2.5 * var(--u)); font-size: calc(4.2 * var(--u)); line-height: 1.35; color: var(--cinza); text-wrap: pretty; }
+/* palavras enormes sem espaço quebram em qualquer ponto; o texto nunca passa de 3 + 5 linhas nem sai da área */
+.aviso-texto { width: 100%; max-width: 58vw; min-width: 0; max-height: 100%; overflow: hidden; text-align: center; }
+.aviso-titulo, .aviso-mensagem { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.aviso-titulo { -webkit-line-clamp: 3; font-size: calc(7 * var(--u)); line-height: 1.15; color: var(--texto-forte); text-wrap: balance; }
+.aviso-mensagem { -webkit-line-clamp: 5; margin-top: calc(2.5 * var(--u)); font-size: calc(4.2 * var(--u)); line-height: 1.35; color: var(--cinza); text-wrap: pretty; }
 
 /* TV em pé (retrato): a chamada atual em cima e as últimas chamadas numa linha embaixo */
 @media (orientation: portrait) {

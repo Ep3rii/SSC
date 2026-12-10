@@ -70,3 +70,26 @@ test('na TV: o aviso aparece depois de 20 s sem chamada; uma chamada o tira na h
   await tv.waitForSelector('#aviso:not(.oculto) img.aviso-imagem[src^="/midia-da-tv/"]');
   assert.deepEqual(tela.errosDaPagina, []);
 });
+
+test('aviso com palavras enormes e sem espaço não vaza para fora da área dele', async () => {
+  const enorme = 'a'.repeat(60);
+  const { corpo: aviso } = await tela.servidor.pedir('POST', '/api/avisos-da-tv', { token, corpo: { tipo: 'texto', titulo: enorme, mensagem: 'b'.repeat(200) } });
+  for (let vez = 0; vez < 2; vez += 1) await tela.servidor.pedir('POST', `/api/avisos-da-tv/${aviso.id}/mover`, { token, corpo: { direcao: 'cima' } });
+  const pagina = await tela.contexto.newPage();
+  await pagina.clock.install();
+  await pagina.setViewportSize({ width: 1280, height: 720 });
+  await pagina.goto(`${tela.servidor.base}/tv/?som=off`);
+  await pagina.clock.fastForward(21_000);
+  await pagina.waitForSelector(`#aviso:not(.oculto) .aviso-titulo:text-is("${enorme}")`);
+  const vazamento = await pagina.evaluate(() => {
+    const area = /** @type {HTMLElement} */ (document.querySelector('#aviso')).getBoundingClientRect();
+    // mede o texto em si (não a caixa do parágrafo, que fica no lugar mesmo quando o texto transborda)
+    return [...document.querySelectorAll('#aviso .aviso-titulo, #aviso .aviso-mensagem')].map((texto) => {
+      const trecho = document.createRange();
+      trecho.selectNodeContents(texto);
+      return { caixa: trecho.getBoundingClientRect(), largo: texto.scrollWidth > texto.clientWidth + 1 };
+    }).filter(({ caixa, largo }) => largo || caixa.right > area.right + 1 || caixa.left < area.left - 1).length;
+  });
+  assert.equal(vazamento, 0);
+  await pagina.close();
+});

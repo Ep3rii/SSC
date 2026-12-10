@@ -25,3 +25,14 @@ a.tela p { color: var(--cinza); font-size: .9rem; line-height: 1.5; }
   main { padding: 2rem 1rem; }
   a.tela { padding: 1.5rem 1.3rem; }
 }
+/* TVs cadastradas: um link por TV, abaixo dos cartões */
+.tvs-cadastradas { margin-top: 2.2rem; }
+.tvs-cadastradas h2 { font-size: 1.1rem; margin-bottom: .9rem; }
+.lista-das-tvs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: .8rem; margin: 0; padding: 0; list-style: none; }
+.lista-das-tvs a {
+  display: flex; flex-direction: column; gap: .2rem; padding: .9rem 1.1rem; border-radius: var(--raio-pequeno);
+  background: var(--superficie); box-shadow: var(--sombra); border: 2px solid transparent; color: inherit; text-decoration: none;
+}
+.lista-das-tvs a:hover, .lista-das-tvs a:focus-visible { border-color: var(--verde); outline: none; }
+.lista-das-tvs strong { color: var(--texto-forte); }
+.lista-das-tvs span { color: var(--cinza); font-size: .82rem; overflow-wrap: anywhere; }

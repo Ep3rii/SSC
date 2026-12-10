@@ -81,3 +81,13 @@ test('só gerente e administrador cadastram TVs; cada mudança fica na auditoria
   assert.ok(itens.some(({ detalhe }) => detalhe.includes('TV da Recepção')));
   assert.equal((await pedir('GET', '/api/admin/auditoria?acao=tv_alterada')).corpo.itens.length >= 2, true);
 });
+
+test('lista pública das TVs ativas (nome e endereço), para a página inicial, sem login', async () => {
+  const { status, corpo } = await servidor.pedir('GET', '/api/tvs/publicas');
+  assert.equal(status, 200);
+  assert.ok(corpo.length >= 1);
+  for (const tv of corpo) assert.deepEqual(Object.keys(tv).sort(), ['endereco', 'nome']);
+  const { corpo: todas } = await pedir('GET', '/api/tvs');
+  const inativas = todas.filter(({ ativa }) => !ativa).map(({ endereco }) => endereco);
+  assert.ok(corpo.every(({ endereco }) => !inativas.includes(endereco)), 'TV inativa não aparece');
+});
