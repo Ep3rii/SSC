@@ -7,11 +7,13 @@ param(
   [Parameter(Mandatory = $true)][ValidateSet('Info', 'Fixar', 'Automatico')][string]$Acao,
   [string]$Saida,
   [string]$IpEsperado,
-  [string]$Estado = (Join-Path $PSScriptRoot 'dados\rede.json'),
+  [string]$Estado,
   [int]$Tentativas = 20,
   [switch]$Interativo
 )
 $ErrorActionPreference = 'Stop'
+# no Windows PowerShell 5.1, $PSScriptRoot ainda está vazio nos valores padrão do param(): calcula aqui
+if (-not $Estado) { $Estado = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) 'dados\rede.json' }
 
 function Ler-Registro([string]$Guid) {
   Get-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\$Guid" -ErrorAction SilentlyContinue

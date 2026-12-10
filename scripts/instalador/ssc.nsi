@@ -57,6 +57,9 @@ Var CampoFixar
 
 !define MUI_ICON "ssc.ico"
 !define MUI_UNICON "ssc.ico"
+; imagem lateral das telas de boas-vindas e de conclusão, nas cores do SSC (328x628, reduzida pelo NSIS)
+!define MUI_WELCOMEFINISHPAGE_BITMAP "lateral.bmp"
+!define MUI_UNWELCOMEFINISHPAGE_BITMAP "lateral.bmp"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "Instalação do SSC ${VERSAO}"
 !define MUI_WELCOMEPAGE_TEXT "Este assistente instala o SSC - Sistema de Senhas de Consultórios/Clínicas neste computador, que será o servidor da clínica.$\r$\n$\r$\nO SSC é instalado em C:\SSC e passa a funcionar como um serviço do Windows: inicia sozinho junto com o computador, mesmo sem ninguém logado.$\r$\n$\r$\nSe o SSC já estiver instalado, ele será atualizado e os dados serão mantidos."
@@ -87,8 +90,11 @@ Function LerRede
   File "/oname=$PLUGINSDIR\rede.ps1" "payload\rede.ps1"
   Delete "$PLUGINSDIR\rede.ini"
   ; a primeira consulta de rede do Windows pode demorar (carrega o WMI): até 60 s
-  nsExec::Exec /TIMEOUT=60000 '${POWERSHELL} -File "$PLUGINSDIR\rede.ps1" -Acao Info -Saida "$PLUGINSDIR\rede.ini"'
+  ; ExecToStack: se o PowerShell falhar antes de gravar o resultado, a página mostra o que ele respondeu
+  nsExec::ExecToStack /TIMEOUT=60000 '${POWERSHELL} -File "$PLUGINSDIR\rede.ps1" -Acao Info -Saida "$PLUGINSDIR\rede.ini"'
   Pop $3
+  Pop $5
+  StrCpy $5 $5 300
   ReadINIStr $RedeIp "$PLUGINSDIR\rede.ini" "Rede" "Ip"
   ReadINIStr $RedeNome "$PLUGINSDIR\rede.ini" "Rede" "Nome"
   ReadINIStr $RedeGateway "$PLUGINSDIR\rede.ini" "Rede" "Gateway"
@@ -104,7 +110,10 @@ Function LerRede
   ${AndIf} $4 != ""
     StrCpy $RedeSituacao "Não foi possível ler a rede deste computador: $4$\r$\nClique em Verificar de novo. A instalação pode seguir assim mesmo: o endereço do SSC aparece no fim."
   ${ElseIf} $RedeIp == ""
-    StrCpy $RedeSituacao "Nenhuma rede encontrada. Conecte este computador à rede principal da clínica e clique em Verificar de novo."
+  ${AndIfNot} ${FileExists} "$PLUGINSDIR\rede.ini"
+    StrCpy $RedeSituacao "O verificador de rede não rodou (código $3). $5$\r$\nA instalação pode seguir assim mesmo: o endereço do SSC aparece no fim."
+  ${ElseIf} $RedeIp == ""
+    StrCpy $RedeSituacao "Nenhuma rede com roteador encontrada. Conecte este computador à rede principal da clínica e clique em Verificar de novo."
   ${Else}
     StrCpy $RedeSituacao "Conexão: $RedeNome$\r$\nIP deste computador: $RedeIp$\r$\nRoteador: $RedeGateway"
     ${If} $1 == 1
