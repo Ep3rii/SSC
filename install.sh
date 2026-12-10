@@ -15,6 +15,7 @@
 #   - guarda os dados em /var/lib/ssc (preservados nas atualizações);
 #   - cria o serviço "ssc" (inicia junto com o computador) e libera as portas no firewall;
 #   - liga o HTTPS automático (certificado próprio da clínica) para o app instalável (PWA);
+#   - pede o aceite dos Termos de Licença de Uso (de novo só quando a versão dos Termos muda) e o registra;
 #   - pergunta o nome da clínica, o logo e a paleta de cores (Enter pula; muda depois no painel);
 #   - mostra o usuário e a senha inicial do administrador (gerada aleatoriamente nesta instalação).
 # Para remover: sudo sh /opt/ssc/desinstalar.sh
@@ -26,6 +27,7 @@
 #   SSC_NODE=24           linha LTS do Node.js no modo pela internet
 #   SSC_NOME_CLINICA="Clínica Sol"  SSC_LOGO=/caminho/logo.png  SSC_PALETA=vinho (ou 1 a 8)
 #   SSC_COR_PRINCIPAL=#123456 SSC_COR_DESTAQUE=#0A7D6B SSC_COR_TERCIARIA=#1F5FD6   cores da paleta "personalizada"
+#   SSC_ACEITAR_TERMOS=1  declara que leu e aceita os Termos de Licença de Uso (obrigatória sem terminal ou com SSC_SEM_PERGUNTAS)
 #   SSC_SEM_PERGUNTAS=1   instala sem perguntar nada (usa só as variáveis acima)
 set -euo pipefail
 
@@ -38,6 +40,8 @@ readonly LINHA_DO_NODE="${SSC_NODE:-24}"
 readonly NODE_BIN="$PREFIXO/node/bin/node"
 readonly SERVIDOR="$PREFIXO/app/server/index.js"
 readonly ESPERA_DO_SERVIDOR_S=30
+readonly REGISTRO_DO_ACEITE="$DADOS/termos-aceitos.txt"
+readonly TERMOS_NA_INTERNET="https://github.com/$REPOSITORIO/blob/main/TERMOS-DE-LICENCA.md"
 
 readonly AZUL=$'\033[1;36m' VERDE=$'\033[1;32m' VERMELHO=$'\033[1;31m' AMARELO=$'\033[1;33m' NEGRITO=$'\033[1m' NORMAL=$'\033[0m'
 
@@ -49,6 +53,8 @@ ARQUITETURA=""
 ARQUIVO_DO_NODE=""
 PASTA_TEMPORARIA=""
 TEM_SYSTEMD=0
+FORMA_DO_ACEITE=""
+VERSAO_DOS_TERMOS=""
 
 mensagem() { printf '%s==>%s %s\n' "$AZUL" "$NORMAL" "$*"; }
 sucesso() { printf '%s✔%s  %s\n' "$VERDE" "$NORMAL" "$*"; }
@@ -132,6 +138,64 @@ baixar_da_internet() {
   mensagem "Baixando o SSC $VERSAO…"
   curl -fsSL -o "$PASTA_TEMPORARIA/ssc-app.tar.gz" "https://github.com/$REPOSITORIO/releases/download/$VERSAO/ssc-app.tar.gz" ||
     falhar "não foi possível baixar o SSC $VERSAO."
+}
+
+# "Versão dos termos: X.Y": a mesma linha que server/instalacao/aceite-dos-termos.js lê e grava.
+versao_nos_termos() {
+  sed -n -E 's/^Versão dos termos: ([0-9]+(\.[0-9]+)+).*/\1/p' "$1" | tail -n1
+}
+
+# $1 = pergunta; responde sim só com "s" (Enter é não).
+perguntar_sim_ou_nao() {
+  local resposta
+  printf '%s [s/N]: ' "$1" >/dev/tty
+  read -r resposta </dev/tty || resposta=""
+  case "$resposta" in s | S | sim | Sim | SIM) return 0 ;; *) return 1 ;; esac
+}
+
+mostrar_os_termos() {
+  local leitor="cat"
+  if command -v more >/dev/null 2>&1; then leitor="more"; fi
+  "$leitor" "$1" </dev/tty >/dev/tty
+}
+
+# Sem o aceite, nada é instalado nem alterado. Numa atualização, só pergunta de novo se a versão dos Termos mudou.
+aceitar_termos() {
+  local termos="$PASTA_TEMPORARIA/TERMOS-DE-LICENCA.md" aceita=""
+  tar -xzOf "$PASTA_TEMPORARIA/ssc-app.tar.gz" ssc/TERMOS-DE-LICENCA.md >"$termos" 2>/dev/null || falhar "o pacote não traz os Termos de Licença de Uso."
+  VERSAO_DOS_TERMOS="$(versao_nos_termos "$termos")"
+  [ -n "$VERSAO_DOS_TERMOS" ] || falhar "a versão dos Termos de Licença de Uso não foi encontrada no pacote."
+  if [ -f "$REGISTRO_DO_ACEITE" ]; then aceita="$(versao_nos_termos "$REGISTRO_DO_ACEITE")"; fi
+  if [ "$aceita" = "$VERSAO_DOS_TERMOS" ]; then
+    sucesso "Termos de Licença de Uso $VERSAO_DOS_TERMOS já aceitos neste computador"
+    return
+  fi
+  if [ "${SSC_ACEITAR_TERMOS:-}" = 1 ]; then
+    FORMA_DO_ACEITE="pela variável SSC_ACEITAR_TERMOS=1"
+    sucesso "Termos de Licença de Uso $VERSAO_DOS_TERMOS aceitos (SSC_ACEITAR_TERMOS=1)"
+    return
+  fi
+  if [ -n "${SSC_SEM_PERGUNTAS:-}" ] || ! { : </dev/tty; } 2>/dev/null; then
+    falhar "é preciso aceitar os Termos de Licença de Uso $VERSAO_DOS_TERMOS ($TERMOS_NA_INTERNET). Rode o instalador num terminal para lê-los e aceitá-los, ou, se já os leu e aceita, rode de novo com SSC_ACEITAR_TERMOS=1."
+  fi
+  {
+    echo
+    echo "${NEGRITO}Termos de Licença de Uso do SSC, versão $VERSAO_DOS_TERMOS${NORMAL}"
+    echo "  Licença perpétua por unidade; versões novas e suporte pelo contrato de manutenção."
+    echo "  O texto completo fica em $PREFIXO/app/TERMOS-DE-LICENCA.md depois da instalação."
+  } >/dev/tty
+  if perguntar_sim_ou_nao "  Ler os Termos agora?"; then mostrar_os_termos "$termos"; fi
+  perguntar_sim_ou_nao "  Você aceita os Termos de Licença de Uso do SSC?" || falhar "instalação cancelada: é preciso aceitar os Termos de Licença de Uso. Nada foi alterado."
+  FORMA_DO_ACEITE='na instalação, respondendo "s"'
+}
+
+# Depois de instalar os arquivos (o registro usa o Node do SSC) e de criar a pasta de dados.
+registrar_aceite() {
+  [ -n "$FORMA_DO_ACEITE" ] || return 0
+  "$NODE_BIN" "$PREFIXO/app/server/instalacao/registrar-aceite-dos-termos.js" --pasta-de-dados "$DADOS" \
+    --usuario "${SUDO_USER:-$(id -un)}" --forma "$FORMA_DO_ACEITE" >/dev/null || falhar "não foi possível registrar o aceite dos Termos."
+  chown ssc: "$REGISTRO_DO_ACEITE"
+  chmod 600 "$REGISTRO_DO_ACEITE"
 }
 
 # PIDs do servidor do SSC em execução. Procura em /proc, e não com ps/pkill, porque sistemas mínimos não têm o procps.
@@ -445,7 +509,7 @@ mostrar_resumo() {
   echo
   echo "   Aparência (logo, cores e nome): painel › Configurações › Aparência"
   echo "   Dados:   $DADOS   (backup automático diário em $DADOS/backups; copie para fora deste computador)"
-  echo "   Licença: uso sujeito aos Termos de Licença ($PREFIXO/app/TERMOS-DE-LICENCA.md)"
+  echo "   Licença: Termos de Licença de Uso $VERSAO_DOS_TERMOS aceitos ($PREFIXO/app/TERMOS-DE-LICENCA.md; registro em $REGISTRO_DO_ACEITE)"
   if [ "$TEM_SYSTEMD" = 1 ]; then echo "   Serviço: sudo systemctl status ssc  |  logs: journalctl -u ssc -f"; fi
   echo "   Atualizar: rode o instalador da versão nova (os dados são mantidos)."
   echo "   Remover:   sudo sh $PREFIXO/desinstalar.sh"
@@ -458,8 +522,10 @@ principal() {
   PASTA_TEMPORARIA="$(mktemp -d)"
   trap 'rm -rf "$PASTA_TEMPORARIA"' EXIT
   if [ "${1:-}" = "--local" ]; then usar_pacote_local "${2:-}"; else baixar_da_internet; fi
+  aceitar_termos
   instalar_arquivos
   preparar_usuario_e_dados
+  registrar_aceite
   escolher_portas
   personalizar_aparencia
   if [ "$TEM_SYSTEMD" = 1 ]; then criar_servico_systemd; else iniciar_sem_systemd; fi

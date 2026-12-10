@@ -5,7 +5,7 @@ Dezembro de 2026. Itens escolhidos pelo titular:
 | Nº | Item | Proposta de versão |
 |---|---|---|
 | 1 | Tela "Sobre o SSC" no painel | 2.19.0 |
-| 2 | Tela "Suporte" no painel, com pacote de diagnóstico | 2.19.0 |
+| 2 | Tela "Suporte" no painel, com pacote de diagnóstico | **adiado**: espera o e-mail da empresa |
 | 3 | Aceite dos Termos no instalador do Linux | 2.19.0 |
 | 7 | Várias TVs, cada uma com os seus locais | 2.20.0 |
 | 5 | Avisos e imagens na TV | 2.20.0 |
@@ -52,7 +52,9 @@ O 7 vem antes do 5 porque os avisos são escolhidos por TV. Cada versão segue o
 
 ---
 
-## Item 2. Tela "Suporte"
+## Item 2. Tela "Suporte" (adiado)
+
+> **Adiado pelo titular** até ele ter o e-mail da empresa. A especificação abaixo fica guardada para quando for retomada.
 
 **Objetivo:** a clínica acha os seus canais de atendimento sem procurar papel, e manda a você as informações técnicas de que precisa, sem dados de pacientes.
 
@@ -123,7 +125,7 @@ O 7 vem antes do 5 porque os avisos são escolhidos por TV. Cada versão segue o
 - Unidade: a leitura da versão dos Termos.
 - Instalação em contêiner Linux, no estilo dos testes do empacotamento: (a) sem a variável e sem terminal, a instalação falha sem alterar nada; (b) com a variável, instala e grava o registro.
 
-**Em aberto:** registrar também o aceite do Windows num arquivo igual (o NSIS sabe quando a página de aceite passou). Recomendo fazer, porque fica uniforme e é barato.
+**Windows (decidido):** o instalador também registra o aceite em `C:\SSC\dados\termos-aceitos.txt`, no mesmo formato, com o usuário do Windows que instalou. A página de aceite do NSIS continua aparecendo em toda instalação e atualização.
 
 ---
 
@@ -325,10 +327,11 @@ Cada pedido tem uma situação: aguardando, encaixado ou desistiu.
 
 ---
 
-## Decisões em aberto (com a recomendação)
+## Decisões do titular (10/12/2026)
 
-1. **Contatos do suporte dentro dos instaladores.** Os instaladores ficam públicos nos releases do GitHub, então o e-mail e os números ficam acessíveis a quem extrair o pacote. Como são canais que você já dá aos clientes, recomendo aceitar. A alternativa é deixar a clínica digitar os contatos na instalação.
-2. **QR desligado por padrão.** Recomendo: evita chamados de "o QR não abre", causados pela rede de visitantes.
-3. **Aceite dos Termos também registrado no Windows.** Recomendo.
-4. **Quem cadastra TVs e avisos.** Recomendo gerente e administrador, como os outros cadastros.
-5. **Ordem das versões:** 2.19 (itens 1, 2 e 3), 2.20 (7 e 5), 2.21 (8) e 2.22 (9).
+1. **Item 2 (Suporte) adiado** até o titular ter o e-mail da empresa.
+2. **QR code desligado por padrão.**
+3. **O Windows também registra o aceite dos Termos** num arquivo, como o Linux.
+4. **Gerente e administrador** cadastram TVs e avisos.
+5. **Sem MSIX:** o instalador do Windows continua em NSIS. A assinatura digital fica para quando houver um certificado.
+6. **Ordem das versões:** 2.19 (itens 1 e 3), 2.20 (7 e 5), 2.21 (8) e 2.22 (9).

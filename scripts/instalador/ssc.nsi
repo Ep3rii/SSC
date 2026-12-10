@@ -255,6 +255,15 @@ Section "SSC" SecPrincipal
   nsExec::ExecToLog '"$INSTDIR\node\node.exe" "$INSTDIR\app\server\instalacao\personalizar-na-instalacao.js" --pasta-de-dados "$INSTDIR\dados"'
   Pop $0
 
+  ; prova do aceite dos Termos (a página "Aceito" já passou): o mesmo registro do Linux, em dados\termos-aceitos.txt
+  DetailPrint "Registrando o aceite dos Termos de Licença de Uso…"
+  ReadEnvStr $1 USERNAME
+  StrCpy $2 "na página de aceite da instalação"
+  IfSilent 0 +2
+    StrCpy $2 "na instalação silenciosa (/S), sem a página de aceite"
+  nsExec::ExecToLog '"$INSTDIR\node\node.exe" "$INSTDIR\app\server\instalacao\registrar-aceite-dos-termos.js" --pasta-de-dados "$INSTDIR\dados" --usuario "$1" --forma "$2"'
+  Pop $0
+
   DetailPrint 'Registrando e iniciando o serviço do Windows "SSC"…'
   nsExec::ExecToLog '"$INSTDIR\ssc-servico.exe" install'
   Pop $0

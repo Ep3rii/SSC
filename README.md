@@ -130,10 +130,12 @@ sudo sh SSC-Linux-x64.run
 
 O instalador coloca o Node.js só para o SSC (em `/opt/ssc`, sem mexer no resto do sistema), cria o serviço **`ssc`** (inicia junto com o computador e reinicia sozinho em caso de falha), guarda os dados em `/var/lib/ssc`, libera as portas no firewall (`ufw` ou `firewalld`, se estiverem ativos) e mostra no final os endereços e o **usuário e a senha inicial do administrador**.
 
-Durante a instalação, o terminal pergunta o **nome da clínica**, o **arquivo do logo** e a **paleta de cores**; na Personalizada, também as cores primária, secundária e terciária (Enter pula; numa atualização, mantém o que já estava). Para instalar sem perguntas, use variáveis:
+Antes de instalar, o terminal pede o **aceite dos Termos de Licença de Uso** (com a opção de lê-los ali mesmo); numa atualização, só pede de novo se os Termos mudaram. Sem o aceite, nada é instalado. Para instalar sem perguntas, quem já leu e aceita os Termos usa `SSC_ACEITAR_TERMOS=1`.
+
+Durante a instalação, o terminal também pergunta o **nome da clínica**, o **arquivo do logo** e a **paleta de cores**; na Personalizada, também as cores primária, secundária e terciária (Enter pula; numa atualização, mantém o que já estava). Para instalar sem perguntas, use variáveis:
 
 ```bash
-sudo SSC_SEM_PERGUNTAS=1 SSC_NOME_CLINICA="Clínica Sol" SSC_LOGO=/home/ana/logo.png SSC_PALETA=vinho sh SSC-Linux-x64.run
+sudo SSC_SEM_PERGUNTAS=1 SSC_ACEITAR_TERMOS=1 SSC_NOME_CLINICA="Clínica Sol" SSC_LOGO=/home/ana/logo.png SSC_PALETA=vinho sh SSC-Linux-x64.run
 ```
 
 Paletas: `ssc` (padrão), `oceano`, `verde`, `vinho`, `grafite`, `violeta`, `terracota` ou `personalizada` (com `SSC_COR_PRINCIPAL`, `SSC_COR_DESTAQUE` e `SSC_COR_TERCIARIA` no formato `#RRGGBB`: primária, secundária e terciária).
@@ -259,7 +261,7 @@ Veja [SECURITY.md](SECURITY.md), que traz a política e como relatar vulnerabili
 
 O SSC é um **produto comercial** e um software **proprietário**, não de código aberto. Copyright © 2026 Euzébio Pereira da Silva Filho. Todos os direitos reservados.
 
-- **Para usar**, a clínica adquire uma **licença perpétua por unidade**, paga uma vez, nos [Termos de Licença de Uso](TERMOS-DE-LICENCA.md). A instalação no Windows só continua depois que os Termos são aceitos.
+- **Para usar**, a clínica adquire uma **licença perpétua por unidade**, paga uma vez, nos [Termos de Licença de Uso](TERMOS-DE-LICENCA.md). A instalação só continua depois que os Termos são aceitos, no Windows e no Linux, e o aceite fica registrado no servidor (`termos-aceitos.txt`, na pasta de dados).
 - **Manutenção e suporte** (versões novas, correções e atendimento) são um contrato à parte, renovável. Sem ele, o SSC continua funcionando na versão instalada. Os modelos do contrato e do termo de entrega estão em [comercial/](comercial).
 - **O código está visível** neste repositório para consulta e transparência, mas isso não é uma licença: sem contrato, não é permitido usar, instalar, copiar, modificar ou distribuir o SSC. Veja o [LICENSE](LICENSE).
 - **Para contratar** ou tirar dúvidas sobre o licenciamento, fale com [@Ep3rii](https://github.com/Ep3rii).
