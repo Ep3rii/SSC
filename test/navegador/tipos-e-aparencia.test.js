@@ -81,6 +81,16 @@ test('logo da clínica substitui o do SSC, que fica só na assinatura discreta',
   await totem.waitForSelector('.topo .logo[src^="/marca/logo-da-clinica"]');
   assert.ok(await totem.isVisible('#nome-clinica'));
   assert.match(await totem.getAttribute('.impressao .i-logo', 'src'), /^\/marca\/logo-da-clinica/);
+  // login: logo quadrado ou alto fica limitado (antes ocupava a largura toda, 16rem de altura)
+  const login = await tela.contexto.newPage();
+  await login.goto(`${tela.servidor.base}/painel/`);
+  await login.waitForSelector('#tela-login .logo-login[src^="/marca/logo-da-clinica"]');
+  const { altura, limite } = await login.evaluate(() => ({
+    altura: /** @type {HTMLElement} */ (document.querySelector('#tela-login .logo-login')).getBoundingClientRect().height,
+    limite: 7 * parseFloat(getComputedStyle(document.documentElement).fontSize),
+  }));
+  assert.ok(altura <= limite + 1, `logo do login com ${altura} px de altura (máximo ${limite})`);
+  await login.close();
   // página inicial: logo e nome da clínica no topo, o SSC só na assinatura do rodapé, ícones na paleta
   const inicio = await tela.contexto.newPage();
   await inicio.goto(`${tela.servidor.base}/`);

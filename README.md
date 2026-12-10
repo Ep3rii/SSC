@@ -58,7 +58,7 @@ Sistema de senhas para clínicas e consultórios, com **três telas** servidas p
 
 `IP` é o endereço do computador onde o SSC está instalado. O instalador mostra esse endereço no final.
 
-As três telas também funcionam pelo **endereço seguro** `https://IP:3443/…` e podem ser **instaladas como aplicativo** (PWA), depois que cada aparelho confia uma vez no certificado da clínica em `http://IP:3000/certificado`.
+As portas 3000 e 3443 são as padrão: a instalação permite trocá-las e, se outro programa já usar uma delas, sugere a próxima livre (nos exemplos, troque pela porta escolhida). As três telas também funcionam pelo **endereço seguro** `https://IP:3443/…` e podem ser **instaladas como aplicativo** (PWA), depois que cada aparelho confia uma vez no certificado da clínica em `http://IP:3000/certificado`.
 
 ---
 
@@ -82,7 +82,8 @@ Dê dois cliques em **`SSC-Instalador-Windows.exe`**, aceite o pedido de adminis
 - registra o **serviço do Windows "SSC"**, que inicia sozinho com o computador, mesmo sem ninguém logado, e reinicia em caso de falha;
 - pergunta (opcional) o **nome da clínica**, o **logo** e a **paleta de cores**: uma das prontas ou a **Personalizada**, com as cores primária, secundária e terciária no formato `#RRGGBB` (o instalador confere o formato antes de seguir);
 - mostra a rede e o IP atuais, com a opção (desmarcada) **Manter sempre este IP**;
-- libera as portas 3000 e 3443 no Firewall do Windows, **só para a rede local** (a TV, o totem e os outros PCs);
+- pergunta as **portas** (já vêm 3000 e 3443, ou as de antes numa atualização). Se outro programa usar uma delas, oferece a próxima livre;
+- libera as portas escolhidas no Firewall do Windows, **só para a rede local** (a TV, o totem e os outros PCs);
 - confia no certificado HTTPS da clínica neste computador;
 - cria o atalho **"SSC - Painel"** na área de trabalho e no menu Iniciar;
 - mostra no final o **usuário e a senha inicial do administrador**.
@@ -121,7 +122,7 @@ sudo SSC_SEM_PERGUNTAS=1 SSC_NOME_CLINICA="Clínica Sol" SSC_LOGO=/home/ana/logo
 
 Paletas: `ssc` (padrão), `oceano`, `verde`, `vinho`, `grafite`, `violeta`, `terracota` ou `personalizada` (com `SSC_COR_PRINCIPAL`, `SSC_COR_DESTAQUE` e `SSC_COR_TERCIARIA` no formato `#RRGGBB`: primária, secundária e terciária).
 
-Para usar outras portas: `sudo SSC_PORTA=8080 SSC_PORTA_HTTPS=8443 sh SSC-Linux-x64.run`
+O terminal também pergunta as **portas** (Enter mantém 3000 e 3443, ou as de antes numa atualização). Se outro programa usar uma delas, sugere a próxima livre; sem perguntas, assume a próxima livre sozinho. Para escolher por variável: `sudo SSC_PORTA=8080 SSC_PORTA_HTTPS=8443 sh SSC-Linux-x64.run`
 
 ### Primeiro acesso
 

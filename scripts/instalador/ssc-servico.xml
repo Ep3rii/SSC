@@ -7,7 +7,9 @@
   <arguments>--disable-warning=ExperimentalWarning "%BASE%\app\server\index.js"</arguments>
   <workingdirectory>%BASE%</workingdirectory>
   <env name="SSC_DATA_DIR" value="%BASE%\dados"/>
-  <env name="PORT" value="3000"/>
+  <!-- portas escolhidas no instalador (página "Portas do SSC"): os marcadores abaixo são trocados por ela -->
+  <env name="PORT" value="@PORTA@"/>
+  <env name="SSC_PORTA_HTTPS" value="@PORTA_HTTPS@"/>
   <env name="SSC_HTTPS" value="auto"/>
   <env name="NODE_ENV" value="production"/>
   <startmode>Automatic</startmode>

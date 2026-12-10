@@ -2,13 +2,18 @@
 #   -Acao Info -Saida arq.ini        descreve a rede principal (tela "Rede" do instalador)
 #   -Acao Fixar -IpEsperado x.x.x.x  mantém o IP atual como fixo; desfaz sozinho se a rede não voltar
 #   -Acao Automatico [-Interativo]   volta ao IP automático, só se foi o SSC que fixou e nada mudou depois
+#   -Acao Porta -Porta N [-Evitar M] [-PastaDoSsc C:\SSC] -Saida arq.ini
+#                                    a porta está livre? se não, quem a usa e a próxima livre (só leitura)
 # Saída: 0 = certo, 1 = falhou, 2 = não se aplica, 3 = falhou e foi desfeito.
 param(
-  [Parameter(Mandatory = $true)][ValidateSet('Info', 'Fixar', 'Automatico')][string]$Acao,
+  [Parameter(Mandatory = $true)][ValidateSet('Info', 'Fixar', 'Automatico', 'Porta')][string]$Acao,
   [string]$Saida,
   [string]$IpEsperado,
   [string]$Estado,
   [int]$Tentativas = 20,
+  [int]$Porta,
+  [int]$Evitar,
+  [string]$PastaDoSsc,
   [switch]$Interativo
 )
 $ErrorActionPreference = 'Stop'
@@ -148,6 +153,31 @@ function Soltar-Ip {
   return 0, 'O computador voltou a receber o IP automaticamente do roteador.'
 }
 
+# Quem escuta na porta: nada ($null), o próprio SSC (versão anterior, que o instalador vai parar) ou outro programa.
+function Dono-Da-Porta([int]$Numero) {
+  $ouvindo = [System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners() | Where-Object { $_.Port -eq $Numero }
+  if (-not $ouvindo) { return $null }
+  try {
+    $conexao = Get-NetTCPConnection -LocalPort $Numero -State Listen -ErrorAction Stop | Select-Object -First 1
+    $processo = Get-Process -Id $conexao.OwningProcess -ErrorAction Stop
+    if ($PastaDoSsc -and $processo.Path -and $processo.Path.StartsWith($PastaDoSsc, [StringComparison]::OrdinalIgnoreCase)) { return $null }
+    return $processo.ProcessName
+  } catch {
+    return 'outro programa'
+  }
+}
+
+function Descrever-Porta {
+  $dono = if ($Porta -eq $Evitar) { 'a outra porta do SSC' } else { Dono-Da-Porta $Porta }
+  $linhas = @('[Porta]', "Livre=$([int](-not $dono))")
+  if ($dono) {
+    $sugestao = $Porta + 1
+    while ($sugestao -le 65535 -and ($sugestao -eq $Evitar -or (Dono-Da-Porta $sugestao))) { $sugestao++ }
+    $linhas += "Processo=$dono", "Sugestao=$sugestao"
+  }
+  Set-Content -LiteralPath $Saida -Value $linhas -Encoding Unicode
+}
+
 if ($Interativo) {
   $eu = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
   if (-not $eu.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
@@ -162,6 +192,10 @@ if ($Interativo) {
 }
 
 try {
+  if ($Acao -eq 'Porta') {
+    Descrever-Porta
+    exit 0
+  }
   if ($Acao -eq 'Info') {
     $linhas = @('[Rede]')
     try {

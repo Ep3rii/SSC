@@ -9,6 +9,7 @@ RequestExecutionLevel admin
 !include "MUI2.nsh"
 !include "TextFunc.nsh"
 !include "LogicLib.nsh"
+!include "WordFunc.nsh"
 
 !ifndef VERSAO
   !define VERSAO "0.0.0"
@@ -16,8 +17,6 @@ RequestExecutionLevel admin
 !ifndef SAIDA
   !define SAIDA "SSC-Instalador-Windows.exe"
 !endif
-!define PORTA "3000"
-!define PORTA_HTTPS "3443"
 ; assinatura digital (Authenticode) do instalador e do desinstalador, quando o empacotador recebe a chave
 !ifdef ASSINAR
   !finalize 'sh assinar.sh "%1"' = 0
@@ -75,6 +74,7 @@ Var CampoFixar
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "termos.txt"
 Page custom PaginaAparencia PaginaAparenciaSair
+Page custom PaginaPortas PaginaPortasSair
 Page custom PaginaRede PaginaRedeSair
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -83,6 +83,11 @@ Page custom PaginaRede PaginaRedeSair
 !insertmacro MUI_LANGUAGE "PortugueseBR"
 
 !include "pagina-aparencia.nsh"
+!include "pagina-portas.nsh"
+
+Function .onInit
+  Call LerPortasAnteriores
+FunctionEnd
 
 ; ---------- rede: mostra o IP atual e oferece mantê-lo fixo (desmarcado; só se hoje for automático) ----------
 Function LerRede
@@ -178,7 +183,7 @@ Function PaginaRedeSair
 FunctionEnd
 
 Function AbrirPainel
-  ExecShell "open" "http://localhost:${PORTA}/painel/"
+  ExecShell "open" "http://localhost:$Porta/painel/"
 FunctionEnd
 
 ; Para o SSC anterior: serviço (versões novas) ou tarefa agendada (versões antigas, instaladas pelo .zip)
@@ -202,6 +207,10 @@ FunctionEnd
 Section "SSC" SecPrincipal
   SetShellVarContext all
   SetOutPath "$INSTDIR"
+
+  ; sem as telas (/S), porta ocupada por outro programa vira a próxima livre
+  IfSilent 0 +2
+    Call ConferirPortasSemPerguntar
 
   DetailPrint "Parando a versão anterior, se houver…"
   !insertmacro PararAnterior
@@ -227,6 +236,7 @@ Section "SSC" SecPrincipal
   Delete "$INSTDIR\Iniciar SSC (sem instalar).bat"
   Delete "$INSTDIR\ssc-servidor.cmd"
   File /r "payload\*.*"
+  Call AplicarPortas
 
   DetailPrint "Protegendo a pasta de dados (somente sistema e administradores)…"
   CreateDirectory "$INSTDIR\dados"
@@ -254,12 +264,12 @@ Section "SSC" SecPrincipal
   ${EndIf}
   nsExec::ExecToLog '"$INSTDIR\ssc-servico.exe" start'
 
-  DetailPrint "Liberando as portas ${PORTA} e ${PORTA_HTTPS} no Firewall do Windows (só para a rede local)…"
+  DetailPrint "Liberando as portas $Porta e $PortaHttps no Firewall do Windows (só para a rede local)…"
   nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="SSC"'
-  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="SSC" dir=in action=allow protocol=TCP localport=${PORTA},${PORTA_HTTPS} remoteip=localsubnet profile=any'
+  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="SSC" dir=in action=allow protocol=TCP localport=$Porta,$PortaHttps remoteip=localsubnet profile=any'
 
   DetailPrint "Aguardando o SSC responder…"
-  nsExec::ExecToLog 'powershell -NoProfile -ExecutionPolicy Bypass -Command "for ($$i = 0; $$i -lt 90; $$i++) { try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 http://127.0.0.1:${PORTA}/api/config | Out-Null; exit 0 } catch { Start-Sleep -Seconds 1 } }; exit 1"'
+  nsExec::ExecToLog 'powershell -NoProfile -ExecutionPolicy Bypass -Command "for ($$i = 0; $$i -lt 90; $$i++) { try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 http://127.0.0.1:$Porta/api/config | Out-Null; exit 0 } catch { Start-Sleep -Seconds 1 } }; exit 1"'
   Pop $0
   ${If} $0 != 0
     MessageBox MB_ICONEXCLAMATION "O serviço do SSC foi instalado, mas ainda não respondeu.$\r$\nVeja os registros em $INSTDIR\dados\logs." /SD IDOK
@@ -286,13 +296,13 @@ Section "SSC" SecPrincipal
   ${EndIf}
 
   DetailPrint "Criando atalhos…"
-  WriteINIStr "$DESKTOP\SSC - Painel.url" "InternetShortcut" "URL" "http://localhost:${PORTA}/painel/"
+  WriteINIStr "$DESKTOP\SSC - Painel.url" "InternetShortcut" "URL" "http://localhost:$Porta/painel/"
   WriteINIStr "$DESKTOP\SSC - Painel.url" "InternetShortcut" "IconFile" "$INSTDIR\ssc.ico"
   WriteINIStr "$DESKTOP\SSC - Painel.url" "InternetShortcut" "IconIndex" "0"
   CreateDirectory "$SMPROGRAMS\SSC"
-  WriteINIStr "$SMPROGRAMS\SSC\SSC - Painel.url" "InternetShortcut" "URL" "http://localhost:${PORTA}/painel/"
+  WriteINIStr "$SMPROGRAMS\SSC\SSC - Painel.url" "InternetShortcut" "URL" "http://localhost:$Porta/painel/"
   WriteINIStr "$SMPROGRAMS\SSC\SSC - Painel.url" "InternetShortcut" "IconFile" "$INSTDIR\ssc.ico"
-  WriteINIStr "$SMPROGRAMS\SSC\Certificado da clínica (HTTPS).url" "InternetShortcut" "URL" "http://localhost:${PORTA}/certificado/"
+  WriteINIStr "$SMPROGRAMS\SSC\Certificado da clínica (HTTPS).url" "InternetShortcut" "URL" "http://localhost:$Porta/certificado/"
   CreateShortcut "$SMPROGRAMS\SSC\Voltar ao IP automático.lnk" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "$INSTDIR\rede.ps1" -Acao Automatico -Interativo' "$INSTDIR\ssc.ico"
   CreateShortcut "$SMPROGRAMS\SSC\Leia-me.lnk" "$INSTDIR\LEIA-ME.txt"
   CreateShortcut "$SMPROGRAMS\SSC\Desinstalar o SSC.lnk" "$INSTDIR\Desinstalar SSC.exe"
@@ -310,7 +320,7 @@ Section "SSC" SecPrincipal
   WriteRegDWORD HKLM "${CHAVE_DESINSTALAR}" "NoRepair" 1
 
   ; primeiro acesso: lê a senha inicial gerada pelo servidor (não fica em nenhum outro lugar)
-  StrCpy $TextoFim "O SSC está funcionando como serviço do Windows e inicia sozinho junto com o computador.$\r$\n$\r$\nUse a senha de administrador que você já definiu.$\r$\n$\r$\nPainel: http://localhost:${PORTA}/painel$\r$\nNos outros aparelhos: http://$RedeIp:${PORTA}/painel"
+  StrCpy $TextoFim "O SSC está funcionando como serviço do Windows e inicia sozinho junto com o computador.$\r$\n$\r$\nUse a senha de administrador que você já definiu.$\r$\n$\r$\nPainel: http://localhost:$Porta/painel$\r$\nNos outros aparelhos: http://$RedeIp:$Porta/painel"
   IfFileExists "$INSTDIR\dados\PRIMEIRO-ACESSO.txt" 0 fim_leitura
     ClearErrors
     FileOpen $1 "$INSTDIR\dados\PRIMEIRO-ACESSO.txt" r
@@ -322,7 +332,7 @@ Section "SSC" SecPrincipal
       StrCmp $3 "Senha inicial: " 0 proxima_linha
       StrCpy $4 $2 "" 15
       ${TrimNewLines} "$4" $4
-      StrCpy $TextoFim "PRIMEIRO ACESSO DO ADMINISTRADOR$\r$\n$\r$\n      Usuário:   admin$\r$\n      Senha:     $4$\r$\n$\r$\nAnote esta senha. No primeiro login o sistema pede uma senha nova. Ela também está em C:\SSC\dados\PRIMEIRO-ACESSO.txt (apagado após a troca).$\r$\n$\r$\nPainel: http://localhost:${PORTA}/painel$\r$\nNos outros aparelhos: http://$RedeIp:${PORTA}/painel"
+      StrCpy $TextoFim "PRIMEIRO ACESSO DO ADMINISTRADOR$\r$\n$\r$\n      Usuário:   admin$\r$\n      Senha:     $4$\r$\n$\r$\nAnote esta senha. No primeiro login o sistema pede uma senha nova. Ela também está em C:\SSC\dados\PRIMEIRO-ACESSO.txt (apagado após a troca).$\r$\n$\r$\nPainel: http://localhost:$Porta/painel$\r$\nNos outros aparelhos: http://$RedeIp:$Porta/painel"
       DetailPrint "Primeiro acesso: usuário admin / senha $4"
     fecha_arquivo:
     FileClose $1

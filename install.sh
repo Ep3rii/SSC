@@ -20,8 +20,8 @@
 # Para remover: sudo sh /opt/ssc/desinstalar.sh
 #
 # Opções (variáveis de ambiente, todas opcionais):
-#   SSC_PORTA=3000        porta das telas (HTTP)
-#   SSC_PORTA_HTTPS=3443  porta do endereço seguro (HTTPS)
+#   SSC_PORTA=3000        porta das telas (HTTP); sem ela, o instalador pergunta (padrão 3000, ou a de antes numa atualização)
+#   SSC_PORTA_HTTPS=3443  porta do endereço seguro (HTTPS); porta ocupada por outro programa: usa a próxima livre
 #   SSC_VERSAO=v2.14.0    versão a baixar no modo pela internet (padrão: a mais recente)
 #   SSC_NODE=24           linha LTS do Node.js no modo pela internet
 #   SSC_NOME_CLINICA="Clínica Sol"  SSC_LOGO=/caminho/logo.png  SSC_PALETA=vinho (ou 1 a 8)
@@ -32,8 +32,8 @@ set -euo pipefail
 readonly REPOSITORIO="Ep3rii/ssc"
 readonly PREFIXO="/opt/ssc"
 readonly DADOS="/var/lib/ssc"
-readonly PORTA="${SSC_PORTA:-3000}"
-readonly PORTA_HTTPS="${SSC_PORTA_HTTPS:-3443}"
+readonly PORTA_PADRAO=3000
+readonly PORTA_HTTPS_PADRAO=3443
 readonly LINHA_DO_NODE="${SSC_NODE:-24}"
 readonly NODE_BIN="$PREFIXO/node/bin/node"
 readonly SERVIDOR="$PREFIXO/app/server/index.js"
@@ -43,6 +43,8 @@ readonly AZUL=$'\033[1;36m' VERDE=$'\033[1;32m' VERMELHO=$'\033[1;31m' AMARELO=$
 
 # preenchidos durante a instalação
 VERSAO="${SSC_VERSAO:-}"
+PORTA=""
+PORTA_HTTPS=""
 ARQUITETURA=""
 ARQUIVO_DO_NODE=""
 PASTA_TEMPORARIA=""
@@ -64,6 +66,7 @@ exigir_porta() {
   case "$valor" in
     '' | *[!0-9]*) falhar "$nome inválida: recebido '$valor', esperado um número de porta (ex.: 3000)." ;;
   esac
+  [ "$valor" -ge 1 ] && [ "$valor" -le 65535 ] || falhar "$nome inválida: recebido '$valor', esperado de 1 a 65535."
 }
 
 detectar_arquitetura() {
@@ -78,8 +81,8 @@ validar_ambiente() {
   [ "$(id -u)" -eq 0 ] || falhar "rode como administrador (com sudo)."
   exigir_comando tar
   detectar_arquitetura
-  exigir_porta SSC_PORTA "$PORTA"
-  exigir_porta SSC_PORTA_HTTPS "$PORTA_HTTPS"
+  if [ -n "${SSC_PORTA:-}" ]; then exigir_porta SSC_PORTA "$SSC_PORTA"; fi
+  if [ -n "${SSC_PORTA_HTTPS:-}" ]; then exigir_porta SSC_PORTA_HTTPS "$SSC_PORTA_HTTPS"; fi
   if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then TEM_SYSTEMD=1; fi
 }
 
@@ -182,6 +185,92 @@ preparar_usuario_e_dados() {
   chown -R ssc: "$DADOS"
   chmod 700 "$DADOS"
   find "$DADOS" -type f -exec chmod 600 {} + 2>/dev/null || true
+}
+
+# A porta está livre? O Node do pacote tenta abri-la (a versão anterior do SSC já foi parada).
+porta_livre() {
+  "$NODE_BIN" -e "const s = require('net').createServer(); s.once('error', () => process.exit(1));
+    s.listen(Number(process.argv[1]), '0.0.0.0', () => s.close(() => process.exit(0)));" "$1" 2>/dev/null
+}
+
+# A partir de $1, a primeira porta livre que não seja $2.
+proxima_porta_livre() {
+  local porta="$1" evitar="${2:-}"
+  while [ "$porta" -le 65535 ]; do
+    if [ "$porta" != "$evitar" ] && porta_livre "$porta"; then
+      echo "$porta"
+      return
+    fi
+    porta=$((porta + 1))
+  done
+  falhar "nenhuma porta livre a partir de $1."
+}
+
+# Numa atualização, a porta de antes (TV, totem e atalhos já usam ela). $1 = PORT ou SSC_PORTA_HTTPS.
+porta_anterior() {
+  local chave="$1"
+  if [ -f "$DADOS/portas.conf" ]; then
+    sed -n "s/^$chave=//p" "$DADOS/portas.conf" | head -n1
+  elif [ -f /etc/systemd/system/ssc.service ]; then
+    sed -n "s/^Environment=$chave=//p" /etc/systemd/system/ssc.service | head -n1
+  fi
+}
+
+# $1 = rótulo, $2 = sugerida. Enter mantém a sugerida.
+perguntar_porta() {
+  local resposta
+  while true; do
+    printf '  %s [%s]: ' "$1" "$2" >/dev/tty
+    read -r resposta </dev/tty || resposta=""
+    resposta="${resposta:-$2}"
+    case "$resposta" in
+      '' | *[!0-9]*) echo "  Digite só números (ex.: $2)." >/dev/tty ;;
+      *) if [ "$resposta" -ge 1 ] && [ "$resposta" -le 65535 ]; then
+           echo "$resposta"
+           return
+         fi
+         echo "  Use um número de 1 a 65535." >/dev/tty ;;
+    esac
+  done
+}
+
+# Uma porta: a pedida, ou, se outro programa já a usa, a próxima livre (perguntando, quando há terminal).
+# $1 = rótulo, $2 = sugerida, $3 = porta já escolhida para a outra função, $4 = 1 se pode perguntar.
+escolher_uma_porta() {
+  local rotulo="$1" porta="$2" evitar="$3" interativo="$4" livre
+  while true; do
+    if [ "$interativo" = 1 ]; then porta="$(perguntar_porta "$rotulo" "$porta")"; fi
+    if [ "$porta" != "$evitar" ] && porta_livre "$porta"; then
+      echo "$porta"
+      return
+    fi
+    livre="$(proxima_porta_livre "$((porta + 1))" "$evitar")"
+    printf '%s!%s  a porta %s já está em uso; ' "$AMARELO" "$NORMAL" "$porta" >&2
+    if [ "$interativo" != 1 ]; then
+      echo "o SSC vai usar a $livre." >&2
+      echo "$livre"
+      return
+    fi
+    echo "a $livre está livre (Enter para usá-la)." >&2
+    porta="$livre"
+  done
+}
+
+# Portas das telas (HTTP) e do endereço seguro (HTTPS): pré-definidas, mas editáveis; guardadas para a próxima atualização.
+escolher_portas() {
+  local pode_perguntar=0 sugerida sugerida_https
+  if [ -z "${SSC_SEM_PERGUNTAS:-}" ] && { : </dev/tty; } 2>/dev/null; then pode_perguntar=1; fi
+  sugerida="${SSC_PORTA:-$(porta_anterior PORT)}"
+  sugerida_https="${SSC_PORTA_HTTPS:-$(porta_anterior SSC_PORTA_HTTPS)}"
+  if [ "$pode_perguntar" = 1 ]; then echo "Portas do SSC (Enter mantém a sugerida; a TV e o totem usam http://IP:PORTA):" >/dev/tty; fi
+  # porta passada por variável não é perguntada
+  PORTA="$(escolher_uma_porta 'Porta das telas (HTTP)' "${sugerida:-$PORTA_PADRAO}" '' "$([ -n "${SSC_PORTA:-}" ] && echo 0 || echo "$pode_perguntar")")"
+  PORTA_HTTPS="$(escolher_uma_porta 'Porta segura (HTTPS)' "${sugerida_https:-$PORTA_HTTPS_PADRAO}" "$PORTA" \
+    "$([ -n "${SSC_PORTA_HTTPS:-}" ] && echo 0 || echo "$pode_perguntar")")"
+  printf 'PORT=%s\nSSC_PORTA_HTTPS=%s\n' "$PORTA" "$PORTA_HTTPS" >"$DADOS/portas.conf"
+  chown ssc: "$DADOS/portas.conf"
+  chmod 600 "$DADOS/portas.conf"
+  sucesso "portas: $PORTA (telas) e $PORTA_HTTPS (endereço seguro)"
 }
 
 # Nome, logo e paleta, gravados na pasta de dados para o servidor aplicar ao iniciar.
@@ -371,6 +460,7 @@ principal() {
   if [ "${1:-}" = "--local" ]; then usar_pacote_local "${2:-}"; else baixar_da_internet; fi
   instalar_arquivos
   preparar_usuario_e_dados
+  escolher_portas
   personalizar_aparencia
   if [ "$TEM_SYSTEMD" = 1 ]; then criar_servico_systemd; else iniciar_sem_systemd; fi
   liberar_firewall
