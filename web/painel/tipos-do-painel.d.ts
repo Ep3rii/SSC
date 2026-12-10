@@ -286,9 +286,17 @@ export interface SituacaoDosPerfisDeAparencia {
 
 type MinutosDoRelatorio = number | null;
 /** Relatórios (GET /api/relatorios?de=&ate=). Mesmo formato de RelatorioDoPeriodo em server/tipos.d.ts. */
+export interface IndicadoresDoPeriodo {
+  porStatus: { fila: string; status: string; total: number }[];
+  espera: { fila: string; atendidas: number; espera_media_min: MinutosDoRelatorio; espera_max_min: MinutosDoRelatorio }[];
+  atendimento: { fila: string; atendimento_medio_min: MinutosDoRelatorio }[];
+  agenda: { status: string; total: number }[];
+}
 export interface RelatorioDoPeriodo {
   de: string;
   ate: string;
+  /** o período anterior do mesmo tamanho, com os mesmos filtros */
+  anterior: (IndicadoresDoPeriodo & { de: string; ate: string }) | null;
   porStatus: { fila: string; status: string; total: number }[];
   espera: { fila: string; atendidas: number; espera_media_min: MinutosDoRelatorio; espera_max_min: MinutosDoRelatorio }[];
   atendimento: { fila: string; atendimento_medio_min: MinutosDoRelatorio }[];

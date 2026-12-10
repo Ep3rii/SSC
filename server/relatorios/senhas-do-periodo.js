@@ -1,6 +1,7 @@
 /** @import { BancoDeDados } from '../banco/banco-de-dados' */
-/** @import { SenhaParaExportar } from '../tipos' */
+/** @import { FiltrosDoRelatorio, SenhaParaExportar } from '../tipos' */
 const { documentoCsv, linhaCsvPadrao } = require('../comum/csv');
+const { SEM_FILTROS, condicaoDasSenhas } = require('./filtros-do-relatorio');
 
 // Uma linha por senha, para importar em outro sistema (planilha de BI, sistema da clínica): colunas fixas,
 // nomes sem acento, datas AAAA-MM-DD HH:MM:SS, minutos com ponto decimal. Nunca o nome do paciente.
@@ -9,8 +10,12 @@ const COLUNAS = [
   'emitida_em', 'chamada_em', 'finalizada_em', 'espera_min', 'atendimento_min', 'vezes_chamada', 'atendente',
 ];
 
-/** @param {BancoDeDados} banco @param {{ de: string, ate: string }} periodo já conferido @returns {SenhaParaExportar[]} */
-function listarSenhasParaExportar(banco, { de, ate }) {
+/**
+ * @param {BancoDeDados} banco @param {{ de: string, ate: string }} periodo já conferido @param {FiltrosDoRelatorio} [filtros]
+ * @returns {SenhaParaExportar[]}
+ */
+function listarSenhasParaExportar(banco, periodo, filtros = SEM_FILTROS) {
+  const { sql, parametros } = condicaoDasSenhas(periodo, filtros);
   return banco.buscarTodos(`
     SELECT s.data, s.codigo, s.fila, t.nome AS tipo,
            -- preferencial pelo botão do totem (tipo) ou marcada no painel (senha de consultório)
@@ -25,7 +30,7 @@ function listarSenhasParaExportar(banco, { de, ate }) {
       LEFT JOIN locais consultorio ON consultorio.id = s.consultorio_id
       LEFT JOIN locais chamada ON chamada.id = s.local_id
       LEFT JOIN usuarios u ON u.id = s.chamada_por
-     WHERE s.data BETWEEN ? AND ? ORDER BY s.criada_em, s.id`, de, ate);
+     WHERE ${sql} ORDER BY s.criada_em, s.id`, ...parametros);
 }
 
 /** @param {SenhaParaExportar[]} senhas @returns {string} */

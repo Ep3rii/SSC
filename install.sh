@@ -23,7 +23,7 @@
 # Opções (variáveis de ambiente, todas opcionais):
 #   SSC_PORTA=3000        porta das telas (HTTP); sem ela, o instalador pergunta (padrão 3000, ou a de antes numa atualização)
 #   SSC_PORTA_HTTPS=3443  porta do endereço seguro (HTTPS); porta ocupada por outro programa: usa a próxima livre
-#   SSC_VERSAO=v2.23.0    versão a baixar no modo pela internet (padrão: a mais recente)
+#   SSC_VERSAO=v2.24.0    versão a baixar no modo pela internet (padrão: a mais recente)
 #   SSC_NODE=24           linha LTS do Node.js no modo pela internet
 #   SSC_NOME_CLINICA="Clínica Sol"  SSC_LOGO=/caminho/logo.png  SSC_PALETA=vinho (ou 1 a 8)
 #   SSC_COR_PRINCIPAL=#123456 SSC_COR_DESTAQUE=#0A7D6B SSC_COR_TERCIARIA=#1F5FD6   cores da paleta "personalizada"

@@ -73,3 +73,23 @@ test('novidades da versão: Markdown simples vira HTML seguro (títulos, listas,
   assert.equal(html, '<h3>SSC 2.14.0</h3><h4>Rede</h4><ul><li><strong>Novo:</strong> item &lt;script&gt;alert(1)&lt;/script&gt;</li><li>outro</li></ul>'
     + '<p>Texto <code>código</code> final.</p>');
 });
+
+test('relatórios: atalhos Ontem e Este ano, e o atalho que corresponde ao período escolhido', async () => {
+  const { periodoDoAtalho, atalhoDoPeriodo } = await importarDoPainel('nucleo/periodos.js');
+  const dia9 = new Date(2026, 11, 9, 15);
+  assert.deepEqual(periodoDoAtalho('ontem', dia9), { de: '2026-12-08', ate: '2026-12-08' });
+  assert.deepEqual(periodoDoAtalho('ano', dia9), { de: '2026-01-01', ate: '2026-12-09' });
+  assert.equal(atalhoDoPeriodo({ de: '2026-12-03', ate: '2026-12-09' }, dia9), '7');
+  assert.equal(atalhoDoPeriodo({ de: '2026-12-02', ate: '2026-12-05' }, dia9), 'personalizado');
+});
+
+test('relatórios: variação contra o período anterior, e se ela é boa ou ruim para o indicador', async () => {
+  const { variacao } = await importarDoPainel('telas/relatorios/comparacao.js');
+  assert.deepEqual(variacao(66, 60, 'menor'), { texto: '▲ 10%', sentido: 'pior', titulo: 'antes: 60' });
+  assert.deepEqual(variacao(54, 60, 'menor'), { texto: '▼ 10%', sentido: 'melhor', titulo: 'antes: 60' });
+  assert.deepEqual(variacao(12, 10, 'maior'), { texto: '▲ 20%', sentido: 'melhor', titulo: 'antes: 10' });
+  assert.deepEqual(variacao(12, 10, null), { texto: '▲ 20%', sentido: 'neutra', titulo: 'antes: 10' });
+  assert.deepEqual(variacao(10, 10, 'menor'), { texto: '= igual', sentido: 'neutra', titulo: 'antes: 10' });
+  assert.equal(variacao(5, 0, 'maior'), null, 'sem base para comparar');
+  assert.equal(variacao(null, 10, 'menor'), null);
+});

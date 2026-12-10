@@ -31,6 +31,8 @@ export const estadoDoPainel = {
   buscaDasSenhas: '',
   // Relatórios: começa no dia de hoje; os atalhos e os campos De/Até mudam o período
   periodoDoRelatorio: { de: dataIsoLocal(), ate: dataIsoLocal() },
+  /** Relatórios: vazio = todos. Os ids ficam como texto, como vêm dos seletores. */
+  filtrosDoRelatorio: { fila: '', tipo_id: '', local_id: '', usuario_id: '', profissional_id: '' },
   /** @type {FiltroDaAuditoria | null} */
   filtroDaAuditoria: null,
   /** @type {ResultadoDaIntegridade | null} */

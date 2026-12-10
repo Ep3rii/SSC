@@ -97,3 +97,35 @@ test('dados para importar: uma linha por senha, sem nome de paciente, num CSV pa
   assert.equal(primeira, '2026-12-01,N001,recepcao,Atendimento Normal,0,totem,,,finalizada,2026-12-01 08:00:00,2026-12-01 08:10:00,2026-12-01 08:20:00,10,10,0,');
   assert.doesNotMatch(csv, /Maria|paciente/i);
 });
+
+const { lerFiltros, periodoAnterior } = require('../../server/relatorios/filtros-do-relatorio');
+/** @param {Record<string, string>} consulta */
+const comFiltros = (consulta) => JSON.parse(JSON.stringify(gerarRelatorioDoPeriodo(banco, { de: '2026-12-01', ate: '2026-12-02' }, lerFiltros(consulta))));
+const totalDeSenhas = ({ porStatus }) => porStatus.reduce((soma, { total }) => soma + total, 0);
+
+test('filtros: fila, tipo de senha, guichê/consultório e profissional valem para todos os números', () => {
+  assert.equal(totalDeSenhas(comFiltros({})), 5);
+  assert.equal(totalDeSenhas(comFiltros({ fila: 'consultorio' })), 1);
+  const soPreferencial = comFiltros({ tipo_id: '2' });
+  assert.equal(totalDeSenhas(soPreferencial), 1);
+  assert.deepEqual(soPreferencial.porTipo.map(({ letra }) => letra), ['P']);
+  assert.equal(totalDeSenhas(comFiltros({ local_id: '2' })), 1, 'Consultório 1: a senha da fila dele');
+  const daAna = comFiltros({ profissional_id: '1' });
+  assert.equal(totalDeSenhas(daAna), 1, 'as senhas das consultas da Dra. Ana');
+  assert.equal(daAna.agenda.reduce((soma, { total }) => soma + total, 0), 2);
+  assert.equal(comFiltros({ profissional_id: '99' }).agenda.length, 0);
+  assert.throws(() => lerFiltros({ fila: 'cozinha' }), /Fila/);
+  assert.deepEqual(lerFiltros({ tipo_id: 'x', usuario_id: '3' }), { fila: null, tipo_id: null, local_id: null, usuario_id: 3, profissional_id: null });
+});
+
+test('período anterior: do mesmo tamanho, logo antes; o relatório traz o resumo dele para comparar', () => {
+  assert.deepEqual(periodoAnterior({ de: '2026-12-02', ate: '2026-12-02' }), { de: '2026-12-01', ate: '2026-12-01' });
+  assert.deepEqual(periodoAnterior({ de: '2026-12-01', ate: '2026-12-07' }), { de: '2026-11-24', ate: '2026-11-30' });
+  const { anterior } = JSON.parse(JSON.stringify(gerarRelatorioDoPeriodo(banco, { de: '2026-12-01', ate: '2026-12-02' }, lerFiltros({}), { comparar: true })));
+  assert.deepEqual([anterior.de, anterior.ate], ['2026-11-29', '2026-11-30']);
+  assert.equal(totalDeSenhas(anterior), 1, 'a N009 de 30/11');
+});
+
+test('dados para importar também seguem os filtros', () => {
+  assert.equal(listarSenhasParaExportar(banco, { de: '2026-12-01', ate: '2026-12-02' }, lerFiltros({ fila: 'consultorio' })).length, 1);
+});

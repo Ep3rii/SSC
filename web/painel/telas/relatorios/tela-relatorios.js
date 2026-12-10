@@ -1,17 +1,19 @@
 /** @import { RelatorioDoPeriodo } from '../../tipos-do-painel' */
+/** @import { OpcoesDosFiltros } from './barra-de-filtros.js' */
 import { chamarApi } from '../../../shared/cliente-da-api.js';
 import { mostrarAviso } from '../../../shared/avisos-na-tela.js';
 import { escaparHtml } from '../../../shared/escapar-html.js';
-import { dataBrasileira, dataIsoLocal } from '../../../shared/formatos-de-data.js';
+import { dataBrasileira } from '../../../shared/formatos-de-data.js';
 import { comPlural } from '../../../shared/plural.js';
 import { registrarAcoes } from '../../nucleo/acoes-de-clique.js';
 import { baixarArquivoDaApi } from '../../nucleo/baixar-arquivo.js';
-import { areaDeConteudo, campoDoEvento } from '../../nucleo/elementos-da-pagina.js';
+import { carregarTiposDeSenha } from '../../nucleo/cadastros-carregados.js';
+import { areaDeConteudo } from '../../nucleo/elementos-da-pagina.js';
 import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
-import { ATALHOS_DE_PERIODO, periodoDoAtalho } from '../../nucleo/periodos.js';
 import { renderizar } from '../../nucleo/renderizacao.js';
 import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
-import { indicadoresDoPeriodo, senhasPorHora } from './indicadores-do-relatorio.js';
+import { barraDeFiltros, consultaDoRelatorio, ligarBarraDeFiltros, textoCurtoDoPeriodo, textoDosFiltros } from './barra-de-filtros.js';
+import { gruposDeIndicadores, senhasPorHora } from './indicadores-do-relatorio.js';
 import { tabelaPorAtendente, tabelaPorConsultorio, tabelaPorDia, tabelaPorProfissional, tabelaPorTipo } from './tabelas-do-relatorio.js';
 
 /** @param {{ de: string, ate: string }} periodo @returns {string} */
@@ -31,36 +33,37 @@ function cartaoDoFechamento(pendentes) {
     </section>`;
 }
 
-/** @param {{ de: string, ate: string }} periodo @returns {string} */
-function filtroDoPeriodo(periodo) {
-  const hoje = dataIsoLocal();
-  const atalhos = ATALHOS_DE_PERIODO.map(([atalho, texto]) => {
-    const { de, ate } = periodoDoAtalho(atalho);
-    const ativo = de === periodo.de && ate === periodo.ate;
-    return `<button class="btn pequeno ${ativo ? '' : 'secundario'}" data-acao="relPeriodo" data-atalho="${atalho}" aria-pressed="${ativo}">${texto}</button>`;
-  }).join('');
-  return `<section class="cartao filtro-do-relatorio">
-      <div class="atalhos-periodo" role="group" aria-label="Período rápido">${atalhos}</div>
-      <div class="datas-do-relatorio">
-        <label>De <input type="date" id="rel-de" value="${periodo.de}" max="${hoje}"></label>
-        <label>Até <input type="date" id="rel-ate" value="${periodo.ate}" max="${hoje}"></label>
-      </div>
-    </section>`;
+/** As opções dos filtros: cadastros já carregados no painel e os atendentes (usuários). @returns {Promise<OpcoesDosFiltros>} */
+async function opcoesDosFiltros() {
+  if (!estadoDoPainel.tiposDeSenha.length) await carregarTiposDeSenha().catch(() => {});
+  const atendentes = /** @type {{ id: number, nome: string }[]} */ (await chamarApi('/usuarios').catch(() => []));
+  return {
+    tipos: estadoDoPainel.tiposDeSenha, atendentes,
+    locais: estadoDoPainel.locais.map(({ id, nome }) => ({ id, nome })),
+    profissionais: estadoDoPainel.profissionais.map(({ id, nome }) => ({ id, nome })),
+  };
 }
+
+/** @param {RelatorioDoPeriodo} relatorio @returns {string} a linha que diz com o que os indicadores são comparados */
+const linhaDaComparacao = ({ anterior }) => (anterior
+  ? `<p class="dica comparacao-do-relatorio">Setas: variação em relação a <strong>${textoCurtoDoPeriodo(anterior.de, anterior.ate)}</strong>, com os mesmos filtros.
+      <span class="variacao melhor">verde</span> melhorou, <span class="variacao pior">laranja</span> piorou.</p>` : '');
 
 /** @returns {Promise<void>} */
 export async function desenharRelatorios() {
   const periodo = estadoDoPainel.periodoDoRelatorio;
-  const [relatorio, pendentes] = await Promise.all([
-    /** @type {Promise<RelatorioDoPeriodo>} */ (chamarApi(`/relatorios?de=${periodo.de}&ate=${periodo.ate}`)),
+  const [relatorio, pendentes, opcoes] = await Promise.all([
+    /** @type {Promise<RelatorioDoPeriodo>} */ (chamarApi(`/relatorios${consultaDoRelatorio()}`)),
     /** @type {Promise<{ total: number | null }>} */ (chamarApi('/admin/pendentes')).catch(() => ({ total: null })),
+    opcoesDosFiltros(),
   ]);
   const variosDias = periodo.de !== periodo.ate;
+  const filtros = textoDosFiltros(opcoes);
   areaDeConteudo().innerHTML = `
     <div class="cabecalho">
       <div>
         <h1>Relatórios</h1>
-        <div class="subtitulo">${textoDoPeriodo(periodo)}<span class="so-na-impressao">${escaparHtml(estadoDoPainel.configuracao.nome_clinica || '')}</span></div>
+        <div class="subtitulo">${textoDoPeriodo(periodo)}${filtros ? ` · ${escaparHtml(filtros)}` : ''}<span class="so-na-impressao">${escaparHtml(estadoDoPainel.configuracao.nome_clinica || '')}</span></div>
       </div>
       <div class="ferramentas">
         <button class="btn secundario" data-acao="relPlanilha" title="Uma aba por tabela, para ver e analisar no Excel">Exportar planilha</button>
@@ -68,10 +71,9 @@ export async function desenharRelatorios() {
         <button class="btn secundario" data-acao="relImprimir">Imprimir / PDF</button>
       </div>
     </div>
-    ${filtroDoPeriodo(periodo)}
-    <div class="indicadores">
-      ${indicadoresDoPeriodo(relatorio)}
-    </div>
+    ${barraDeFiltros(opcoes)}
+    ${linhaDaComparacao(relatorio)}
+    ${gruposDeIndicadores(relatorio, estadoDoPainel.filtrosDoRelatorio)}
     <div class="grade duas largas no-topo">
       ${tabelaPorTipo(relatorio)}
       ${variosDias ? tabelaPorDia(relatorio) : senhasPorHora(relatorio)}
@@ -85,20 +87,7 @@ export async function desenharRelatorios() {
       ${tabelaPorAtendente(relatorio)}
     </div>
     ${cartaoDoFechamento(pendentes.total)}`;
-  ligarDatas();
-}
-
-/** Datas invertidas: a outra ponta acompanha a que acabou de mudar. @returns {void} */
-function ligarDatas() {
-  for (const [id, campo] of /** @type {const} */ ([['#rel-de', 'de'], ['#rel-ate', 'ate']])) {
-    areaDeConteudo().querySelector(id)?.addEventListener('change', (evento) => {
-      const valor = campoDoEvento(evento.target).value || dataIsoLocal();
-      const novo = { ...estadoDoPainel.periodoDoRelatorio, [campo]: valor };
-      if (novo.de > novo.ate) Object.assign(novo, campo === 'de' ? { ate: valor } : { de: valor });
-      estadoDoPainel.periodoDoRelatorio = novo;
-      renderizar();
-    });
-  }
+  ligarBarraDeFiltros(areaDeConteudo());
 }
 
 /** Cancela as pendentes de hoje e de dias anteriores esquecidos. @returns {Promise<void>} */
@@ -122,11 +111,11 @@ async function encerrarPendentes() {
 async function exportar(formato) {
   const { de, ate } = estadoDoPainel.periodoDoRelatorio;
   if (formato === 'planilha') {
-    await baixarArquivoDaApi(`/api/relatorios.xlsx?de=${de}&ate=${ate}`, `ssc-relatorio-${de}_a_${ate}.xlsx`);
+    await baixarArquivoDaApi(`/api/relatorios.xlsx${consultaDoRelatorio()}`, `ssc-relatorio-${de}_a_${ate}.xlsx`);
     mostrarAviso('Planilha exportada: uma aba por tabela. Abra no Excel, no LibreOffice ou no Google Planilhas.', 'ok');
     return;
   }
-  await baixarArquivoDaApi(`/api/relatorios/senhas.csv?de=${de}&ate=${ate}`, `ssc-senhas-${de}_a_${ate}.csv`);
+  await baixarArquivoDaApi(`/api/relatorios/senhas.csv${consultaDoRelatorio()}`, `ssc-senhas-${de}_a_${ate}.csv`);
   mostrarAviso('Dados exportados: uma linha por senha, sem nome de paciente, para importar em outro sistema.', 'ok');
 }
 
@@ -134,8 +123,8 @@ async function exportar(formato) {
 export function registrarAcoesDosRelatorios() {
   registrarAcoes({
     encerrarDia: () => executarComTratamento(encerrarPendentes),
-    relPeriodo: ({ atalho }) => {
-      estadoDoPainel.periodoDoRelatorio = periodoDoAtalho(atalho || 'hoje');
+    relLimparFiltros: () => {
+      estadoDoPainel.filtrosDoRelatorio = { fila: '', tipo_id: '', local_id: '', usuario_id: '', profissional_id: '' };
       renderizar();
     },
     relPlanilha: () => executarComTratamento(() => exportar('planilha')),

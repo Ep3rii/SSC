@@ -1,14 +1,14 @@
 /** @import { BancoDeDados } from '../banco/banco-de-dados' */
-/** @import { RelatorioDoPeriodo } from '../tipos' */
+/** @import { FiltrosDoRelatorio, RelatorioDoPeriodo } from '../tipos' */
 const { exigirDataIso } = require('../comum/campos-da-requisicao');
 const { ErroHttp } = require('../comum/erro-http');
+const { SEM_FILTROS, condicaoDaAgenda, condicaoDasSenhas, periodoAnterior } = require('./filtros-do-relatorio');
 
 // Minutos entre dois horários gravados como "AAAA-MM-DD HH:MM:SS".
 const ESPERA = '(julianday(s.chamada_em) - julianday(s.criada_em)) * 1440';
 // Atendimento: da chamada até finalizar (só as finalizadas têm fim)
 const ATENDIMENTO = `CASE WHEN s.status = 'finalizada' AND s.finalizada_em IS NOT NULL
   THEN (julianday(s.finalizada_em) - julianday(s.chamada_em)) * 1440 END`;
-const NO_PERIODO = 's.data BETWEEN ? AND ?';
 /** Um ano: o bastante para comparar meses, sem consultas pesadas no servidor da clínica. */
 const DIAS_NO_MAXIMO = 366;
 
@@ -21,73 +21,91 @@ function exigirPeriodo({ de, ate }) {
   return { de: inicio, ate: fim };
 }
 
-/** @param {BancoDeDados} banco @param {string} de @param {string} ate */
-function tabelasPorDiaETipo(banco, de, ate) {
+/** @typedef {{ senhas: { sql: string, parametros: (string | number)[] }, agenda: { sql: string, parametros: (string | number)[] } }} Condicoes */
+
+/** @param {BancoDeDados} banco @param {Condicoes} onde */
+function tabelasPorDiaETipo(banco, { senhas }) {
   return {
     porDia: banco.buscarTodos(`
       SELECT s.data, COUNT(*) AS emitidas,
              SUM(s.status = 'finalizada') AS finalizadas, SUM(s.status = 'ausente') AS ausentes,
              ROUND(AVG(${ESPERA}), 1) AS espera_media_min, ROUND(AVG(${ATENDIMENTO}), 1) AS atendimento_medio_min
-        FROM senhas s WHERE ${NO_PERIODO} GROUP BY s.data ORDER BY s.data`, de, ate),
+        FROM senhas s WHERE ${senhas.sql} GROUP BY s.data ORDER BY s.data`, ...senhas.parametros),
     porTipo: banco.buscarTodos(`
       SELECT t.nome AS tipo, t.letra, COUNT(*) AS emitidas, COUNT(s.chamada_em) AS chamadas,
              ROUND(AVG(${ESPERA}), 1) AS espera_media_min, ROUND(MAX(${ESPERA}), 1) AS espera_max_min,
              ROUND(AVG(${ATENDIMENTO}), 1) AS atendimento_medio_min
         FROM senhas s JOIN tipos_de_senha t ON t.id = s.tipo_id
-       WHERE ${NO_PERIODO} AND s.fila = 'recepcao' GROUP BY t.id ORDER BY t.ordem, t.letra`, de, ate),
+       WHERE ${senhas.sql} AND s.fila = 'recepcao' GROUP BY t.id ORDER BY t.ordem, t.letra`, ...senhas.parametros),
   };
 }
 
-/** @param {BancoDeDados} banco @param {string} de @param {string} ate */
-function tabelasDosConsultorios(banco, de, ate) {
+/** @param {BancoDeDados} banco @param {Condicoes} onde */
+function tabelasDosConsultorios(banco, { senhas, agenda }) {
   return {
     porProfissional: banco.buscarTodos(`
       SELECT p.nome AS profissional, COUNT(*) AS agendados,
              SUM(a.status = 'atendido') AS atendidos, SUM(a.status = 'faltou') AS faltas, SUM(a.status = 'cancelado') AS cancelados,
              ROUND(AVG(${ESPERA}), 1) AS espera_media_min
         FROM agendamentos a JOIN profissionais p ON p.id = a.profissional_id LEFT JOIN senhas s ON s.id = a.senha_id
-       WHERE a.data BETWEEN ? AND ? GROUP BY p.id ORDER BY agendados DESC, p.nome`, de, ate),
+       WHERE ${agenda.sql} GROUP BY p.id ORDER BY agendados DESC, p.nome`, ...agenda.parametros),
     porConsultorio: banco.buscarTodos(`
       SELECT l.nome AS local, COUNT(*) AS emitidas, COUNT(s.chamada_em) AS chamadas,
              ROUND(AVG(${ESPERA}), 1) AS espera_media_min, ROUND(AVG(${ATENDIMENTO}), 1) AS atendimento_medio_min
         FROM senhas s JOIN locais l ON l.id = s.consultorio_id
-       WHERE ${NO_PERIODO} AND s.fila = 'consultorio' GROUP BY l.id ORDER BY emitidas DESC, l.nome`, de, ate),
+       WHERE ${senhas.sql} AND s.fila = 'consultorio' GROUP BY l.id ORDER BY emitidas DESC, l.nome`, ...senhas.parametros),
+  };
+}
+
+/** Os números dos indicadores (também os do período anterior, para comparar). @param {BancoDeDados} banco @param {Condicoes} onde */
+function indicadoresDoPeriodo(banco, { senhas, agenda }) {
+  return {
+    porStatus: banco.buscarTodos(`SELECT s.fila, s.status, COUNT(*) AS total FROM senhas s WHERE ${senhas.sql} GROUP BY s.fila, s.status`, ...senhas.parametros),
+    espera: banco.buscarTodos(`
+      SELECT s.fila, COUNT(*) AS atendidas, ROUND(AVG(${ESPERA}), 1) AS espera_media_min, ROUND(MAX(${ESPERA}), 1) AS espera_max_min
+        FROM senhas s WHERE ${senhas.sql} AND s.chamada_em IS NOT NULL GROUP BY s.fila`, ...senhas.parametros),
+    atendimento: banco.buscarTodos(`
+      SELECT s.fila, ROUND(AVG(${ATENDIMENTO}), 1) AS atendimento_medio_min
+        FROM senhas s WHERE ${senhas.sql} AND s.status = 'finalizada' AND s.chamada_em IS NOT NULL GROUP BY s.fila ORDER BY s.fila`, ...senhas.parametros),
+    agenda: banco.buscarTodos(`SELECT a.status, COUNT(*) AS total FROM agendamentos a WHERE ${agenda.sql} GROUP BY a.status`, ...agenda.parametros),
   };
 }
 
 /**
  * Os mesmos números do relatório de um dia, somados no período (indicadores, atendentes, horas).
- * @param {BancoDeDados} banco @param {string} de @param {string} ate
+ * @param {BancoDeDados} banco @param {Condicoes} onde
  */
-function resumoDoPeriodo(banco, de, ate) {
+function resumoDoPeriodo(banco, onde) {
+  const { senhas } = onde;
   return {
-    porStatus: banco.buscarTodos(`SELECT s.fila, s.status, COUNT(*) AS total FROM senhas s WHERE ${NO_PERIODO} GROUP BY s.fila, s.status`, de, ate),
-    espera: banco.buscarTodos(`
-      SELECT s.fila, COUNT(*) AS atendidas, ROUND(AVG(${ESPERA}), 1) AS espera_media_min, ROUND(MAX(${ESPERA}), 1) AS espera_max_min
-        FROM senhas s WHERE ${NO_PERIODO} AND s.chamada_em IS NOT NULL GROUP BY s.fila`, de, ate),
-    atendimento: banco.buscarTodos(`
-      SELECT s.fila, ROUND(AVG(${ATENDIMENTO}), 1) AS atendimento_medio_min
-        FROM senhas s WHERE ${NO_PERIODO} AND s.status = 'finalizada' AND s.chamada_em IS NOT NULL GROUP BY s.fila ORDER BY s.fila`, de, ate),
+    ...indicadoresDoPeriodo(banco, onde),
     porUsuario: banco.buscarTodos(`
       SELECT u.nome, s.fila, COUNT(*) AS chamadas
         FROM senhas s JOIN usuarios u ON u.id = s.chamada_por
-       WHERE ${NO_PERIODO} GROUP BY u.id, s.fila ORDER BY chamadas DESC`, de, ate),
+       WHERE ${senhas.sql} GROUP BY u.id, s.fila ORDER BY chamadas DESC`, ...senhas.parametros),
     porHora: banco.buscarTodos(`
       SELECT substr(s.criada_em, 12, 2) AS hora, s.fila, COUNT(*) AS emitidas
-        FROM senhas s WHERE ${NO_PERIODO} GROUP BY hora, s.fila ORDER BY hora`, de, ate),
-    agenda: banco.buscarTodos('SELECT status, COUNT(*) AS total FROM agendamentos WHERE data BETWEEN ? AND ? GROUP BY status', de, ate),
+        FROM senhas s WHERE ${senhas.sql} GROUP BY hora, s.fila ORDER BY hora`, ...senhas.parametros),
   };
 }
+
+/** @param {{ de: string, ate: string }} periodo @param {FiltrosDoRelatorio} filtros @returns {Condicoes} */
+const condicoes = (periodo, filtros) => ({ senhas: condicaoDasSenhas(periodo, filtros), agenda: condicaoDaAgenda(periodo, filtros) });
 
 /**
  * Só números: nenhum nome de paciente sai daqui (os relatórios continuam valendo depois da anonimização da LGPD).
  * @param {BancoDeDados} banco
  * @param {{ de: string, ate: string }} periodo já conferido por exigirPeriodo
+ * @param {FiltrosDoRelatorio} [filtros]
+ * @param {{ comparar?: boolean }} [opcoes] comparar: traz os indicadores do período anterior do mesmo tamanho
  * @returns {RelatorioDoPeriodo}
  */
-function gerarRelatorioDoPeriodo(banco, { de, ate }) {
+function gerarRelatorioDoPeriodo(banco, { de, ate }, filtros = SEM_FILTROS, { comparar = false } = {}) {
+  const onde = condicoes({ de, ate }, filtros);
+  const antes = periodoAnterior({ de, ate });
   return /** @type {RelatorioDoPeriodo} */ ({
-    de, ate, ...resumoDoPeriodo(banco, de, ate), ...tabelasPorDiaETipo(banco, de, ate), ...tabelasDosConsultorios(banco, de, ate),
+    de, ate, filtros, ...resumoDoPeriodo(banco, onde), ...tabelasPorDiaETipo(banco, onde), ...tabelasDosConsultorios(banco, onde),
+    anterior: comparar ? { ...antes, ...indicadoresDoPeriodo(banco, condicoes(antes, filtros)) } : null,
   });
 }
 

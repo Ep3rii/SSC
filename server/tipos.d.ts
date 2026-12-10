@@ -433,9 +433,26 @@ export interface AlertaDeIp {
 type Minutos = number | null;
 
 /** Relatórios › período escolhido: só números, sem dados de pacientes. */
+/** Relatórios: null = todos. */
+export interface FiltrosDoRelatorio {
+  fila: 'recepcao' | 'consultorio' | null;
+  tipo_id: number | null;
+  local_id: number | null;
+  usuario_id: number | null;
+  profissional_id: number | null;
+}
+export interface IndicadoresDoPeriodo {
+  porStatus: { fila: string; status: string; total: number }[];
+  espera: { fila: string; atendidas: number; espera_media_min: Minutos; espera_max_min: Minutos }[];
+  atendimento: { fila: string; atendimento_medio_min: Minutos }[];
+  agenda: { status: string; total: number }[];
+}
 export interface RelatorioDoPeriodo {
   de: string;
   ate: string;
+  filtros: FiltrosDoRelatorio;
+  /** o período anterior do mesmo tamanho, com os mesmos filtros (só na tela) */
+  anterior: (IndicadoresDoPeriodo & { de: string; ate: string }) | null;
   porStatus: { fila: string; status: string; total: number }[];
   espera: { fila: string; atendidas: number; espera_media_min: Minutos; espera_max_min: Minutos }[];
   atendimento: { fila: string; atendimento_medio_min: Minutos }[];
