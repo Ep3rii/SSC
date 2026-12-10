@@ -47,6 +47,8 @@ Sistema de senhas para clínicas e consultórios, com **três telas** servidas p
 
 - **Tipos de senha** cadastrados pela clínica (Normal, Preferencial, Exames…), cada um com a sua letra; preferenciais são chamados primeiro.
 - **TV com voz** em português, campainha e nome do paciente abreviado ("Maria S.") para respeitar a LGPD.
+- **Várias TVs:** cada TV cadastrada mostra e anuncia só as chamadas dos seus guichês e consultórios (por exemplo, uma no térreo e outra no 2º andar), com o seu som.
+- **Avisos e imagens na TV:** campanhas, horários e recados aparecem nos intervalos entre as chamadas, com período e TVs escolhidos. Uma chamada sempre interrompe o aviso.
 - **Agenda por profissional**, com check-in que gera a senha do consultório.
 - **Relatórios por período** (hoje, 7 ou 30 dias, mês, ou datas livres até 1 ano): espera e atendimento médios por dia, tipo de senha, profissional e consultório, com exportação em planilha do Excel (uma aba por tabela), dados em CSV para importar em outro sistema (uma linha por senha, sem nome de paciente) e impressão ou PDF.
 
@@ -69,7 +71,7 @@ Sistema de senhas para clínicas e consultórios, com **três telas** servidas p
 | Tela | Endereço | Onde usar | Para que serve |
 |---|---|---|---|
 | **Painel** | `http://IP:3000/painel` | PCs da recepção e dos consultórios | Atendimento (chamar, rechamar, finalizar), agenda por profissional, check-in, emissão de senhas, relatórios e cadastros. Exige login. |
-| **TV** | `http://IP:3000/tv` | TV ou monitor da sala de espera | Mostra e anuncia as senhas chamadas, com campainha e voz em português. |
+| **TV** | `http://IP:3000/tv` | TV ou monitor da sala de espera | Mostra e anuncia as senhas chamadas, com campainha e voz em português, e os avisos da clínica nos intervalos. Uma TV cadastrada em *TVs* abre em `/tv/?tela=<endereço>` e mostra só as chamadas dos seus locais. |
 | **Totem** | `http://IP:3000/totem` | Tela touch com impressora térmica | O paciente retira a senha num dos tipos cadastrados pela clínica (por padrão, Normal e Preferencial) para ser atendido na recepção. |
 
 `IP` é o endereço do computador onde o SSC está instalado. O instalador mostra esse endereço no final.
