@@ -56,9 +56,10 @@ const MEDIDAS_DA_AGENDA = [
   { rotulo: 'Ainda vão acontecer', valor: (numeros) => naAgenda(numeros, ['agendado']), explicacao: 'Consultas marcadas que ainda não aconteceram.' },
 ];
 
-/** O "i": a explicação aparece ao passar o mouse ou ao tocar (foco). @param {string | undefined} explicacao @returns {string} */
+/** O "i": a explicação abre ao passar o mouse ou ao tocar (icone-de-informacao.js). @param {string | undefined} explicacao @returns {string} */
 const iconeDeInformacao = (explicacao) => (explicacao
-  ? `<span class="info" tabindex="0" role="img" aria-label="Como é calculado: ${escaparHtml(explicacao)}" data-explicacao="${escaparHtml(explicacao)}">i</span>` : '');
+  ? `<button type="button" class="info" aria-expanded="false" aria-label="Como é calculado: ${escaparHtml(explicacao)}"
+      data-explicacao="${escaparHtml(explicacao)}">i</button>` : '');
 
 /**
  * @param {string} rotulo @param {string} valor @param {string} linha

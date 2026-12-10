@@ -87,3 +87,30 @@ test('profissional desabilitado com a recepção (ou um guichê): atende só no 
   await pagina.waitForSelector('.filtro:has-text("Profissional"):not(.bloqueado)');
   assert.deepEqual(tela.errosDaPagina, []);
 });
+
+test('o "i" abre e fecha ao tocar, fecha com Esc, tem área de toque de 24 px e não sai da tela', async () => {
+  const { pagina } = tela;
+  await pagina.setViewportSize({ width: 390, height: 844 });
+  await tela.abrir('relatorios');
+  await pagina.waitForSelector('.grupo-recepcao .info');
+  const icones = pagina.locator('.grupo-recepcao .info');
+  const ultimo = icones.last();
+  await ultimo.scrollIntoViewIfNeeded();
+  await ultimo.click();
+  assert.equal(await ultimo.getAttribute('aria-expanded'), 'true');
+  const balao = await ultimo.evaluate((icone) => {
+    const estilo = getComputedStyle(icone, '::after');
+    const caixa = icone.getBoundingClientRect();
+    const toque = getComputedStyle(icone, '::before');
+    return { conteudo: estilo.content, lado: icone.dataset.lado, alvo: caixa.width - 2 * parseFloat(toque.left) };
+  });
+  assert.match(balao.conteudo, /Média|Senhas|Consultas/);
+  assert.ok(balao.alvo >= 23.5, `área de toque ${balao.alvo}px`);
+  await pagina.keyboard.press('Escape');
+  assert.equal(await ultimo.getAttribute('aria-expanded'), 'false');
+  await ultimo.click();
+  await pagina.click('h1');
+  assert.equal(await ultimo.getAttribute('aria-expanded'), 'false', 'toque fora fecha');
+  await pagina.setViewportSize({ width: 1280, height: 900 });
+  assert.deepEqual(tela.errosDaPagina, []);
+});

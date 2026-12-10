@@ -36,6 +36,7 @@ import { registrarAcoesDeTvs } from './telas/tvs/tela-tvs.js';
 import { registrarAcoesDeProfissionais } from './telas/cadastros/tela-profissionais.js';
 import { registrarAcoesDeTiposDeSenha } from './telas/cadastros/tela-tipos-de-senha.js';
 import { registrarAcoesDeUsuarios } from './telas/cadastros/tela-usuarios.js';
+import { registrarAcoesDeRemocao } from './telas/cadastros/remocao-de-cadastros.js';
 import { registrarAcoesDeEmissao } from './telas/emitir/tela-emitir.js';
 import { ITENS_DO_MENU, telasDoMenu } from './telas/lista-de-telas.js';
 import { registrarAcoesDosRelatorios } from './telas/relatorios/tela-relatorios.js';
@@ -64,7 +65,8 @@ function registrarAcoesGerais() {
     }),
   });
   [registrarAcoesDoAtendimento, registrarAcoesDaAgenda, registrarAcoesDeEmissao, registrarAcoesDosRelatorios, registrarAcoesDeLocais, registrarAcoesDeTvs,
-    registrarAcoesDeProfissionais, registrarAcoesDeTiposDeSenha, registrarAcoesDeUsuarios, registrarAcoesDaAuditoria, registrarAcoesDoAvisoDeAtualizacao,
+    registrarAcoesDeProfissionais, registrarAcoesDeTiposDeSenha, registrarAcoesDeUsuarios, registrarAcoesDeRemocao,
+    registrarAcoesDaAuditoria, registrarAcoesDoAvisoDeAtualizacao,
   ].forEach((registrar) => registrar());
 }
 

@@ -1,6 +1,7 @@
 // TVs: cada TV cadastrada abre em /tv/?tela=<endereço> e mostra só as chamadas dos seus locais, com o seu som.
 // Sem cadastro, /tv continua mostrando todas as chamadas. Os avisos das TVs ficam na mesma tela (secao-de-avisos.js).
 /** @import { TvCadastrada } from '../../tipos-do-painel' */
+import { botaoDeRemocao, carregarRemocao } from '../cadastros/remocao-de-cadastros.js';
 import { chamarApi } from '../../../shared/cliente-da-api.js';
 import { copiarTexto } from '../../../shared/copiar-texto.js';
 import { mostrarAviso } from '../../../shared/avisos-na-tela.js';
@@ -40,6 +41,7 @@ const linhaDaTv = (tv) => `
               <button class="btn pequeno secundario" data-acao="qrDaTv" data-endereco="${escaparHtml(tv.endereco)}" data-nome="${escaparHtml(tv.nome)}">QR</button>
               <a class="btn pequeno secundario" href="/tv/?tela=${encodeURIComponent(tv.endereco)}" target="_blank" rel="noopener">Abrir</a>
               <button class="btn pequeno secundario" data-acao="editarTv" data-id="${tv.id}">Editar</button>
+              ${botaoDeRemocao('tvs', { id: tv.id, nome: tv.nome, ativo: tv.ativa })}
             </div></td>
           </tr>`;
 
@@ -57,7 +59,7 @@ function tabelaDasTvs() {
 
 /** @returns {Promise<void>} */
 export async function desenharTvs() {
-  const [tvs] = await Promise.all([chamarApi('/tvs'), carregarLocais()]);
+  const [tvs] = await Promise.all([chamarApi('/tvs'), carregarLocais(), carregarRemocao('tvs')]);
   tvsCadastradas = /** @type {TvCadastrada[]} */ (tvs);
   areaDeConteudo().innerHTML = `
     <div class="cabecalho">

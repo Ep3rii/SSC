@@ -10,6 +10,7 @@ import { abrirJanela } from '../../nucleo/janela-modal.js';
 import { renderizar } from '../../nucleo/renderizacao.js';
 import { estiloDaCorDoTipo } from '../../nucleo/tipo-da-senha.js';
 import { botaoEditar, caixaAtivo, situacaoDoCadastro } from './situacao-do-cadastro.js';
+import { botaoDeRemocao, carregarRemocao, secaoDeArquivados } from './remocao-de-cadastros.js';
 
 /** Iguais às de server/tipos-de-senha/cores-dos-tipos.js (o servidor recusa outras). [cor, nome] */
 const CORES_DOS_TIPOS = [
@@ -33,13 +34,13 @@ function linhaDoTipo(tipo) {
             <td data-rotulo="Fila">${tipo.preferencial ? 'Preferencial' : 'Comum'}</td>
             <td data-rotulo="Ordem">${tipo.ordem ?? ''}</td>
             <td data-rotulo="Situação">${situacaoDoCadastro(tipo.ativo)}</td>
-            <td class="celula-acoes">${botaoEditar('editarTipoDeSenha', tipo.id)}</td>
+            <td class="celula-acoes">${botaoEditar('editarTipoDeSenha', tipo.id, botaoDeRemocao('tipos-de-senha', tipo))}</td>
           </tr>`;
 }
 
 /** @returns {Promise<void>} */
 export async function desenharTiposDeSenha() {
-  await carregarTiposDeSenha();
+  await Promise.all([carregarTiposDeSenha(), carregarRemocao('tipos-de-senha')]);
   areaDeConteudo().innerHTML = `
     <div class="cabecalho">
       <div><h1>Tipos de senha</h1><div class="subtitulo">Cada tipo vira um botão no totem. Preferenciais são chamados antes dos comuns; entre si, por ordem de chegada.</div></div>
@@ -51,7 +52,8 @@ export async function desenharTiposDeSenha() {
         <tbody>${estadoDoPainel.tiposDeSenha.map(linhaDoTipo).join('')}
         </tbody>
       </table>
-      <p class="dica nota-rodape">A letra C é das senhas de consultório. Para tirar um tipo do totem sem perder o histórico, desmarque "Ativo".</p>
+      <p class="dica nota-rodape">A letra C é das senhas de consultório. Para tirar um tipo do totem, desmarque "Ativo"; inativo, ele pode ser excluído (sem senhas) ou arquivado (com senhas).</p>
+      ${secaoDeArquivados('tipos-de-senha')}
     </div>`;
 }
 

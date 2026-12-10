@@ -46,6 +46,7 @@ const { RepositorioDeBloqueios } = require('../bloqueios-de-agenda/repositorio-d
 const { RepositorioDeDiasSemAtendimento } = require('../dias-sem-atendimento/repositorio-de-dias-sem-atendimento');
 const { RepositorioDaListaDeEspera } = require('../lista-de-espera/repositorio-da-lista-de-espera');
 const { CopiaExternaDoBackup } = require('../manutencao/copia-externa-do-backup');
+const { RemocaoDeCadastros } = require('../cadastros/remocao-de-cadastros');
 const { RepositorioDeUsuarios } = require('../usuarios/repositorio-de-usuarios');
 
 /** @typedef {{ ambiente: Ambiente, banco: BancoDeDados, logger: Logger, notificador: NotificadorDasTelas, relogio: Relogio }} Base */
@@ -127,6 +128,7 @@ function comporComponentes(base) {
       cofre: () => new CofreDeCertificados({ pasta: path.join(ambiente.pastaDeDados, 'https') }), configuracoes, auditoria, relogio, logger,
     }),
     locais: new RepositorioDeLocais({ banco }),
+    remocaoDeCadastros: new RemocaoDeCadastros({ banco }),
     manutencao: new ManutencaoPeriodica({ auditoria, backup, banco, configuracoes, copiaDoBackup, logger, relogio, sessoes }),
     primeiroAcesso: new PrimeiroAcesso({ pastaDeDados: ambiente.pastaDeDados }),
     servicoDeCheckin: new ServicoDeCheckin({ agendamentos, profissionais, servicoDeSenhas }),

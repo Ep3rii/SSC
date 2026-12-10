@@ -9,6 +9,7 @@ import { estadoDoPainel, profissionaisDoConsultorio } from '../../nucleo/estado-
 import { abrirJanela } from '../../nucleo/janela-modal.js';
 import { renderizar } from '../../nucleo/renderizacao.js';
 import { botaoEditar, caixaAtivo, situacaoDoCadastro } from './situacao-do-cadastro.js';
+import { botaoDeRemocao, carregarRemocao, secaoDeArquivados } from './remocao-de-cadastros.js';
 
 /** @param {LocalDeAtendimento} local @returns {string} */
 function linhaDoLocal(local) {
@@ -19,13 +20,13 @@ function linhaDoLocal(local) {
             <td data-rotulo="Tipo">${local.tipo === 'guiche' ? 'Guichê' : 'Consultório'}</td>
             <td data-rotulo="Profissional">${escaparHtml(profissional) || '<span class="dica">—</span>'}</td>
             <td data-rotulo="Situação">${situacaoDoCadastro(local.ativo)}</td>
-            <td class="celula-acoes">${botaoEditar('editarLocal', local.id)}</td>
+            <td class="celula-acoes">${botaoEditar('editarLocal', local.id, botaoDeRemocao('locais', local))}</td>
           </tr>`;
 }
 
 /** @returns {Promise<void>} */
 export async function desenharLocais() {
-  await Promise.all([carregarLocais(), carregarProfissionais()]);
+  await Promise.all([carregarLocais(), carregarProfissionais(), carregarRemocao('locais')]);
   areaDeConteudo().innerHTML = `
     <div class="cabecalho">
       <div><h1>Guichês e consultórios</h1><div class="subtitulo">Guichês chamam as senhas do totem; consultórios chamam as senhas emitidas pelo painel</div></div>
@@ -37,6 +38,7 @@ export async function desenharLocais() {
         <tbody>${estadoDoPainel.locais.map(linhaDoLocal).join('')}
         </tbody>
       </table>
+      ${secaoDeArquivados('locais')}
     </div>`;
 }
 

@@ -11,6 +11,7 @@ import { abrirJanela } from '../../nucleo/janela-modal.js';
 import { opcoesDeConsultorio } from '../../nucleo/opcoes-de-consultorio.js';
 import { renderizar } from '../../nucleo/renderizacao.js';
 import { botaoEditar, caixaAtivo, situacaoDoCadastro } from './situacao-do-cadastro.js';
+import { botaoDeRemocao, carregarRemocao, secaoDeArquivados } from './remocao-de-cadastros.js';
 import { camposDoHorario, lerHorario, ligarCamposDoHorario, resumoDoHorario } from './horario-do-profissional.js';
 
 /** @param {Profissional} profissional @returns {string} */
@@ -22,13 +23,13 @@ function linhaDoProfissional(profissional) {
             <td data-rotulo="Consultório">${escaparHtml(profissional.consultorio_nome || 'Qualquer consultório')}</td>
             <td data-rotulo="Atende">${escaparHtml(resumoDoHorario(profissional.horario))}</td>
             <td data-rotulo="Situação">${situacaoDoCadastro(profissional.ativo)}</td>
-            <td class="celula-acoes">${botaoEditar('editarProfissional', profissional.id)}</td>
+            <td class="celula-acoes">${botaoEditar('editarProfissional', profissional.id, botaoDeRemocao('profissionais', profissional))}</td>
           </tr>`;
 }
 
 /** @returns {Promise<void>} */
 export async function desenharProfissionais() {
-  await Promise.all([carregarProfissionais(), carregarLocais()]);
+  await Promise.all([carregarProfissionais(), carregarLocais(), carregarRemocao('profissionais')]);
   const { profissionais } = estadoDoPainel;
   const tabela = profissionais.length ? `<table class="tabela em-cartoes">
         <thead><tr><th>Nome</th><th>Especialidade</th><th>Consultório</th><th>Atende</th><th>Situação</th><th></th></tr></thead>
@@ -46,6 +47,7 @@ export async function desenharProfissionais() {
     </div>
     <div class="cartao">
       ${tabela}
+      ${secaoDeArquivados('profissionais')}
     </div>`;
 }
 

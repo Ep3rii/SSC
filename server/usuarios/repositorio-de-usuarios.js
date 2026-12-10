@@ -10,7 +10,8 @@ class RepositorioDeUsuarios {
 
   /** @returns {Omit<Usuario, 'senha_hash'>[]} */
   listar() {
-    return this.banco.buscarTodos('SELECT id, nome, usuario, perfil, ativo, criado_em FROM usuarios ORDER BY ativo DESC, nome');
+    // os arquivados só aparecem em "Mostrar arquivados"
+    return this.banco.buscarTodos('SELECT id, nome, usuario, perfil, ativo, criado_em FROM usuarios WHERE arquivado = 0 ORDER BY ativo DESC, nome');
   }
 
   /** @returns {number} */

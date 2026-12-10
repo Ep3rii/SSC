@@ -13,7 +13,8 @@ class RepositorioDeLocais {
 
   /** @param {{ incluirInativos: boolean }} opcoes @returns {Local[]} */
   listar({ incluirInativos }) {
-    return this.banco.buscarTodos(`SELECT * FROM locais ${incluirInativos ? '' : 'WHERE ativo = 1'} ORDER BY tipo DESC, nome`);
+    // com os inativos, sem os arquivados (eles só aparecem em "Mostrar arquivados")
+    return this.banco.buscarTodos(`SELECT * FROM locais ${incluirInativos ? 'WHERE arquivado = 0' : 'WHERE ativo = 1'} ORDER BY tipo DESC, nome`);
   }
 
   /** @returns {number} */

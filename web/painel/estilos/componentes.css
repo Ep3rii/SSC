@@ -80,3 +80,9 @@
 @media (pointer: coarse) {
   .btn.pequeno { min-height: 2.5rem; padding-inline: .9rem; }
 }
+
+/* Cadastros › "Arquivados": inativos com histórico, fora das listas e dos filtros */
+.cadastros-arquivados { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--borda); }
+.cadastros-arquivados summary { cursor: pointer; color: var(--cinza); font-weight: 500; }
+.cadastros-arquivados ul { list-style: none; margin: .6rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; }
+.cadastros-arquivados li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; padding: .4rem .7rem; border-radius: var(--raio-pequeno); background: var(--nevoa); }

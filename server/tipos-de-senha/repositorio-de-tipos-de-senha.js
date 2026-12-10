@@ -20,7 +20,7 @@ class RepositorioDeTiposDeSenha {
 
   /** @param {{ incluirInativos: boolean }} opcoes @returns {TipoDeSenha[]} */
   listar({ incluirInativos }) {
-    return this.banco.buscarTodos(`SELECT * FROM tipos_de_senha ${incluirInativos ? '' : 'WHERE ativo = 1'} ORDER BY ordem, id`);
+    return this.banco.buscarTodos(`SELECT * FROM tipos_de_senha ${incluirInativos ? 'WHERE arquivado = 0' : 'WHERE ativo = 1'} ORDER BY ordem, id`);
   }
 
   /** @returns {number} */

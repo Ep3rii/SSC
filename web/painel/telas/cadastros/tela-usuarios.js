@@ -9,6 +9,7 @@ import { abrirJanela } from '../../nucleo/janela-modal.js';
 import { renderizar } from '../../nucleo/renderizacao.js';
 import { REGRA_DA_SENHA } from '../../sessao/senha-propria.js';
 import { botaoEditar, situacaoDoCadastro } from './situacao-do-cadastro.js';
+import { botaoDeRemocao, carregarRemocao, secaoDeArquivados } from './remocao-de-cadastros.js';
 
 /** @type {UsuarioDoPainel[]} */
 let usuariosCarregados = [];
@@ -24,13 +25,14 @@ function linhaDoUsuario(usuario) {
             <td data-rotulo="Usuário">${escaparHtml(usuario.usuario)}</td>
             <td data-rotulo="Perfil">${ROTULO_DO_PERFIL[usuario.perfil]}</td>
             <td data-rotulo="Situação">${situacaoDoCadastro(usuario.ativo)}</td>
-            <td class="celula-acoes">${podeEditar(usuario) ? botaoEditar('editarUsuario', usuario.id) : '<div class="acoes"></div>'}</td>
+            <td class="celula-acoes">${podeEditar(usuario) ? botaoEditar('editarUsuario', usuario.id, botaoDeRemocao('usuarios', usuario)) : '<div class="acoes"></div>'}</td>
           </tr>`;
 }
 
 /** @returns {Promise<void>} */
 export async function desenharUsuarios() {
-  usuariosCarregados = await chamarApi('/usuarios');
+  const [usuarios] = await Promise.all([chamarApi('/usuarios'), carregarRemocao('usuarios')]);
+  usuariosCarregados = /** @type {UsuarioDoPainel[]} */ (usuarios);
   areaDeConteudo().innerHTML = `
     <div class="cabecalho">
       <div><h1>Usuários</h1><div class="subtitulo"><span><strong>Administrador</strong>: acesso total</span><span><strong>Gerente</strong>: relatórios, cadastros e atendentes</span><span><strong>Atendente</strong>: agenda, emissão e chamada de senhas</span></div></div>
@@ -42,6 +44,7 @@ export async function desenharUsuarios() {
         <tbody>${usuariosCarregados.map(linhaDoUsuario).join('')}
         </tbody>
       </table>
+      ${secaoDeArquivados('usuarios')}
     </div>`;
 }
 

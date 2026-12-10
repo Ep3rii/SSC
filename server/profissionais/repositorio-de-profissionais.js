@@ -18,7 +18,7 @@ class RepositorioDeProfissionais {
   /** @param {{ incluirInativos: boolean }} opcoes @returns {Profissional[]} */
   listar({ incluirInativos }) {
     /** @type {LinhaDoProfissional[]} */
-    const linhas = this.banco.buscarTodos(`${CONSULTA_COM_CONSULTORIO} ${incluirInativos ? '' : 'WHERE p.ativo = 1'} ORDER BY p.nome`);
+    const linhas = this.banco.buscarTodos(`${CONSULTA_COM_CONSULTORIO} ${incluirInativos ? 'WHERE p.arquivado = 0' : 'WHERE p.ativo = 1'} ORDER BY p.nome`);
     return linhas.map(profissionalDaLinha);
   }
 

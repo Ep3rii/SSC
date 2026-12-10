@@ -15,6 +15,7 @@ import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
 import { barraDeFiltros, consultaDoRelatorio, ligarBarraDeFiltros, textoDosFiltros } from './barra-de-filtros.js';
 import { gruposDeIndicadores, senhasPorHora } from './indicadores-do-relatorio.js';
 import { referenciaDaComparacao } from './comparacao.js';
+import { ligarIconesDeInformacao } from './icone-de-informacao.js';
 import { tabelaPorAtendente, tabelaPorConsultorio, tabelaPorDia, tabelaPorProfissional, tabelaPorTipo } from './tabelas-do-relatorio.js';
 
 /** @param {{ de: string, ate: string }} periodo @returns {string} */
@@ -88,6 +89,7 @@ export async function desenharRelatorios() {
     </div>
     ${cartaoDoFechamento(pendentes.total)}`;
   ligarBarraDeFiltros(areaDeConteudo());
+  ligarIconesDeInformacao();
 }
 
 /** Cancela as pendentes de hoje e de dias anteriores esquecidos. @returns {Promise<void>} */
