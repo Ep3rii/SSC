@@ -257,9 +257,13 @@ Veja [SECURITY.md](SECURITY.md), que traz a política e como relatar vulnerabili
 
 ## Licença
 
-Software **proprietário**. Copyright © 2026 Euzébio Pereira da Silva Filho. Todos os direitos reservados.
+O SSC é um **produto comercial** e um software **proprietário**, não de código aberto. Copyright © 2026 Euzébio Pereira da Silva Filho. Todos os direitos reservados.
 
-O uso exige uma licença por clínica ou unidade, nos [Termos de Licença de Uso](TERMOS-DE-LICENCA.md). Veja também [LICENSE](LICENSE). Os componentes de código aberto incluídos (Node.js, Express, Socket.IO, fonte Poppins) seguem as próprias licenças, listadas no `THIRD-PARTY-NOTICES.txt` que acompanha os instaladores.
+- **Para usar**, a clínica contrata uma licença por unidade, nos [Termos de Licença de Uso](TERMOS-DE-LICENCA.md). A instalação no Windows só continua depois que os Termos são aceitos.
+- **O código está visível** neste repositório para consulta e transparência, mas isso não é uma licença: sem contrato, não é permitido usar, instalar, copiar, modificar ou distribuir o SSC. Veja o [LICENSE](LICENSE).
+- **Para contratar** ou tirar dúvidas sobre o licenciamento, fale com [@Ep3rii](https://github.com/Ep3rii).
+
+Os componentes de código aberto incluídos (Node.js, Express, Socket.IO, fonte Poppins) seguem as próprias licenças, listadas no `THIRD-PARTY-NOTICES.txt` que acompanha os instaladores.
 
 ---
 

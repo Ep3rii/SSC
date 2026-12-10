@@ -2,7 +2,7 @@
 
 **SSC — Sistema de Senhas de Consultórios/Clínicas**
 Titular: **Euzébio Pereira da Silva Filho** ("Licenciante")
-Versão dos termos: 1.0, de dezembro de 2026
+Versão dos termos: 1.1, de dezembro de 2026
 
 > **Aviso ao Licenciante:** estes termos são um modelo inicial. Antes de usá-los com clientes, peça a revisão de um advogado e complete os campos entre colchetes: `[CIDADE/UF]` e os dados do contrato.
 
@@ -14,6 +14,7 @@ Estes Termos regulam o uso do SSC pela clínica, consultório ou estabelecimento
 - **Unidade:** um único endereço de atendimento (clínica, consultório ou filial) do Licenciado.
 - **Servidor:** o computador da Unidade em que o Software é instalado.
 - **Dispositivos:** computadores, TVs, monitores e totens que acessam o Servidor pela rede local da Unidade.
+- **Contrato:** o contrato ou a proposta comercial aceita pelas partes, com o preço, o prazo e as condições da licença.
 
 ## 2. Licença concedida
 
@@ -26,6 +27,12 @@ Estes Termos regulam o uso do SSC pela clínica, consultório ou estabelecimento
 
 2.3. O uso em outra Unidade, inclusive em filiais do mesmo Licenciado, exige uma licença para cada Unidade.
 
+2.4. **Avaliação.** O Licenciante pode liberar o Software para avaliação gratuita, pelo prazo que informar. A avaliação segue estes Termos, sem a garantia da cláusula 8.1. Terminado o prazo, o Licenciado deve contratar a licença ou parar de usar o Software e desinstalá-lo.
+
+2.5. **Preço.** A licença é onerosa: o preço, a forma de pagamento e os reajustes são os do Contrato.
+
+2.6. **Atraso no pagamento.** Se um pagamento atrasar mais de 30 dias depois de o Licenciado ser notificado, o Licenciante pode suspender as atualizações e o suporte até a regularização e, persistindo o atraso, rescindir a licença conforme a cláusula 10. O Licenciante não bloqueia o Software à distância, e o atraso não tira do Licenciado o acesso aos seus dados.
+
 ## 3. Restrições
 
 O Licenciado não pode, sem autorização por escrito do Licenciante:
@@ -34,15 +41,20 @@ O Licenciado não pode, sem autorização por escrito do Licenciante:
 - (c) descompilar, desmontar ou fazer engenharia reversa, salvo nos limites da lei;
 - (d) oferecer o Software a terceiros como serviço, inclusive pela internet;
 - (e) remover ou alterar avisos de direitos autorais, marcas e licenças;
-- (f) contornar mecanismos de segurança ou de controle de licença.
+- (f) contornar mecanismos de segurança ou de controle de licença;
+- (g) usar o código-fonte, mesmo que esteja visível publicamente, para desenvolver ou oferecer um produto concorrente, ou para treinar sistemas de inteligência artificial.
 
 ## 4. Propriedade intelectual
 
-O Software é licenciado, e não vendido. Todos os direitos de propriedade intelectual sobre ele pertencem ao Licenciante (Lei nº 9.609/1998 e Lei nº 9.610/1998). Os componentes de código aberto incluídos continuam sujeitos às suas próprias licenças, listadas em `THIRD-PARTY-NOTICES.txt`.
+4.1. O Software é licenciado, e não vendido. Todos os direitos de propriedade intelectual sobre ele pertencem ao Licenciante (Lei nº 9.609/1998 e Lei nº 9.610/1998). Os componentes de código aberto incluídos continuam sujeitos às suas próprias licenças, listadas em `THIRD-PARTY-NOTICES.txt`.
+
+4.2. O código-fonte do Software pode estar visível publicamente (por exemplo, no GitHub) para consulta e transparência. Essa publicação não é uma licença e não dá a ninguém o direito de usar, instalar, copiar, modificar ou distribuir o Software fora destes Termos.
+
+4.3. O nome **SSC**, os logotipos, os ícones e a identidade visual do Software são do Licenciante. O nome, o logo e as cores que o Licenciado coloca no Software continuam sendo dele, e ele declara ter o direito de usá-los.
 
 ## 5. Dados e LGPD
 
-5.1. O Software funciona **na rede local do Licenciado**. Os dados (agendamentos, senhas, nomes e contatos de pacientes, usuários) ficam **somente no Servidor do Licenciado**. O Licenciante não recebe, não armazena e não tem acesso a esses dados pelo funcionamento normal do Software.
+5.1. O Software funciona **na rede local do Licenciado**. Os dados (agendamentos, senhas, nomes e contatos de pacientes, usuários) ficam **somente no Servidor do Licenciado**. O Licenciante não recebe, não armazena e não tem acesso a esses dados pelo funcionamento normal do Software. A única conexão de saída é a consulta opcional à última versão publicada, feita sem dados da clínica nem de pacientes, que pode ser desligada em *Configurações › Atualizações*.
 
 5.2. Para os fins da Lei nº 13.709/2018 (LGPD), o **Licenciado é o controlador** dos dados pessoais tratados com o Software. Cabe a ele:
 - definir a base legal e as finalidades do tratamento;

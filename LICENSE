@@ -9,7 +9,8 @@ propriedade exclusiva do titular indicado acima e é protegido pela Lei nº 9.60
 Software), pela Lei nº 9.610/1998 (Lei de Direitos Autorais) e pelos tratados internacionais
 aplicáveis.
 
-O Software NÃO é de código aberto. Nenhum direito é concedido a quem o obtiver, exceto:
+O Software é um PRODUTO COMERCIAL e NÃO é de código aberto. Nenhum direito é concedido a quem o
+obtiver, exceto:
 
   1. ao cliente que tenha contratado uma licença de uso, nos limites dos TERMOS DE LICENÇA DE USO
      (arquivo TERMOS-DE-LICENCA.md) e do contrato ou proposta comercial correspondente; e
@@ -22,6 +23,13 @@ Sem essa autorização, é proibido, total ou parcialmente:
   - distribuir, vender, alugar, emprestar, sublicenciar ou disponibilizar a terceiros,
     inclusive como serviço;
   - remover ou alterar avisos de direitos autorais, marcas ou desta licença.
+
+Código-fonte publicado
+O código-fonte pode estar visível publicamente (por exemplo, no GitHub) para consulta e transparência.
+Essa publicação NÃO é uma licença: ver o código não dá direito de usá-lo, instalá-lo, copiá-lo,
+modificá-lo ou distribuí-lo. As únicas exceções são as que os Termos de Serviço do GitHub garantem
+aos seus usuários: ver o repositório e criar uma cópia (fork) dentro do próprio GitHub, sem nenhum
+outro direito sobre o Software.
 
 Componentes de terceiros
 O Software inclui componentes de código aberto (por exemplo, Node.js, Express, Socket.IO e a fonte
