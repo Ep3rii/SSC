@@ -59,11 +59,11 @@ class RepositorioDeTiposDeSenha {
   /** Ordem 0 (não informada): o botão novo vai para o fim do totem. @param {DadosDoTipoDeSenha} dados @returns {TipoDeSenha} */
   criar(dados) {
     this.exigirLetraLivre(dados.letra, null);
-    const ordem = dados.ordem || this.banco.contar('SELECT COALESCE(MAX(ordem), 0) + 1 AS total FROM tipos_de_senha');
     const { idInserido } = this.banco.executar(
       'INSERT INTO tipos_de_senha (nome, letra, descricao, preferencial, ativo, ordem, cor) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      dados.nome, dados.letra, dados.descricao, dados.preferencial, dados.ativo, ordem, dados.cor,
+      dados.nome, dados.letra, dados.descricao, dados.preferencial, dados.ativo, Number.MAX_SAFE_INTEGER, dados.cor,
     );
+    this.posicionar(idInserido, dados.ordem);
     this.aplicarCoresAutomaticas();
     return this.exigirPorId(idInserido);
   }
@@ -75,10 +75,32 @@ class RepositorioDeTiposDeSenha {
     if (atual.ativo && !dados.ativo && this.contarAtivos() === 1) {
       throw new ErroHttp(400, `${atual.nome} é o único tipo de senha ativo: o totem ficaria sem opções. Ative outro antes.`);
     }
-    this.banco.executar('UPDATE tipos_de_senha SET nome = ?, letra = ?, descricao = ?, preferencial = ?, ativo = ?, ordem = ?, cor = ? WHERE id = ?',
-      dados.nome, dados.letra, dados.descricao, dados.preferencial, dados.ativo, dados.ordem, dados.cor, atual.id);
+    this.banco.executar('UPDATE tipos_de_senha SET nome = ?, letra = ?, descricao = ?, preferencial = ?, ativo = ?, cor = ? WHERE id = ?',
+      dados.nome, dados.letra, dados.descricao, dados.preferencial, dados.ativo, dados.cor, atual.id);
+    this.posicionar(atual.id, dados.ordem || atual.ordem);
     this.aplicarCoresAutomaticas();
     return this.exigirPorId(atual.id);
+  }
+
+  /**
+   * A ordem é a posição do botão no totem: a escolhida fica com o tipo, e os outros andam uma casa. As ordens ficam
+   * sempre 1, 2, 3… sem repetir nem pular. 0 ou além do fim: o último lugar.
+   * @param {number} id @param {number} ordemDesejada
+   * @returns {void}
+   */
+  posicionar(id, ordemDesejada) {
+    /** @type {{ id: number }[]} */
+    const outros = this.banco.buscarTodos('SELECT id FROM tipos_de_senha WHERE id <> ? ORDER BY ordem, id', id);
+    const posicao = ordemDesejada >= 1 ? Math.min(ordemDesejada, outros.length + 1) - 1 : outros.length;
+    const emOrdem = [...outros.slice(0, posicao).map((tipo) => tipo.id), id, ...outros.slice(posicao).map((tipo) => tipo.id)];
+    this.banco.emTransacao(() => emOrdem.forEach((cada, indice) => this.banco.executar('UPDATE tipos_de_senha SET ordem = ? WHERE id = ?', indice + 1, cada)));
+  }
+
+  /** Ordens repetidas de versões anteriores viram 1, 2, 3… (na ordem em que já apareciam). Roda ao iniciar o servidor. @returns {void} */
+  normalizarOrdens() {
+    /** @type {{ id: number }[]} */
+    const todos = this.banco.buscarTodos('SELECT id FROM tipos_de_senha ORDER BY ordem, id');
+    this.banco.emTransacao(() => todos.forEach(({ id }, indice) => this.banco.executar('UPDATE tipos_de_senha SET ordem = ? WHERE id = ?', indice + 1, id)));
   }
 
   /**

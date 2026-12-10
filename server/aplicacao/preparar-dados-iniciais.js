@@ -28,6 +28,7 @@ function prepararDadosIniciais(componentes) {
   const { auditoria, tiposDeSenha, usuarios } = componentes;
   if (usuarios.contar() === 0) criarAdministrador(componentes);
   if (tiposDeSenha.contar() === 0) tiposDeSenha.criarIniciais();
+  tiposDeSenha.normalizarOrdens();
   tiposDeSenha.aplicarCoresAutomaticas();
   obrigarTrocaDaSenhaPadraoAntiga(componentes);
   auditoria.encadearRegistrosAntigos();

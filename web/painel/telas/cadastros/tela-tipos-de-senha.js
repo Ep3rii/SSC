@@ -72,7 +72,8 @@ function abrirCadastroDeTipo(existente) {
         <input name="descricao" maxlength="120" value="${escaparHtml(tipo.descricao)}" placeholder="Ex.: Coleta e entrega de resultados"></label>
       <div class="linha-campos">
         <label>Letra do código <input name="letra" required maxlength="1" pattern="[A-Za-z]" value="${escaparHtml(tipo.letra)}" class="campo-letra"><span class="dica">Ex.: E → senhas E001, E002…</span></label>
-        <label>Ordem no totem <input name="ordem" type="number" min="1" max="99" value="${tipo.ordem}"></label>
+        <label>Ordem no totem <input name="ordem" type="number" min="1" max="99" value="${tipo.ordem}">
+          <span class="dica">Posição do botão (1 = o primeiro). Se já houver um tipo nela, os outros andam uma casa.</span></label>
       </div>
       <label>Cor do botão no totem <select name="cor">${opcoesDeCor(tipo.cor)}</select></label>
       <label class="linha-check"><input type="checkbox" name="preferencial" ${tipo.preferencial ? 'checked' : ''}> Preferencial (chamado antes dos comuns)</label>

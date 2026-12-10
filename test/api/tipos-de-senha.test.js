@@ -112,3 +112,23 @@ test('cor automática: cada tipo novo sem cor recebe a próxima cor livre da lis
   assert.equal((await tiposNoTotem()).find(({ id }) => id === dois.id).cor, dois.cor);
   assert.equal((await tiposNoTotem()).find(({ letra }) => letra === 'N').cor, null, 'o Normal continua com o azul da paleta');
 });
+
+test('ordem no totem não se repete: a escolhida vira a posição e os outros andam; sem ordem, vai para o fim', async () => {
+  const ordens = async () => (await pedir('GET', '/api/tipos-de-senha?todos=1')).corpo.map(({ letra, ordem }) => [letra, ordem]);
+  const unicas = (lista) => new Set(lista.map(([, ordem]) => ordem)).size === lista.length;
+  const primeiro = (await pedir('POST', '/api/tipos-de-senha', { nome: 'Primeiro lugar', letra: 'A', ordem: 1 })).corpo;
+  let lista = await ordens();
+  assert.ok(unicas(lista), JSON.stringify(lista));
+  assert.equal(primeiro.ordem, 1);
+  assert.deepEqual(lista.map(([, ordem]) => ordem), lista.map((_, posicao) => posicao + 1), 'sempre 1, 2, 3… sem buraco');
+  const repetida = (await pedir('POST', '/api/tipos-de-senha', { nome: 'Também primeiro', letra: 'B', ordem: 1 })).corpo;
+  lista = await ordens();
+  assert.ok(unicas(lista), JSON.stringify(lista));
+  assert.equal(repetida.ordem, 1);
+  assert.equal(lista.find(([letra]) => letra === 'A')[1], 2, 'o que estava em 1 desceu');
+  // editar para uma ordem já usada: troca de lugar sem repetir
+  await pedir('PUT', `/api/tipos-de-senha/${repetida.id}`, { ...repetida, ordem: 99 });
+  lista = await ordens();
+  assert.ok(unicas(lista), JSON.stringify(lista));
+  assert.equal(lista.at(-1)[0], 'B', 'ordem além do fim: vai para o último lugar');
+});
