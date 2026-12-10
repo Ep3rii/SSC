@@ -9,7 +9,7 @@ import { renderizar } from '../../nucleo/renderizacao.js';
 import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
 import { consultaDoFiltro, filtroPadraoDaAuditoria, mudarFiltro } from './filtro-da-auditoria.js';
 import { baixarArquivoDaApi } from '../../nucleo/baixar-arquivo.js';
-import { inicioDoPeriodo } from '../../nucleo/periodos.js';
+import { inicioDoPeriodo, periodoDoAtalho } from '../../nucleo/periodos.js';
 import { cartaoDosFiltros, faixaDaIntegridade, resumoDaAuditoria, tabelaDaAuditoria } from './partes-da-auditoria.js';
 
 const ESPERA_DA_BUSCA_MS = 400;
@@ -32,6 +32,14 @@ function ligarFiltros() {
   /** @type {[string, keyof FiltroDaAuditoria][]} */
   const campos = [['#aud-de', 'de'], ['#aud-ate', 'ate'], ['#aud-usuario', 'usuario'], ['#aud-categoria', 'categoria']];
   for (const [seletor, campo] of campos) area.querySelector(seletor)?.addEventListener('change', (evento) => aplicarFiltro(campo, campoDoEvento(evento.target).value));
+  area.querySelector('#aud-periodo')?.addEventListener('change', (evento) => {
+    const seletor = /** @type {HTMLSelectElement} */ (evento.target);
+    if (seletor.value === 'personalizado') return;
+    // "Todo o histórico": do primeiro registro da auditoria até hoje
+    const periodo = seletor.value === 'tudo' ? { de: seletor.dataset.primeiro || inicioDoPeriodo(1), ate: inicioDoPeriodo(1) } : periodoDoAtalho(seletor.value);
+    Object.assign(filtroAtual(), { ...periodo, pagina: 1 });
+    renderizar();
+  });
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let espera;
   area.querySelector('#aud-busca')?.addEventListener('input', (evento) => {
@@ -55,7 +63,7 @@ export async function desenharAuditoria() {
       </div>
     </div>
     ${faixaDaIntegridade(estadoDoPainel.integridadeDaAuditoria)}
-    ${cartaoDosFiltros(filtro, pagina.usuarios)}
+    ${cartaoDosFiltros(filtro, pagina.usuarios, pagina.primeiro)}
     ${resumoDaAuditoria(pagina.resumo)}
     <section class="cartao">
       ${tabelaDaAuditoria(pagina)}
@@ -73,10 +81,6 @@ async function exportarCsv() {
 /** @returns {void} */
 export function registrarAcoesDaAuditoria() {
   registrarAcoes({
-    audPreset: ({ dias }) => {
-      Object.assign(filtroAtual(), { de: inicioDoPeriodo(Number(dias)), ate: inicioDoPeriodo(1), pagina: 1 });
-      renderizar();
-    },
     audPagina: ({ delta }) => {
       filtroAtual().pagina += Number(delta);
       renderizar();

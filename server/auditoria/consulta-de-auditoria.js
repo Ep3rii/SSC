@@ -24,7 +24,9 @@ class ConsultaDeAuditoria {
       ...parametros, REGISTROS_POR_PAGINA, (pagina - 1) * REGISTROS_POR_PAGINA,
     );
     const itens = registros.map((registro) => ({ ...registro, categoria: categoriaDaAcao(registro.acao) }));
-    return { itens, total, pagina, paginas, usuarios: this.usuariosDoPeriodo(filtro), resumo: { total, ...this.resumir(sql, parametros) } };
+    // o dia do registro mais antigo: o atalho "Todo o histórico" do painel começa nele
+    const primeiro = /** @type {{ dia: string | null } | undefined} */ (this.banco.buscarUm('SELECT MIN(substr(quando, 1, 10)) AS dia FROM auditoria'))?.dia ?? null;
+    return { itens, total, pagina, paginas, usuarios: this.usuariosDoPeriodo(filtro), resumo: { total, ...this.resumir(sql, parametros) }, primeiro };
   }
 
   /** @param {string} condicao @param {string[]} parametros @returns {Record<string, number>} */

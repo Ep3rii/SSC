@@ -72,3 +72,17 @@ test('Configurações › TV: a velocidade e a voz escolhidas chegam à TV; "Ouv
   assert.equal((await painel.servidor.pedir('GET', '/api/config')).corpo.tv_voz_velocidade, 1);
   assert.deepEqual(painel.errosDaPagina, []);
 });
+
+test('Auditoria › Período: Este ano e Todo o histórico (do primeiro registro até hoje)', async () => {
+  const { pagina } = painel;
+  await painel.irPara('Auditoria');
+  await painel.escolher('Período', 'Este ano');
+  const hoje = await pagina.evaluate(() => new Date().toLocaleDateString('sv-SE'));
+  await pagina.waitForFunction((inicio) => document.querySelector('#aud-de')?.value === inicio, `${hoje.slice(0, 4)}-01-01`);
+  const primeiro = await pagina.getAttribute('#aud-periodo', 'data-primeiro');
+  await painel.escolher('Período', 'Todo o histórico');
+  await pagina.waitForFunction((dia) => document.querySelector('#aud-de')?.value === dia, primeiro);
+  assert.equal(await pagina.inputValue('#aud-periodo'), 'tudo');
+  assert.equal(await pagina.inputValue('#aud-ate'), hoje);
+  assert.deepEqual(painel.errosDaPagina, []);
+});

@@ -1,14 +1,14 @@
 /** @import { FiltroDaAuditoria, ResultadoDaIntegridade } from '../../tipos-do-painel' */
 import { escaparHtml } from '../../../shared/escapar-html.js';
 import { dataBrasileira, dataIsoLocal } from '../../../shared/formatos-de-data.js';
-import { inicioDoPeriodo } from '../../nucleo/periodos.js';
+import { ATALHOS_DO_RELATORIO, atalhoDoPeriodo } from '../../nucleo/periodos.js';
 import { ACOES_COM_CONFIGURACOES, ACOES_DE_ALERTA, ROTULO_DA_ACAO, ROTULO_DA_CATEGORIA, ROTULO_DA_CONFIGURACAO } from './rotulos-da-auditoria.js';
 import { comPlural } from '../../../shared/plural.js';
 
 /**
  * @typedef {{ id: number, quando: string, usuario: string | null, acao: string, detalhe: string | null, ip: string | null, categoria: string }} RegistroNaTela
  * @typedef {{ itens: RegistroNaTela[], total: number, pagina: number, paginas: number, usuarios: string[],
- *   resumo: { total: number, logins: number, falhas: number, bloqueios: number, administrativas: number } }} PaginaDaAuditoria
+ *   resumo: { total: number, logins: number, falhas: number, bloqueios: number, administrativas: number }, primeiro: string | null }} PaginaDaAuditoria
  */
 
 /** @param {ResultadoDaIntegridade | null} resultado @returns {string} */
@@ -22,20 +22,26 @@ export function faixaDaIntegridade(resultado) {
     </div>`;
 }
 
-/** @param {FiltroDaAuditoria} filtro @param {string[]} usuarios do período @returns {string} */
-export function cartaoDosFiltros(filtro, usuarios) {
+/**
+ * O atalho que corresponde ao período: os dos Relatórios e "Todo o histórico" (do primeiro registro até hoje).
+ * @param {FiltroDaAuditoria} filtro @param {string | null} primeiro @returns {string}
+ */
+function atalhoDaAuditoria(filtro, primeiro) {
+  if (primeiro && filtro.de === primeiro && filtro.ate === dataIsoLocal()) return 'tudo';
+  return atalhoDoPeriodo(filtro);
+}
+
+/** @param {FiltroDaAuditoria} filtro @param {string[]} usuarios do período @param {string | null} primeiro o dia do registro mais antigo @returns {string} */
+export function cartaoDosFiltros(filtro, usuarios, primeiro) {
   const hoje = dataIsoLocal();
-  /** @param {number} dias */
-  const atalhoAtivo = (dias) => filtro.ate === hoje && filtro.de === inicioDoPeriodo(dias);
-  const atalhos = [[1, 'Hoje'], [7, '7 dias'], [30, '30 dias']].map(([dias, texto]) => (
-    `<button class="btn pequeno ${atalhoAtivo(Number(dias)) ? '' : 'secundario'}" data-acao="audPreset" data-dias="${dias}">${texto}</button>`)).join('');
+  const atalho = atalhoDaAuditoria(filtro, primeiro);
+  const periodos = [...ATALHOS_DO_RELATORIO, ['tudo', 'Todo o histórico'], ['personalizado', 'Personalizado']]
+    .map(([valor, texto]) => `<option value="${valor}" ${valor === atalho ? 'selected' : ''}>${texto}</option>`).join('');
   /** @param {string} valor */
   const marcado = (valor) => (filtro.usuario === valor ? 'selected' : '');
   return `<section class="cartao filtros-aud">
-      <div class="atalhos-periodo" role="group" aria-label="Período rápido">
-        ${atalhos}
-      </div>
       <div class="grade-filtros">
+        <label>Período <select id="aud-periodo" data-primeiro="${primeiro ?? ''}">${periodos}</select></label>
         <label>De <input type="date" id="aud-de" value="${filtro.de}" max="${hoje}"></label>
         <label>Até <input type="date" id="aud-ate" value="${filtro.ate}" max="${hoje}"></label>
         <label>Usuário
