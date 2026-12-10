@@ -1,5 +1,6 @@
 // Marca da clínica nas telas: o logo dela ocupa o lugar do logo do SSC, que passa a aparecer só na
-// assinatura discreta (.assinatura-ssc). As cores vêm de /aparencia.css, recarregada quando mudam.
+// assinatura discreta (.assinatura-ssc). Cada tela usa o próprio logo, ou o geral (/api/config: logos).
+// As cores vêm de /aparencia.css, recarregada quando mudam.
 
 const LOGO_DO_SSC = '/shared/marca/ssc-simbolo-cor.svg';
 /** @type {string | null} */
@@ -8,10 +9,19 @@ let logoAtual = null;
 /** @returns {string} logo da clínica, ou o símbolo do SSC */
 export const logoOuSimboloDoSsc = () => logoAtual ?? LOGO_DO_SSC;
 
-/** Cada imagem marcada com data-logo-da-clinica guarda o próprio logo do SSC para voltar a ele. @param {string | null} logo @returns {void} */
-function trocarImagens(logo) {
+/** @typedef {{ logo_da_clinica?: string | null, logos?: Record<string, string | null> }} MarcaNaConfiguracao */
+
+/**
+ * Cada imagem marcada com data-logo-da-clinica guarda o próprio logo do SSC para voltar a ele.
+ * Com um valor (ex.: data-logo-da-clinica="impressao"), a imagem usa o logo daquela tela.
+ * @param {MarcaNaConfiguracao} configuracao @param {string | null} logoDaTela
+ * @returns {void}
+ */
+function trocarImagens(configuracao, logoDaTela) {
   document.querySelectorAll('img[data-logo-da-clinica]').forEach((elemento) => {
     const imagem = /** @type {HTMLImageElement} */ (elemento);
+    const outraTela = imagem.dataset.logoDaClinica;
+    const logo = outraTela ? (configuracao.logos?.[outraTela] ?? configuracao.logo_da_clinica ?? null) : logoDaTela;
     imagem.dataset.logoDoSsc ||= imagem.getAttribute('src') ?? '';
     imagem.src = logo ?? imagem.dataset.logoDoSsc;
     imagem.alt = logo ? 'Logo da clínica' : 'SSC';
@@ -34,14 +44,15 @@ function recarregarCores() {
 }
 
 /**
- * @param {{ logo_da_clinica?: string | null }} configuracao a de /api/config
- * @param {{ recarregarCores?: boolean }} [opcoes] true quando a configuração mudou com a tela aberta
+ * @param {MarcaNaConfiguracao} configuracao a de /api/config
+ * @param {{ tela?: 'painel' | 'tv' | 'totem' | 'inicio', recarregarCores?: boolean }} [opcoes]
+ *   tela: qual logo próprio usar; recarregarCores: true quando a configuração mudou com a tela aberta
  * @returns {void}
  */
 export function aplicarMarcaDaClinica(configuracao, opcoes = {}) {
-  logoAtual = configuracao.logo_da_clinica ?? null;
+  logoAtual = (opcoes.tela && configuracao.logos?.[opcoes.tela]) || configuracao.logo_da_clinica || null;
   document.documentElement.classList.toggle('com-logo-da-clinica', Boolean(logoAtual));
-  trocarImagens(logoAtual);
+  trocarImagens(configuracao, logoAtual);
   if (opcoes.recarregarCores) recarregarCores();
   else pintarBarraDoNavegador();
 }

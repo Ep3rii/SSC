@@ -12,7 +12,7 @@ const HORARIOS_OFERECIDOS = 37;
 
 /**
  * @typedef {Record<string, string> & { _versao?: string, _backup?: { ultimo: string | null, dias: number, pasta: string },
- *   _tema?: { ajustes: string[] }, _paletas?: PaletaPronta[] }} ConfiguracoesSalvas
+ *   _tema?: { ajustes: string[] }, _paletas?: PaletaPronta[], _logos?: { geral: string | null, telas: Record<string, string> } }} ConfiguracoesSalvas
  */
 /**
  * Paleta pronta, como o servidor envia (server/aparencia/paletas-prontas.js).

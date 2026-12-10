@@ -93,3 +93,17 @@
 .novidades-da-versao h3 { font-size: 1.05rem; margin: .8rem 0 .3rem; }
 .novidades-da-versao h4 { font-size: .95rem; margin: .7rem 0 .2rem; }
 .novidades-da-versao ul { margin: .2rem 0; padding-left: 1.2rem; }
+
+/* Aparência › Logo de cada tela */
+.bloco-logos-das-telas { margin-top: 1.4rem; }
+.secao-aparencia .bloco-logos-das-telas .rotulo-campo { display: block; margin-bottom: .6rem; }
+.logos-das-telas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); gap: .8rem; }
+.logo-da-tela { display: flex; flex-direction: column; gap: .35rem; padding: .8rem; border: 1px solid var(--borda); border-radius: var(--raio-pequeno); background: #fff; }
+.logo-da-tela strong { color: var(--marinho); }
+/* descrição sempre com espaço de duas linhas: as prévias ficam na mesma altura em todos os cartões */
+.logo-da-tela > .dica { min-height: 2.7em; line-height: 1.35; }
+.previa-da-tela { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; min-height: 4.5rem; padding: .4rem; border-radius: .5rem; background: var(--nevoa); text-align: center; }
+.previa-da-tela img { max-width: 100%; max-height: 3rem; object-fit: contain; }
+/* o logo geral emprestado aparece apagado: deixa claro que não é um logo próprio */
+.previa-da-tela img.emprestado { opacity: .45; }
+.logo-da-tela .acoes-logo { margin-top: .2rem; flex-wrap: wrap; }

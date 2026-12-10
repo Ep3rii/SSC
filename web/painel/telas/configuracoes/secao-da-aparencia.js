@@ -5,6 +5,7 @@ import { chamarApi } from '../../../shared/cliente-da-api.js';
 import { mostrarAviso } from '../../../shared/avisos-na-tela.js';
 import { escaparHtml } from '../../../shared/escapar-html.js';
 import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
+import { atualizarLogosDasTelas, blocoDosLogosDasTelas, ligarLogosDasTelas } from './logos-das-telas.js';
 
 /** Sem a lista do servidor (versão antiga), a personalizada começa nas cores do SSC. */
 const CORES_DO_SSC = { principal: '#0B2A4A', destaque: '#0FA08A', terciaria: '#1F5FD6' };
@@ -43,7 +44,7 @@ export function secaoDaAparencia(salvas, logo) {
         <legend>Aparência</legend>
         <div class="duas-colunas">
         <div>
-          <span class="rotulo-campo">Logo da clínica <span class="dica">PNG, JPEG, WebP ou SVG, até 1 MB. Aparece no painel, na TV, no totem e na senha impressa.</span></span>
+          <span class="rotulo-campo">Logo geral <span class="dica">PNG, JPEG, WebP ou SVG, até 1 MB. Vale para todas as telas que não tiverem um logo próprio (abaixo).</span></span>
           <div class="logo-atual" id="logo-atual">${previaDoLogo(logo)}</div>
           <div class="acoes-logo">
             <label class="btn secundario pequeno">Enviar logo<input type="file" id="arquivo-logo" accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg" hidden></label>
@@ -62,6 +63,7 @@ export function secaoDaAparencia(salvas, logo) {
           ${ajustes.map((ajuste) => `<p class="aviso-tema" role="note">${escaparHtml(ajuste)}</p>`).join('')}
         </div>
         </div>
+        ${blocoDosLogosDasTelas(salvas._logos)}
       </fieldset>`;
 }
 
@@ -77,6 +79,8 @@ export function lerAparencia(formulario) {
 function mostrarLogo(endereco) {
   /** @type {HTMLElement} */ (document.getElementById('logo-atual')).innerHTML = previaDoLogo(endereco);
   /** @type {HTMLElement} */ (document.getElementById('remover-logo')).hidden = !endereco;
+  // as telas sem logo próprio mostram o geral na prévia
+  atualizarLogosDasTelas({ geral: endereco });
 }
 
 /** @param {HTMLFormElement} formulario @returns {void} */
@@ -95,9 +99,10 @@ export function ligarSecaoDaAparencia(formulario) {
     mostrarAviso('Logo enviado. As telas já mostram o novo logo.', 'ok');
     arquivo.value = '';
   }));
+  ligarLogosDasTelas();
   document.getElementById('remover-logo')?.addEventListener('click', () => executarComTratamento(async () => {
     await chamarApi('/admin/aparencia/logo', { metodo: 'DELETE' });
     mostrarLogo(null);
-    mostrarAviso('Logo removido.', 'ok');
+    mostrarAviso('Logo geral removido. As telas sem logo próprio voltam a mostrar o do SSC.', 'ok');
   }));
 }

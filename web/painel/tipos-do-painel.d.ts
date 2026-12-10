@@ -82,6 +82,8 @@ export interface ConfiguracaoPublica {
   primeiro_acesso?: boolean;
   /** endereço do logo da clínica, ou null para o logo do SSC */
   logo_da_clinica?: string | null;
+  /** o logo de cada tela, já resolvido (o próprio ou o geral) */
+  logos?: Record<string, string | null>;
   tipos_de_senha?: TipoDeSenha[];
 }
 export interface FiltroDaAuditoria {

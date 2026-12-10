@@ -8,7 +8,7 @@ async function mostrarMarcaDaClinica() {
   try {
     /** @type {{ nome_clinica: string, logo_da_clinica: string | null }} */
     const publica = await chamarApi('/config');
-    aplicarMarcaDaClinica(publica);
+    aplicarMarcaDaClinica(publica, { tela: 'inicio' });
     /** @type {HTMLElement} */ (document.getElementById('nome-clinica')).textContent = publica.nome_clinica;
     document.title = `${publica.nome_clinica} - SSC`;
   } catch (erro) {

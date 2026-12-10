@@ -28,48 +28,112 @@ function exigirSvgSeguro(conteudo, formato) {
   if (problema) throw new ErroHttp(400, problema);
 }
 
-/** Logo da clínica, guardado na pasta de dados (preservado nas atualizações e incluído no backup da pasta). */
+/** Telas que podem ter logo próprio; sem ele, usam o geral. impressao = senha impressa do totem. */
+const TELAS_COM_LOGO = ['painel', 'tv', 'totem', 'inicio', 'impressao'];
+const GERAL = 'geral';
+
+/** @param {unknown} tela @returns {string} 'geral' ou uma de TELAS_COM_LOGO */
+function exigirTelaDoLogo(tela) {
+  const pedida = tela === undefined || tela === '' ? GERAL : String(tela);
+  if (pedida === GERAL || TELAS_COM_LOGO.includes(pedida)) return pedida;
+  throw new ErroHttp(400, `Tela inválida para o logo: recebido "${pedida.slice(0, 20)}", esperado ${TELAS_COM_LOGO.join(', ')} (ou nada, para o logo geral).`);
+}
+
+/**
+ * Logos da clínica, guardados na pasta de dados (preservados nas atualizações). O geral fica onde sempre
+ * ficou (arquivo e chaves logo_formato/logo_versao); os próprios de cada tela, em logo-<tela>, com
+ * formato e versão juntos na chave logos_das_telas (JSON).
+ */
 class LogoDaClinica {
   /** @param {{ pastaDeDados: string, configuracoes: RepositorioDeConfiguracoes }} dependencias */
   constructor({ pastaDeDados, configuracoes }) {
-    this.arquivo = path.join(pastaDeDados, 'marca', 'logo-da-clinica');
+    this.pasta = path.join(pastaDeDados, 'marca');
     this.configuracoes = configuracoes;
   }
 
-  /** @param {Buffer} conteudo @returns {void} */
-  salvar(conteudo) {
+  /** @param {string} tela @returns {string} */
+  arquivoDa(tela) {
+    return path.join(this.pasta, tela === GERAL ? 'logo-da-clinica' : `logo-${tela}`);
+  }
+
+  /** @returns {Record<string, { versao: string, formato: string }>} */
+  lerDasTelas() {
+    try {
+      return JSON.parse(this.configuracoes.lerValor('logos_das_telas') || '{}');
+    } catch {
+      return {};
+    }
+  }
+
+  /** @param {string} tela @returns {{ versao: string, formato: string } | null} */
+  dadosDa(tela) {
+    if (tela !== GERAL) return this.lerDasTelas()[tela] ?? null;
+    const [versao, formato] = [this.configuracoes.lerValor('logo_versao'), this.configuracoes.lerValor('logo_formato')];
+    return versao && formato ? { versao, formato } : null;
+  }
+
+  /** @param {string} tela @param {{ versao: string, formato: string } | null} dados @returns {void} */
+  guardarDados(tela, dados) {
+    if (tela === GERAL) {
+      this.configuracoes.salvarValor('logo_formato', dados?.formato ?? '');
+      this.configuracoes.salvarValor('logo_versao', dados?.versao ?? '');
+      return;
+    }
+    const telas = this.lerDasTelas();
+    if (dados) telas[tela] = dados;
+    else delete telas[tela];
+    this.configuracoes.salvarValor('logos_das_telas', JSON.stringify(telas));
+  }
+
+  /** @param {Buffer} conteudo @param {unknown} [telaPedida] @returns {void} */
+  salvar(conteudo, telaPedida) {
+    const tela = exigirTelaDoLogo(telaPedida);
     if (conteudo.length > TAMANHO_MAXIMO_BYTES) throw new ErroHttp(413, `Logo grande demais: ${conteudo.length} bytes, máximo ${TAMANHO_MAXIMO_BYTES} (1 MB).`);
     const reconhecido = FORMATOS_ACEITOS.find(({ reconhecer }) => reconhecer(conteudo));
     if (!reconhecido) throw new ErroHttp(400, 'Logo em formato não aceito: envie uma imagem PNG, JPEG, WebP ou SVG.');
     exigirSvgSeguro(conteudo, reconhecido.formato);
-    fs.mkdirSync(path.dirname(this.arquivo), { recursive: true });
+    fs.mkdirSync(this.pasta, { recursive: true });
     // grava ao lado e troca de uma vez: uma tela nunca recebe um arquivo pela metade
-    fs.writeFileSync(`${this.arquivo}.novo`, conteudo);
-    fs.renameSync(`${this.arquivo}.novo`, this.arquivo);
-    this.configuracoes.salvarValor('logo_formato', reconhecido.formato);
-    this.configuracoes.salvarValor('logo_versao', createHash('sha256').update(conteudo).digest('hex').slice(0, 12));
+    const arquivo = this.arquivoDa(tela);
+    fs.writeFileSync(`${arquivo}.novo`, conteudo);
+    fs.renameSync(`${arquivo}.novo`, arquivo);
+    this.guardarDados(tela, { formato: reconhecido.formato, versao: createHash('sha256').update(conteudo).digest('hex').slice(0, 12) });
   }
 
-  /** @returns {void} */
-  remover() {
-    fs.rmSync(this.arquivo, { force: true });
-    this.configuracoes.salvarValor('logo_formato', '');
-    this.configuracoes.salvarValor('logo_versao', '');
+  /** @param {unknown} [telaPedida] @returns {void} */
+  remover(telaPedida) {
+    const tela = exigirTelaDoLogo(telaPedida);
+    fs.rmSync(this.arquivoDa(tela), { force: true });
+    this.guardarDados(tela, null);
   }
 
-  /** @returns {{ arquivo: string, tipo: string, formato: string } | null} */
-  atual() {
-    const formato = this.configuracoes.lerValor('logo_formato');
-    const conhecido = FORMATOS_ACEITOS.find((aceito) => aceito.formato === formato);
-    if (!conhecido || !fs.existsSync(this.arquivo)) return null;
-    return { arquivo: this.arquivo, tipo: conhecido.tipo, formato: conhecido.formato };
+  /** @param {unknown} [telaPedida] @returns {{ arquivo: string, tipo: string, formato: string } | null} */
+  atual(telaPedida) {
+    const tela = exigirTelaDoLogo(telaPedida);
+    const conhecido = FORMATOS_ACEITOS.find((aceito) => aceito.formato === this.dadosDa(tela)?.formato);
+    const arquivo = this.arquivoDa(tela);
+    if (!conhecido || !fs.existsSync(arquivo)) return null;
+    return { arquivo, tipo: conhecido.tipo, formato: conhecido.formato };
   }
 
-  /** A versão no endereço faz as telas buscarem o logo novo assim que ele muda. @returns {string | null} */
-  endereco() {
-    const versao = this.configuracoes.lerValor('logo_versao');
-    return versao && this.atual() ? `/marca/logo-da-clinica?v=${versao}` : null;
+  /** A versão no endereço faz as telas buscarem o logo novo assim que ele muda. @param {unknown} [telaPedida] @returns {string | null} */
+  endereco(telaPedida) {
+    const tela = exigirTelaDoLogo(telaPedida);
+    const dados = this.dadosDa(tela);
+    if (!dados || !this.atual(tela)) return null;
+    return `/marca/logo-da-clinica${tela === GERAL ? '' : `/${tela}`}?v=${dados.versao}`;
+  }
+
+  /** O logo de cada tela já resolvido: o próprio, ou o geral. @returns {Record<string, string | null>} */
+  enderecosDasTelas() {
+    const geral = this.endereco();
+    return Object.fromEntries(TELAS_COM_LOGO.map((tela) => [tela, this.endereco(tela) ?? geral]));
+  }
+
+  /** Só as telas com logo próprio (para o painel mostrar "usar o geral"). @returns {Record<string, string>} */
+  proprios() {
+    return Object.fromEntries(TELAS_COM_LOGO.map((tela) => [tela, this.endereco(tela)]).filter(([, endereco]) => endereco));
   }
 }
 
-module.exports = { LogoDaClinica, TAMANHO_MAXIMO_BYTES };
+module.exports = { LogoDaClinica, TAMANHO_MAXIMO_BYTES, TELAS_COM_LOGO, exigirTelaDoLogo };

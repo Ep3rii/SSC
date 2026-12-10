@@ -28,6 +28,8 @@ const CONFIGURACOES_PADRAO = {
   // mantidas pelo próprio SSC; nunca vindas do formulário de configurações
   atualizacao_dispensada: '',
   logo_versao: '',
+  // logos próprios de cada tela: { tv: { versao, formato }, ... } (LogoDaClinica)
+  logos_das_telas: '{}',
   logo_formato: '',
 };
 

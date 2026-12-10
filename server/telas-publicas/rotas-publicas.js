@@ -28,6 +28,8 @@ function criarRotaDeConfiguracaoPublica({ configuracoes, httpsDaClinica, ambient
       primeiro_acesso: primeiroAcesso.estaPendente(),
       https: portaHttps ? { porta: portaHttps } : null,
       logo_da_clinica: logoDaClinica.endereco(),
+      // cada tela usa o próprio logo, ou o geral
+      logos: logoDaClinica.enderecosDasTelas(),
       tipos_de_senha: tiposDeSenha.listar({ incluirInativos: false }).map(tipoParaOTotem),
     });
   });

@@ -10,7 +10,7 @@ const PALETAS_PARA_O_PAINEL = Object.entries(PALETAS_PRONTAS).map(([id, paleta])
 const { validarConfiguracoes } = require('./validar-configuracoes');
 
 /** @param {Componentes} componentes @returns {TipoRouter} */
-function criarRotasDeConfiguracoes({ ambiente, auditoria, backup, configuracoes, controleDeAcesso, manutencao, notificador }) {
+function criarRotasDeConfiguracoes({ ambiente, auditoria, backup, configuracoes, controleDeAcesso, logoDaClinica, manutencao, notificador }) {
   const rotas = Router();
 
   rotas.get('/api/admin/config', controleDeAcesso.exigirPerfil('admin'), (requisicao, resposta) => {
@@ -18,7 +18,8 @@ function criarRotasDeConfiguracoes({ ambiente, auditoria, backup, configuracoes,
     const salvas = configuracoes.ler();
     // _tema.ajustes: cores escurecidas para manter a leitura, mostradas como aviso no painel
     const tema = { ajustes: gerarTemaDaClinica(salvas).ajustes };
-    resposta.json({ ...salvas, _versao: ambiente.versao, _backup: situacaoDoBackup, _tema: tema, _paletas: PALETAS_PARA_O_PAINEL });
+    const logos = { geral: logoDaClinica.endereco(), telas: logoDaClinica.proprios() };
+    resposta.json({ ...salvas, _versao: ambiente.versao, _backup: situacaoDoBackup, _tema: tema, _paletas: PALETAS_PARA_O_PAINEL, _logos: logos });
   });
 
   rotas.put('/api/admin/config', controleDeAcesso.exigirPerfil('admin'), (requisicao, resposta) => {

@@ -58,7 +58,7 @@ async function carregarConfiguracao() {
     /** @type {{ nome_clinica: string, tv_voz: boolean, logo_da_clinica: string | null }} */
     const publica = await chamarApi('/config');
     // na primeira carga as cores já vieram com a página; depois, só recarrega quando a configuração muda
-    aplicarMarcaDaClinica(publica, { recarregarCores: configuracao.carregada });
+    aplicarMarcaDaClinica(publica, { tela: 'tv', recarregarCores: configuracao.carregada });
     configuracao.carregada = true;
     configuracao.vozLigada = publica.tv_voz;
     elemento('#nome-clinica').textContent = publica.nome_clinica;

@@ -146,6 +146,8 @@ export interface Configuracoes {
   /** hash curto do logo da clínica; vazio = sem logo */
   logo_versao: string;
   logo_formato: string;
+  /** JSON com os logos próprios de cada tela: { tv: { versao, formato } } */
+  logos_das_telas: string;
 }
 
 /** Cores das telas, já com os tons derivados, e o que foi ajustado para manter a leitura. */

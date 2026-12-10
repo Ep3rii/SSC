@@ -36,7 +36,7 @@ export function mostrarNomeDaClinica(opcoes = {}) {
   const nome = estadoDoPainel.configuracao.nome_clinica || 'SSC';
   elemento('#app-clinica').textContent = nome;
   elemento('#topo-clinica').textContent = nome;
-  aplicarMarcaDaClinica(estadoDoPainel.configuracao, opcoes);
+  aplicarMarcaDaClinica(estadoDoPainel.configuracao, { ...opcoes, tela: 'painel' });
 }
 
 /** @returns {void} */

@@ -2,7 +2,10 @@
 /** @import { Componentes } from '../aplicacao/compor-componentes' */
 const express = require('express');
 const { cssDoTema, gerarTemaDaClinica } = require('./tema-da-clinica');
-const { TAMANHO_MAXIMO_BYTES } = require('./logo-da-clinica');
+const { TAMANHO_MAXIMO_BYTES, TELAS_COM_LOGO, exigirTelaDoLogo } = require('./logo-da-clinica');
+
+/** @param {unknown} tela @returns {string} para a auditoria */
+const qualLogo = (tela) => (exigirTelaDoLogo(tela) === 'geral' ? 'logo geral' : `logo da tela ${String(tela)}`);
 
 /** Aberto direto no navegador, um SVG seria uma página: nada de script, nada vindo de fora. */
 const CSP_DO_LOGO_SVG = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox";
@@ -17,8 +20,10 @@ function criarRotasDeAparencia({ auditoria, configuracoes, controleDeAcesso, log
     resposta.type('text/css').set('Cache-Control', 'no-cache').send(cssDoTema(gerarTemaDaClinica(configuracoes.ler())));
   });
 
-  rotas.get('/marca/logo-da-clinica', (requisicao, resposta) => {
-    const logo = logoDaClinica.atual();
+  // geral em /marca/logo-da-clinica; o próprio de uma tela em /marca/logo-da-clinica/<tela>
+  rotas.get(['/marca/logo-da-clinica', '/marca/logo-da-clinica/:tela'], (requisicao, resposta) => {
+    const tela = String(requisicao.params.tela ?? '');
+    const logo = tela && !TELAS_COM_LOGO.includes(tela) ? null : logoDaClinica.atual(tela);
     if (!logo) {
       resposta.status(404).end();
       return;
@@ -30,17 +35,19 @@ function criarRotasDeAparencia({ auditoria, configuracoes, controleDeAcesso, log
   // o corpo é a imagem em si; o tamanho e o formato real são conferidos por LogoDaClinica
   const corpoDaImagem = express.raw({ type: () => true, limit: TAMANHO_MAXIMO_BYTES + 1 });
   rotas.post('/api/admin/aparencia/logo', somenteAdmin, corpoDaImagem, (requisicao, resposta) => {
-    logoDaClinica.salvar(Buffer.isBuffer(requisicao.body) ? requisicao.body : Buffer.alloc(0));
-    auditoria.registrarDaRequisicao(requisicao, 'logo_alterado', 'logo da clínica enviado');
+    const { tela } = requisicao.query;
+    logoDaClinica.salvar(Buffer.isBuffer(requisicao.body) ? requisicao.body : Buffer.alloc(0), tela);
+    auditoria.registrarDaRequisicao(requisicao, 'logo_alterado', `${qualLogo(tela)} enviado`);
     notificador.configuracoesAlteradas();
-    resposta.json({ logo_da_clinica: logoDaClinica.endereco() });
+    resposta.json({ logo_da_clinica: logoDaClinica.endereco(), logos: logoDaClinica.enderecosDasTelas(), proprios: logoDaClinica.proprios() });
   });
 
   rotas.delete('/api/admin/aparencia/logo', somenteAdmin, (requisicao, resposta) => {
-    logoDaClinica.remover();
-    auditoria.registrarDaRequisicao(requisicao, 'logo_alterado', 'logo da clínica removido');
+    const { tela } = requisicao.query;
+    logoDaClinica.remover(tela);
+    auditoria.registrarDaRequisicao(requisicao, 'logo_alterado', `${qualLogo(tela)} removido`);
     notificador.configuracoesAlteradas();
-    resposta.json({ logo_da_clinica: null });
+    resposta.json({ logo_da_clinica: logoDaClinica.endereco(), logos: logoDaClinica.enderecosDasTelas(), proprios: logoDaClinica.proprios() });
   });
 
   return rotas;

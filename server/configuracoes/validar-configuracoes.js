@@ -18,7 +18,7 @@ const CAMPOS_DE_COR = [
   { chave: 'cor_principal', nome: 'Cor primária' }, { chave: 'cor_destaque', nome: 'Cor secundária' }, { chave: 'cor_terciaria', nome: 'Cor terciária' },
 ];
 /** Só o envio do logo e o "Agora não" do aviso de versão mudam estas chaves. */
-const CHAVES_INTERNAS = ['logo_versao', 'logo_formato', 'atualizacao_dispensada'];
+const CHAVES_INTERNAS = ['logo_versao', 'logo_formato', 'logos_das_telas', 'atualizacao_dispensada'];
 
 /** As cores vão para uma folha de estilo: só #RRGGBB, nada que possa virar CSS. @param {CorpoDaRequisicao} corpo @returns {void} */
 function validarCores(corpo) {

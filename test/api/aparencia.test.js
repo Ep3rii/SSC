@@ -11,8 +11,8 @@ const servidor = new ServidorDeTeste(4141);
 let token = '';
 const pedir = (metodo, caminho, corpo) => servidor.pedir(metodo, caminho, { token, corpo });
 
-/** @param {Buffer | string} conteudo @param {string} tipo @param {string} [comToken] */
-const enviarLogo = (conteudo, tipo, comToken = token) => fetch(`${servidor.base}/api/admin/aparencia/logo`, {
+/** @param {Buffer | string} conteudo @param {string} tipo @param {string} [comToken] @param {string} [tela] logo próprio de uma tela */
+const enviarLogo = (conteudo, tipo, comToken = token, tela = '') => fetch(`${servidor.base}/api/admin/aparencia/logo${tela ? `?tela=${tela}` : ''}`, {
   method: 'POST', headers: { 'Content-Type': tipo, Authorization: `Bearer ${comToken}` }, body: conteudo,
 });
 const temaAtual = async () => (await fetch(`${servidor.base}/aparencia.css`)).text();
@@ -123,4 +123,28 @@ test('logo em SVG exportado pelo Illustrator (com DOCTYPE simples e comentário)
     + '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n'
     + '<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>\n';
   assert.equal((await enviarLogo(doIllustrator, 'image/svg+xml')).status, 200);
+});
+
+/** Outro PNG válido (2×1 px): o logo próprio de uma tela, diferente do geral. */
+const PNG_DA_TV = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQv8BD/kD/YURmXYAAAAASUVORK5CYII=', 'base64');
+
+test('logo por tela: a tela com logo próprio usa o dela; as outras usam o geral', async () => {
+  await enviarLogo(PNG, 'image/png');
+  assert.equal((await enviarLogo(PNG_DA_TV, 'image/png', token, 'tv')).status, 200);
+  const { logo_da_clinica: geral, logos } = (await servidor.pedir('GET', '/api/config')).corpo;
+  assert.match(logos.tv, /^\/marca\/logo-da-clinica\/tv\?v=[0-9a-f]+$/);
+  assert.deepEqual(Buffer.from(await (await fetch(servidor.base + logos.tv)).arrayBuffer()), PNG_DA_TV);
+  for (const tela of ['painel', 'totem', 'inicio', 'impressao']) assert.equal(logos[tela], geral, tela);
+  const { _logos: proprios } = (await pedir('GET', '/api/admin/config')).corpo;
+  assert.deepEqual(Object.keys(proprios.telas), ['tv']);
+  // "usar o geral": a TV volta ao logo geral
+  assert.equal((await pedir('DELETE', '/api/admin/aparencia/logo?tela=tv')).status, 200);
+  assert.equal((await servidor.pedir('GET', '/api/config')).corpo.logos.tv, geral);
+  assert.equal((await fetch(`${servidor.base}/marca/logo-da-clinica/tv`)).status, 404);
+});
+
+test('logo por tela: tela desconhecida é recusada, e o SVG passa pela mesma conferência', async () => {
+  assert.equal((await enviarLogo(PNG, 'image/png', token, 'cozinha')).status, 400);
+  assert.equal((await enviarLogo('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>', 'image/svg+xml', token, 'totem')).status, 400);
+  assert.equal((await fetch(`${servidor.base}/marca/logo-da-clinica/..%2F..%2Fssc.db`)).status, 404);
 });

@@ -22,7 +22,7 @@ async function carregarConfiguracao() {
   try {
     /** @type {{ nome_clinica: string, totem_mensagem: string, totem_impressao: boolean, logo_da_clinica: string | null, tipos_de_senha: [] }} */
     const publica = await chamarApi('/config');
-    aplicarMarcaDaClinica(publica, { recarregarCores: configuracao.carregada });
+    aplicarMarcaDaClinica(publica, { tela: 'totem', recarregarCores: configuracao.carregada });
     configuracao.carregada = true;
     // um paciente no meio da escolha não vê os botões mudarem: a troca espera a volta ao início
     if (!tela.ocupada()) desenharOpcoesDoTotem(publica.tipos_de_senha);
