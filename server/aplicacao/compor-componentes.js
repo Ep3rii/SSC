@@ -1,5 +1,6 @@
 /** @import { BancoDeDados } from '../banco/banco-de-dados' */
 /** @import { Ambiente, Logger, NotificadorDasTelas, Relogio } from '../tipos' */
+const fs = require('node:fs');
 const path = require('node:path');
 const { RepositorioDeAgendamentos } = require('../agendamentos/repositorio-de-agendamentos');
 const { LogoDaClinica } = require('../aparencia/logo-da-clinica');
@@ -19,6 +20,10 @@ const { BackupDiario } = require('../manutencao/backup-diario');
 const { ManutencaoPeriodica } = require('../manutencao/manutencao-periodica');
 const { RepositorioDeProfissionais } = require('../profissionais/repositorio-de-profissionais');
 const { descobrirIpDaRota, listarEnderecosDoServidor, listarIpsDaMaquina } = require('../rede/enderecos-do-servidor');
+const { executarProcesso } = require('../rede/executar-processo');
+const { GerenteDoIp } = require('../rede/gerente-do-ip');
+const { RedeSimulada } = require('../rede/rede-simulada');
+const { ScriptDeRedeDoWindows } = require('../rede/script-de-rede-do-windows');
 const { VigiaDoIp } = require('../rede/vigia-do-ip');
 const { RepositorioDeSenhas } = require('../senhas/repositorio-de-senhas');
 const { RepositorioDeTiposDeSenha } = require('../tipos-de-senha/repositorio-de-tipos-de-senha');
@@ -26,6 +31,17 @@ const { ServicoDeSenhas } = require('../senhas/servico-de-senhas');
 const { RepositorioDeUsuarios } = require('../usuarios/repositorio-de-usuarios');
 
 /** @typedef {{ ambiente: Ambiente, banco: BancoDeDados, logger: Logger, notificador: NotificadorDasTelas, relogio: Relogio }} Base */
+
+/** Rede do servidor: o rede.ps1 no Windows instalado, a simulação nos testes, ou nada (Linux). @param {Ambiente} ambiente */
+function scriptDeRedeDoAmbiente(ambiente) {
+  const arquivoDeEstado = path.join(ambiente.pastaDeDados, 'rede.json');
+  if (ambiente.redeSimulada) return new RedeSimulada({ arquivoDeEstado });
+  if (!ambiente.scriptDeRede) return null;
+  return new ScriptDeRedeDoWindows({
+    caminhoDoScript: ambiente.scriptDeRede, arquivoDeEstado, pastaDeTrabalho: ambiente.pastaDeDados, executarProcesso,
+    powershell: ambiente.powershell,
+  });
+}
 /** @typedef {ReturnType<typeof comporComponentes>} Componentes */
 
 /**
@@ -60,6 +76,10 @@ function comporComponentes(base) {
     servicoDeLogin: new ServicoDeLogin({ limiteDeTentativas, usuarios }),
     tiposDeSenha: new RepositorioDeTiposDeSenha({ banco }),
     vigiaDoIp: new VigiaDoIp({ configuracoes, listarIps: listarIpsDaMaquina, descobrirIpDaRota }),
+    gerenteDoIp: new GerenteDoIp({
+      script: scriptDeRedeDoAmbiente(ambiente), descobrirIp: descobrirIpDaRota, relogio, logger, auditoria, notificador,
+      estadoFixado: { existe: () => fs.existsSync(path.join(ambiente.pastaDeDados, 'rede.json')) },
+    }),
   };
 }
 

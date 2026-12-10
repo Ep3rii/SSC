@@ -206,6 +206,57 @@ export interface AlertaDeIp {
   atual: string;
 }
 
+/** Rede principal do servidor, como o rede.ps1 a descreve. */
+export interface DescricaoDaRede {
+  nome: string;
+  ip: string;
+  gateway: string;
+  /** recebe o IP do roteador (automático) */
+  dhcp: boolean;
+  /** VPN, WSL, máquina virtual: não se fixa por aqui */
+  virtual: boolean;
+  semFio: boolean;
+}
+
+export interface LeituraDaRede {
+  rede: DescricaoDaRede | null;
+  erro: string | null;
+}
+
+/** Código de saída do rede.ps1 (0 certo, 1 falhou, 2 não se aplica, 3 falhou e foi desfeito) e a mensagem dele. */
+export interface ResultadoDoScriptDeRede {
+  codigo: number;
+  mensagem: string;
+}
+
+/** Quem lê e muda a rede: o rede.ps1 no Windows, ou a simulação dos testes. */
+export interface ScriptDeRede {
+  ler(): Promise<LeituraDaRede>;
+  fixar(ipEsperado: string): Promise<ResultadoDoScriptDeRede>;
+  voltarAoAutomatico(): Promise<ResultadoDoScriptDeRede>;
+}
+
+export interface OperacaoDeIp {
+  acao: 'fixar' | 'automatico';
+  situacao: 'andamento' | 'ok' | 'falhou' | 'nao_aplicavel' | 'desfeito';
+  mensagem: string;
+  /** ISO 8601 */
+  inicio: string;
+}
+
+/** O que a seção Rede das Configurações mostra. */
+export interface SituacaoDoIp {
+  /** false fora do Windows instalado: a rede não é mudada pelo painel */
+  suportado: boolean;
+  rede: DescricaoDaRede | null;
+  fixadoPeloSsc: boolean;
+  podeFixar: boolean;
+  operacao: OperacaoDeIp | null;
+  erro: string | null;
+  /** o IP que a TV e o totem usam, também quando a rede não é mudada pelo painel */
+  ipDoServidor: string | null;
+}
+
 export interface Ambiente {
   pastaDeDados: string;
   pastaDeBackup: string;
@@ -218,6 +269,11 @@ export interface Ambiente {
   senhaInicial: string | null;
   portasDedicadas: { tela: string; porta: number }[];
   versao: string;
+  /** caminho do rede.ps1 (só no Windows instalado) */
+  scriptDeRede: string | null;
+  redeSimulada: boolean;
+  /** Windows PowerShell 5.1 de 64 bits, que roda o rede.ps1 */
+  powershell: string;
 }
 
 declare global {

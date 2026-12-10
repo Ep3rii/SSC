@@ -118,3 +118,14 @@ export interface GrupoDoMenu {
 export type AcaoDeClique = (dados: DOMStringMap, elemento: HTMLElement) => void;
 export type DadosDoFormulario = Record<string, string | boolean>;
 
+
+/** Configurações › Rede (GET /api/admin/rede/ip). Mesmo formato de SituacaoDoIp em server/tipos.d.ts. */
+export interface SituacaoDoIp {
+  suportado: boolean;
+  rede: { nome: string; ip: string; gateway: string; dhcp: boolean; virtual: boolean; semFio: boolean } | null;
+  fixadoPeloSsc: boolean;
+  podeFixar: boolean;
+  operacao: { acao: 'fixar' | 'automatico'; situacao: 'andamento' | 'ok' | 'falhou' | 'nao_aplicavel' | 'desfeito'; mensagem: string; inicio: string } | null;
+  erro: string | null;
+  ipDoServidor: string | null;
+}

@@ -12,8 +12,32 @@ function lerTlsProprio({ SSC_TLS_CERT: arquivoDoCertificado, SSC_TLS_KEY: arquiv
   return { cert: fs.readFileSync(arquivoDoCertificado), key: fs.readFileSync(arquivoDaChave) };
 }
 
-/** @param {NodeJS.ProcessEnv} variaveis @returns {Ambiente} */
-function lerAmbiente(variaveis) {
+/**
+ * O instalador do Windows deixa o rede.ps1 em C:\SSC, ao lado da pasta app: só lá o painel muda a rede.
+ * @param {NodeJS.Platform} sistema
+ * @returns {string | null}
+ */
+function localizarScriptDeRede(sistema) {
+  const caminho = path.join(RAIZ_DO_PROJETO, '..', 'rede.ps1');
+  return sistema === 'win32' && fs.existsSync(caminho) ? caminho : null;
+}
+
+/**
+ * Como o painel lê e muda a rede do servidor (Configurações › Rede).
+ * @param {NodeJS.ProcessEnv} variaveis @param {NodeJS.Platform} sistema
+ * @returns {Pick<Ambiente, 'scriptDeRede' | 'redeSimulada' | 'powershell'>}
+ */
+function lerRedeDoServidor(variaveis, sistema) {
+  return {
+    scriptDeRede: localizarScriptDeRede(sistema),
+    // testes e demonstração: a seção Rede funciona sem mexer na rede de verdade
+    redeSimulada: variaveis.SSC_REDE_SIMULADA === '1',
+    powershell: path.join(variaveis.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+  };
+}
+
+/** @param {NodeJS.ProcessEnv} variaveis @param {NodeJS.Platform} [sistema] @returns {Ambiente} */
+function lerAmbiente(variaveis, sistema = process.platform) {
   const pastaDeDados = variaveis.SSC_DATA_DIR || path.join(RAIZ_DO_PROJETO, 'data');
   const tlsProprio = lerTlsProprio(variaveis);
   return {
@@ -28,6 +52,7 @@ function lerAmbiente(variaveis) {
     senhaInicial: variaveis.SSC_SENHA_INICIAL || null,
     portasDedicadas: TELAS_COM_PORTA_DEDICADA.map(([variavel, tela]) => ({ tela, porta: Number(variaveis[variavel]) })).filter(({ porta }) => porta),
     versao,
+    ...lerRedeDoServidor(variaveis, sistema),
   };
 }
 

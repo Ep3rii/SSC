@@ -90,7 +90,7 @@ O SSC aparece em **Configurações › Aplicativos**, de onde pode ser desinstal
 
 #### IP do servidor
 
-O mais seguro é **reservar o IP no roteador** (reserva de DHCP). A opção *Manter sempre este IP* fixa no Windows o IP que o computador tem na hora da instalação, então instale com ele já ligado à rede principal da clínica. Se a rede não voltar depois da mudança, o instalador desfaz. Se a clínica trocar de roteador, use *Menu Iniciar › SSC › Voltar ao IP automático*. O desinstalador também volta ao automático.
+O mais seguro é **reservar o IP no roteador** (reserva de DHCP). A opção *Manter sempre este IP* fixa no Windows o IP que o computador tem na hora da instalação, então instale com ele já ligado à rede principal da clínica. Se a rede não voltar depois da mudança, o instalador desfaz. Depois da instalação, as duas opções ficam no painel, em **Configurações › Rede** (só para o administrador, com a senha confirmada e registro na auditoria): *Manter sempre este IP* e, se a clínica trocar de roteador, *Voltar ao IP automático*. O atalho *Menu Iniciar › SSC › Voltar ao IP automático* continua valendo, e o desinstalador também volta ao automático. No Linux, a seção mostra o IP do servidor para ser reservado no roteador.
 
 Se o IP do servidor mudar, o painel avisa o administrador e mostra os endereços novos.
 
@@ -129,7 +129,7 @@ Cada instalação gera uma **senha inicial aleatória** para o usuário **`admin
 
 Entre no painel com esse usuário e senha. O sistema **obriga** a criar uma senha nova (mínimo de 8 caracteres, com letras e números) e então apaga o `PRIMEIRO-ACESSO.txt`. Enquanto isso não acontece, a tela de login mostra onde encontrar a senha inicial. Depois:
 
-1. **Configurações**: nome da clínica, **aparência** (logo e paleta de cores), como o nome do paciente aparece na TV e os horários da agenda.
+1. **Configurações**: nome da clínica, **aparência** (logo e paleta de cores), como o nome do paciente aparece na TV, os horários da agenda e a **rede** (IP do servidor; no Windows, manter o IP fixo).
 2. **Guichês e consultórios**: cadastre os guichês e consultórios com os nomes que devem aparecer na TV. A instalação começa sem nenhum.
 3. **Tipos de senha**: os botões do totem. Já vêm **Atendimento Normal** (N) e **Preferencial** (P); acrescente outros, como Exames (E) ou Retorno (R), cada um com a sua letra e, se quiser, a sua cor no totem (de uma lista de cores sempre legíveis).
 4. **Profissionais**: cadastre médicos, dentistas e outros profissionais, cada um com o seu consultório. Isso é necessário para a agenda.

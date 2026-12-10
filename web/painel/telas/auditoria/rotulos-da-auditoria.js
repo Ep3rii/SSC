@@ -12,6 +12,9 @@ export const ROTULO_DA_ACAO = {
   agendamento_criado: 'Marcou consulta', agendamento_alterado: 'Alterou consulta', agendamento_status: 'Mudou situação da consulta', agendamento_checkin: 'Fez check-in',
   servidor_iniciado: 'Servidor iniciado', backup: 'Backup automático', anonimizacao: 'Anonimização (LGPD)', certificado_emitido: 'Certificado HTTPS emitido',
   ip_alterado: 'IP do servidor mudou', ip_confirmado: 'Confirmou o novo IP do servidor',
+  ip_fixado: 'Fixou o IP do servidor', ip_fixar_falhou: 'Não conseguiu fixar o IP do servidor',
+  ip_automatico: 'Voltou o servidor ao IP automático', ip_automatico_falhou: 'Não conseguiu voltar ao IP automático',
+  ip_senha_incorreta: 'Senha incorreta ao mudar a rede',
   auditoria_exportada: 'Exportou a auditoria', auditoria_verificada: 'Verificou a integridade da auditoria',
 };
 

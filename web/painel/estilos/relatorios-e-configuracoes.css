@@ -45,3 +45,18 @@
 .bloco-backup { display: flex; flex-direction: column; gap: .45rem; }
 .bloco-backup strong { font-weight: 500; color: var(--marinho); }
 .caminho-backup { display: block; padding: .5rem .7rem; border-radius: .5rem; background: var(--nevoa); overflow-x: auto; white-space: nowrap; font-size: .85rem; }
+
+/* Configurações › Rede */
+.secao-rede { display: flex; flex-direction: column; gap: .8rem; margin-top: 1.6rem; }
+.secao-rede h2 { font-size: 1.05rem; }
+.conteudo-da-rede { display: flex; flex-direction: column; gap: .8rem; }
+.dados-da-rede { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: .6rem 2rem; margin: 0; }
+.dados-da-rede dt { font-size: .8rem; font-weight: 500; color: var(--cinza); }
+.dados-da-rede dd { margin: .15rem 0 0; color: var(--marinho); overflow-wrap: anywhere; }
+.dados-da-rede strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.situacao-da-rede { color: var(--marinho); }
+.resultado-da-rede { padding: .7rem 1rem; border-radius: var(--raio-pequeno); line-height: 1.5; }
+.resultado-da-rede.ok { background: var(--verde-claro); color: var(--verde-texto-claro); }
+.resultado-da-rede.erro { background: var(--perigo-claro); color: var(--perigo); }
+.aplicando-rede { padding: .7rem 1rem; border-radius: var(--raio-pequeno); background: var(--azul-claro); color: var(--marinho); line-height: 1.5; }
+.acoes-da-rede { display: flex; flex-wrap: wrap; gap: .6rem; }

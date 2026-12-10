@@ -11,9 +11,10 @@ const PRAZO_PARA_INICIAR_MS = 20_000;
 
 /** Servidor real em processo separado, com banco temporário: os testes só enxergam HTTP e o arquivo do banco. */
 class ServidorDeTeste {
-  /** @param {number} porta */
-  constructor(porta) {
+  /** @param {number} porta @param {{ variaveis?: Record<string, string> }} [opcoes] variáveis extras (ex.: SSC_REDE_SIMULADA) */
+  constructor(porta, { variaveis = {} } = {}) {
     this.porta = porta;
+    this.variaveis = variaveis;
     this.portaHttps = porta + 1;
     this.base = `http://127.0.0.1:${porta}`;
     this.pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'ssc-teste-'));
@@ -26,7 +27,7 @@ class ServidorDeTeste {
       cwd: RAIZ_DO_PROJETO,
       env: {
         ...process.env, SSC_DATA_DIR: this.pasta, PORT: String(this.porta), HOST: '127.0.0.1',
-        SSC_HTTPS: 'auto', SSC_PORTA_HTTPS: String(this.portaHttps), SSC_SENHA_INICIAL: SENHA_INICIAL,
+        SSC_HTTPS: 'auto', SSC_PORTA_HTTPS: String(this.portaHttps), SSC_SENHA_INICIAL: SENHA_INICIAL, ...this.variaveis,
       },
     });
     this.processo.stdout.on('data', (trecho) => { this.saida += trecho; });

@@ -9,9 +9,9 @@ const CANAL_DO_NAVEGADOR = process.env.SSC_NAVEGADOR || 'chrome';
  * qualquer erro de JavaScript ou violação de CSP faz o teste falhar.
  */
 class PainelNoNavegador {
-  /** @param {number} porta */
-  constructor(porta) {
-    this.servidor = new ServidorDeTeste(porta);
+  /** @param {number} porta @param {{ variaveis?: Record<string, string> }} [opcoes] variáveis extras do servidor */
+  constructor(porta, opcoes = {}) {
+    this.servidor = new ServidorDeTeste(porta, opcoes);
     /** @type {string[]} */
     this.errosDaPagina = [];
   }
