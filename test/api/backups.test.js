@@ -60,6 +60,19 @@ test('restaurar: pede a senha, volta os dados, guarda o estado de antes e todos 
   assert.deepEqual(await nomesDosLocais(), ['Guichê 1', 'Consultório criado depois']);
 });
 
+test('backup com a senha antiga do administrador: quem restaura continua entrando com a senha de agora', async () => {
+  const { corpo: { nome } } = await pedir('POST', '/api/admin/backups');
+  const novaSenha = 'Outra-Senha-2027';
+  await pedir('POST', '/api/auth/trocar-senha', { atual: SENHA_DO_ADMIN, nova: novaSenha });
+  token = await servidor.entrar('admin', novaSenha);
+  assert.equal((await pedir('POST', `/api/admin/backups/${nome}/restaurar`, { senha: novaSenha })).status, 200);
+  token = await servidor.entrar('admin', novaSenha);
+  assert.ok(token, 'a senha de agora continua valendo depois da restauração');
+  // volta à senha dos outros testes
+  await pedir('POST', '/api/auth/trocar-senha', { atual: novaSenha, nova: SENHA_DO_ADMIN });
+  token = await servidor.entrar('admin', SENHA_DO_ADMIN);
+});
+
 test('enviar arquivo: um backup do SSC entra na lista como "enviado"; outro arquivo é recusado', async () => {
   const { corpo: { nome } } = await pedir('POST', '/api/admin/backups');
   const conteudo = Buffer.from(await (await baixar(nome)).arrayBuffer());

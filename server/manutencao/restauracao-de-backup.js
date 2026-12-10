@@ -4,6 +4,8 @@ const fs = require('node:fs');
 const { ErroHttp } = require('../comum/erro-http');
 const { conferirBackup } = require('./lista-de-backups');
 
+/** @typedef {{ usuario: string, nome: string, senhaHash: string }} QuemRestaura */
+
 /**
  * Troca o banco em uso por um backup, sem reiniciar o servidor. Antes, guarda o estado atual como backup
  * de segurança (dá para desfazer pelo painel); se o banco restaurado não abrir, volta ao de antes.
@@ -20,8 +22,12 @@ class RestauracaoDeBackup {
     this.abrirBancoEm = abrirBancoEm;
   }
 
-  /** @param {string} nome um backup da lista @returns {{ seguranca: string }} nome da cópia do estado de antes */
-  restaurar(nome) {
+  /**
+   * @param {string} nome um backup da lista
+   * @param {QuemRestaura} administrador quem pediu: continua entrando com a senha de agora
+   * @returns {{ seguranca: string }} nome da cópia do estado de antes
+   */
+  restaurar(nome, administrador) {
     const origem = this.lista.caminhoDe(nome);
     const problema = conferirBackup(origem);
     if (problema) throw new ErroHttp(400, problema);
@@ -34,7 +40,22 @@ class RestauracaoDeBackup {
     }
     // sessões guardadas no backup não valem: todos entram de novo
     this.banco.executar('DELETE FROM sessoes');
+    this.manterAcesso(administrador);
     return { seguranca };
+  }
+
+  /**
+   * Um backup antigo traz as senhas de antes (até a senha inicial da instalação): quem restaurou ficaria
+   * de fora. A conta dele no banco restaurado recebe a senha de agora e volta a ser administrador ativo.
+   * @param {QuemRestaura} administrador
+   * @returns {void}
+   */
+  manterAcesso({ usuario, nome, senhaHash }) {
+    const { alteradas } = this.banco.executar(
+      "UPDATE usuarios SET senha_hash = ?, perfil = 'admin', ativo = 1, trocar_senha = 0 WHERE usuario = ?", senhaHash, usuario,
+    );
+    if (alteradas) return;
+    this.banco.executar("INSERT INTO usuarios (nome, usuario, senha_hash, perfil, trocar_senha) VALUES (?, ?, ?, 'admin', 0)", nome, usuario, senhaHash);
   }
 
   /** @param {string} origem @returns {void} */

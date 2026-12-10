@@ -132,7 +132,7 @@ Com o HTTPS confiável, o painel, a TV e o totem podem ser **instalados como apl
 
 ## 4. Restaurar um backup
 
-**Pelo painel (recomendado):** em *Configurações › Backups*, o administrador clica em **Restaurar** no backup desejado e confirma a própria senha. Um backup guardado fora do servidor entra pela opção **Enviar um backup**: o SSC confere se é um banco do SSC íntegro, com administrador, e o coloca na lista. Antes de restaurar, o SSC guarda os dados de agora como um backup **Antes da restauração** (para desfazer, restaure esse). Depois, todos os computadores precisam entrar de novo. Tudo fica registrado na auditoria.
+**Pelo painel (recomendado):** em *Configurações › Backups*, o administrador clica em **Restaurar** no backup desejado e confirma a própria senha. Um backup guardado fora do servidor entra pela opção **Enviar um backup**: o SSC confere se é um banco do SSC íntegro, com administrador, e o coloca na lista. Antes de restaurar, o SSC guarda os dados de agora como um backup **Antes da restauração** (para desfazer, restaure esse). Depois, todos os computadores precisam entrar de novo: quem restaurou continua com a própria senha (mesmo que o backup seja de antes dela), e os outros usuários voltam às senhas da época do backup. Tudo fica registrado na auditoria.
 
 **À mão** (se o painel não abrir):
 

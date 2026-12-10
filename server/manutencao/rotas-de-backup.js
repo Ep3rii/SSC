@@ -42,7 +42,8 @@ function criarRotasDeBackup({ ambiente, auditoria, controleDeAcesso, listaDeBack
     exigirSenhaConfirmada(requisicao, corpoDaRequisicao(requisicao).senha, {
       usuarios, auditoria, acaoNegada: 'backup_senha_incorreta', mensagem: 'Para restaurar um backup, confirme a sua senha de administrador.',
     });
-    const { seguranca } = restauracaoDeBackup.restaurar(nome);
+    const { usuario, nome: nomeDoAdministrador, senha_hash: senhaHash } = usuarios.exigirPorId(requisicao.usuario.id);
+    const { seguranca } = restauracaoDeBackup.restaurar(nome, { usuario, nome: nomeDoAdministrador, senhaHash });
     // gravado já no banco restaurado, que é o que segue em uso
     auditoria.registrarDaRequisicao(requisicao, 'backup_restaurado', `${nome} (o estado de antes ficou em ${seguranca})`);
     notificador.configuracoesAlteradas();

@@ -21,6 +21,9 @@ function instalacao() {
 }
 
 const nomesDosLocais = (banco) => banco.buscarTodos('SELECT nome FROM locais ORDER BY id').map(({ nome }) => nome);
+/** Quem restaura: o administrador logado, com a senha (hash) de agora. */
+const ADMINISTRADOR = { usuario: 'admin', nome: 'Administrador', senhaHash: 'hash-de-hoje' };
+const senhaNoBanco = (banco, usuario) => banco.buscarUm('SELECT senha_hash, perfil, ativo, trocar_senha FROM usuarios WHERE usuario = ?', usuario);
 
 test('backup manual entra na lista com data, tamanho e tipo; nomes fora do padrão não são aceitos', () => {
   const { lista, apagar } = instalacao();
@@ -56,13 +59,13 @@ test('restaurar volta os dados do backup, guarda antes o estado atual e encerra 
   const nome = lista.fazerManual();
   banco.executar("INSERT INTO locais (nome, tipo) VALUES ('Consultório depois do backup', 'consultorio')");
   banco.executar("INSERT INTO sessoes (token, usuario_id) VALUES ('abc', 1)");
-  const { seguranca } = restauracao.restaurar(nome);
+  const { seguranca } = restauracao.restaurar(nome, ADMINISTRADOR);
   assert.deepEqual(nomesDosLocais(banco), ['Guichê 1']);
   assert.equal(banco.contar('SELECT COUNT(*) AS total FROM sessoes'), 0);
   assert.match(seguranca, /^ssc-2026-12-09-210530-antes-da-restauracao\.db$/);
   assert.equal(lista.listar().find((item) => item.nome === seguranca)?.tipo, 'seguranca');
   // a cópia de segurança tem o estado de antes: dá para desfazer a restauração
-  restauracao.restaurar(seguranca);
+  restauracao.restaurar(seguranca, ADMINISTRADOR);
   assert.deepEqual(nomesDosLocais(banco), ['Guichê 1', 'Consultório depois do backup']);
   apagar();
 });
@@ -73,5 +76,24 @@ test('arquivo enviado: conferido antes de entrar na lista; inválido é recusado
   assert.equal(lista.guardarEnviado(bom), 'ssc-2026-12-09-210530-enviado.db');
   assert.throws(() => lista.guardarEnviado(Buffer.from('lixo')), /não é um banco do SSC/);
   assert.deepEqual(lista.listar().map(({ tipo }) => tipo).sort(), ['enviado', 'manual']);
+  apagar();
+});
+
+test('quem restaura continua entrando com a senha de agora, mesmo que o backup tenha outra (ex.: a senha inicial)', () => {
+  const { banco, lista, restauracao, apagar } = instalacao();
+  banco.executar("UPDATE usuarios SET senha_hash = 'hash-da-instalacao', trocar_senha = 1 WHERE usuario = 'admin'");
+  const daInstalacao = lista.fazerManual();
+  banco.executar("UPDATE usuarios SET senha_hash = 'hash-de-hoje', trocar_senha = 0 WHERE usuario = 'admin'");
+  restauracao.restaurar(daInstalacao, ADMINISTRADOR);
+  assert.deepEqual({ ...senhaNoBanco(banco, 'admin') }, { senha_hash: 'hash-de-hoje', perfil: 'admin', ativo: 1, trocar_senha: 0 });
+  apagar();
+});
+
+test('administrador criado depois do backup: volta como administrador no banco restaurado', () => {
+  const { banco, lista, restauracao, apagar } = instalacao();
+  const antigo = lista.fazerManual();
+  const novo = { usuario: 'maria', nome: 'Maria Gerente da TI', senhaHash: 'hash-da-maria' };
+  restauracao.restaurar(antigo, novo);
+  assert.deepEqual({ ...senhaNoBanco(banco, 'maria') }, { senha_hash: 'hash-da-maria', perfil: 'admin', ativo: 1, trocar_senha: 0 });
   apagar();
 });
