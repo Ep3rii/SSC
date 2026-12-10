@@ -1,6 +1,7 @@
 /** @import { Configuracoes, TemaDaClinica } from '../tipos' */
 const { BRANCO, PRETO, ajustarAteContraste, misturar } = require('./cores-acessiveis');
 const { PALETAS_PRONTAS, PALETA_PADRAO, PALETA_PERSONALIZADA } = require('./paletas-prontas');
+const { gerarTonsEscuros } = require('./tema-escuro');
 
 /** @typedef {{ principal: string, destaque: string, terciaria: string }} TresCores */
 /** @typedef {Pick<Configuracoes, 'paleta' | 'cor_principal' | 'cor_destaque' | 'cor_terciaria'>} EscolhaDaPaleta */
@@ -98,16 +99,27 @@ const tonsDaTerciaria = (terciaria) => ({
  * @returns {TemaDaClinica}
  */
 function gerarTemaDaClinica(configuracoes) {
-  if (configuracoes.paleta === PALETA_PADRAO || !configuracoes.paleta) return { variaveis: {}, ajustes: [] };
   const { principal, destaque, terciaria, ajustes } = coresLegiveis(coresEscolhidas(configuracoes));
+  const escuras = gerarTonsEscuros({ principal, destaque, terciaria });
+  if (configuracoes.paleta === PALETA_PADRAO || !configuracoes.paleta) return { variaveis: {}, escuras, ajustes: [] };
   const neutros = neutrosDaPrimaria(principal);
-  return { variaveis: { ...neutros, ...tonsDaSecundaria(destaque, neutros['--noite']), ...tonsDaTerciaria(terciaria) }, ajustes };
+  return { variaveis: { ...neutros, ...tonsDaSecundaria(destaque, neutros['--noite']), ...tonsDaTerciaria(terciaria) }, escuras, ajustes };
 }
 
-/** @param {TemaDaClinica} tema @returns {string} folha de estilo carregada depois do base.css */
-function cssDoTema({ variaveis }) {
-  const declaracoes = Object.entries(variaveis).map(([nome, valor]) => `  ${nome}: ${valor};`);
-  return `/* Aparência da clínica (Configurações › Aparência) */\n:root {\n${declaracoes.join('\n')}\n}\n`;
+/** @param {Record<string, string>} variaveis @param {string} recuo @returns {string} */
+const declaracoes = (variaveis, recuo) => Object.entries(variaveis).map(([nome, valor]) => `${recuo}${nome}: ${valor};`).join('\n');
+
+/**
+ * Folha carregada depois do base.css. O escuro vale quando a tela pede (data-tema="escuro") ou, sem escolha
+ * (data-tema ausente: painel em "Automático"), quando o sistema está escuro. Só na tela: a impressão é sempre clara.
+ * @param {TemaDaClinica} tema
+ * @returns {string}
+ */
+function cssDoTema({ variaveis, escuras }) {
+  const escuro = `${declaracoes(escuras, '    ')}\n    color-scheme: dark;`;
+  return `/* Aparência da clínica (Configurações › Aparência) */\n:root {\n${declaracoes(variaveis, '  ')}\n}\n`
+    + `@media screen {\n  html[data-tema="escuro"] {\n${escuro}\n  }\n}\n`
+    + `@media screen and (prefers-color-scheme: dark) {\n  html:not([data-tema]) {\n${escuro}\n  }\n}\n`;
 }
 
 module.exports = { gerarTemaDaClinica, cssDoTema };

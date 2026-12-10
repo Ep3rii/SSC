@@ -12,8 +12,8 @@
   padding: .5rem .75rem .5rem .85rem;
   border: 1px solid var(--borda-campo);
   border-radius: var(--raio-pequeno);
-  background: #fff;
-  color: var(--marinho);
+  background: var(--superficie);
+  color: var(--texto-forte);
   font-weight: 500;
   font-size: .95rem;
   text-align: left;
@@ -34,12 +34,12 @@
   overflow-y: auto;
   padding: .9rem;
   border-radius: var(--raio);
-  background: #fff;
+  background: var(--superficie);
   box-shadow: var(--sombra-flutuante);
   animation: painel-surgir .12s ease-out;
 }
 .seletor-grupo + .seletor-grupo, .seletor-grade + .seletor-grupo, .seletor-grupo + .seletor-grade { margin-top: .9rem; }
-.seletor-grupo-titulo { margin: 0 .15rem .5rem; font-size: .75rem; font-weight: 700; color: var(--marinho); text-transform: uppercase; letter-spacing: .06em; }
+.seletor-grupo-titulo { margin: 0 .15rem .5rem; font-size: .75rem; font-weight: 700; color: var(--texto-forte); text-transform: uppercase; letter-spacing: .06em; }
 .seletor-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(10.5rem, 100%), 1fr)); gap: .45rem; }
 .seletor-opcao {
   display: flex;
@@ -50,8 +50,8 @@
   padding: .55rem .8rem;
   border: 1.5px solid var(--borda);
   border-radius: var(--raio-pequeno);
-  background: #fff;
-  color: var(--marinho);
+  background: var(--superficie);
+  color: var(--texto-forte);
   font-weight: 500;
   font-size: .9rem;
   text-align: left;

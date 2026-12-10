@@ -17,7 +17,7 @@
     gap: .75rem;
     min-height: 3.6rem;
     padding: .45rem 1rem;
-    background: #fff;
+    background: var(--superficie);
     border-bottom: 1px solid var(--borda);
   }
   .btn-menu {
@@ -28,8 +28,8 @@
     flex: none;
     border: 1px solid var(--borda-campo);
     border-radius: var(--raio-pequeno);
-    background: #fff;
-    color: var(--marinho);
+    background: var(--superficie);
+    color: var(--texto-forte);
   }
   .btn-menu svg { width: 1.4rem; height: 1.4rem; }
   .btn-menu:hover { border-color: var(--verde); background: var(--verde-claro); }
@@ -37,7 +37,7 @@
   .topo-marca { display: flex; align-items: center; gap: .6rem; min-width: 0; flex: 1; }
   .topo-marca .simbolo { width: 2.2rem; flex: none; }
   .topo-marca div { min-width: 0; }
-  .topo-marca strong { display: block; font-size: 1.15rem; line-height: 1.1; color: var(--marinho); }
+  .topo-marca strong { display: block; font-size: 1.15rem; line-height: 1.1; color: var(--texto-forte); }
   .topo-marca span { display: block; font-size: .72rem; color: var(--cinza); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .topo-avatar { flex: none; }
 
@@ -73,7 +73,7 @@
     color: var(--cinza);
   }
   .fechar-gaveta svg { width: 1.3rem; height: 1.3rem; }
-  .fechar-gaveta:hover { background: var(--nevoa); color: var(--marinho); }
+  .fechar-gaveta:hover { background: var(--nevoa); color: var(--texto-forte); }
   .fechar-gaveta:focus-visible { outline: 3px solid var(--foco); outline-offset: -3px; }
   /* tabelas largas rolam dentro do próprio cartão, sem empurrar a página para o lado */
   .cartao { min-width: 0; }

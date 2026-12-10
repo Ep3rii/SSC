@@ -1,7 +1,7 @@
 /* Totem — layout retrato (modelo 1080x1920); também funciona em paisagem */
-html, body { height: 100%; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation; background: #fff; }
+html, body { height: 100%; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation; background: var(--superficie); }
 
-.tela { height: 100%; display: flex; flex-direction: column; background: #fff; }
+.tela { height: 100%; display: flex; flex-direction: column; background: var(--superficie); }
 
 .topo {
   flex: none;
@@ -13,7 +13,7 @@ html, body { height: 100%; overflow: hidden; user-select: none; -webkit-user-sel
 }
 /* o SVG do logo tem margem interna; a margem negativa alinha o símbolo à borda do conteúdo */
 .topo .logo { height: clamp(56px, 5.6vh, 120px); margin-left: -2vw; }
-.relogio { font-size: clamp(1.4rem, 2.6vh, 3rem); font-weight: 700; color: var(--marinho); font-variant-numeric: tabular-nums; }
+.relogio { font-size: clamp(1.4rem, 2.6vh, 3rem); font-weight: 700; color: var(--texto-forte); font-variant-numeric: tabular-nums; }
 
 .conteudo {
   flex: 1;
@@ -58,12 +58,12 @@ html, body { height: 100%; overflow: hidden; user-select: none; -webkit-user-sel
 /* resultado */
 .resultado { align-items: center; text-align: center; gap: 2vh; }
 .resultado .rotulo { font-size: clamp(1.2rem, 2.4vh, 2.6rem); font-weight: 500; letter-spacing: .3em; margin-right: -.3em; color: var(--cinza); }
-.senha { font-size: clamp(6rem, 17vh, 20rem); font-weight: 700; line-height: 1; color: var(--marinho); }
-.resultado .tipo { font-size: clamp(1.3rem, 2.8vh, 3rem); font-weight: 700; color: var(--verde-texto); }
-.resultado .tipo.normal { color: var(--azul); }
-.resultado .tipo.preferencial { color: var(--verde-texto); }
-.resultado .tipo.erro { color: var(--perigo); }
-.resultado.erro .rotulo { color: var(--perigo); letter-spacing: .12em; margin-right: -.12em; }
+.senha { font-size: clamp(6rem, 17vh, 20rem); font-weight: 700; line-height: 1; color: var(--texto-forte); }
+.resultado .tipo { font-size: clamp(1.3rem, 2.8vh, 3rem); font-weight: 700; color: var(--verde-na-tela); }
+.resultado .tipo.normal { color: var(--azul-na-tela); }
+.resultado .tipo.preferencial { color: var(--verde-na-tela); }
+.resultado .tipo.erro { color: var(--perigo-na-tela); }
+.resultado.erro .rotulo { color: var(--perigo-na-tela); letter-spacing: .12em; margin-right: -.12em; }
 .resultado.erro .senha:empty { display: none; }
 .resultado .info { font-size: clamp(1.1rem, 2.2vh, 2.4rem); color: var(--cinza); }
 .resultado .btn { margin-top: 4vh; min-width: 40%; font-size: clamp(1.2rem, 2.4vh, 2.4rem); padding: 1.6vh 3vw; border-radius: clamp(14px, 1.4vh, 26px); }
@@ -79,7 +79,7 @@ html, body { height: 100%; overflow: hidden; user-select: none; -webkit-user-sel
 }
 .rodape .icone { height: clamp(56px, 5vh, 100px); width: auto; aspect-ratio: 1; flex: none; }
 .rodape p { font-size: clamp(1rem, 1.7vh, 2rem); color: var(--cinza); line-height: 1.45; }
-.rodape strong { font-weight: 500; color: var(--marinho); }
+.rodape strong { font-weight: 500; color: var(--texto-forte); }
 
 .oculto { display: none !important; }
 
@@ -88,7 +88,7 @@ html, body { height: 100%; overflow: hidden; user-select: none; -webkit-user-sel
 /* senha impressa: 80 mm, só preto (impressora térmica) */
 @media print {
   @page { margin: 0; size: 80mm auto; }
-  html, body { height: auto; overflow: visible; background: #fff; }
+  html, body { height: auto; overflow: visible; background: var(--superficie); }
   .tela { display: none; }
   .impressao {
     display: block;

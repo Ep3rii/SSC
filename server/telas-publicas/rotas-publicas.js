@@ -20,6 +20,8 @@ function criarRotaDeConfiguracaoPublica({ configuracoes, httpsDaClinica, ambient
       tv_voz: salvas.tv_voz === '1' && salvas.tv_nome_formato !== 'campainha',
       totem_mensagem: salvas.totem_mensagem,
       totem_impressao: salvas.totem_impressao === '1',
+      tv_tema: salvas.tv_tema === 'escuro' ? 'escuro' : 'claro',
+      totem_tema: salvas.totem_tema === 'escuro' ? 'escuro' : 'claro',
       agenda_inicio: salvas.agenda_inicio,
       agenda_fim: salvas.agenda_fim,
       agenda_intervalo: Number(salvas.agenda_intervalo),

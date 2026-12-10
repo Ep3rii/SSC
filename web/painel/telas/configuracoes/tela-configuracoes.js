@@ -12,7 +12,7 @@ import { ligarSecaoDaRede, secaoDaRede } from './secao-da-rede.js';
 import { ligarSecaoDeBackups, secaoDeBackups } from './secao-de-backups.js';
 import { ligarSecaoDeAtualizacoes, secaoDeAtualizacoes } from './secao-de-atualizacoes.js';
 
-const CAMPOS_DE_VALOR = ['nome_clinica', 'tv_nome_formato', 'totem_mensagem', 'agenda_inicio', 'agenda_fim', 'agenda_intervalo', 'retencao_dias', 'inatividade_min'];
+const CAMPOS_DE_VALOR = ['nome_clinica', 'tv_nome_formato', 'tv_tema', 'totem_tema', 'totem_mensagem', 'agenda_inicio', 'agenda_fim', 'agenda_intervalo', 'retencao_dias', 'inatividade_min'];
 const CAIXAS_DE_MARCAR = ['tv_voz', 'totem_impressao'];
 
 /** O servidor guarda as caixas de marcar como '1' e '0'. @param {HTMLFormElement} formulario @returns {Record<string, string>} */

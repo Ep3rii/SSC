@@ -29,7 +29,7 @@
   --primaria: var(--verde);
   --primaria-escura: var(--verde-escuro);
   --primaria-clara: var(--verde-claro);
-  --texto: var(--marinho);
+  --texto: var(--texto-forte);
   --texto-suave: var(--cinza);
   --borda: #DDE5EE;        /* divisórias de tabelas e cartões */
   --borda-campo: #7A8899;  /* contorno de campos e seletores: 3,61:1 sobre branco */
@@ -37,11 +37,23 @@
   --fundo: var(--nevoa);
   --branco: #ffffff;
 
+  /* Papéis no modo claro. No modo escuro (/aparencia.css), estes mudam de valor e as telas acompanham:
+     superfície (cartões, campos, menus), texto forte (títulos) e as cores de destaque usadas COMO TEXTO.
+     As cores da paleta como fundo de botões e selos (com texto branco) não mudam. */
+  --superficie: #fff;
+  --texto-forte: var(--marinho);
+  --verde-na-tela: var(--verde-texto);
+  --azul-na-tela: var(--azul);
+  --perigo-na-tela: var(--perigo);
+  --alerta-na-tela: var(--alerta);
+  --grafico-recepcao: var(--marinho);
+  color-scheme: light;
+
   /* tons que acompanham a paleta da clínica (/aparencia.css redefine as cores acima; estes seguem) */
   --azul-escuro: #1A51B8;                                              /* hover da terciária */
   --verde-claro-forte: color-mix(in srgb, var(--verde-claro), var(--verde) 12%);  /* hover do tom claro */
   --texto-no-escuro: #C9D6E5;                                          /* texto de apoio na TV e telas escuras */
-  --desativado: color-mix(in srgb, var(--cinza) 50%, #fff);            /* datas e botões indisponíveis */
+  --desativado: color-mix(in srgb, var(--cinza) 50%, var(--superficie));            /* datas e botões indisponíveis */
   --veu: color-mix(in srgb, var(--noite) 50%, transparent);            /* fundo atrás de janelas e da gaveta */
   --sombra-flutuante: 0 1.2rem 3rem color-mix(in srgb, var(--marinho) 20%, transparent), 0 0 0 1px var(--borda);
   --perigo-escuro: #A52020;
@@ -64,7 +76,7 @@ html, body {
 }
 
 h1, h2, h3, p { margin: 0; }
-h1, h2, h3 { font-weight: 700; color: var(--marinho); }
+h1, h2, h3 { font-weight: 700; color: var(--texto-forte); }
 strong, b { font-weight: 700; }
 
 button { font: inherit; cursor: pointer; }
@@ -92,7 +104,7 @@ button { font: inherit; cursor: pointer; }
 /* ação secundária: mesmo verde, em tom claro */
 .btn.claro { background: var(--verde-claro); color: var(--verde-texto-claro); font-weight: 700; }
 .btn.claro:hover { background: var(--verde-claro-forte); }
-.btn.secundario { background: var(--branco); color: var(--marinho); border-color: var(--borda); }
+.btn.secundario { background: var(--superficie); color: var(--texto-forte); border-color: var(--borda); }
 .btn.secundario:hover { background: var(--nevoa); }
 .btn.azul { background: var(--azul); }
 .btn.azul:hover { background: var(--azul-escuro); }
@@ -104,11 +116,11 @@ button { font: inherit; cursor: pointer; }
 .btn.alerta { background: var(--azul); }
 .btn.alerta:hover { background: var(--azul-escuro); }
 .btn.link { background: none; color: var(--cinza); padding: .4rem .6rem; }
-.btn.link:hover { color: var(--marinho); background: none; text-decoration: underline; }
-.btn.link.perigo-texto { color: var(--perigo); }
+.btn.link:hover { color: var(--texto-forte); background: none; text-decoration: underline; }
+.btn.link.perigo-texto { color: var(--perigo-na-tela); }
 .btn.link.perigo-texto:hover { color: var(--perigo-escuro); }
 /* ação destrutiva rara: contorno em vez de vermelho cheio */
-.btn.perigo-contorno { background: #fff; color: var(--perigo); border-color: #F2B8B8; font-weight: 700; }
+.btn.perigo-contorno { background: var(--superficie); color: var(--perigo-na-tela); border-color: #F2B8B8; font-weight: 700; }
 .btn.perigo-contorno:hover { background: var(--perigo-claro); }
 .btn.perigo-contorno:disabled { color: var(--cinza); border-color: var(--borda); opacity: 1; }
 .btn.pequeno { padding: .32rem .7rem; font-size: .8rem; border-radius: .6rem; }
@@ -124,8 +136,8 @@ input, select, textarea {
   padding: .6rem .8rem;
   border: 1px solid var(--borda-campo);
   border-radius: var(--raio-pequeno);
-  background: var(--branco);
-  color: var(--marinho);
+  background: var(--superficie);
+  color: var(--texto-forte);
 }
 /* altura fixa: campo de texto, seletor e campo de data alinham na mesma linha (filtros, formulários) */
 input:not([type=checkbox]):not([type=radio]), select { height: 2.65rem; min-height: 2.65rem; }
@@ -159,11 +171,11 @@ label {
   white-space: nowrap;
 }
 .selo.aguardando, .selo.agendado { background: var(--nevoa); color: var(--cinza); }  /* esperando: neutro */
-.selo.chamada { background: var(--azul-claro); color: var(--azul); }                   /* chamada na TV: azul */
+.selo.chamada { background: var(--azul-claro); color: var(--azul-na-tela); }                   /* chamada na TV: azul */
 .selo.preferencial, .selo.chegou, .selo.finalizada, .selo.atendido { background: var(--verde-claro); color: var(--verde-texto-claro); }
 .selo.em_atendimento { background: var(--marinho); color: #fff; }
-.selo.ausente, .selo.faltou { background: var(--alerta-claro); color: var(--alerta); }
-.selo.cancelada, .selo.cancelado { background: var(--perigo-claro); color: var(--perigo); }
+.selo.ausente, .selo.faltou { background: var(--alerta-claro); color: var(--alerta-na-tela); }
+.selo.cancelada, .selo.cancelado { background: var(--perigo-claro); color: var(--perigo-na-tela); }
 
 /* ponto colorido por tipo de senha: normal azul, preferencial verde, agendada marinho */
 .ponto { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: var(--azul); flex: none; }
@@ -216,3 +228,14 @@ label {
 img[data-logo-da-clinica] { object-fit: contain; }
 /* o atributo hidden sempre esconde, mesmo em elementos com display definido (ex.: .btn) */
 [hidden] { display: none !important; }
+
+/* Modo escuro sem logo da clínica: o logo do SSC na versão negativa (o "SSC" azul-marinho sumiria no fundo
+   escuro). Vale para a escolha explícita (data-tema) e para o "Automático" com o sistema escuro. */
+@media screen {
+  html[data-tema="escuro"]:not(.com-logo-da-clinica) img[src$="ssc-logo-horizontal-cor.svg"] { content: url("/shared/marca/ssc-logo-horizontal-negativo.svg"); }
+  html[data-tema="escuro"]:not(.com-logo-da-clinica) img[src$="ssc-logo-horizontal-subtitulo-cor.svg"] { content: url("/shared/marca/ssc-logo-horizontal-subtitulo-negativo.svg"); }
+}
+@media screen and (prefers-color-scheme: dark) {
+  html:not([data-tema]):not(.com-logo-da-clinica) img[src$="ssc-logo-horizontal-cor.svg"] { content: url("/shared/marca/ssc-logo-horizontal-negativo.svg"); }
+  html:not([data-tema]):not(.com-logo-da-clinica) img[src$="ssc-logo-horizontal-subtitulo-cor.svg"] { content: url("/shared/marca/ssc-logo-horizontal-subtitulo-negativo.svg"); }
+}

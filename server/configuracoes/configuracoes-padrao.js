@@ -19,6 +19,9 @@ const CONFIGURACOES_PADRAO = {
   agenda_intervalo: '30',
   retencao_dias: '365',
   inatividade_min: '15',
+  // modo da TV e do totem: 'claro' ou 'escuro' (no painel, cada pessoa escolhe no próprio computador)
+  tv_tema: 'claro',
+  totem_tema: 'claro',
   paleta: 'ssc',
   cor_principal: '',
   cor_destaque: '',

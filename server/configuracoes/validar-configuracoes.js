@@ -13,6 +13,8 @@ const CAMPOS_COM_OPCOES = [
   { chave: 'tv_nome_formato', opcoes: FORMATOS_DO_NOME_NA_TV, nome: 'Formato do nome na TV' },
   { chave: 'paleta', opcoes: PALETAS_ACEITAS, nome: 'Paleta de cores' },
   { chave: 'verificar_atualizacoes', opcoes: ['0', '1'], nome: 'Verificar novas versões' },
+  { chave: 'tv_tema', opcoes: ['claro', 'escuro'], nome: 'Modo da TV' },
+  { chave: 'totem_tema', opcoes: ['claro', 'escuro'], nome: 'Modo do totem' },
 ];
 const CAMPOS_DE_COR = [
   { chave: 'cor_principal', nome: 'Cor primária' }, { chave: 'cor_destaque', nome: 'Cor secundária' }, { chave: 'cor_terciaria', nome: 'Cor terciária' },

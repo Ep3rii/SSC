@@ -4,7 +4,7 @@
 html, body {
   height: 100%;
   overflow: hidden;
-  background: #fff;
+  background: var(--superficie);
   cursor: none;
 }
 body { display: flex; flex-direction: column; }
@@ -17,7 +17,7 @@ body { display: flex; flex-direction: column; }
   justify-content: space-between;
   height: calc(12.2 * var(--u));
   padding: 0 3.6vw;
-  background: #fff;
+  background: var(--superficie);
   border-bottom: 1px solid var(--borda);
 }
 .topo .marca { display: flex; align-items: center; gap: 1.6vw; min-width: 0; }
@@ -27,7 +27,7 @@ body { display: flex; flex-direction: column; }
 .topo .clinica { font-size: calc(3 * var(--u)); color: var(--cinza); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .relogio { display: flex; align-items: baseline; gap: 1.6vw; white-space: nowrap; }
 .relogio span { font-size: calc(2.6 * var(--u)); color: var(--cinza); }
-.relogio strong { font-size: calc(4.8 * var(--u)); color: var(--marinho); font-variant-numeric: tabular-nums; }
+.relogio strong { font-size: calc(4.8 * var(--u)); color: var(--texto-forte); font-variant-numeric: tabular-nums; }
 
 /* ---------- palco ---------- */
 .palco { flex: 1; display: grid; grid-template-columns: 1fr 27vw; min-height: 0; }
@@ -41,11 +41,11 @@ body { display: flex; flex-direction: column; }
   justify-content: center;
   padding: calc(2 * var(--u)) 3vw;
   text-align: center;
-  background: #fff;
+  background: var(--superficie);
 }
-.chamada-atual .rotulo { font-size: calc(3.6 * var(--u)); font-weight: 700; letter-spacing: .35em; margin-right: -.35em; color: var(--marinho); opacity: .7; }
-.chamada-atual .codigo { font-size: calc(31 * var(--u)); font-weight: 700; line-height: .95; color: var(--marinho); letter-spacing: .01em; }
-.chamada-atual .paciente { max-width: 90%; margin-top: calc(1 * var(--u)); font-size: calc(6 * var(--u)); font-weight: 500; line-height: 1.15; color: var(--marinho); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chamada-atual .rotulo { font-size: calc(3.6 * var(--u)); font-weight: 700; letter-spacing: .35em; margin-right: -.35em; color: var(--texto-forte); opacity: .7; }
+.chamada-atual .codigo { font-size: calc(31 * var(--u)); font-weight: 700; line-height: .95; color: var(--texto-forte); letter-spacing: .01em; }
+.chamada-atual .paciente { max-width: 90%; margin-top: calc(1 * var(--u)); font-size: calc(6 * var(--u)); font-weight: 500; line-height: 1.15; color: var(--texto-forte); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chamada-atual .traco { width: 7.3vw; height: calc(.75 * var(--u)); margin: calc(4.2 * var(--u)) 0 calc(3.4 * var(--u)); border-radius: calc(1 * var(--u)); background: var(--verde); }
 .chamada-atual .local { padding: 0 3vw; font-size: calc(8.4 * var(--u)); font-weight: 700; line-height: 1.1; color: var(--verde); text-wrap: balance; }
 /* locais/nomes longos: versão compacta aplicada pelo tv.js quando o conteúdo não cabe */
@@ -58,13 +58,13 @@ body { display: flex; flex-direction: column; }
 .chamada-atual.nova .codigo { animation: pulsar .9s ease-in-out 3; }
 
 .ultimas { display: flex; flex-direction: column; min-height: 0; padding: calc(5 * var(--u)) 3.1vw calc(2 * var(--u)); background: var(--nevoa); overflow: hidden; }
-.ultimas h2 { margin-bottom: calc(3.3 * var(--u)); font-size: calc(2.5 * var(--u)); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--marinho); }
+.ultimas h2 { margin-bottom: calc(3.3 * var(--u)); font-size: calc(2.5 * var(--u)); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--texto-forte); }
 .historico { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: calc(2.8 * var(--u)); overflow: hidden; min-height: 0; flex: 1; }
 .historico li {
   position: relative;
   padding: calc(2.6 * var(--u)) 2vw calc(2.6 * var(--u)) 2.3vw;
   border-radius: calc(1.8 * var(--u));
-  background: #fff;
+  background: var(--superficie);
   box-shadow: 0 calc(.4 * var(--u)) calc(1.6 * var(--u)) color-mix(in srgb, var(--marinho) 6%, transparent);
 }
 .historico li::before {
@@ -81,11 +81,11 @@ body { display: flex; flex-direction: column; }
 .historico li.agendada::before { background: var(--marinho); }
 /* cor escolhida para o tipo de senha (Cadastros › Tipos de senha) */
 .historico li[style*="--cor-do-tipo"]::before { background: var(--cor-do-tipo); }
-.historico .h-codigo { display: block; font-size: calc(6.2 * var(--u)); font-weight: 700; line-height: 1.1; color: var(--marinho); }
-.historico .h-local { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: calc(3.2 * var(--u)); line-height: 1.2; color: var(--marinho); opacity: .8; }
+.historico .h-codigo { display: block; font-size: calc(6.2 * var(--u)); font-weight: 700; line-height: 1.1; color: var(--texto-forte); }
+.historico .h-local { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: calc(3.2 * var(--u)); line-height: 1.2; color: var(--texto-forte); opacity: .8; }
 /* antes da primeira chamada do dia, a coluna não fica em branco */
 .historico:empty::after { content: "Nenhuma chamada ainda"; font-size: calc(2.9 * var(--u)); color: var(--cinza); }
-.historico .h-paciente { display: block; font-size: calc(2.9 * var(--u)); font-weight: 500; color: var(--marinho); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.historico .h-paciente { display: block; font-size: calc(2.9 * var(--u)); font-weight: 500; color: var(--texto-forte); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- rodapé ---------- */
 .rodape {
@@ -98,7 +98,7 @@ body { display: flex; flex-direction: column; }
   background: var(--nevoa);
   font-size: calc(2.9 * var(--u));
   font-weight: 500;
-  color: var(--marinho);
+  color: var(--texto-forte);
   white-space: nowrap;
   overflow: hidden;
 }

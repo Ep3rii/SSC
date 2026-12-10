@@ -16,6 +16,7 @@ import { atualizarAoVivo, iniciarRedesenhoAdiado, registrarTelas, renderizar, te
 import { conectarTempoReal } from './nucleo/tempo-real.js';
 import { configurarTratamentoDeErros, executarComTratamento } from './nucleo/tratamento-de-erros.js';
 import { registrarAcoesDoAvisoDeAtualizacao } from './sessao/aviso-de-atualizacao.js';
+import { iniciarEscolhaDeTema } from './sessao/escolha-de-tema.js';
 import { mostrarAvisoDeRede } from './sessao/aviso-de-rede.js';
 import { configurarEntrada, encerrarSessao, entrarNoPainel, mostrarNomeDaClinica, sairDoPainel } from './sessao/entrada-no-painel.js';
 import { bloquearTela, definirLimite, iniciarControleDeInatividade, telaBloqueada } from './sessao/inatividade.js';
@@ -87,6 +88,7 @@ function ligarTempoReal() {
 
 /** @returns {void} */
 function iniciarPainel() {
+  iniciarEscolhaDeTema();
   apagarLoginGuardadoPorVersaoAntiga();
   const painelFlutuanteAberto = () => seletorAberto() || calendarioAberto() || Boolean(document.querySelector('.data-painel, .seletor-painel'));
   configurarTratamentoDeErros({

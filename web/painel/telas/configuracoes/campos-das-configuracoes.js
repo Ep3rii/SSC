@@ -9,6 +9,8 @@ const RETENCOES = [[90, '90 dias'], [180, '6 meses'], [365, '1 ano'], [730, '2 a
 const INTERVALOS_MIN = [10, 15, 20, 30, 40, 45, 60];
 const INATIVIDADES_MIN = [5, 10, 15, 30, 60];
 const HORARIOS_OFERECIDOS = 37;
+/** TV e totem: o modo é igual para todos os aparelhos (no painel, cada pessoa escolhe no menu). */
+const MODOS_DA_TELA = [['claro', 'Claro'], ['escuro', 'Escuro']];
 
 /**
  * @typedef {Record<string, string> & { _versao?: string, _backup?: { ultimo: string | null, dias: number, pasta: string },
@@ -44,11 +46,13 @@ export function secoesDaClinicaTvETotem(salvas) {
         <select name="tv_nome_formato">${opcoes(FORMATOS_DO_NOME_NA_TV, salvas.tv_nome_formato)}</select>
       </label>
       ${caixaDeMarcar('tv_voz', 'Anunciar chamadas por voz na TV', salvas.tv_voz)}
+      <label>Modo da TV <select name="tv_tema">${opcoes(MODOS_DA_TELA, salvas.tv_tema)}</select></label>
       </fieldset>
       <fieldset>
         <legend>Totem</legend>
         <label>Mensagem abaixo de "Bem-vindo(a)!" <input name="totem_mensagem" maxlength="120" value="${escaparHtml(salvas.totem_mensagem)}" placeholder="Escolha o tipo de atendimento"></label>
         ${caixaDeMarcar('totem_impressao', 'Imprimir senha no totem', salvas.totem_impressao)}
+        <label>Modo do totem <select name="totem_tema">${opcoes(MODOS_DA_TELA, salvas.totem_tema)}</select></label>
       </fieldset>`;
 }
 

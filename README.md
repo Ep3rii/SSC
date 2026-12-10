@@ -45,6 +45,7 @@ Sistema de senhas para clínicas e consultórios, com **três telas** servidas p
 - **Aviso de versão nova:** o administrador vê no painel quando sai uma atualização, com as novidades e o instalador certo para o servidor (a consulta ao GitHub é anônima e pode ser desligada).
 - **Aparência da clínica:** logo geral (e, se quiser, um próprio para o painel, a TV, o totem, a página inicial ou a senha impressa), nome e paleta de três cores (primária, secundária e terciária), escolhidos na instalação ou depois no painel. A página inicial, o painel, a TV e o totem seguem a marca da clínica, com o SSC só numa assinatura discreta.
 - **Qualquer tela:** painel de 1280×600 a 2K, TV deitada ou em pé, totem de tablets pequenos a monitores 4K.
+- **Modo claro e escuro:** no painel, cada pessoa escolhe Claro, Escuro ou Automático (segue o Windows) no menu; a TV e o totem seguem o modo definido em Configurações. O escuro é gerado a partir da paleta da clínica, com contraste garantido.
 - **Seguro por padrão:** HTTPS automático, senhas fortes, bloqueio por inatividade, perfis de acesso e auditoria com verificação de integridade.
 - **Instalador offline** para Windows e Linux, que já traz tudo o que precisa e atualiza sem perder os dados.
 

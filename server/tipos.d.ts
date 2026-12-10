@@ -127,6 +127,9 @@ export interface Configuracoes {
   tv_voz: string;
   totem_mensagem: string;
   totem_impressao: string;
+  /** 'claro' ou 'escuro' */
+  tv_tema: string;
+  totem_tema: string;
   agenda_inicio: string;
   agenda_fim: string;
   agenda_intervalo: string;
@@ -153,6 +156,8 @@ export interface Configuracoes {
 /** Cores das telas, já com os tons derivados, e o que foi ajustado para manter a leitura. */
 export interface TemaDaClinica {
   variaveis: Record<string, string>;
+  /** as mesmas variáveis no modo escuro (server/aparencia/tema-escuro.js) */
+  escuras: Record<string, string>;
   ajustes: string[];
 }
 

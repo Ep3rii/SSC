@@ -18,11 +18,11 @@ html:has(#tela-login:not(.oculto)) { background: linear-gradient(var(--verde) 0 
 /* celular e tablet: a barra de rolagem é sobreposta; reservar a faixa só deixaria um vão à direita do topo */
 @media (max-width: 900px) { html { scrollbar-gutter: auto; } }
 html.bloqueado, html.bloqueado body { background: var(--noite); overflow: hidden; }
-.bloqueio-titulo { text-align: center; font-size: 1.3rem; color: var(--marinho); margin: 0; }
+.bloqueio-titulo { text-align: center; font-size: 1.3rem; color: var(--texto-forte); margin: 0; }
 .bloqueio-usuario { display: flex; align-items: center; justify-content: center; gap: .7rem; padding: .7rem; border-radius: var(--raio-pequeno); background: var(--nevoa); }
-.bloqueio-usuario strong { color: var(--marinho); font-weight: 500; }
-.bloqueio-usuario .avatar { background: #fff; }
-.bloqueio-erro { min-height: 1.2em; margin: -.4rem 0 0; color: var(--perigo); font-size: .85rem; font-weight: 500; }
+.bloqueio-usuario strong { color: var(--texto-forte); font-weight: 500; }
+.bloqueio-usuario .avatar { background: var(--superficie); }
+.bloqueio-erro { min-height: 1.2em; margin: -.4rem 0 0; color: var(--perigo-na-tela); font-size: .85rem; font-weight: 500; }
 .bloqueio-erro:empty { display: none; }
 .aviso-inatividade {
   position: fixed;
@@ -46,7 +46,7 @@ html.bloqueado, html.bloqueado body { background: var(--noite); overflow: hidden
   gap: 1rem;
   padding: 2.4rem 2.2rem;
   border-radius: var(--raio);
-  background: #fff;
+  background: var(--superficie);
   box-shadow: 0 1.5rem 3.75rem rgba(0, 0, 0, .35);
 }
 /* o logo horizontal do SSC ocupa a largura; o da clínica (quadrado ou alto) para na altura e mantém a proporção */

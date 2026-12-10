@@ -3,7 +3,7 @@
 .botoes-contingencia { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: .9rem; }
 .escolha-dica { margin-bottom: 1.2rem; }
 .vazio-acao { margin-top: 1rem; }
-.campo-busca { width: 17rem; padding-left: 2.2rem; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6B80' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m20 20-4.2-4.2'/%3E%3C/svg%3E") no-repeat .7rem center / 1.05rem; }
+.campo-busca { width: 17rem; padding-left: 2.2rem; background: var(--superficie) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6B80' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m20 20-4.2-4.2'/%3E%3C/svg%3E") no-repeat .7rem center / 1.05rem; }
 .senha-com-tipo { display: inline-flex; align-items: center; gap: .5rem; }
 /* colunas fixas somam 51,5rem; a do paciente nunca fica com menos de 10rem (abaixo disso a tabela rola no cartão) */
 .tabela-senhas { table-layout: fixed; min-width: 61.5rem; }
@@ -37,8 +37,8 @@
 
 /* ---------- ajustes da verificação independente ---------- */
 /* setas do calendário desabilitadas parecem desabilitadas */
-.cal-nav:disabled { color: var(--desativado); border-color: var(--borda); background: #fff; cursor: not-allowed; }
-.cal-nav:disabled:hover { border-color: var(--borda); background: #fff; }
+.cal-nav:disabled { color: var(--desativado); border-color: var(--borda); background: var(--superficie); cursor: not-allowed; }
+.cal-nav:disabled:hover { border-color: var(--borda); background: var(--superficie); }
 /* dias fora do limite (inclusive domingos) em cinza claro, sem tom rosado */
 .cal-dia:disabled, .cal-dia.domingo:disabled { color: var(--desativado); opacity: 1; }
 /* cartões lado a lado terminam alinhados */
@@ -67,8 +67,8 @@
 .botao-app[hidden] { display: none; }
 
 /* login: aviso oficial de primeiro acesso */
-.primeiro-acesso { padding: 1rem 1.1rem; border-radius: var(--raio-pequeno); background: var(--verde-claro); border-left: 4px solid var(--verde-texto); color: var(--marinho); font-size: .88rem; line-height: 1.5; }
+.primeiro-acesso { padding: 1rem 1.1rem; border-radius: var(--raio-pequeno); background: var(--verde-claro); border-left: 4px solid var(--verde-texto); color: var(--texto-forte); font-size: .88rem; line-height: 1.5; }
 .primeiro-acesso strong:first-child { display: block; margin-bottom: .3rem; color: var(--verde-texto-claro); }
 .primeiro-acesso p + p { margin-top: .4rem; }
 .primeiro-acesso code { white-space: nowrap; }
-.primeiro-acesso code { padding: .05rem .3rem; border-radius: .3rem; background: #fff; font-size: .85em; }
+.primeiro-acesso code { padding: .05rem .3rem; border-radius: .3rem; background: var(--superficie); font-size: .85em; }

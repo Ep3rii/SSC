@@ -14,7 +14,8 @@ test('contraste segue a WCAG: preto no branco 21:1, mesma cor 1:1', () => {
 const SEM_CORES = { cor_principal: '', cor_destaque: '', cor_terciaria: '' };
 
 test('paleta padrão não muda nada: valem os tons do guia de marca', () => {
-  assert.deepEqual(gerarTemaDaClinica({ paleta: 'ssc', ...SEM_CORES }), { variaveis: {}, ajustes: [] });
+  const { variaveis, ajustes } = gerarTemaDaClinica({ paleta: 'ssc', ...SEM_CORES });
+  assert.deepEqual({ variaveis, ajustes }, { variaveis: {}, ajustes: [] });
 });
 
 test('toda paleta pronta tem três cores distintas: primária, secundária e terciária', () => {
@@ -56,11 +57,42 @@ test('instalação antiga sem cor terciária usa a da paleta padrão', () => {
 
 test('a folha de estilo só tem variáveis de cor', () => {
   const css = cssDoTema(gerarTemaDaClinica({ paleta: 'vinho', ...SEM_CORES }));
-  assert.match(css, /^\/\*[^*]+\*\/\n:root \{\n( {2}--[a-z-]+: #[0-9A-F]{6};\n)+\}\n$/);
+  const [claro] = css.split('@media');
+  assert.match(claro, /^\/\*[^*]+\*\/\n:root \{\n( {2}--[a-z-]+: #[0-9A-F]{6};\n)+\}\n$/);
+  // no escuro, além das cores, só a sombra e o color-scheme (controles do navegador escuros)
+  for (const linha of css.split('\n').filter((texto) => texto.startsWith('    --'))) assert.match(linha, /^ {4}--[a-z-]+: (#[0-9A-F]{6}|0 [^;]+);$/, linha);
 });
 
 test('cores dos tipos de senha: todas legíveis com texto branco (botões do totem)', () => {
   const { CORES_DOS_TIPOS } = require('../../server/tipos-de-senha/cores-dos-tipos');
   assert.ok(CORES_DOS_TIPOS.length >= 6);
   for (const { cor, nome } of CORES_DOS_TIPOS) assert.ok(contraste(cor, BRANCO) >= 4.5, `${nome} (${cor}): ${contraste(cor, BRANCO).toFixed(2)}:1`);
+});
+
+test('modo escuro: toda paleta (inclusive a do SSC) gera tons escuros legíveis', () => {
+  for (const id of Object.keys(PALETAS_PRONTAS)) {
+    const { escuras: e } = gerarTemaDaClinica({ paleta: id, ...SEM_CORES });
+    /** @param {string} texto @param {string} fundo @param {number} minimo */
+    const legivel = (texto, fundo, minimo = 4.5) => assert.ok(contraste(e[texto], e[fundo]) >= minimo,
+      `${id}: ${texto} sobre ${fundo} = ${contraste(e[texto], e[fundo]).toFixed(2)}:1`);
+    legivel('--texto-forte', '--superficie', 7);
+    legivel('--texto-forte', '--nevoa', 7);
+    legivel('--cinza', '--superficie');
+    legivel('--cinza', '--nevoa');
+    legivel('--verde-na-tela', '--superficie');
+    legivel('--verde-texto-claro', '--verde-claro');
+    legivel('--azul-na-tela', '--superficie');
+    legivel('--azul-na-tela', '--azul-claro');
+    legivel('--perigo-na-tela', '--perigo-claro');
+    legivel('--alerta-na-tela', '--alerta-claro');
+    legivel('--borda-campo', '--superficie', 3);
+    assert.ok(contraste(e['--superficie'], '#FFFFFF') > 12, `${id}: a superfície é escura`);
+  }
+});
+
+test('folha de estilo: o escuro vale por escolha (data-tema) ou pelo sistema, nunca na impressão', () => {
+  const css = cssDoTema(gerarTemaDaClinica({ paleta: 'ssc', ...SEM_CORES }));
+  assert.match(css, /@media screen \{\n {2}html\[data-tema="escuro"\] \{/);
+  assert.match(css, /@media screen and \(prefers-color-scheme: dark\) \{\n {2}html:not\(\[data-tema\]\) \{/);
+  assert.match(css, /color-scheme: dark;/);
 });

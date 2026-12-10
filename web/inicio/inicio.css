@@ -11,14 +11,14 @@ main { flex: 1; width: min(1000px, 100%); margin: 0 auto; padding: 3rem 1.5rem; 
 .telas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 1.5rem; }
 a.tela {
   display: flex; flex-direction: column; gap: .5rem; padding: 2rem 1.8rem; border-radius: var(--raio);
-  background: #fff; box-shadow: var(--sombra); color: inherit; text-decoration: none;
+  background: var(--superficie); box-shadow: var(--sombra); color: inherit; text-decoration: none;
   border: 2px solid transparent; transition: border-color .15s, transform .15s;
 }
 a.tela:hover, a.tela:focus-visible { border-color: var(--verde); transform: translateY(-2px); outline: none; }
 a.tela .icone { width: 72px; height: 72px; padding: 10px; border-radius: 16px; background: var(--nevoa); margin-bottom: .6rem; }
 a.tela h2 { font-size: 1.25rem; }
 a.tela p { color: var(--cinza); font-size: .9rem; line-height: 1.5; }
-.abrir { margin-top: auto; padding-top: .6rem; color: var(--verde-texto); font-weight: 700; }
+.abrir { margin-top: auto; padding-top: .6rem; color: var(--verde-na-tela); font-weight: 700; }
 .rodape { display: flex; justify-content: center; padding: 0 1.5rem 1.5rem; }
 @media (max-width: 480px) {
   .faixa { padding: 2rem 1rem 1.8rem; }

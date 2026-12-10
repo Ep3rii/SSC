@@ -7,17 +7,17 @@
 .cabecalho .subtitulo { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem 1.4rem; margin-top: .35rem; color: var(--cinza); font-size: 1.05rem; }
 .cabecalho .ferramentas { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
 .cabecalho .ferramentas input, .cabecalho .ferramentas select { width: auto; }
-.conexao-tv { display: inline-flex; align-items: center; gap: .45rem; font-weight: 500; color: var(--marinho); }
+.conexao-tv { display: inline-flex; align-items: center; gap: .45rem; font-weight: 500; color: var(--texto-forte); }
 .conexao-tv .ponto { background: var(--verde); }
 .conexao-tv.off .ponto { background: var(--perigo); }
 
 .numeros { display: flex; align-items: stretch; }
 .numeros div { padding: 0 1.6rem; border-left: 1px solid var(--borda); }
 .numeros div:first-child { border-left: none; padding-left: 0; }
-.numeros strong { display: block; font-size: 1.85rem; line-height: 1.2; color: var(--marinho); }
+.numeros strong { display: block; font-size: 1.85rem; line-height: 1.2; color: var(--texto-forte); }
 .numeros span { font-size: .85rem; color: var(--cinza); }
 
-.cartao { background: #fff; border-radius: var(--raio); box-shadow: var(--sombra); padding: 1.7rem 2rem; margin-bottom: 1.6rem; }
+.cartao { background: var(--superficie); border-radius: var(--raio); box-shadow: var(--sombra); padding: 1.7rem 2rem; margin-bottom: 1.6rem; }
 .cartao h2 { font-size: 1.15rem; margin-bottom: 1.1rem; display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .cartao h2 .contador { font-size: .9rem; font-weight: 400; color: var(--cinza); }
 
@@ -35,7 +35,7 @@
 .tabela tr.riscado td { color: var(--cinza); }
 .tabela tr.riscado td:nth-child(2) { text-decoration: line-through; }
 .tabela .acoes { display: flex; gap: .35rem; justify-content: flex-end; flex-wrap: wrap; }
-.tabela .codigo, .codigo { font-weight: 700; color: var(--marinho); }
+.tabela .codigo, .codigo { font-weight: 700; color: var(--texto-forte); }
 .tabela .codigo { font-size: 1rem; }
 .tabela-rolagem { overflow-x: auto; }
 
@@ -68,7 +68,7 @@
 
 /* estado vazio: o que falta e o próximo passo */
 .estado-vazio { display: flex; flex-direction: column; align-items: center; gap: .6rem; max-width: 34rem; margin: 0 auto; padding: 2.4rem 1rem; text-align: center; }
-.estado-vazio strong { font-size: 1.05rem; color: var(--marinho); }
+.estado-vazio strong { font-size: 1.05rem; color: var(--texto-forte); }
 .estado-vazio p { color: var(--cinza); line-height: 1.5; }
 .estado-vazio .btn { margin-top: .4rem; }
 

@@ -1,11 +1,11 @@
 /* ---------- modal ---------- */
 .modal { position: fixed; inset: 0; display: grid; place-items: center; background: var(--veu); z-index: 500; padding: 1rem; }
-.modal-caixa { width: min(35rem, 100%); max-height: 92vh; overflow-y: auto; background: #fff; border-radius: var(--raio); padding: 1.8rem 2rem; box-shadow: 0 1.5rem 3.75rem color-mix(in srgb, var(--noite) 35%, transparent); }
+.modal-caixa { width: min(35rem, 100%); max-height: 92vh; overflow-y: auto; background: var(--superficie); border-radius: var(--raio); padding: 1.8rem 2rem; box-shadow: 0 1.5rem 3.75rem color-mix(in srgb, var(--noite) 35%, transparent); }
 .modal-caixa.largo { width: min(44rem, 100%); }
 .modal-caixa h2 { margin-bottom: 1.2rem; font-size: 1.3rem; }
 .modal-corpo { display: flex; flex-direction: column; gap: .9rem; }
 .modal-acoes { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1.5rem; }
-.linha-check { flex-direction: row; align-items: center; gap: .5rem; color: var(--marinho); }
+.linha-check { flex-direction: row; align-items: center; gap: .5rem; color: var(--texto-forte); }
 .linha-check input { accent-color: var(--verde); }
 .dica { font-size: .8rem; color: var(--cinza); font-weight: 400; }
 /* dois campos curtos lado a lado (ex.: letra e ordem do tipo de senha) */

@@ -3,6 +3,7 @@ import { chamarApi } from '../shared/cliente-da-api.js';
 import { registrarErroNoConsole } from '../shared/erros-no-console.js';
 import { corDoTipoValida } from '../shared/cor-do-tipo.js';
 import { aplicarMarcaDaClinica } from '../shared/marca-da-clinica.js';
+import { aplicarModo } from '../shared/modo-claro-escuro.js';
 import '../shared/pwa.js';
 import { mostrarRelogio } from '../shared/relogio-na-tela.js';
 import { imprimirSenha } from './impressao-da-senha.js';
@@ -20,9 +21,13 @@ const configuracao = { nomeDaClinica: 'SSC', comImpressao: true, carregada: fals
 /** @returns {Promise<void>} */
 async function carregarConfiguracao() {
   try {
-    /** @type {{ nome_clinica: string, totem_mensagem: string, totem_impressao: boolean, logo_da_clinica: string | null, tipos_de_senha: [] }} */
+    /**
+     * @type {{ nome_clinica: string, totem_mensagem: string, totem_impressao: boolean, totem_tema: string,
+     *   logo_da_clinica: string | null, tipos_de_senha: [] }}
+     */
     const publica = await chamarApi('/config');
     aplicarMarcaDaClinica(publica, { tela: 'totem', recarregarCores: configuracao.carregada });
+    aplicarModo(publica.totem_tema);
     configuracao.carregada = true;
     // um paciente no meio da escolha não vê os botões mudarem: a troca espera a volta ao início
     if (!tela.ocupada()) desenharOpcoesDoTotem(publica.tipos_de_senha);
