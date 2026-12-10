@@ -1,28 +1,16 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { domingoDePascoa, feriadosNacionais } = require('../../server/dias-sem-atendimento/feriados-nacionais');
+const { feriadosNacionaisFixos } = require('../../server/dias-sem-atendimento/feriados-nacionais');
 const { datasDaSerie } = require('../../server/agendamentos/datas-da-serie');
 const { bloqueioCobre } = require('../../server/bloqueios-de-agenda/bloqueio-cobre');
 const { combinaComOHorario } = require('../../server/lista-de-espera/combina-com-o-horario');
 
-test('Páscoa: conferida em vários anos, incluindo os de datas extremas', () => {
-  const conhecidas = {
-    2000: '2000-04-23', 2008: '2008-03-23', 2011: '2011-04-24', 2019: '2019-04-21', 2024: '2024-03-31',
-    2025: '2025-04-20', 2026: '2026-04-05', 2027: '2027-03-28', 2038: '2038-04-25',
-  };
-  for (const [ano, pascoa] of Object.entries(conhecidas)) assert.equal(domingoDePascoa(Number(ano)), pascoa, ano);
-});
-
-test('feriados nacionais de 2026: os fixos (todo ano) e os móveis calculados pela Páscoa', () => {
-  const feriados = feriadosNacionais(2026);
-  const porData = Object.fromEntries(feriados.map(({ data, descricao, todo_ano: todoAno }) => [data, { descricao, todoAno }]));
-  assert.deepEqual(porData['2026-02-16'], { descricao: 'Carnaval (segunda-feira)', todoAno: false });
-  assert.deepEqual(porData['2026-02-17'], { descricao: 'Carnaval (terça-feira)', todoAno: false });
-  assert.deepEqual(porData['2026-04-03'], { descricao: 'Sexta-feira Santa', todoAno: false });
-  assert.deepEqual(porData['2026-06-04'], { descricao: 'Corpus Christi', todoAno: false });
-  assert.deepEqual(porData['2026-12-25'], { descricao: 'Natal', todoAno: true });
-  assert.deepEqual(porData['2026-11-20'], { descricao: 'Dia Nacional de Zumbi e da Consciência Negra', todoAno: true });
-  assert.equal(feriados.length, 13);
+test('feriados nacionais sugeridos: só os de data fixa, todos repetindo todo ano', () => {
+  const feriados = feriadosNacionaisFixos(2026);
+  assert.equal(feriados.length, 9);
+  assert.ok(feriados.every(({ todo_ano: todoAno }) => todoAno));
+  assert.deepEqual(feriados.find(({ descricao }) => descricao === 'Natal'), { data: '2026-12-25', descricao: 'Natal', todo_ano: true });
+  assert.ok(!feriados.some(({ descricao }) => /Carnaval|Santa|Corpus/.test(descricao)), 'os que mudam de data a clínica marca no calendário');
   assert.deepEqual(feriados.map(({ data }) => data), [...feriados.map(({ data }) => data)].sort(), 'em ordem de data');
 });
 

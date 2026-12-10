@@ -54,11 +54,11 @@ class RepositorioDeDiasSemAtendimento {
     return this.exigirPorId(idInserido);
   }
 
-  /** @param {number | null} id @returns {DiaSemAtendimento} o removido */
-  remover(id) {
-    const dia = this.exigirPorId(id);
-    this.banco.executar('DELETE FROM dias_sem_atendimento WHERE id = ?', dia.id);
-    return dia;
+  /** Confere todos antes de apagar: um id errado não deixa a remoção pela metade. @param {(number | null)[]} ids @returns {DiaSemAtendimento[]} os removidos */
+  removerVarios(ids) {
+    const dias = [...new Set(ids)].map((id) => this.exigirPorId(id));
+    this.banco.emTransacao(() => dias.forEach(({ id }) => this.banco.executar('DELETE FROM dias_sem_atendimento WHERE id = ?', id)));
+    return dias;
   }
 
   /** Os "todo ano" viram uma data em cada ano do período. @param {string} de @param {string} ate @returns {DiaSemAtendimentoNoPeriodo[]} */
@@ -71,4 +71,4 @@ class RepositorioDeDiasSemAtendimento {
   }
 }
 
-module.exports = { RepositorioDeDiasSemAtendimento };
+module.exports = { MAXIMO_DE_DIAS, RepositorioDeDiasSemAtendimento };

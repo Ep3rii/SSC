@@ -116,10 +116,57 @@
 }
 .bloqueios-do-dia { margin-top: 0; }
 .bloqueios-do-dia li { border-left: 3px solid var(--alerta-na-tela); }
-.lista-de-dias { max-height: 18rem; overflow-y: auto; }
-.novo-dia, .acoes-do-novo-dia, .acoes-dos-feriados { margin-bottom: .6rem; }
-.acoes-do-novo-dia, .acoes-dos-feriados { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }
-.acoes-dos-feriados { justify-content: flex-start; padding-bottom: .6rem; border-bottom: 1px solid var(--borda); }
+.acoes-dos-feriados { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .6rem; }
+
+/* janela "Dias sem atendimento": calendário para marcar vários dias e a lista dos cadastrados */
+.modal-caixa.largo:has(.dias-sem-atendimento) { width: min(60rem, 100%); }
+.colunas-dos-dias { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); gap: 1.2rem 1.6rem; align-items: start; }
+.dias-novos { display: flex; flex-direction: column; gap: .6rem; }
+.dias-novos > .btn { width: 100%; }
+.dias-cadastrados h3 .contador { margin-left: .3rem; font-size: .9rem; font-weight: 400; color: var(--cinza); }
+.topo-escolha { display: flex; align-items: center; justify-content: space-between; margin-bottom: .4rem; }
+.topo-escolha strong { color: var(--texto-forte); }
+.topo-escolha strong::first-letter { text-transform: uppercase; }
+.grade-escolha { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .2rem; }
+.grade-escolha .sem { padding: .2rem 0; text-align: center; font-size: max(.75rem, 11px); color: var(--cinza); }
+.dia-escolha {
+  height: 2.3rem;
+  border: 1.5px solid transparent;
+  border-radius: .55rem;
+  background: none;
+  color: var(--texto-forte);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.dia-escolha:hover:not(:disabled) { background: var(--nevoa); }
+.dia-escolha:focus-visible { outline: 3px solid var(--foco); outline-offset: 1px; }
+.dia-escolha.fora { color: var(--cinza); font-weight: 400; }
+.dia-escolha:disabled { color: var(--desativado); cursor: not-allowed; }
+.dia-escolha.marcado { background: var(--verde-texto); border-color: var(--verde-texto); color: #fff; font-weight: 700; }
+.dia-escolha.ja-cadastrado { background: var(--alerta-claro); color: var(--alerta-na-tela); text-decoration: line-through; }
+.dias-cadastrados h3, .dias-cadastrados h4 { margin: 0; }
+.dias-cadastrados h4 { margin-top: .8rem; font-size: .85rem; font-weight: 700; color: var(--cinza); text-transform: uppercase; letter-spacing: .04em; }
+.selecao-dos-dias { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; margin-top: .6rem; padding-bottom: .5rem; border-bottom: 1px solid var(--borda); }
+.selecao-dos-dias [data-dias="removerSelecionados"] { margin-left: auto; }
+.grupos-de-dias { max-height: 24rem; overflow-y: auto; padding-right: .2rem; }
+.lista-de-dias { margin: .3rem 0; gap: .25rem; }
+.lista-de-dias li { padding: .2rem .3rem .2rem .6rem; }
+.lista-de-dias li.passou { opacity: .75; }
+.lista-de-dias .linha-check { flex: 1; min-width: 0; }
+.lista-de-dias strong { display: inline-block; min-width: 5.6rem; font-variant-numeric: tabular-nums; }
+.btn-remover-dia {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--perigo-na-tela);
+  font-size: 1.3rem;
+  line-height: 1;
+}
+.btn-remover-dia:hover { background: var(--perigo-claro); }
+.btn-remover-dia:focus-visible { outline: 3px solid var(--foco); outline-offset: 1px; }
 .lista-de-feriados { max-height: 22rem; overflow-y: auto; }
 .lista-de-feriados .dica { margin-left: .4rem; }
 

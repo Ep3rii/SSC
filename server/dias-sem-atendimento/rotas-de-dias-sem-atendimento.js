@@ -3,15 +3,14 @@
 /** @import { ConsultaEmConflito, DiaSemAtendimento } from '../tipos' */
 const { Router } = require('express');
 const { corpoDaRequisicao, inteiroOuNulo } = require('../comum/campos-da-requisicao');
+const { MAXIMO_DE_DIAS } = require('./repositorio-de-dias-sem-atendimento');
 const { dataLocal } = require('../comum/data-hora-local');
 const { dataBrasileiraDoIso } = require('../comum/datas-iso');
 const { ErroHttp } = require('../comum/erro-http');
 const { consultaEmConflito } = require('../agendamentos/consultas-em-conflito');
 const { lerFiltroDeAgendamentos } = require('../agendamentos/validar-agendamento');
-const { feriadosNacionais } = require('./feriados-nacionais');
+const { feriadosNacionaisFixos } = require('./feriados-nacionais');
 const { validarDiaSemAtendimento } = require('./validar-dia-sem-atendimento');
-
-const ANOS_ACEITOS = { primeiro: 2000, ultimo: 2100 };
 
 /** Para a auditoria. @param {DiaSemAtendimento} dia @returns {string} */
 const descreverDia = ({ data, descricao, todo_ano: todoAno }) => `${todoAno ? `${data.slice(8)}/${data.slice(5, 7)} (todo ano)` : dataBrasileiraDoIso(data)}: ${descricao}`;
@@ -33,11 +32,8 @@ function criarRotasDeConsultaDosDias({ controleDeAcesso, diasSemAtendimento, rel
 
   // a clínica revisa a lista antes de salvar; os já cadastrados vêm marcados
   rotas.get('/api/dias-sem-atendimento/feriados-nacionais', somenteGerente, (requisicao, resposta) => {
-    const ano = inteiroOuNulo(requisicao.query.ano) ?? Number(dataLocal(relogio()).slice(0, 4));
-    if (ano < ANOS_ACEITOS.primeiro || ano > ANOS_ACEITOS.ultimo) {
-      throw new ErroHttp(400, `Ano inválido: recebido ${ano}, esperado de ${ANOS_ACEITOS.primeiro} a ${ANOS_ACEITOS.ultimo}.`);
-    }
-    resposta.json(feriadosNacionais(ano).map((feriado) => ({ ...feriado, ja_cadastrado: Boolean(diasSemAtendimento.cadastroDaData(feriado.data)) })));
+    const ano = Number(dataLocal(relogio()).slice(0, 4));
+    resposta.json(feriadosNacionaisFixos(ano).map((feriado) => ({ ...feriado, ja_cadastrado: Boolean(diasSemAtendimento.cadastroDaData(feriado.data)) })));
   });
 
   return rotas;
@@ -76,17 +72,42 @@ function criarRotasDeCadastroDosDias({ agendamentos, auditoria, controleDeAcesso
     resposta.json({ criados, conflitos: criados.flatMap(conflitosDoDia) });
   });
 
-  rotas.delete('/api/dias-sem-atendimento/:id', somenteGerente, (requisicao, resposta) => {
-    const dia = diasSemAtendimento.remover(inteiroOuNulo(requisicao.params.id));
-    auditoria.registrarDaRequisicao(requisicao, 'dia_sem_atendimento_removido', descreverDia(dia));
+  return rotas;
+}
+
+/** Remover um dia, ou vários de uma vez (cada um fica na auditoria). @param {Componentes} componentes @returns {TipoRouter} */
+function criarRotasDeRemocaoDosDias({ auditoria, controleDeAcesso, diasSemAtendimento, notificador }) {
+  const rotas = Router();
+  const somenteGerente = controleDeAcesso.exigirPerfil('gerente');
+
+  /** @param {Request} requisicao @param {(number | null)[]} ids @returns {number} quantos saíram */
+  const removerDias = (requisicao, ids) => {
+    const removidos = diasSemAtendimento.removerVarios(ids);
+    removidos.forEach((dia) => auditoria.registrarDaRequisicao(requisicao, 'dia_sem_atendimento_removido', descreverDia(dia)));
     notificador.filaAtualizada('agenda');
+    return removidos.length;
+  };
+
+  rotas.delete('/api/dias-sem-atendimento/:id', somenteGerente, (requisicao, resposta) => {
+    removerDias(requisicao, [inteiroOuNulo(requisicao.params.id)]);
     resposta.json({ ok: true });
+  });
+
+  // remoção em lote: tudo ou nada
+  rotas.post('/api/dias-sem-atendimento/remover', somenteGerente, (requisicao, resposta) => {
+    const { ids } = corpoDaRequisicao(requisicao);
+    if (!Array.isArray(ids) || !ids.length || ids.length > MAXIMO_DE_DIAS) throw new ErroHttp(400, `Envie a lista de ids dos dias (ids: [...], até ${MAXIMO_DE_DIAS}).`);
+    const numeros = ids.map(inteiroOuNulo);
+    if (numeros.includes(null)) throw new ErroHttp(400, `Ids inválidos: recebido ${JSON.stringify(ids).slice(0, 40)}, esperado números.`);
+    resposta.json({ removidos: removerDias(requisicao, numeros) });
   });
 
   return rotas;
 }
 
 /** @param {Componentes} componentes @returns {TipoRouter} */
-const criarRotasDeDiasSemAtendimento = (componentes) => Router().use(criarRotasDeConsultaDosDias(componentes), criarRotasDeCadastroDosDias(componentes));
+const criarRotasDeDiasSemAtendimento = (componentes) => Router().use(
+  criarRotasDeConsultaDosDias(componentes), criarRotasDeCadastroDosDias(componentes), criarRotasDeRemocaoDosDias(componentes),
+);
 
 module.exports = { criarRotasDeDiasSemAtendimento };

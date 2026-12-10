@@ -35,16 +35,29 @@ test('dia sem atendimento: avisa as consultas já marcadas, recusa as novas e va
   assert.deepEqual(noPeriodo, [{ data: '2099-12-25', descricao: 'Natal' }]);
 });
 
-test('feriados nacionais: a sugestão marca os já cadastrados, e o lote pula os repetidos', async () => {
-  const sugeridos = (await pedir('GET', '/api/dias-sem-atendimento/feriados-nacionais?ano=2099')).corpo;
+test('feriados nacionais (datas fixas): a sugestão marca os já cadastrados, e o lote pula os repetidos', async () => {
+  const sugeridos = (await pedir('GET', '/api/dias-sem-atendimento/feriados-nacionais')).corpo;
+  assert.equal(sugeridos.length, 9);
   assert.equal(sugeridos.find(({ descricao }) => descricao === 'Natal').ja_cadastrado, true);
   const lote = await pedir('POST', '/api/dias-sem-atendimento/lote', { dias: sugeridos });
   assert.equal(lote.status, 200, JSON.stringify(lote.corpo));
   assert.equal(lote.corpo.criados.length, sugeridos.length - 1);
-  assert.equal((await pedir('GET', '/api/dias-sem-atendimento/feriados-nacionais?ano=1500')).status, 400);
   const atendente = await servidor.criarUsuarioPronto(token, { nome: 'Lia', usuario: 'lia', perfil: 'atendente' });
   assert.equal((await pedir('POST', '/api/dias-sem-atendimento', { data: '2099-05-05', descricao: 'X' }, atendente)).status, 403, 'só gerente cadastra');
   assert.equal((await pedir('GET', '/api/dias-sem-atendimento/periodo?de=2099-01-01&ate=2099-01-31', undefined, atendente)).status, 200, 'todos veem');
+});
+
+test('vários dias de uma vez (recesso) e remoção em lote, com cada dia na auditoria', async () => {
+  const recesso = ['2099-07-06', '2099-07-07', '2099-07-08'].map((data) => ({ data, descricao: 'Recesso de julho' }));
+  const { criados } = (await pedir('POST', '/api/dias-sem-atendimento/lote', { dias: recesso })).corpo;
+  assert.equal(criados.length, 3);
+  const removidos = await pedir('POST', '/api/dias-sem-atendimento/remover', { ids: criados.map(({ id }) => id) });
+  assert.equal(removidos.status, 200, JSON.stringify(removidos.corpo));
+  assert.equal(removidos.corpo.removidos, 3);
+  assert.equal((await pedir('GET', '/api/dias-sem-atendimento/periodo?de=2099-07-01&ate=2099-07-31')).corpo.length, 0);
+  assert.equal((await pedir('GET', '/api/admin/auditoria?acao=dia_sem_atendimento_removido')).corpo.itens.length, 3);
+  for (const ruim of [{}, { ids: [] }, { ids: ['x'] }]) assert.equal((await pedir('POST', '/api/dias-sem-atendimento/remover', ruim)).status, 400, JSON.stringify(ruim));
+  assert.equal((await pedir('POST', '/api/dias-sem-atendimento/remover', { ids: [999999] })).status, 404);
 });
 
 test('bloqueio de horário: avisa a consulta atingida, recusa as novas só daquele profissional, e fica na auditoria', async () => {

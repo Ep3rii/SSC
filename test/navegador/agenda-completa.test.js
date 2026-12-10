@@ -26,22 +26,37 @@ before(async () => {
 });
 after(() => painel.parar());
 
-test('feriados nacionais: a sugestão do ano entra com um clique, e o calendário marca o dia', async () => {
+test('dias sem atendimento: vários dias pelo calendário, feriados fixos com um clique e remoção em lote', async () => {
   const { pagina } = painel;
+  const hoje = await hojeNoNavegador();
+  const [ano, mes] = hoje.split('-').map(Number);
+  const proximoMes = `${mes === 12 ? ano + 1 : ano}-${String((mes % 12) + 1).padStart(2, '0')}`;
   await painel.irPara('Agenda');
   await pagina.click('[data-acao="diasSemAtendimento"]');
+  await pagina.click('#modal [data-dias="mesSeguinte"]');
+  // clique e Shift+clique marcam um período
+  await pagina.click(`#modal .escolha-de-dias [data-dia="${proximoMes}-10"]`);
+  await pagina.click(`#modal .escolha-de-dias [data-dia="${proximoMes}-12"]`, { modifiers: ['Shift'] });
+  assert.equal(await pagina.locator('#modal .escolha-de-dias [data-dia][aria-pressed="true"]').count(), 3);
+  await pagina.fill('#modal [name=dia_descricao]', 'Recesso da clínica');
+  assert.equal(await pagina.textContent('#modal [data-dias="adicionar"]'), 'Adicionar 3 dias');
+  await pagina.click('#modal [data-dias="adicionar"]');
+  await pagina.waitForFunction(() => document.querySelectorAll('#modal .lista-de-dias [data-id]').length === 3);
+  assert.equal(await pagina.locator(`#modal .escolha-de-dias [data-dia="${proximoMes}-11"].ja-cadastrado`).count(), 1, 'o calendário mostra os já cadastrados');
   await pagina.click('#modal [data-dias="sugerirFeriados"]');
   await pagina.waitForSelector('#modal .lista-de-feriados input[type=checkbox]');
-  assert.equal(await pagina.locator('#modal .lista-de-feriados input[type=checkbox]').count(), 13);
+  assert.equal(await pagina.locator('#modal .lista-de-feriados input[type=checkbox]').count(), 9);
   await pagina.click('#modal [data-dias="salvarFeriados"]');
-  await pagina.waitForSelector('#modal .lista-de-dias li:has-text("Natal")');
+  await pagina.waitForFunction(() => document.querySelectorAll('#modal .lista-de-dias [data-id]').length === 12);
+  // um só, pelo botão da linha
+  await pagina.click('#modal .lista-de-dias li:has-text("Tiradentes") [data-dias="remover"]');
+  await pagina.waitForFunction(() => document.querySelectorAll('#modal .lista-de-dias [data-id]').length === 11);
+  // o resto, em lote
+  await pagina.check('#modal [name=selecionar_todos]');
+  assert.equal(await pagina.textContent('#modal [data-dias="removerSelecionados"]'), 'Remover selecionados (11)');
+  await pagina.click('#modal [data-dias="removerSelecionados"]');
+  await pagina.waitForSelector('#modal .dias-cadastrados .dica:has-text("Nenhum dia cadastrado")');
   await pagina.click('#modal-ok');
-  const natal = `${(await hojeNoNavegador()).slice(0, 4)}-12-25`;
-  assert.equal((await painel.servidor.pedir('GET', `/api/dias-sem-atendimento/periodo?de=${natal}&ate=${natal}`, { token })).corpo[0].descricao, 'Natal');
-  // os próximos testes usam datas relativas a hoje: sem feriados no caminho
-  for (const { id } of (await painel.servidor.pedir('GET', '/api/dias-sem-atendimento', { token })).corpo) {
-    await painel.servidor.pedir('DELETE', `/api/dias-sem-atendimento/${id}`, { token });
-  }
   assert.deepEqual(painel.errosDaPagina, []);
 });
 

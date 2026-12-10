@@ -259,7 +259,9 @@ Quatro partes, que podem ser entregues juntas ou em duas versões (9a e 9b, depo
 - data e descrição (ex.: "Natal");
 - opção **todo ano**, para datas fixas.
 
-O botão **Adicionar feriados nacionais de <ano>** calcula as datas sem internet: as fixas mais Carnaval, Sexta-feira Santa e Corpus Christi, calculados pela Páscoa. A clínica revisa a lista antes de salvar. Feriados estaduais e municipais (por exemplo, os de São Luís) são cadastrados à mão.
+Na janela, um calendário marca **vários dias de uma vez** (Shift+clique marca um período, como um recesso), com a mesma descrição. Os dias cadastrados ficam numa lista agrupada ("todo ano" e cada ano), com caixas de seleção para **remover um ou vários** de uma vez (e "selecionar os que já passaram").
+
+O botão **Adicionar feriados nacionais de data fixa** sugere só os que não mudam de data (entram como "todo ano"). Carnaval, Sexta-feira Santa, Corpus Christi e os feriados estaduais e municipais (por exemplo, os de São Luís) a clínica marca no calendário. A clínica revisa a lista antes de salvar.
 
 **Efeito:**
 - No calendário da agenda, o dia aparece marcado, com a descrição.
