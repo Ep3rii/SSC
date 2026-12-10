@@ -56,16 +56,16 @@ function atualizarEmBreve() {
 /** @returns {Promise<void>} */
 async function carregarConfiguracao() {
   try {
-    /** @type {{ nome_clinica: string, tv_voz: boolean, tv_tema: string, logo_da_clinica: string | null }} */
+    /** @type {{ nome_clinica: string, tv_voz: boolean, tv_tema: string, logo_da_clinica: string | null, nomes?: Record<string, string> }} */
     const publica = await chamarApi('/config');
     // na primeira carga as cores já vieram com a página; depois, só recarrega quando a configuração muda
     aplicarMarcaDaClinica(publica, { tela: 'tv', recarregarCores: configuracao.carregada });
     aplicarModo(publica.tv_tema);
     configuracao.carregada = true;
     configuracao.vozLigada = publica.tv_voz;
-    elemento('#nome-clinica').textContent = publica.nome_clinica;
+    elemento('#nome-clinica').textContent = publica.nomes?.tv ?? publica.nome_clinica;
     elemento('#mensagem-rodape').textContent = mensagemDoRodape(publica.tv_voz, modoDoSom);
-    document.title = `${publica.nome_clinica} - TV`;
+    document.title = `${publica.nomes?.tv ?? publica.nome_clinica} - TV`;
   } catch (erro) {
     registrarErroNoConsole('tv_configuracao_falhou', erro);
   }

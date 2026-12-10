@@ -33,7 +33,7 @@ function mostrarUsuario({ nome, perfil }) {
 
 /** O nome da clínica em destaque; o do SSC fica no texto menor abaixo dele. @param {{ recarregarCores?: boolean }} [opcoes] @returns {void} */
 export function mostrarNomeDaClinica(opcoes = {}) {
-  const nome = estadoDoPainel.configuracao.nome_clinica || 'SSC';
+  const nome = estadoDoPainel.configuracao.nomes?.painel || estadoDoPainel.configuracao.nome_clinica || 'SSC';
   elemento('#app-clinica').textContent = nome;
   elemento('#topo-clinica').textContent = nome;
   aplicarMarcaDaClinica(estadoDoPainel.configuracao, { ...opcoes, tela: 'painel' });

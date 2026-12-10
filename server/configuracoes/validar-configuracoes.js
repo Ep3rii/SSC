@@ -30,7 +30,10 @@ function validarCores(corpo) {
     throw new ErroHttp(400, `${nome} inválida: recebido "${String(valor).slice(0, 30)}", esperado o formato #RRGGBB.`);
   }
 }
-const CAMPOS_DE_TEXTO = [{ chave: 'nome_clinica', tamanhoMaximo: 80 }, { chave: 'totem_mensagem', tamanhoMaximo: 120 }];
+const CAMPOS_DE_TEXTO = [
+  { chave: 'nome_clinica', tamanhoMaximo: 80 }, { chave: 'totem_mensagem', tamanhoMaximo: 120 },
+  ...['nome_painel', 'nome_tv', 'nome_totem', 'nome_inicio', 'nome_impressao'].map((chave) => ({ chave, tamanhoMaximo: 80 })),
+];
 
 /** @param {CorpoDaRequisicao} corpo @returns {void} */
 function validarHorarioDaAgenda({ agenda_inicio: inicio, agenda_fim: fim }) {

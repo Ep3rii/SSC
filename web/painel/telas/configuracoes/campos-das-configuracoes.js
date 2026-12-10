@@ -11,6 +11,8 @@ const INATIVIDADES_MIN = [5, 10, 15, 30, 60];
 const HORARIOS_OFERECIDOS = 37;
 /** TV e totem: o modo é igual para todos os aparelhos (no painel, cada pessoa escolhe no menu). */
 const MODOS_DA_TELA = [['claro', 'Claro'], ['escuro', 'Escuro']];
+/** As mesmas telas dos logos próprios (server/aparencia/logo-da-clinica.js). */
+const NOMES_DAS_TELAS = [['painel', 'Painel'], ['tv', 'TV'], ['totem', 'Totem'], ['inicio', 'Página inicial'], ['impressao', 'Senha impressa']];
 
 /**
  * @typedef {Record<string, string> & { _versao?: string, _backup?: { ultimo: string | null, dias: number, pasta: string },
@@ -39,6 +41,10 @@ export function secoesDaClinicaTvETotem(salvas) {
       <fieldset>
         <legend>Clínica</legend>
         <label>Nome da clínica <input name="nome_clinica" required maxlength="80" value="${escaparHtml(salvas.nome_clinica)}"></label>
+        <span class="rotulo-campo">Nome em cada tela <span class="dica">Opcional. Vazio, a tela usa o nome da clínica.</span></span>
+        <div class="nomes-das-telas">${NOMES_DAS_TELAS.map(([tela, rotulo]) => `
+          <label>${rotulo} <input name="nome_${tela}" maxlength="80" value="${escaparHtml(salvas[`nome_${tela}`] ?? '')}" placeholder="${escaparHtml(salvas.nome_clinica)}"></label>`).join('')}
+        </div>
       </fieldset>
       <fieldset>
         <legend>TV de chamadas</legend>

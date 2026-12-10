@@ -1,9 +1,10 @@
 /** @import { Router as TipoRouter } from 'express' */
 /** @import { Componentes } from '../aplicacao/compor-componentes' */
-/** @import { Fila } from '../tipos' */
+/** @import { Configuracoes, Fila } from '../tipos' */
 const { Router } = require('express');
 const { corpoDaRequisicao } = require('../comum/campos-da-requisicao');
 const { ErroHttp } = require('../comum/erro-http');
+const { TELAS_COM_LOGO } = require('../aparencia/logo-da-clinica');
 const { chamadaParaTv } = require('../senhas/chamada-para-tv');
 const { tipoParaOTotem, tipoPedidoParaARecepcao } = require('../tipos-de-senha/tipo-pedido-para-a-recepcao');
 
@@ -32,6 +33,8 @@ function criarRotaDeConfiguracaoPublica({ configuracoes, httpsDaClinica, ambient
       logo_da_clinica: logoDaClinica.endereco(),
       // cada tela usa o próprio logo, ou o geral
       logos: logoDaClinica.enderecosDasTelas(),
+      // o nome de cada tela: o próprio, ou o geral
+      nomes: Object.fromEntries(TELAS_COM_LOGO.map((tela) => [tela, salvas[/** @type {keyof Configuracoes} */ (`nome_${tela}`)]?.trim() || salvas.nome_clinica])),
       tipos_de_senha: tiposDeSenha.listar({ incluirInativos: false }).map(tipoParaOTotem),
     });
   });

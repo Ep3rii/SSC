@@ -23,7 +23,7 @@ async function carregarConfiguracao() {
   try {
     /**
      * @type {{ nome_clinica: string, totem_mensagem: string, totem_impressao: boolean, totem_tema: string,
-     *   logo_da_clinica: string | null, tipos_de_senha: [] }}
+     *   logo_da_clinica: string | null, nomes?: Record<string, string>, tipos_de_senha: [] }}
      */
     const publica = await chamarApi('/config');
     aplicarMarcaDaClinica(publica, { tela: 'totem', recarregarCores: configuracao.carregada });
@@ -32,11 +32,12 @@ async function carregarConfiguracao() {
     // um paciente no meio da escolha não vê os botões mudarem: a troca espera a volta ao início
     if (!tela.ocupada()) desenharOpcoesDoTotem(publica.tipos_de_senha);
     else tela.aoVoltarAoInicio(() => desenharOpcoesDoTotem(publica.tipos_de_senha));
-    Object.assign(configuracao, { nomeDaClinica: publica.nome_clinica, comImpressao: publica.totem_impressao });
-    elementoDoTotem('#nome-clinica').textContent = publica.nome_clinica;
+    // a senha impressa pode ter um nome próprio (ex.: a razão social)
+    Object.assign(configuracao, { nomeDaClinica: publica.nomes?.impressao ?? publica.nome_clinica, comImpressao: publica.totem_impressao });
+    elementoDoTotem('#nome-clinica').textContent = publica.nomes?.totem ?? publica.nome_clinica;
     elementoDoTotem('#mensagem').textContent = publica.totem_mensagem || 'Escolha o tipo de atendimento';
     elementoDoTotem('#rodape-titulo').textContent = tituloDoRodape(publica.totem_impressao);
-    document.title = `${publica.nome_clinica} - Totem`;
+    document.title = `${publica.nomes?.totem ?? publica.nome_clinica} - Totem`;
   } catch (erro) {
     registrarErroNoConsole('totem_configuracao_falhou', erro);
   }

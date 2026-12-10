@@ -123,10 +123,3 @@
 .escolha-de-tema .modo:focus-visible { outline: 3px solid var(--foco); outline-offset: -3px; }
 .lateral:not(.aberta) .escolha-de-tema { visibility: hidden; height: 0; margin-top: -.7rem; }
 
-/* Modo escuro: o símbolo do SSC (azul-marinho) ou um logo escuro sumiria no menu escuro: fica numa placa clara */
-@media screen {
-  html[data-tema="escuro"] .marca .simbolo, html[data-tema="escuro"] .topo-marca .simbolo { padding: .2rem; border-radius: .55rem; background: #fff; }
-}
-@media screen and (prefers-color-scheme: dark) {
-  html:not([data-tema]) .marca .simbolo, html:not([data-tema]) .topo-marca .simbolo { padding: .2rem; border-radius: .55rem; background: #fff; }
-}

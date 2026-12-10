@@ -84,6 +84,8 @@ export interface ConfiguracaoPublica {
   logo_da_clinica?: string | null;
   /** o logo de cada tela, já resolvido (o próprio ou o geral) */
   logos?: Record<string, string | null>;
+  /** o nome de cada tela, já resolvido (o próprio ou o geral) */
+  nomes?: Record<string, string>;
   tipos_de_senha?: TipoDeSenha[];
 }
 export interface FiltroDaAuditoria {

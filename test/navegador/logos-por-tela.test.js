@@ -46,3 +46,21 @@ test('"Usar o geral" tira o logo próprio, e a TV volta ao geral', async () => {
   await pagina.locator('.logo-da-tela[data-tela="tv"]', { hasText: 'Usa o logo geral' }).waitFor();
   assert.deepEqual(tela.errosDaPagina, []);
 });
+
+test('nome por tela: a TV e a senha impressa mostram o nome próprio; o painel e o totem, o geral', async () => {
+  const { pagina } = tela;
+  await pagina.fill('#form-config [name=nome_clinica]', 'Clínica Vida Plena');
+  await pagina.fill('#form-config [name=nome_tv]', 'Clínica Vida - Recepção');
+  await pagina.fill('#form-config [name=nome_impressao]', 'Clínica Vida Plena Ltda.');
+  await pagina.click('#form-config button[type=submit]');
+  await tela.esperarAviso('Configurações salvas');
+  await pagina.waitForSelector('#form-config [name=nome_totem][placeholder="Clínica Vida Plena"]');
+  await tv.waitForSelector('#nome-clinica:text-is("Clínica Vida - Recepção")');
+  await totem.waitForSelector('#nome-clinica:text-is("Clínica Vida Plena")');
+  // o papel da senha é montado na emissão
+  await tela.servidor.cadastrarLocaisDeExemplo(await tela.servidor.entrarComoAdmin());
+  await totem.click('.opcao');
+  await totem.waitForSelector('#impressao .i-clinica:text-is("Clínica Vida Plena Ltda.")', { state: 'attached' });
+  assert.equal(await pagina.textContent('#app-clinica'), 'Clínica Vida Plena');
+  assert.deepEqual(tela.errosDaPagina, []);
+});

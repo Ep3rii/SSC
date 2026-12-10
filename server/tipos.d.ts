@@ -123,6 +123,12 @@ export interface Agendamento extends DadosDoAgendamento {
 
 export interface Configuracoes {
   nome_clinica: string;
+  /** nome próprio de cada tela; vazio = usa o nome_clinica */
+  nome_painel: string;
+  nome_tv: string;
+  nome_totem: string;
+  nome_inicio: string;
+  nome_impressao: string;
   tv_nome_formato: string;
   tv_voz: string;
   totem_mensagem: string;

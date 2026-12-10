@@ -148,3 +148,16 @@ test('logo por tela: tela desconhecida é recusada, e o SVG passa pela mesma con
   assert.equal((await enviarLogo('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>', 'image/svg+xml', token, 'totem')).status, 400);
   assert.equal((await fetch(`${servidor.base}/marca/logo-da-clinica/..%2F..%2Fssc.db`)).status, 404);
 });
+
+test('nome por tela: a tela com nome próprio usa o dela; vazio volta ao nome geral', async () => {
+  await pedir('PUT', '/api/admin/config', { nome_clinica: 'Clínica Vida Plena', nome_tv: 'Clínica Vida - Recepção', nome_impressao: 'Clínica Vida Plena Ltda.' });
+  const { nome_clinica: geral, nomes } = (await servidor.pedir('GET', '/api/config')).corpo;
+  assert.equal(geral, 'Clínica Vida Plena');
+  assert.deepEqual(nomes, {
+    painel: 'Clínica Vida Plena', tv: 'Clínica Vida - Recepção', totem: 'Clínica Vida Plena', inicio: 'Clínica Vida Plena', impressao: 'Clínica Vida Plena Ltda.',
+  });
+  await pedir('PUT', '/api/admin/config', { nome_tv: '   ' });
+  assert.equal((await servidor.pedir('GET', '/api/config')).corpo.nomes.tv, 'Clínica Vida Plena');
+  assert.equal((await pedir('PUT', '/api/admin/config', { nome_totem: 'x'.repeat(81) })).status, 200, 'nome longo é cortado em 80, como o geral');
+  assert.equal((await servidor.pedir('GET', '/api/config')).corpo.nomes.totem.length, 80);
+});

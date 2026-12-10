@@ -164,7 +164,7 @@ body { display: flex; flex-direction: column; }
 /* logo da clínica: sem a margem que compensa o SVG do SSC; logos largos ficam limitados */
 .com-logo-da-clinica .topo .logo { height: calc(7.5 * var(--u)); max-width: 32vw; margin: 0 1.2vw 0 0; }
 .chamada-atual.vazio .simbolo { width: auto; height: calc(14 * var(--u)); max-width: 40vw; }
-.com-logo-da-clinica .ativar-som .logo-som { height: calc(14 * var(--u)); max-width: 60vw; padding: calc(2 * var(--u)); border-radius: calc(2 * var(--u)); background: #fff; }
+.com-logo-da-clinica .ativar-som .logo-som { height: calc(14 * var(--u)); max-width: 60vw; }
 .rodape .assinatura-ssc { margin-left: auto; font-size: calc(1.4 * var(--u)); }
 
 /* TV em pé (retrato): a chamada atual em cima e as últimas chamadas numa linha embaixo */

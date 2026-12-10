@@ -10,6 +10,12 @@ const RETENCOES_DIAS = [0, 90, 180, 365, 730, 1825];
 const CONFIGURACOES_PADRAO = {
   // neutro: o SSC já aparece na marca discreta; a clínica põe o próprio nome na instalação ou nas configurações
   nome_clinica: 'Clínica',
+  // nome próprio de cada tela; vazio = usa o nome_clinica (o mesmo esquema dos logos por tela)
+  nome_painel: '',
+  nome_tv: '',
+  nome_totem: '',
+  nome_inicio: '',
+  nome_impressao: '',
   tv_nome_formato: 'abreviado',
   tv_voz: '1',
   totem_mensagem: 'Toque na opção desejada para retirar sua senha',

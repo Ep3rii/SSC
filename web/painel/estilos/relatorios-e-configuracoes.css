@@ -28,8 +28,6 @@
 .secao-aparencia .rotulo-campo { display: block; margin-bottom: .5rem; font-weight: 500; }
 .secao-aparencia .rotulo-campo .dica { display: block; font-weight: 400; }
 .logo-atual { display: flex; align-items: center; justify-content: center; min-height: 6rem; padding: 1rem; border: 1px dashed var(--borda-campo); border-radius: var(--raio-pequeno); background: var(--superficie); }
-/* com logo, fundo branco também no escuro: o logo pode ter partes escuras */
-.logo-atual:has(img) { background: #fff; }
 .logo-atual img { max-width: 100%; max-height: 5rem; object-fit: contain; }
 .acoes-logo { display: flex; gap: .6rem; margin-top: .7rem; }
 .paletas { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: .5rem; }
@@ -104,8 +102,12 @@
 .logo-da-tela strong { color: var(--texto-forte); }
 /* descrição sempre com espaço de duas linhas: as prévias ficam na mesma altura em todos os cartões */
 .logo-da-tela > .dica { min-height: 2.7em; line-height: 1.35; }
-.previa-da-tela { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; min-height: 4.5rem; padding: .4rem; border-radius: .5rem; background: var(--nevoa); text-align: center; }
+.previa-da-tela { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; min-height: 4.5rem; padding: .4rem; border: 1px dashed var(--borda-campo); border-radius: .5rem; text-align: center; }
 .previa-da-tela img { max-width: 100%; max-height: 3rem; object-fit: contain; }
 /* o logo geral emprestado aparece apagado: deixa claro que não é um logo próprio */
 .previa-da-tela img.emprestado { opacity: .45; }
 .logo-da-tela .acoes-logo { margin-top: .2rem; flex-wrap: wrap; }
+
+/* Configurações › Clínica › Nome em cada tela */
+.nomes-das-telas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: .6rem .9rem; }
+.nomes-das-telas input::placeholder { opacity: .55; font-style: italic; }
