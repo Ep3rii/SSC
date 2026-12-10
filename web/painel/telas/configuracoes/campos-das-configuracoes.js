@@ -91,8 +91,8 @@ export function secoesDaClinicaTvETotem(salvas) {
         <label>Velocidade da voz <select name="tv_voz_velocidade">${opcoes(VELOCIDADES_DA_VOZ, salvas.tv_voz_velocidade || '0.9')}</select></label>
         <label>Voz <select name="tv_voz_nome" id="voz-da-tv" data-salva="${escaparHtml(salvas.tv_voz_nome || '')}"><option value="">Automática</option></select></label>
       </div>
-      <p class="dica">As vozes da lista são as deste computador. A TV usa a mesma se também a tiver; senão, a automática.
-        <button type="button" class="btn secundario pequeno" id="ouvir-voz">Ouvir exemplo</button></p>
+      <p class="dica">As vozes da lista são as deste computador. A TV usa a mesma se também a tiver; senão, a automática (a melhor voz em português da TV).</p>
+      <div><button type="button" class="btn secundario pequeno" id="ouvir-voz">Ouvir exemplo</button></div>
       <label>Modo da TV <select name="tv_tema">${opcoes(MODOS_DA_TELA, salvas.tv_tema)}</select></label>
       </fieldset>
       <fieldset>

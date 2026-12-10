@@ -10,7 +10,7 @@ const vozesEmPortugues = () => ('speechSynthesis' in window ? speechSynthesis.ge
 function preencherVozes(campo, salva) {
   const atual = campo.value || salva;
   const nomes = [...new Set([...vozesEmPortugues().map(({ name }) => name), ...(salva ? [salva] : [])])];
-  campo.replaceChildren(new Option('Automática (a melhor voz em português da TV)', ''), ...nomes.map((nome) => new Option(nome, nome)));
+  campo.replaceChildren(new Option('Automática', ''), ...nomes.map((nome) => new Option(nome, nome)));
   campo.value = nomes.includes(atual) ? atual : '';
   campo.dispatchEvent(new Event('change'));
 }

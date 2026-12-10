@@ -189,12 +189,15 @@ label:has([name="totem_qr"]:not(:checked)) + .campos-do-qr { display: none; }
 .horario-do-profissional legend { padding: 0 .3rem; font-size: .85rem; color: var(--cinza); }
 .dias-do-horario { display: flex; flex-direction: column; gap: .35rem; margin-top: .3rem; }
 .dias-do-horario[hidden] { display: none; }
-.dia-do-horario { display: grid; grid-template-columns: 7rem auto auto auto; align-items: center; gap: .4rem .6rem; }
+.modal-caixa.largo:has(.horario-do-profissional) { width: min(48rem, 100%); }
+.dia-do-horario { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; min-width: 0; }
+.dia-do-horario > .linha-check { flex: 0 0 6.5rem; }
 .dia-do-horario .intervalo { display: inline-flex; align-items: center; gap: .35rem; }
-.dia-do-horario input[type=time] { width: 7.2rem; }
+.dia-do-horario input[type=time] { width: 6.6rem; padding-inline: .5rem; }
 .dia-do-horario .e-tambem { color: var(--cinza); font-size: .85rem; }
 .dia-do-horario.desligado .intervalo, .dia-do-horario.desligado .e-tambem { opacity: .4; }
 @media (max-width: 640px) {
-  .dia-do-horario { grid-template-columns: 1fr; padding-bottom: .4rem; border-bottom: 1px solid var(--borda); }
+  .dia-do-horario { padding-bottom: .4rem; border-bottom: 1px solid var(--borda); }
+  .dia-do-horario > .linha-check { flex-basis: 100%; }
   .dia-do-horario .e-tambem { display: none; }
 }
