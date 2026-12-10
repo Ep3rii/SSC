@@ -36,24 +36,41 @@ export const secaoDeBackups = () => `
       <div class="conteudo-dos-backups"><p class="dica">Lendo os backups…</p></div>
     </section>`;
 
-/** @param {ItemDeBackup} item @returns {string} */
-const linhaDoBackup = ({ nome, tipo, criadoEm, tamanho }) => `
+/** Onde o arquivo está e quem fez. @param {ItemDeBackup} item @param {string} destino a pasta da cópia @returns {string} */
+function origemDoBackup({ locais, autor, tipo }, destino) {
+  const onde = locais.includes('servidor') ? (locais.includes('copia') ? 'Servidor e cópia' : 'Servidor') : 'Só na cópia';
+  const quem = autor ? `por ${escaparHtml(autor)}` : (tipo === 'automatico' ? 'pelo sistema' : 'autor não registrado');
+  const pasta = locais.includes('copia') && destino ? ` title="Cópia em ${escaparHtml(destino)}"` : '';
+  return `<span${pasta}>${onde}</span><div class="dica">${quem}</div>`;
+}
+
+/** No servidor: Baixar e Restaurar. Só na cópia: Baixar e Trazer para o servidor (vira "Enviado", conferido). @param {ItemDeBackup} item @returns {string} */
+function acoesDoBackup({ nome, criadoEm, locais }) {
+  const nomeSeguro = escaparHtml(nome);
+  if (!locais.includes('servidor')) {
+    return `<button type="button" class="btn secundario pequeno" data-backup="baixar" data-local="copia" data-nome="${nomeSeguro}">Baixar</button>
+              <button type="button" class="btn secundario pequeno" data-backup="trazer" data-nome="${nomeSeguro}">Trazer para o servidor</button>`;
+  }
+  return `<button type="button" class="btn secundario pequeno" data-backup="baixar" data-nome="${nomeSeguro}">Baixar</button>
+              <button type="button" class="btn secundario pequeno" data-backup="restaurar" data-nome="${nomeSeguro}" data-quando="${escaparHtml(criadoEm)}">Restaurar</button>`;
+}
+
+/** @param {string} destino @returns {(item: ItemDeBackup) => string} */
+const linhaDoBackup = (destino) => (item) => `
           <tr>
-            <td data-rotulo="Data"><strong>${dataHoraDoBackup(criadoEm)}</strong></td>
-            <td data-rotulo="Tipo">${NOME_DO_TIPO[tipo]}</td>
-            <td data-rotulo="Tamanho">${tamanhoLegivel(tamanho)}</td>
-            <td class="celula-acoes"><div class="acoes">
-              <button type="button" class="btn secundario pequeno" data-backup="baixar" data-nome="${escaparHtml(nome)}">Baixar</button>
-              <button type="button" class="btn secundario pequeno" data-backup="restaurar" data-nome="${escaparHtml(nome)}" data-quando="${escaparHtml(criadoEm)}">Restaurar</button>
-            </div></td>
+            <td data-rotulo="Data"><strong>${dataHoraDoBackup(item.criadoEm)}</strong></td>
+            <td data-rotulo="Tipo">${NOME_DO_TIPO[item.tipo]}</td>
+            <td data-rotulo="Origem">${origemDoBackup(item, destino)}</td>
+            <td data-rotulo="Tamanho">${tamanhoLegivel(item.tamanho)}</td>
+            <td class="celula-acoes"><div class="acoes">${acoesDoBackup(item)}</div></td>
           </tr>`;
 
 /** @param {BackupsDoServidor} backups @returns {string} */
 function conteudoDosBackups({ pasta, dias, itens, copia }) {
   const tabela = itens.length ? `
       <div class="tabela-rolagem"><table class="tabela em-cartoes">
-        <thead><tr><th>Data</th><th>Tipo</th><th>Tamanho</th><th></th></tr></thead>
-        <tbody>${itens.map(linhaDoBackup).join('')}</tbody>
+        <thead><tr><th>Data</th><th>Tipo</th><th>Origem</th><th>Tamanho</th><th></th></tr></thead>
+        <tbody>${itens.map(linhaDoBackup(copia.destino)).join('')}</tbody>
       </table></div>` : '<p class="dica">Nenhum backup ainda. O primeiro automático sai hoje; use "Fazer backup agora" para não esperar.</p>';
   return `
       <p class="dica">Todo dia o SSC guarda uma cópia dos dados e mantém os últimos ${dias} dias, nesta pasta do servidor:</p>
@@ -89,14 +106,19 @@ function confirmarRestauracao(nome, quando) {
 
 /** @param {HTMLElement} botao @returns {void} */
 function aoClicar(botao) {
-  const { backup: acao, nome = '', quando = '' } = botao.dataset;
+  const { backup: acao, nome = '', quando = '', local = '' } = botao.dataset;
   if (acao === 'restaurar') return confirmarRestauracao(nome, quando);
   if (acao === 'salvarDestino' || acao === 'copiarAgora' || acao === 'desligarCopia') {
     executarComTratamento(async () => { await agirNaCopia(acao); await carregarSecaoDeBackups(); });
     return undefined;
   }
   executarComTratamento(async () => {
-    if (acao === 'baixar') return baixarArquivoDaApi(`/api/admin/backups/${encodeURIComponent(nome)}`, nome);
+    if (acao === 'baixar') return baixarArquivoDaApi(`/api/admin/backups/${encodeURIComponent(nome)}${local ? `?local=${local}` : ''}`, nome);
+    if (acao === 'trazer') {
+      await chamarApi(`/admin/backups/${encodeURIComponent(nome)}/trazer`, { metodo: 'POST' });
+      mostrarAviso('Backup trazido para o servidor e conferido. Ele aparece na lista como "Enviado"; para usá-lo, clique em Restaurar.', 'ok');
+      return carregarSecaoDeBackups();
+    }
     await chamarApi('/admin/backups', { metodo: 'POST' });
     mostrarAviso('Backup feito. Ele já está na lista abaixo.', 'ok');
     await carregarSecaoDeBackups();

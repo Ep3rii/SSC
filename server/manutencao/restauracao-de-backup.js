@@ -31,7 +31,7 @@ class RestauracaoDeBackup {
     const origem = this.lista.caminhoDe(nome);
     const problema = conferirBackup(origem);
     if (problema) throw new ErroHttp(400, problema);
-    const seguranca = this.lista.guardarCopiaDeSeguranca();
+    const seguranca = this.lista.guardarCopiaDeSeguranca(`${administrador.nome} (${administrador.usuario})`);
     try {
       this.colocarNoLugar(origem);
     } catch (erro) {

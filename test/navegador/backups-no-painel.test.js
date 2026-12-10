@@ -65,3 +65,27 @@ test('cópia fora do servidor: escolher a pasta copia na hora; pen drive tirado 
   await pagina.waitForSelector('#faixa-backup.oculto', { state: 'attached' });
   assert.deepEqual(tela.errosDaPagina, []);
 });
+
+test('coluna Origem: onde está e quem fez; o backup que só ficou na cópia é trazido para o servidor', async () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const { pagina, servidor } = tela;
+  const token = await servidor.entrarComoAdmin();
+  const pendrive = fs.mkdtempSync(path.join(os.tmpdir(), 'ssc-pendrive-origem-painel-'));
+  const situacao = (await servidor.pedir('PUT', '/api/admin/backups/destino', { token, corpo: { destino: pendrive } })).corpo;
+  const { pasta, itens } = (await servidor.pedir('GET', '/api/admin/backups', { token })).corpo;
+  fs.copyFileSync(path.join(pasta, itens.find(({ locais }) => locais.includes('servidor')).nome), path.join(pendrive, 'SSC-backups', 'ssc-2020-01-01.db'));
+  assert.ok(situacao.destino);
+  await tela.abrir('config');
+  const origens = pagina.locator('#secao-backups td[data-rotulo="Origem"]');
+  await origens.first().waitFor();
+  const textos = await origens.allTextContents();
+  assert.ok(textos.some((texto) => /Servidor e cópia\s*pelo sistema/.test(texto)), textos.join(' | '));
+  assert.ok(textos.some((texto) => /por Administrador \(admin\)/.test(texto)), textos.join(' | '));
+  assert.ok(textos.some((texto) => /Só na cópia/.test(texto)), textos.join(' | '));
+  await pagina.click('[data-backup="trazer"][data-nome="ssc-2020-01-01.db"]');
+  await tela.esperarAviso('Backup trazido para o servidor');
+  await servidor.pedir('PUT', '/api/admin/backups/destino', { token, corpo: { destino: '' } });
+  assert.deepEqual(tela.errosDaPagina, []);
+});

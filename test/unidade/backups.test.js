@@ -97,3 +97,30 @@ test('administrador criado depois do backup: volta como administrador no banco r
   assert.deepEqual({ ...senhaNoBanco(banco, 'maria') }, { senha_hash: 'hash-da-maria', perfil: 'admin', ativo: 1, trocar_senha: 0 });
   apagar();
 });
+
+test('quem fez cada backup fica guardado ao lado dos arquivos (sobrevive a uma restauração); o automático é do sistema', () => {
+  const { lista, restauracao, apagar } = instalacao();
+  const manual = lista.fazerManual('Maria (maria)');
+  const { seguranca } = restauracao.restaurar(manual, ADMINISTRADOR);
+  const autores = Object.fromEntries(lista.listar().map(({ nome, autor }) => [nome, autor]));
+  assert.equal(autores[manual], 'Maria (maria)', 'o banco voltou ao de antes, mas o autor continua');
+  assert.equal(autores[seguranca], 'Administrador (admin)');
+  apagar();
+});
+
+test('juntar a lista: cada backup uma vez, dizendo se está no servidor, na cópia ou nos dois', () => {
+  const { juntarBackups } = require('../../server/manutencao/juntar-backups');
+  const doServidor = [
+    { nome: 'ssc-2026-12-10.db', tipo: 'automatico', criadoEm: '2026-12-10T03:00:00.000Z', tamanho: 10, autor: null },
+    { nome: 'ssc-2026-12-10-090000-manual.db', tipo: 'manual', criadoEm: '2026-12-10T09:00:00.000Z', tamanho: 10, autor: 'Maria (maria)' },
+  ];
+  const daCopia = [
+    { nome: 'ssc-2026-12-10.db', criadoEm: '2026-12-10T03:00:05.000Z', tamanho: 10 },
+    { nome: 'ssc-2026-12-01.db', criadoEm: '2026-12-01T03:00:00.000Z', tamanho: 9 },
+  ];
+  const juntos = juntarBackups(doServidor, daCopia);
+  assert.deepEqual(juntos.map(({ nome, locais }) => [nome, locais]), [
+    ['ssc-2026-12-10-090000-manual.db', ['servidor']], ['ssc-2026-12-10.db', ['servidor', 'copia']], ['ssc-2026-12-01.db', ['copia']],
+  ]);
+  assert.deepEqual(juntos[2], { nome: 'ssc-2026-12-01.db', tipo: 'automatico', criadoEm: '2026-12-01T03:00:00.000Z', tamanho: 9, autor: null, locais: ['copia'] });
+});

@@ -217,6 +217,10 @@ export interface ItemDeBackup {
   tipo: 'automatico' | 'manual' | 'seguranca' | 'enviado';
   criadoEm: string;
   tamanho: number;
+  /** "Nome (usuario)" de quem fez; null: o sistema */
+  autor: string | null;
+  /** onde o arquivo está: no servidor, na cópia externa ou nos dois */
+  locais: ('servidor' | 'copia')[];
 }
 
 /** Configurações › Backups › Cópia fora do servidor. Mesmo formato de server/tipos.d.ts. */

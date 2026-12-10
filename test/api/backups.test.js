@@ -109,3 +109,30 @@ test('cópia num pen drive ou pasta da rede: escolher a pasta já copia o backup
   assert.equal(desligada.corpo.destino, '');
   assert.deepEqual(desligada.corpo.alertas.filter(({ tipo }) => tipo.startsWith('copia')), []);
 });
+
+test('origem na lista: quem fez e onde está; o que só existe na cópia pode ser baixado e trazido para o servidor', async () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const manual = (await pedir('POST', '/api/admin/backups')).corpo.nome;
+  const pendrive = fs.mkdtempSync(path.join(os.tmpdir(), 'ssc-pendrive-origem-'));
+  await pedir('PUT', '/api/admin/backups/destino', { destino: pendrive });
+  const { pasta } = (await pedir('GET', '/api/admin/backups')).corpo;
+  // um backup antigo que só ficou no pen drive (o servidor já apagou, ou foi reinstalado)
+  fs.copyFileSync(path.join(pasta, manual), path.join(pendrive, 'SSC-backups', 'ssc-2020-01-01.db'));
+  const { itens } = (await pedir('GET', '/api/admin/backups')).corpo;
+  const doManual = itens.find(({ nome }) => nome === manual);
+  assert.equal(doManual.autor, 'Administrador (admin)');
+  assert.deepEqual(doManual.locais, ['servidor']);
+  assert.ok(itens.some(({ tipo, locais }) => tipo === 'automatico' && locais.join() === 'servidor,copia'), 'o do dia está nos dois');
+  const soNaCopia = itens.find(({ nome }) => nome === 'ssc-2020-01-01.db');
+  assert.deepEqual(soNaCopia.locais, ['copia']);
+  assert.equal((await fetch(`${servidor.base}/api/admin/backups/ssc-2020-01-01.db?local=copia`, { headers: { Authorization: `Bearer ${token}` } })).status, 200);
+  const trazido = await pedir('POST', '/api/admin/backups/ssc-2020-01-01.db/trazer');
+  assert.equal(trazido.status, 200, JSON.stringify(trazido.corpo));
+  const naLista = (await pedir('GET', '/api/admin/backups')).corpo.itens.find(({ nome }) => nome === trazido.corpo.nome);
+  assert.equal(naLista.tipo, 'enviado');
+  assert.deepEqual(naLista.locais, ['servidor']);
+  assert.equal((await pedir('POST', '/api/admin/backups/..%2Fssc.db/trazer')).status, 404);
+  await pedir('PUT', '/api/admin/backups/destino', { destino: '' });
+});

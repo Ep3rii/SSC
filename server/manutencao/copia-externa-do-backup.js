@@ -90,6 +90,29 @@ class CopiaExternaDoBackup {
     return nome;
   }
 
+  /** @returns {{ nome: string, criadoEm: string, tamanho: number }[]} os backups na pasta da cópia (vazia se desligada ou fora do ar) */
+  listarCopias() {
+    const pasta = path.join(this.destino(), SUBPASTA);
+    if (!this.destino() || !fs.existsSync(pasta)) return [];
+    try {
+      return fs.readdirSync(pasta).filter((nome) => ARQUIVO_DE_BACKUP.test(nome)).map((nome) => {
+        const { size, mtime } = fs.statSync(path.join(pasta, nome));
+        return { nome, criadoEm: mtime.toISOString(), tamanho: size };
+      });
+    } catch {
+      return [];
+    }
+  }
+
+  /** Só nomes de backup diário: nada de "../" chegando a outros arquivos. @param {string} nome @returns {string} */
+  caminhoDaCopia(nome) {
+    const caminho = path.join(this.destino(), SUBPASTA, path.basename(String(nome)));
+    if (!this.destino() || !ARQUIVO_DE_BACKUP.test(String(nome)) || !fs.existsSync(caminho)) {
+      throw new ErroHttp(404, `Backup não encontrado na cópia: "${String(nome).slice(0, 60)}".`);
+    }
+    return caminho;
+  }
+
   /** @param {string} pasta @returns {EspacoEmDisco | null} null se não deu para medir (pasta fora do ar) */
   espacoEm(pasta) {
     try {

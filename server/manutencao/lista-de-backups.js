@@ -16,6 +16,8 @@ const TIPO_DO_SUFIXO = { manual: 'manual', 'antes-da-restauracao': 'seguranca', 
 /** Tabelas sem as quais o arquivo não é um banco do SSC. */
 const TABELAS_ESSENCIAIS = ['usuarios', 'config', 'locais', 'senhas', 'auditoria'];
 const CABECALHO_DO_SQLITE = 'SQLite format 3\u0000';
+/** Quem fez cada backup do painel: fica ao lado dos arquivos, e não no banco, para sobreviver a uma restauração. */
+const ARQUIVO_DE_AUTORES = 'autores.json';
 
 /**
  * Confere sem alterar o arquivo: cabeçalho do SQLite, integridade, tabelas do SSC e um administrador ativo.
@@ -56,13 +58,14 @@ class ListaDeBackups {
   /** @returns {ItemDeBackup[]} do mais novo ao mais antigo */
   listar() {
     if (!fs.existsSync(this.pasta)) return [];
+    const autores = this.lerAutores();
     return fs.readdirSync(this.pasta).filter((nome) => BACKUP_DIARIO.test(nome) || BACKUP_DO_PAINEL.test(nome))
       .map((nome) => {
         const { size, mtime } = fs.statSync(path.join(this.pasta, nome));
         const sufixo = /** @type {keyof typeof TIPO_DO_SUFIXO | undefined} */ (nome.match(BACKUP_DO_PAINEL)?.[1]);
         /** @type {ItemDeBackup['tipo']} */
         const tipo = sufixo ? /** @type {ItemDeBackup['tipo']} */ (TIPO_DO_SUFIXO[sufixo]) : 'automatico';
-        return { nome, tipo, criadoEm: mtime.toISOString(), tamanho: size };
+        return { nome, tipo, criadoEm: mtime.toISOString(), tamanho: size, autor: autores[nome] ?? null };
       })
       .sort((a, b) => b.criadoEm.localeCompare(a.criadoEm) || b.nome.localeCompare(a.nome));
   }
@@ -85,25 +88,44 @@ class ListaDeBackups {
     return nome;
   }
 
-  /** @param {string} sufixo @returns {string} */
-  copiarBancoAtual(sufixo) {
+  /** @returns {Record<string, string>} nome do arquivo → "Nome (usuario)" */
+  lerAutores() {
+    try {
+      return JSON.parse(fs.readFileSync(path.join(this.pasta, ARQUIVO_DE_AUTORES), 'utf8'));
+    } catch {
+      return {};
+    }
+  }
+
+  /** Guarda quem fez; os arquivos que já saíram da pasta saem também da lista. @param {string} nome @param {string | null} autor @returns {void} */
+  registrarAutor(nome, autor) {
+    if (!autor) return;
+    const existentes = new Set(fs.readdirSync(this.pasta));
+    const autores = Object.fromEntries(Object.entries(this.lerAutores()).filter(([arquivo]) => existentes.has(arquivo)));
+    autores[nome] = autor.slice(0, 120);
+    fs.writeFileSync(path.join(this.pasta, ARQUIVO_DE_AUTORES), JSON.stringify(autores, null, 1), { mode: 0o600 });
+  }
+
+  /** @param {string} sufixo @param {string | null} autor @returns {string} */
+  copiarBancoAtual(sufixo, autor) {
     const nome = this.nomeNovo(sufixo);
     copiarBancoPara(this.banco, path.join(this.pasta, nome));
+    this.registrarAutor(nome, autor);
     return nome;
   }
 
-  /** @returns {string} */
-  fazerManual() {
-    return this.copiarBancoAtual('manual');
+  /** @param {string | null} [autor] "Nome (usuario)" de quem pediu @returns {string} */
+  fazerManual(autor = null) {
+    return this.copiarBancoAtual('manual', autor);
   }
 
-  /** O estado de antes de uma restauração, para poder desfazê-la. @returns {string} */
-  guardarCopiaDeSeguranca() {
-    return this.copiarBancoAtual('antes-da-restauracao');
+  /** O estado de antes de uma restauração, para poder desfazê-la. @param {string | null} [autor] @returns {string} */
+  guardarCopiaDeSeguranca(autor = null) {
+    return this.copiarBancoAtual('antes-da-restauracao', autor);
   }
 
-  /** @param {Buffer} conteudo @returns {string} nome guardado na lista */
-  guardarEnviado(conteudo) {
+  /** @param {Buffer} conteudo @param {string | null} [autor] @returns {string} nome guardado na lista */
+  guardarEnviado(conteudo, autor = null) {
     const nome = this.nomeNovo('enviado');
     const destino = path.join(this.pasta, nome);
     const temporario = `${destino}.tmp`;
@@ -114,6 +136,7 @@ class ListaDeBackups {
       throw new ErroHttp(400, problema);
     }
     fs.renameSync(temporario, destino);
+    this.registrarAutor(nome, autor);
     return nome;
   }
 }

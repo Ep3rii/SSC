@@ -506,6 +506,12 @@ export interface ItemDeBackup {
   criadoEm: string;
   /** bytes */
   tamanho: number;
+  /** "Nome (usuario)" de quem fez; null: o sistema (backup automático) */
+  autor: string | null;
+}
+/** Na lista do painel: onde o arquivo está (no servidor, na cópia externa ou nos dois). */
+export interface BackupNaLista extends ItemDeBackup {
+  locais: ('servidor' | 'copia')[];
 }
 
 /** Rede principal do servidor, como o rede.ps1 a descreve. */
