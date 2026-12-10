@@ -19,7 +19,7 @@ const CORES_DOS_TIPOS = [
 
 /** @param {string | null | undefined} atual @returns {string} */
 function opcoesDeCor(atual) {
-  const automatica = `<option value="" ${atual ? '' : 'selected'} data-detalhe="Azul nos comuns; cor de destaque nos preferenciais">Automática</option>`;
+  const automatica = `<option value="" ${atual ? '' : 'selected'} data-detalhe="A próxima cor livre da lista (o primeiro comum fica azul e o primeiro preferencial, na cor de destaque)">Automática</option>`;
   return automatica + CORES_DOS_TIPOS.map(([cor, nome]) => `<option value="${cor}" ${cor === atual ? 'selected' : ''}>${nome}</option>`).join('');
 }
 

@@ -100,3 +100,15 @@ test('cor por tipo: escolhida numa lista de cores legíveis, vai para o totem; v
   const naFila = (await pedir('GET', '/api/senhas?fila=recepcao')).corpo.find(({ codigo }) => codigo === 'V001');
   assert.equal(naFila.tipo_cor, '#6B3FA0');
 });
+
+test('cor automática: cada tipo novo sem cor recebe a próxima cor livre da lista, e ela vale no totem e na fila', async () => {
+  const usadas = new Set((await pedir('GET', '/api/tipos-de-senha?todos=1')).corpo.filter(({ ativo }) => ativo).map(({ cor }) => cor).filter(Boolean));
+  const [um, dois] = [(await pedir('POST', '/api/tipos-de-senha', { nome: 'Teste 1', letra: 'T' })).corpo, (await pedir('POST', '/api/tipos-de-senha', { nome: 'Teste 2', letra: 'U' })).corpo];
+  for (const novo of [um, dois]) {
+    assert.match(novo.cor ?? '', /^#[0-9A-F]{6}$/, `${novo.nome} ganhou cor`);
+    assert.ok(!usadas.has(novo.cor) && !['#1F5FD6', '#0A7D6B'].includes(novo.cor), `${novo.nome}: ${novo.cor} já estava em uso`);
+  }
+  assert.notEqual(um.cor, dois.cor);
+  assert.equal((await tiposNoTotem()).find(({ id }) => id === dois.id).cor, dois.cor);
+  assert.equal((await tiposNoTotem()).find(({ letra }) => letra === 'N').cor, null, 'o Normal continua com o azul da paleta');
+});

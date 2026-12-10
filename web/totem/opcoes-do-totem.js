@@ -22,6 +22,8 @@ export function desenharOpcoesDoTotem(tipos) {
   const opcoes = elementoDoTotem('.opcoes');
   opcoes.innerHTML = tipos.map(botaoDoTipo).join('');
   opcoes.classList.toggle('em-duas-colunas', tipos.length > OPCOES_EM_UMA_COLUNA);
+  // em paisagem, as colunas dependem da quantidade (totem.css): 4 botões viram 2x2, e não 3 + 1
+  opcoes.dataset.quantidade = String(tipos.length);
 }
 
 /** O que o totem envia ao servidor para o botão tocado. @param {HTMLElement} botao @returns {{ tipo_id: number } | { prioridade: string }} */

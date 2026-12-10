@@ -71,3 +71,25 @@ test('agenda no celular: o check-in ocupa a largura do cartão', async () => {
   const [checkin, acoes] = await Promise.all(['.dia-agenda [data-acao="checkin"]', '.dia-agenda .acoes'].map((seletor) => pagina.locator(seletor).first().boundingBox()));
   assert.ok(checkin && acoes && checkin.width >= acoes.width - 1, `check-in ${checkin?.width} de ${acoes?.width}`);
 });
+
+test('totem com 4 tipos: 2x2 no monitor deitado, botões da mesma altura, títulos inteiros e cores sem repetir', async () => {
+  const { pagina, servidor } = painel;
+  const token = await servidor.entrarComoAdmin();
+  for (const [nome, letra] of [['Atendimento de retorno prolongado', 'R'], ['Teste 2', 'U']]) {
+    await servidor.pedir('POST', '/api/tipos-de-senha', { token, corpo: { nome, letra } });
+  }
+  await pagina.setViewportSize({ width: 925, height: 920 });
+  await painel.abrirTela('/totem/');
+  await pagina.waitForSelector('.opcao[data-letra="U"]');
+  const botoes = await pagina.locator('.opcao').evaluateAll((todos) => todos.map((botao) => {
+    const caixa = botao.getBoundingClientRect();
+    const titulo = /** @type {HTMLElement} */ (botao.querySelector('.titulo'));
+    const cabe = titulo.scrollWidth <= botao.clientWidth;
+    return { x: Math.round(caixa.x), altura: Math.round(caixa.height), cabe, cor: getComputedStyle(botao).backgroundColor };
+  }));
+  assert.equal(botoes.length, 4);
+  assert.equal(new Set(botoes.map(({ x }) => x)).size, 2, 'duas colunas');
+  assert.equal(new Set(botoes.map(({ altura }) => altura)).size, 1, `alturas ${botoes.map(({ altura }) => altura)}`);
+  assert.ok(botoes.every(({ cabe }) => cabe), 'nenhum título passa da borda do botão');
+  assert.equal(new Set(botoes.map(({ cor }) => cor)).size, 4, 'cada tipo com uma cor');
+});

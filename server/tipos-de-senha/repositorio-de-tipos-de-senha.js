@@ -1,6 +1,7 @@
 /** @import { BancoDeDados } from '../banco/banco-de-dados' */
 /** @import { DadosDoTipoDeSenha, TipoDeSenha } from '../tipos' */
 const { ErroHttp } = require('../comum/erro-http');
+const { coresAutomaticas } = require('./cores-automaticas');
 
 /** Quem toda clínica já tinha antes dos tipos cadastráveis; também é o começo de uma instalação nova. */
 const TIPOS_DE_SENHA_INICIAIS = [
@@ -63,6 +64,7 @@ class RepositorioDeTiposDeSenha {
       'INSERT INTO tipos_de_senha (nome, letra, descricao, preferencial, ativo, ordem, cor) VALUES (?, ?, ?, ?, ?, ?, ?)',
       dados.nome, dados.letra, dados.descricao, dados.preferencial, dados.ativo, ordem, dados.cor,
     );
+    this.aplicarCoresAutomaticas();
     return this.exigirPorId(idInserido);
   }
 
@@ -75,7 +77,19 @@ class RepositorioDeTiposDeSenha {
     }
     this.banco.executar('UPDATE tipos_de_senha SET nome = ?, letra = ?, descricao = ?, preferencial = ?, ativo = ?, ordem = ?, cor = ? WHERE id = ?',
       dados.nome, dados.letra, dados.descricao, dados.preferencial, dados.ativo, dados.ordem, dados.cor, atual.id);
+    this.aplicarCoresAutomaticas();
     return this.exigirPorId(atual.id);
+  }
+
+  /**
+   * Grava a cor dos tipos ativos sem cor (fora o Normal e o Preferencial da paleta): totem, painel e TV usam a mesma.
+   * Roda ao salvar um tipo e ao iniciar o servidor (tipos criados antes da v2.22).
+   * @returns {void}
+   */
+  aplicarCoresAutomaticas() {
+    for (const [id, cor] of coresAutomaticas(this.listar({ incluirInativos: false }))) {
+      this.banco.executar('UPDATE tipos_de_senha SET cor = ? WHERE id = ?', cor, id);
+    }
   }
 
   /** @returns {number} */
