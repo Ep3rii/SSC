@@ -50,6 +50,8 @@ SERVIÇO
 
 ATUALIZAR
   Rode o instalador da versão nova. Os dados são mantidos.
+  Para começar do zero, marque "Instalação limpa" (vem desmarcada): os dados atuais
+  ficam guardados em C:\\SSC\\dados-antes-da-instalacao-limpa-(data e hora).
 
 BACKUP
   O SSC faz backup automático todos os dias em C:\\SSC\\dados\\backups (últimos 14 dias).

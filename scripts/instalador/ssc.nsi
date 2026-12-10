@@ -61,7 +61,7 @@ Var CampoFixar
 !define MUI_UNWELCOMEFINISHPAGE_BITMAP "lateral.bmp"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "Instalação do SSC ${VERSAO}"
-!define MUI_WELCOMEPAGE_TEXT "Este assistente instala o SSC - Sistema de Senhas de Consultórios/Clínicas neste computador, que será o servidor da clínica.$\r$\n$\r$\nO SSC é instalado em C:\SSC e passa a funcionar como um serviço do Windows: inicia sozinho junto com o computador, mesmo sem ninguém logado.$\r$\n$\r$\nSe o SSC já estiver instalado, ele será atualizado e os dados serão mantidos."
+!define MUI_WELCOMEPAGE_TEXT "Este assistente instala o SSC - Sistema de Senhas de Consultórios/Clínicas neste computador, que será o servidor da clínica.$\r$\n$\r$\nO SSC é instalado em C:\SSC e passa a funcionar como um serviço do Windows: inicia sozinho junto com o computador, mesmo sem ninguém logado.$\r$\n$\r$\nSe o SSC já estiver instalado, ele será atualizado e os dados serão mantidos (a não ser que você escolha a instalação limpa)."
 !define MUI_LICENSEPAGE_TEXT_TOP "Leia os Termos de Licença de Uso. Para instalar, é preciso aceitá-los."
 !define MUI_LICENSEPAGE_BUTTON "Aceito"
 !define MUI_FINISHPAGE_TITLE "SSC instalado e em funcionamento"
@@ -73,6 +73,7 @@ Var CampoFixar
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "termos.txt"
+Page custom PaginaInstalacaoLimpa PaginaInstalacaoLimpaSair
 Page custom PaginaAparencia PaginaAparenciaSair
 Page custom PaginaPortas PaginaPortasSair
 Page custom PaginaRede PaginaRedeSair
@@ -84,6 +85,7 @@ Page custom PaginaRede PaginaRedeSair
 
 !include "pagina-aparencia.nsh"
 !include "pagina-portas.nsh"
+!include "pagina-instalacao-limpa.nsh"
 
 Function .onInit
   Call LerPortasAnteriores
@@ -214,6 +216,7 @@ Section "SSC" SecPrincipal
 
   DetailPrint "Parando a versão anterior, se houver…"
   !insertmacro PararAnterior
+  Call SepararDadosAnteriores
 
   ; pastas criadas em C:\ deixam qualquer usuário alterar os arquivos, e o serviço roda como SYSTEM:
   ; só o sistema e administradores podem gravar; os demais usuários apenas leem

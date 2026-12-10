@@ -145,6 +145,8 @@ Paletas: `ssc` (padrão), `oceano`, `verde`, `vinho`, `grafite`, `violeta`, `ter
 
 O terminal também pergunta as **portas** (Enter mantém 3000 e 3443, ou as de antes numa atualização). Se outro programa usar uma delas, sugere a próxima livre; sem perguntas, assume a próxima livre sozinho. Para escolher por variável: `sudo SSC_PORTA=8080 SSC_PORTA_HTTPS=8443 sh SSC-Linux-x64.run`
 
+**Instalação limpa** (para começar do zero num computador que já tem o SSC): no Windows, marque a opção "Instalação limpa" (vem desmarcada); no Linux, responda "s" à pergunta (o padrão é não) ou use `SSC_INSTALACAO_LIMPA=1`. Os dados atuais não são apagados: ficam guardados em `C:\SSC\dados-antes-da-instalacao-limpa-AAAAMMDD-HHMMSS` ou `/var/lib/ssc-antes-da-instalacao-limpa-AAAAMMDD-HHMMSS`, e o SSC começa com uma senha nova de administrador.
+
 ### Primeiro acesso
 
 Cada instalação gera uma **senha inicial aleatória** para o usuário **`admin`** (ex.: `aB3k-9xYp-Qr7m`). Ela aparece:

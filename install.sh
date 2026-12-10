@@ -28,6 +28,8 @@
 #   SSC_NOME_CLINICA="Clínica Sol"  SSC_LOGO=/caminho/logo.png  SSC_PALETA=vinho (ou 1 a 8)
 #   SSC_COR_PRINCIPAL=#123456 SSC_COR_DESTAQUE=#0A7D6B SSC_COR_TERCIARIA=#1F5FD6   cores da paleta "personalizada"
 #   SSC_ACEITAR_TERMOS=1  declara que leu e aceita os Termos de Licença de Uso (obrigatória sem terminal ou com SSC_SEM_PERGUNTAS)
+#   SSC_INSTALACAO_LIMPA=1  começa do zero: guarda os dados atuais numa pasta ao lado e cria dados novos
+#                         (sem ela, o instalador pergunta, com "não" como padrão; sem terminal, mantém os dados)
 #   SSC_SEM_PERGUNTAS=1   instala sem perguntar nada (usa só as variáveis acima)
 set -euo pipefail
 
@@ -55,6 +57,7 @@ PASTA_TEMPORARIA=""
 TEM_SYSTEMD=0
 FORMA_DO_ACEITE=""
 VERSAO_DOS_TERMOS=""
+INSTALACAO_LIMPA=0
 
 mensagem() { printf '%s==>%s %s\n' "$AZUL" "$NORMAL" "$*"; }
 sucesso() { printf '%s✔%s  %s\n' "$VERDE" "$NORMAL" "$*"; }
@@ -238,6 +241,31 @@ instalar_arquivos() {
   mv "$PREFIXO.novo" "$PREFIXO"
   rm -rf "$PREFIXO.antigo"
   sucesso "SSC $VERSAO instalado em $PREFIXO"
+}
+
+# Instalação limpa: só faz sentido havendo dados; o padrão é mantê-los (Enter é não).
+escolher_instalacao_limpa() {
+  [ -d "$DADOS" ] && [ -n "$(ls -A "$DADOS" 2>/dev/null)" ] || return 0
+  if [ "${SSC_INSTALACAO_LIMPA:-}" = 1 ]; then INSTALACAO_LIMPA=1; return 0; fi
+  if [ -n "${SSC_SEM_PERGUNTAS:-}" ] || ! { : </dev/tty; } 2>/dev/null; then return 0; fi
+  echo
+  echo "   O SSC já tem dados neste computador ($DADOS). Numa atualização, eles são mantidos."
+  echo "   A instalação limpa começa do zero: agenda, senhas, cadastros, usuários e configurações novos."
+  echo "   Os dados atuais não são apagados: ficam guardados numa pasta ao lado, com a data de hoje."
+  perguntar_sim_ou_nao "Fazer uma instalação limpa?" || return 0
+  perguntar_sim_ou_nao "Confirma? O SSC vai começar sem nenhum dado e com uma senha nova de administrador" || return 0
+  INSTALACAO_LIMPA=1
+}
+
+# Com o SSC parado: a pasta de dados vira a cópia guardada. As portas são do computador, não da clínica, e seguem.
+separar_dados_anteriores() {
+  local guardada
+  [ "$INSTALACAO_LIMPA" = 1 ] || return 0
+  guardada="$DADOS-antes-da-instalacao-limpa-$(date +%Y%m%d-%H%M%S)"
+  mv "$DADOS" "$guardada" || falhar "não foi possível mover $DADOS para $guardada."
+  mkdir -p "$DADOS"
+  if [ -f "$guardada/portas.conf" ]; then cp -p "$guardada/portas.conf" "$DADOS/portas.conf"; fi
+  sucesso "Instalação limpa: os dados anteriores foram guardados em $guardada"
 }
 
 # O serviço roda com um usuário próprio, sem login; só ele lê os dados dos pacientes.
@@ -523,7 +551,9 @@ principal() {
   trap 'rm -rf "$PASTA_TEMPORARIA"' EXIT
   if [ "${1:-}" = "--local" ]; then usar_pacote_local "${2:-}"; else baixar_da_internet; fi
   aceitar_termos
+  escolher_instalacao_limpa
   instalar_arquivos
+  separar_dados_anteriores
   preparar_usuario_e_dados
   registrar_aceite
   escolher_portas
