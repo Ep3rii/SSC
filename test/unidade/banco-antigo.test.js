@@ -38,7 +38,18 @@ test('registros de auditoria antigos entram na cadeia e continuam verificáveis'
 
 test('anonimização apaga só os pacientes anteriores ao limite', () => {
   const banco = abrirBancoDaPrimeiraVersao();
-  assert.deepEqual(anonimizarPacientesAnterioresA(banco, '2025-01-01'), { senhas: 0, agendamentos: 1 });
+  assert.deepEqual(anonimizarPacientesAnterioresA(banco, '2025-01-01'), { senhas: 0, agendamentos: 1, lista_de_espera: 0 });
   const pacientes = banco.buscarTodos('SELECT paciente, telefone FROM agendamentos ORDER BY data').map((linha) => ({ ...linha }));
   assert.deepEqual(pacientes, [{ paciente: 'Anonimizado', telefone: null }, { paciente: 'Bia', telefone: '22' }]);
+});
+
+test('lista de espera: anonimiza só os pedidos encerrados antes do limite; quem ainda espera continua', () => {
+  const banco = abrirBancoDaPrimeiraVersao();
+  banco.executarScript(`INSERT INTO lista_de_espera (paciente, telefone, situacao, criado_em, encerrado_em) VALUES
+    ('Caio', '33', 'encaixado', '2024-05-01 09:00:00', '2024-06-01 10:00:00'),
+    ('Duda', '44', 'desistiu', '2024-05-01 09:00:00', '2025-02-01 10:00:00'),
+    ('Elis', '55', 'aguardando', '2020-05-01 09:00:00', NULL)`);
+  assert.equal(anonimizarPacientesAnterioresA(banco, '2025-01-01').lista_de_espera, 1);
+  const pedidos = banco.buscarTodos('SELECT paciente, telefone FROM lista_de_espera ORDER BY id').map((linha) => ({ ...linha }));
+  assert.deepEqual(pedidos, [{ paciente: 'Anonimizado', telefone: null }, { paciente: 'Duda', telefone: '44' }, { paciente: 'Elis', telefone: '55' }]);
 });

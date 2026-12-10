@@ -72,6 +72,81 @@ export interface Agendamento {
   senha_id: number | null;
   senha_codigo: string | null;
   senha_status: string | null;
+  /** consultas recorrentes: o id da primeira da série */
+  serie_id?: number | null;
+}
+/** Como o servidor envia (server/tipos.d.ts). */
+export interface DiaSemAtendimento {
+  id: number;
+  data: string;
+  descricao: string;
+  todo_ano: number;
+}
+export interface DiaSemAtendimentoNoPeriodo {
+  data: string;
+  descricao: string;
+}
+export interface FeriadoSugerido {
+  data: string;
+  descricao: string;
+  todo_ano: boolean;
+  ja_cadastrado: boolean;
+}
+export interface BloqueioDeAgenda {
+  id: number;
+  profissional_id: number;
+  profissional_nome: string | null;
+  data_inicio: string;
+  data_fim: string;
+  hora_inicio: string | null;
+  hora_fim: string | null;
+  motivo: string;
+}
+export interface ConsultaEmConflito {
+  id: number;
+  paciente: string;
+  data: string;
+  hora: string;
+  profissional_nome: string | null;
+}
+export interface DataDaSerie {
+  data: string;
+  hora: string;
+  situacao: 'livre' | 'ocupada' | 'sem_atendimento' | 'bloqueada';
+  motivo: string | null;
+}
+export interface HorarioLiberado {
+  profissional_id: number;
+  profissional_nome: string | null;
+  data: string;
+  hora: string;
+  interessados: number;
+}
+export interface PedidoDeEspera {
+  id: number;
+  paciente: string;
+  telefone: string | null;
+  profissional_id: number | null;
+  profissional_nome: string | null;
+  periodo: 'qualquer' | 'manha' | 'tarde';
+  dias_semana: string | null;
+  observacoes: string | null;
+  situacao: 'aguardando' | 'encaixado' | 'desistiu';
+  criado_em: string;
+}
+/** O que abre a janela de nova consulta já preenchida (encaixe da lista de espera). */
+export interface ConsultaPreenchida {
+  paciente?: string;
+  telefone?: string | null;
+  profissional_id?: number | null;
+  data?: string;
+  hora?: string;
+  lista_de_espera_id?: number;
+  documento?: string | null;
+  observacoes?: string | null;
+  /** série: voltar da prévia mantém a repetição escolhida */
+  repetir?: string;
+  vezes?: number;
 }
 export interface ConfiguracaoPublica {
   nome_clinica?: string;

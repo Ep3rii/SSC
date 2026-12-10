@@ -1,9 +1,11 @@
-/** @import { Agendamento } from '../../tipos-do-painel' */
+/** @import { Agendamento, DiaSemAtendimentoNoPeriodo } from '../../tipos-do-painel' */
 import { DIAS_DA_SEMANA, MESES, deIso, diasDaGrade, mesmoDiaEm, paraIso, somarDias, ultimoDiaDoMes } from '../../componentes/datas-iso.js';
 import { areaDeConteudo } from '../../nucleo/elementos-da-pagina.js';
 import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
 import { desenharIcone } from '../../nucleo/icones.js';
 import { renderizar } from '../../nucleo/renderizacao.js';
+import { escaparHtml } from '../../../shared/escapar-html.js';
+import { descricaoDoDiaSemAtendimento } from './indisponibilidades-da-agenda.js';
 
 const ANOS_ANTES_NO_SELETOR = 4;
 const ANOS_NO_SELETOR = 12;
@@ -11,21 +13,27 @@ const ANOS_NO_SELETOR = 12;
 /** @param {string} iso @returns {string} ex.: "sexta-feira, 4 de dezembro" */
 export const diaPorExtenso = (iso) => (/** @type {Date} */ (deIso(iso))).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
 
-/** @param {Date} dia @param {Date} mesVisivel @param {{ hoje: boolean, escolhido: boolean }} marcas @returns {string} */
-function classesDoDia(dia, mesVisivel, { hoje, escolhido }) {
-  return ['dia', dia.getMonth() !== mesVisivel.getMonth() && 'fora', hoje && 'hoje', escolhido && 'selecionado', dia.getDay() === 0 && 'domingo'].filter(Boolean).join(' ');
+/** @param {Date} dia @param {Date} mesVisivel @param {{ hoje: boolean, escolhido: boolean, semAtendimento: boolean }} marcas @returns {string} */
+function classesDoDia(dia, mesVisivel, { hoje, escolhido, semAtendimento }) {
+  return ['dia', dia.getMonth() !== mesVisivel.getMonth() && 'fora', hoje && 'hoje', escolhido && 'selecionado', dia.getDay() === 0 && 'domingo',
+    semAtendimento && 'sem-atendimento'].filter(Boolean).join(' ');
 }
 
-/** @param {Date} dia @param {Date} mesVisivel @param {Record<string, number>} quantidades @returns {string} */
-function botaoDoDia(dia, mesVisivel, quantidades) {
+/**
+ * @param {Date} dia @param {Date} mesVisivel @param {Record<string, number>} quantidades @param {DiaSemAtendimentoNoPeriodo[]} diasSemAtendimento
+ * @returns {string}
+ */
+function botaoDoDia(dia, mesVisivel, quantidades, diasSemAtendimento) {
   const iso = paraIso(dia);
   const hoje = paraIso(new Date());
   const escolhido = iso === estadoDoPainel.dataDaAgenda;
   const quantidade = quantidades[iso] || 0;
-  const classes = classesDoDia(dia, mesVisivel, { hoje: iso === hoje, escolhido });
+  const feriado = descricaoDoDiaSemAtendimento(diasSemAtendimento, iso);
+  const classes = classesDoDia(dia, mesVisivel, { hoje: iso === hoje, escolhido, semAtendimento: Boolean(feriado) });
   const consultas = quantidade ? `, ${quantidade} ${quantidade === 1 ? 'consulta' : 'consultas'}` : '';
-  return `<button class="${classes}" data-acao="diaCalendario" data-data="${iso}" tabindex="${escolhido ? 0 : -1}"
-      aria-label="${diaPorExtenso(iso)} de ${dia.getFullYear()}${iso === hoje ? ', hoje' : ''}${consultas}" ${escolhido ? 'aria-current="date"' : ''}>
+  const semAtendimento = feriado ? `, sem atendimento: ${escaparHtml(feriado)}` : '';
+  return `<button class="${classes}" data-acao="diaCalendario" data-data="${iso}" tabindex="${escolhido ? 0 : -1}" ${feriado ? `title="${escaparHtml(feriado)}"` : ''}
+      aria-label="${diaPorExtenso(iso)} de ${dia.getFullYear()}${iso === hoje ? ', hoje' : ''}${consultas}${semAtendimento}" ${escolhido ? 'aria-current="date"' : ''}>
       <span class="num">${dia.getDate()}</span>${quantidade ? `<span class="qtd">${quantidade}</span>` : ''}</button>`;
 }
 
@@ -50,8 +58,8 @@ export function periodoDoCalendario() {
   return { de: paraIso(dias[0]), ate: paraIso(dias[dias.length - 1]), primeiroDoMes };
 }
 
-/** @param {Agendamento[]} consultas do período visível @returns {string} */
-export function cartaoDoCalendario(consultas) {
+/** @param {Agendamento[]} consultas do período visível @param {DiaSemAtendimentoNoPeriodo[]} diasSemAtendimento @returns {string} */
+export function cartaoDoCalendario(consultas, diasSemAtendimento) {
   const { primeiroDoMes } = periodoDoCalendario();
   /** @type {Record<string, number>} */
   const quantidades = {};
@@ -68,7 +76,7 @@ export function cartaoDoCalendario(consultas) {
         </div>
         <div class="cal-grade" role="group" aria-label="${MESES[primeiroDoMes.getMonth()]} de ${primeiroDoMes.getFullYear()}">
           ${DIAS_DA_SEMANA.map((dia) => `<span class="sem" aria-hidden="true">${dia}</span>`).join('')}
-          ${diasDaGrade(primeiroDoMes).map((dia) => botaoDoDia(dia, primeiroDoMes, quantidades)).join('')}
+          ${diasDaGrade(primeiroDoMes).map((dia) => botaoDoDia(dia, primeiroDoMes, quantidades, diasSemAtendimento)).join('')}
         </div>
         <button class="btn claro cal-hoje" data-acao="diaCalendario" data-data="${hoje}" ${estadoDoPainel.dataDaAgenda === hoje ? 'disabled' : ''}>Ir para hoje</button>
       </section>`;

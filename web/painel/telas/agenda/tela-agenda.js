@@ -1,13 +1,15 @@
-/** @import { Agendamento } from '../../tipos-do-painel' */
+/** @import { Agendamento, PedidoDeEspera } from '../../tipos-do-painel' */
 import { chamarApi } from '../../../shared/cliente-da-api.js';
 import { escaparHtml } from '../../../shared/escapar-html.js';
 import { consultasNaTela } from '../../nucleo/consultas-na-tela.js';
 import { areaDeConteudo, campoDoEvento } from '../../nucleo/elementos-da-pagina.js';
-import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
+import { estadoDoPainel, usuarioTemPerfil } from '../../nucleo/estado-do-painel.js';
 import { estadoVazio } from '../../nucleo/estado-vazio.js';
 import { renderizar } from '../../nucleo/renderizacao.js';
 import { cartaoDoCalendario, ligarCalendarioDaAgenda, periodoDoCalendario } from './calendario-da-agenda.js';
 import { cartaoDoDia } from './consultas-do-dia.js';
+import { carregarIndisponibilidades, descricaoDoDiaSemAtendimento, indisponibilidadesNaTela } from './indisponibilidades-da-agenda.js';
+import { cartaoDaListaDeEspera } from './lista-de-espera.js';
 
 /** @returns {string} */
 function filtroDeProfissional() {
@@ -39,9 +41,18 @@ export async function desenharAgenda() {
   if (semProfissionais()) return;
   const { de, ate } = periodoDoCalendario();
   const filtro = estadoDoPainel.profissionalFiltrado ? `&profissional_id=${estadoDoPainel.profissionalFiltrado}` : '';
-  /** @type {Agendamento[]} */
-  const consultas = await chamarApi(`/agendamentos?de=${de}&ate=${ate}${filtro}`);
+  const [consultas, indisponiveis, pedidos] = await Promise.all([
+    /** @type {Promise<Agendamento[]>} */ (chamarApi(`/agendamentos?de=${de}&ate=${ate}${filtro}`)),
+    carregarIndisponibilidades({ de, ate, profissionalId: estadoDoPainel.profissionalFiltrado }),
+    /** @type {Promise<PedidoDeEspera[]>} */ (chamarApi('/lista-de-espera')),
+  ]);
   consultasNaTela.lista = consultas;
+  Object.assign(indisponibilidadesNaTela, indisponiveis);
+  const dia = estadoDoPainel.dataDaAgenda;
+  const doDia = {
+    feriado: descricaoDoDiaSemAtendimento(indisponiveis.dias, dia),
+    bloqueios: indisponiveis.bloqueios.filter(({ data_inicio: inicio, data_fim: fim }) => inicio <= dia && fim >= dia),
+  };
   areaDeConteudo().innerHTML = `
     <div class="cabecalho">
       <div>
@@ -50,12 +61,15 @@ export async function desenharAgenda() {
       </div>
       <div class="ferramentas">
         ${filtroDeProfissional()}
+        ${usuarioTemPerfil('gerente') ? '<button class="btn secundario" data-acao="diasSemAtendimento">Dias sem atendimento</button>' : ''}
+        <button class="btn secundario" data-acao="bloquearHorario">Bloquear horário</button>
         <button class="btn" data-acao="novoAgendamento">+ Nova consulta</button>
       </div>
     </div>
     <div class="agenda">
-      ${cartaoDoCalendario(consultas)}
-      ${cartaoDoDia(consultas.filter(({ data }) => data === estadoDoPainel.dataDaAgenda))}
+      ${cartaoDoCalendario(consultas, indisponiveis.dias)}
+      ${cartaoDoDia(consultas.filter(({ data }) => data === dia), doDia)}
+      ${cartaoDaListaDeEspera(pedidos)}
     </div>`;
   areaDeConteudo().querySelector('#filtro-prof')?.addEventListener('change', (evento) => {
     estadoDoPainel.profissionalFiltrado = campoDoEvento(evento.target).value;

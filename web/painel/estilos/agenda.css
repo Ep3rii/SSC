@@ -81,3 +81,77 @@
 .horarios .dica, .horarios .sem-horario { grid-column: 1 / -1; }
 .encaixe { flex-direction: row; align-items: center; gap: .6rem; font-weight: 400; }
 .encaixe input { width: 6.5rem; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* dias sem atendimento e bloqueios (2.22) */
+.dia.sem-atendimento .num { text-decoration: line-through; text-decoration-color: var(--alerta-na-tela); }
+.dia.sem-atendimento::after {
+  content: "";
+  position: absolute;
+  top: .3rem;
+  right: .35rem;
+  width: .4rem;
+  height: .4rem;
+  border-radius: 50%;
+  background: var(--alerta-na-tela);
+}
+.dia.selecionado.sem-atendimento .num { text-decoration-color: #fff; }
+.horario.bloqueado:disabled { text-decoration: line-through; background: repeating-linear-gradient(135deg, var(--nevoa) 0 .35rem, var(--superficie) .35rem .7rem); }
+.sem-atendimento-no-dia { margin: 0 0 .8rem; }
+.bloqueios-do-dia, .lista-de-dias, .lista-de-feriados, .lista-de-conflitos, .previa-da-serie, .pedidos-de-espera, .encerrados-da-espera ul {
+  list-style: none;
+  margin: .6rem 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+}
+.bloqueios-do-dia li, .lista-de-dias li, .encerrados-da-espera li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .8rem;
+  padding: .45rem .7rem;
+  border-radius: var(--raio-pequeno);
+  background: var(--nevoa);
+}
+.bloqueios-do-dia { margin-top: 0; }
+.bloqueios-do-dia li { border-left: 3px solid var(--alerta-na-tela); }
+.lista-de-dias { max-height: 18rem; overflow-y: auto; }
+.novo-dia, .acoes-do-novo-dia, .acoes-dos-feriados { margin-bottom: .6rem; }
+.acoes-do-novo-dia, .acoes-dos-feriados { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }
+.acoes-dos-feriados { justify-content: flex-start; padding-bottom: .6rem; border-bottom: 1px solid var(--borda); }
+.lista-de-feriados { max-height: 22rem; overflow-y: auto; }
+.lista-de-feriados .dica { margin-left: .4rem; }
+
+/* série de consultas */
+.repeticao .quantas-vezes[hidden] { display: none; }
+.escolha-da-serie { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; margin: .4rem 0 0; padding: .6rem .8rem; border: 1px solid var(--borda); border-radius: var(--raio-pequeno); }
+.escolha-da-serie legend { padding: 0 .3rem; font-size: .85rem; color: var(--cinza); }
+.previa-da-serie li { display: flex; justify-content: space-between; gap: 1rem; padding: .45rem .7rem; border-radius: var(--raio-pequeno); background: var(--verde-claro); }
+.previa-da-serie li .situacao-da-data { color: var(--verde-texto-claro); font-weight: 500; text-align: right; }
+.previa-da-serie li:not([data-situacao="livre"]) { background: var(--alerta-claro); }
+.previa-da-serie li:not([data-situacao="livre"]) .situacao-da-data { color: var(--alerta-na-tela); }
+#voltar-da-serie { margin-top: .4rem; }
+
+/* lista de espera */
+.agenda .lista-de-espera { grid-column: 1 / -1; }
+.lista-de-espera .topo-da-secao h2 { margin: 0; }
+.pedidos-de-espera li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .4rem 1rem;
+  padding: .6rem .8rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-pequeno);
+}
+.pedidos-de-espera li.combina { border-color: var(--verde); background: var(--verde-claro); box-shadow: inset 4px 0 0 var(--verde); }
+.pedidos-de-espera .acoes { display: flex; flex-wrap: wrap; gap: .2rem; }
+.selo-combina { margin-left: .4rem; padding: .05rem .5rem; border-radius: 999px; background: var(--verde-texto); color: #fff; font-size: .75rem; font-weight: 700; }
+.horario-vago { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.encerrados-da-espera summary { cursor: pointer; color: var(--cinza); font-size: .9rem; }
+.dias-da-espera { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin: 0; padding: .6rem .8rem; border: 1px solid var(--borda); border-radius: var(--raio-pequeno); }
+.dias-da-espera legend { padding: 0 .3rem; font-size: .85rem; color: var(--cinza); }
+.horas-do-bloqueio[hidden] { display: none; }
+.pedidos-de-espera li.combina .btn.claro { background: var(--superficie); }

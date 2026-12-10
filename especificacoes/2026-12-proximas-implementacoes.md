@@ -255,7 +255,7 @@ Quatro partes, que podem ser entregues juntas ou em duas versões (9a e 9b, depo
 
 ### 9a. Dias sem atendimento (feriados e recessos)
 
-**Cadastro:** Configurações › Agenda › **Dias sem atendimento** (gerente e administrador). Cada dia tem:
+**Cadastro:** Agenda › botão **Dias sem atendimento** (gerente e administrador). Fica na Agenda, e não em Configurações, porque Configurações é só do administrador. Cada dia tem:
 - data e descrição (ex.: "Natal");
 - opção **todo ano**, para datas fixas.
 

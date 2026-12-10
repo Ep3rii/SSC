@@ -119,8 +119,81 @@ export interface Agendamento extends DadosDoAgendamento {
   id: number;
   status: StatusDoAgendamento;
   senha_id: number | null;
+  /** consultas recorrentes: o id da primeira da série */
+  serie_id?: number | null;
   /** trazido da tabela de profissionais pela consulta do repositório */
   profissional_nome?: string | null;
+}
+
+/** Situação de um horário para receber consulta (o motivo: a descrição do feriado, do bloqueio ou quem ocupa). */
+export interface SituacaoDoHorario {
+  situacao: 'livre' | 'ocupada' | 'sem_atendimento' | 'bloqueada';
+  motivo: string | null;
+}
+export interface DataDaSerie extends SituacaoDoHorario {
+  data: string;
+  hora: string;
+}
+/** Consulta atingida por um feriado ou bloqueio novo: o painel lista para remarcar. */
+export interface ConsultaEmConflito {
+  id: number;
+  paciente: string;
+  data: string;
+  hora: string;
+  profissional_nome: string | null;
+}
+export interface HorarioLiberado {
+  profissional_id: number;
+  profissional_nome: string | null;
+  data: string;
+  hora: string;
+  /** pessoas da lista de espera que aceitariam o horário */
+  interessados: number;
+}
+export interface DadosDoDiaSemAtendimento {
+  data: string;
+  descricao: string;
+  /** 1: repete o dia e o mês todo ano */
+  todo_ano: number;
+}
+export interface DiaSemAtendimento extends DadosDoDiaSemAtendimento {
+  id: number;
+}
+export interface DiaSemAtendimentoNoPeriodo {
+  data: string;
+  descricao: string;
+}
+export interface DadosDoBloqueio {
+  profissional_id: number;
+  data_inicio: string;
+  data_fim: string;
+  /** sem horas: o dia inteiro */
+  hora_inicio: string | null;
+  hora_fim: string | null;
+  motivo: string;
+}
+export interface BloqueioDeAgenda extends DadosDoBloqueio {
+  id: number;
+  profissional_nome: string | null;
+}
+export type SituacaoDoPedidoDeEspera = 'aguardando' | 'encaixado' | 'desistiu';
+export interface DadosDoPedidoDeEspera {
+  paciente: string;
+  telefone: string | null;
+  /** null: qualquer profissional */
+  profissional_id: number | null;
+  periodo: 'qualquer' | 'manha' | 'tarde';
+  /** "1,3" (0 = domingo), ou null para qualquer dia */
+  dias_semana: string | null;
+  observacoes: string | null;
+}
+export interface PedidoDeEspera extends DadosDoPedidoDeEspera {
+  id: number;
+  situacao: SituacaoDoPedidoDeEspera;
+  agendamento_id: number | null;
+  criado_em: string;
+  encerrado_em: string | null;
+  profissional_nome: string | null;
 }
 
 export interface Configuracoes {

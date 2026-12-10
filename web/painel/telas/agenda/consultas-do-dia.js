@@ -1,10 +1,11 @@
-/** @import { Agendamento } from '../../tipos-do-painel' */
+/** @import { Agendamento, BloqueioDeAgenda } from '../../tipos-do-painel' */
 import { escaparHtml } from '../../../shared/escapar-html.js';
 import { dataIsoLocal, horaMinutoLocal } from '../../../shared/formatos-de-data.js';
 import { seloDeStatus } from '../../../shared/selo-de-status.js';
 import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
 import { diaPorExtenso } from './calendario-da-agenda.js';
 import { comPlural } from '../../../shared/plural.js';
+import { horasDoBloqueio } from './indisponibilidades-da-agenda.js';
 
 /** @typedef {Agendamento & { ehHoje: boolean, horarioPassou: boolean }} SituacaoDaConsulta */
 /** @type {{ quando: (consulta: SituacaoDaConsulta) => boolean, classes: string, atributos: string, rotulo: string, texto: string }[]} */
@@ -62,8 +63,23 @@ function linhaDaConsulta(consulta) {
             </tr>`;
 }
 
-/** @param {Agendamento[]} consultasDoDia @returns {string} */
-export function cartaoDoDia(consultasDoDia) {
+/** @param {string | null} feriado @param {BloqueioDeAgenda[]} bloqueios os do dia @returns {string} */
+function indisponibilidadesDoDia(feriado, bloqueios) {
+  const aviso = feriado ? `<p class="aviso-tema sem-atendimento-no-dia" role="note">Dia sem atendimento: ${escaparHtml(feriado)}. A agenda não oferece horários.</p>` : '';
+  if (!bloqueios.length) return aviso;
+  const itens = bloqueios.map((bloqueio) => `
+          <li><span><strong>${escaparHtml(bloqueio.profissional_nome || 'Profissional')}</strong> · ${horasDoBloqueio(bloqueio)} · ${escaparHtml(bloqueio.motivo)}</span>
+            <button class="btn pequeno link perigo-texto" data-acao="removerBloqueio" data-id="${bloqueio.id}"
+              aria-label="Remover bloqueio ${escaparHtml(bloqueio.motivo)}">Remover</button></li>`).join('');
+  return `${aviso}<ul class="bloqueios-do-dia" aria-label="Horários bloqueados">${itens}</ul>`;
+}
+
+/**
+ * @param {Agendamento[]} consultasDoDia
+ * @param {{ feriado: string | null, bloqueios: BloqueioDeAgenda[] }} indisponiveis do dia escolhido
+ * @returns {string}
+ */
+export function cartaoDoDia(consultasDoDia, { feriado, bloqueios }) {
   const ativas = consultasDoDia.filter(({ status }) => status !== 'cancelado').length;
   const tabela = consultasDoDia.length ? `
         <div class="tabela-rolagem"><table class="tabela em-cartoes">
@@ -74,6 +90,7 @@ export function cartaoDoDia(consultasDoDia) {
   return `
       <section class="cartao dia-agenda">
         <h2><span class="dia-titulo">${diaPorExtenso(estadoDoPainel.dataDaAgenda)}</span><span class="contador">${comPlural(ativas, 'consulta', 'consultas')}</span></h2>
+        ${indisponibilidadesDoDia(feriado, bloqueios)}
         ${tabela}
       </section>`;
 }

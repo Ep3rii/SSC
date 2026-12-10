@@ -47,7 +47,9 @@ CREATE TABLE IF NOT EXISTS agendamentos (
                   CHECK (status IN ('agendado','chegou','atendido','faltou','cancelado')),
   senha_id        INTEGER,
   criado_por      INTEGER REFERENCES usuarios(id),
-  criado_em       TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+  criado_em       TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+  -- consultas recorrentes: todas as da série levam o id da primeira
+  serie_id        INTEGER
 );
 
 -- tipos das senhas da recepção (botões do totem); a letra abre o código (N001, E001...)
@@ -120,6 +122,44 @@ CREATE TABLE IF NOT EXISTS avisos_da_tv (
   tvs       TEXT,
   ativo     INTEGER NOT NULL DEFAULT 1,
   ordem     INTEGER NOT NULL DEFAULT 0
+);
+
+-- feriados e recessos: a agenda não oferece horários e o servidor recusa consultas; todo_ano repete o dia e o mês
+CREATE TABLE IF NOT EXISTS dias_sem_atendimento (
+  id         INTEGER PRIMARY KEY,
+  data       TEXT NOT NULL,
+  descricao  TEXT NOT NULL,
+  todo_ano   INTEGER NOT NULL DEFAULT 0
+);
+
+-- férias, congressos, cirurgias: horários de um profissional fora da agenda; sem horas, o dia inteiro
+CREATE TABLE IF NOT EXISTS bloqueios_de_agenda (
+  id               INTEGER PRIMARY KEY,
+  profissional_id  INTEGER NOT NULL REFERENCES profissionais(id),
+  data_inicio      TEXT NOT NULL,
+  data_fim         TEXT NOT NULL,
+  hora_inicio      TEXT,
+  hora_fim         TEXT,
+  motivo           TEXT NOT NULL,
+  criado_por       INTEGER REFERENCES usuarios(id),
+  criado_em        TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_bloqueios_prof ON bloqueios_de_agenda (profissional_id, data_inicio, data_fim);
+
+-- quem espera uma vaga; nome e telefone entram na anonimização (LGPD) depois de encerrado o pedido
+CREATE TABLE IF NOT EXISTS lista_de_espera (
+  id               INTEGER PRIMARY KEY,
+  paciente         TEXT NOT NULL,
+  telefone         TEXT,
+  profissional_id  INTEGER REFERENCES profissionais(id),
+  periodo          TEXT NOT NULL DEFAULT 'qualquer' CHECK (periodo IN ('manha','tarde','qualquer')),
+  dias_semana      TEXT,
+  observacoes      TEXT,
+  situacao         TEXT NOT NULL DEFAULT 'aguardando' CHECK (situacao IN ('aguardando','encaixado','desistiu')),
+  agendamento_id   INTEGER REFERENCES agendamentos(id),
+  criado_por       INTEGER REFERENCES usuarios(id),
+  criado_em        TEXT NOT NULL,
+  encerrado_em     TEXT
 );
 
 -- aparências salvas (nome, cores, modos e logos), trocadas com um clique; aparencia é JSON (FotografiaDaAparencia)

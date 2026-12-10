@@ -101,7 +101,8 @@ export function secaoDaAgenda(salvas) {
   return `
       <fieldset>
         <legend>Agenda</legend>
-        <p class="dica">Horários oferecidos ao marcar uma consulta. Fora deles ainda é possível marcar um encaixe.</p>
+        <p class="dica">Horários oferecidos ao marcar uma consulta. Fora deles ainda é possível marcar um encaixe.
+          Feriados e recessos ficam na Agenda, no botão "Dias sem atendimento".</p>
       <div class="grade formulario">
         <label>Primeiro horário <select name="agenda_inicio">${opcoesDeHora(salvas.agenda_inicio)}</select></label>
         <label>Último horário termina às <select name="agenda_fim">${opcoesDeHora(salvas.agenda_fim)}</select></label>

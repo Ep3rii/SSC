@@ -40,6 +40,11 @@ const { RepositorioDeSenhas } = require('../senhas/repositorio-de-senhas');
 const { RepositorioDeTiposDeSenha } = require('../tipos-de-senha/repositorio-de-tipos-de-senha');
 const { ServicoDeSenhas } = require('../senhas/servico-de-senhas');
 const { RepositorioDeTvs } = require('../tvs/repositorio-de-tvs');
+const { DisponibilidadeDaAgenda } = require('../agendamentos/disponibilidade-da-agenda');
+const { ServicoDeSeries } = require('../agendamentos/servico-de-series');
+const { RepositorioDeBloqueios } = require('../bloqueios-de-agenda/repositorio-de-bloqueios');
+const { RepositorioDeDiasSemAtendimento } = require('../dias-sem-atendimento/repositorio-de-dias-sem-atendimento');
+const { RepositorioDaListaDeEspera } = require('../lista-de-espera/repositorio-da-lista-de-espera');
 const { RepositorioDeUsuarios } = require('../usuarios/repositorio-de-usuarios');
 
 /** @typedef {{ ambiente: Ambiente, banco: BancoDeDados, logger: Logger, notificador: NotificadorDasTelas, relogio: Relogio }} Base */
@@ -66,6 +71,21 @@ function componentesDasTelasPublicas({ ambiente, banco, relogio }) {
     consultaDoAcompanhamento: new ConsultaDoAcompanhamento({ banco, relogio }),
     // o link do QR da senha usa o IP atual do servidor (rota da rede), quando a clínica não configurou outro
     descobrirIpDoServidor: descobrirIpDaRota,
+  };
+}
+
+/**
+ * Dias sem atendimento, bloqueios, séries e lista de espera: tudo o que decide se um horário pode receber consulta.
+ * @param {BancoDeDados} banco @param {RepositorioDeAgendamentos} agendamentos
+ */
+function componentesDaAgenda(banco, agendamentos) {
+  const bloqueios = new RepositorioDeBloqueios({ banco });
+  const diasSemAtendimento = new RepositorioDeDiasSemAtendimento({ banco });
+  const disponibilidade = new DisponibilidadeDaAgenda({ agendamentos, bloqueios, diasSemAtendimento });
+  return {
+    bloqueios, diasSemAtendimento, disponibilidade,
+    servicoDeSeries: new ServicoDeSeries({ banco, agendamentos, disponibilidade }),
+    listaDeEspera: new RepositorioDaListaDeEspera({ banco }),
   };
 }
 
@@ -111,6 +131,7 @@ function comporComponentes(base) {
     servicoDeLogin: new ServicoDeLogin({ limiteDeTentativas, usuarios }),
     tiposDeSenha: new RepositorioDeTiposDeSenha({ banco }),
     ...componentesDasTelasPublicas(base),
+    ...componentesDaAgenda(banco, agendamentos),
     vigiaDoIp: new VigiaDoIp({ configuracoes, listarIps: listarIpsDaMaquina, descobrirIpDaRota }),
     verificadorDeAtualizacao: new VerificadorDeAtualizacao({
       buscarUltimaVersao: ambiente.enderecoDeAtualizacao ? criarConsultaAoGitHub(ambiente.enderecoDeAtualizacao, fetch) : null,

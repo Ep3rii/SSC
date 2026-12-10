@@ -57,6 +57,22 @@ class BancoDeDados {
   }
 
   /**
+   * Tudo ou nada: uma série de consultas nunca fica salva pela metade.
+   * @template T @param {() => T} operacao @returns {T}
+   */
+  emTransacao(operacao) {
+    this.conexao.exec('BEGIN');
+    try {
+      const resultado = operacao();
+      this.conexao.exec('COMMIT');
+      return resultado;
+    } catch (erro) {
+      this.conexao.exec('ROLLBACK');
+      throw erro;
+    }
+  }
+
+  /**
    * Restauração de backup: os repositórios guardam este objeto, então o arquivo do banco é trocado
    * por baixo dele (cada consulta prepara o comando na hora, sem nada preso à conexão antiga).
    * @param {DatabaseSync} conexao já aberta e preparada

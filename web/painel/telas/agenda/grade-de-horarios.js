@@ -1,16 +1,29 @@
-/** @import { Agendamento } from '../../tipos-do-painel' */
+/** @import { Agendamento, BloqueioDeAgenda } from '../../tipos-do-painel' */
+/** @import { Indisponibilidades } from './indisponibilidades-da-agenda.js' */
 import { chamarApi } from '../../../shared/cliente-da-api.js';
 import { escaparHtml } from '../../../shared/escapar-html.js';
 import { dataIsoLocal, horaMinutoLocal } from '../../../shared/formatos-de-data.js';
 import { elemento } from '../../nucleo/elementos-da-pagina.js';
 import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
 import { ehHoraMinuto, formatarEncaixe, horariosDaAgenda } from './horarios-da-agenda.js';
+import { bloqueioCobre, carregarIndisponibilidades, descricaoDoDiaSemAtendimento } from './indisponibilidades-da-agenda.js';
 
-/** @param {string} hora @param {string | undefined} ocupadoPor @param {boolean} passou @param {boolean} marcado @returns {string} */
-function botaoDoHorario(hora, ocupadoPor, passou, marcado) {
-  const motivo = ocupadoPor ? `Ocupado: ${ocupadoPor}` : passou ? 'Horário já passou' : 'Livre';
-  return `<button type="button" class="horario ${ocupadoPor ? 'ocupado' : ''}" role="radio" data-h="${hora}" aria-checked="${marcado}"
-        aria-label="${hora}, ${escaparHtml(motivo.toLowerCase())}" title="${escaparHtml(motivo)}" tabindex="-1" ${ocupadoPor || passou ? 'disabled' : ''}>${hora}</button>`;
+/** @typedef {{ ocupadoPor?: string, bloqueio?: BloqueioDeAgenda, passou: boolean }} SituacaoNaGrade */
+
+/** @param {SituacaoNaGrade} situacao @returns {string} */
+function motivoDoHorario({ ocupadoPor, bloqueio, passou }) {
+  if (bloqueio) return `Bloqueado: ${bloqueio.motivo}`;
+  if (ocupadoPor) return `Ocupado: ${ocupadoPor}`;
+  return passou ? 'Horário já passou' : 'Livre';
+}
+
+/** @param {string} hora @param {SituacaoNaGrade} situacao @param {boolean} marcado @returns {string} */
+function botaoDoHorario(hora, situacao, marcado) {
+  const motivo = motivoDoHorario(situacao);
+  const classe = situacao.bloqueio ? 'bloqueado' : situacao.ocupadoPor ? 'ocupado' : '';
+  const indisponivel = Boolean(situacao.bloqueio || situacao.ocupadoPor || situacao.passou);
+  return `<button type="button" class="horario ${classe}" role="radio" data-h="${hora}" aria-checked="${marcado}"
+        aria-label="${hora}, ${escaparHtml(motivo.toLowerCase())}" title="${escaparHtml(motivo)}" tabindex="-1" ${indisponivel ? 'disabled' : ''}>${hora}</button>`;
 }
 
 /** @param {number} livres @param {boolean} diaPassou @returns {string} */
@@ -97,10 +110,25 @@ export class GradeDeHorarios {
     }
     const pedido = ++this.ultimoPedido;
     this.grade.innerHTML = '<p class="dica">Carregando horários…</p>';
-    /** @type {Agendamento[]} */
-    const marcadas = await /** @type {Promise<Agendamento[]>} */ (chamarApi(`/agendamentos?data=${data}&profissional_id=${profissionalId}`)).catch(() => []);
+    const [marcadas, indisponiveis] = await Promise.all([
+      /** @type {Promise<Agendamento[]>} */ (chamarApi(`/agendamentos?data=${data}&profissional_id=${profissionalId}`)).catch(() => []),
+      carregarIndisponibilidades({ de: data, ate: data, profissionalId }).catch(() => ({ dias: [], bloqueios: [] })),
+    ]);
     // a pessoa trocou de data ou profissional enquanto carregava
-    if (pedido === this.ultimoPedido) this.desenhar(data, marcadas);
+    if (pedido === this.ultimoPedido) this.desenhar(data, marcadas, indisponiveis);
+  }
+
+  /**
+   * Dia sem atendimento: nenhum horário, nem encaixe. Na edição, o horário original continua (para corrigir um telefone, por exemplo).
+   * @param {string} data @param {string} descricao @returns {void}
+   */
+  desenharDiaSemAtendimento(data, descricao) {
+    const original = this.ehOHorarioOriginal(data, this.campoDaHora.value);
+    this.encaixe.disabled = true;
+    this.encaixe.value = '';
+    const texto = original ? 'Mantido o horário já marcado; para mudar, escolha outra data.' : 'Escolha outra data.';
+    this.grade.innerHTML = `<p class="dica sem-horario">Não há atendimento neste dia (${escaparHtml(descricao)}). ${texto}</p>`;
+    if (!original) this.escolher('', this.campoDaHora.value ? 'escolha outra data' : '');
   }
 
   /** @param {Agendamento[]} marcadas @returns {Record<string, string>} hora → paciente */
@@ -109,16 +137,29 @@ export class GradeDeHorarios {
     return Object.fromEntries(valendo.map(({ hora, paciente }) => [hora, paciente]));
   }
 
-  /** @param {string} data @param {Agendamento[]} marcadas @returns {void} */
-  desenhar(data, marcadas) {
+  /** @param {string} data @param {Agendamento[]} marcadas @param {Indisponibilidades} indisponiveis @returns {void} */
+  desenhar(data, marcadas, { dias, bloqueios }) {
+    const feriado = descricaoDoDiaSemAtendimento(dias, data);
+    if (feriado) {
+      this.desenharDiaSemAtendimento(data, feriado);
+      return;
+    }
     const ocupados = this.ocupados(marcadas);
     const passou = horarioJaPassou(data);
     const diaPassou = data < dataIsoLocal();
     const horarios = horariosDaAgenda(estadoDoPainel.configuracao);
-    const livres = horarios.filter((hora) => !ocupados[hora] && !passou(hora)).length;
+    /** @param {string} hora @returns {SituacaoNaGrade} */
+    const situacao = (hora) => ({
+      ocupadoPor: ocupados[hora], bloqueio: bloqueios.find((bloqueio) => bloqueioCobre(bloqueio, data, hora)), passou: passou(hora),
+    });
+    const indisponivel = (/** @type {string} */ hora) => {
+      const { ocupadoPor, bloqueio, passou: jaPassou } = situacao(hora);
+      return Boolean(ocupadoPor || bloqueio || jaPassou);
+    };
+    const livres = horarios.filter((hora) => !indisponivel(hora)).length;
     this.encaixe.disabled = diaPassou && !this.consultaEditada;
-    this.grade.innerHTML = horarios.map((hora) => botaoDoHorario(hora, ocupados[hora], passou(hora), this.campoDaHora.value === hora)).join('') + avisoSemHorario(livres, diaPassou);
-    this.manterOuLimparEscolha(data, horarios, (hora) => Boolean(ocupados[hora]) || passou(hora));
+    this.grade.innerHTML = horarios.map((hora) => botaoDoHorario(hora, situacao(hora), this.campoDaHora.value === hora)).join('') + avisoSemHorario(livres, diaPassou);
+    this.manterOuLimparEscolha(data, horarios, indisponivel);
   }
 
   /** @param {string} data @param {string} hora @returns {boolean} */

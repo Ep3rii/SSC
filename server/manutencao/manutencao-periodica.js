@@ -49,10 +49,12 @@ class ManutencaoPeriodica {
     const { auditoria, banco, configuracoes, logger, relogio } = this.dependencias;
     const diasGuardados = Number(configuracoes.ler().retencao_dias);
     if (!diasGuardados) return;
-    const { senhas, agendamentos } = anonimizarPacientesAnterioresA(banco, dataLocalDiasAntes(relogio(), diasGuardados));
-    if (!senhas && !agendamentos) return;
-    logger.info('pacientes_anonimizados', { senhas, agendamentos });
-    auditoria.registrar({ acao: 'anonimizacao', detalhe: `${comPlural(senhas, 'senha', 'senhas')} e ${comPlural(agendamentos, 'agendamento', 'agendamentos')}` });
+    const { senhas, agendamentos, lista_de_espera: listaDeEspera } = anonimizarPacientesAnterioresA(banco, dataLocalDiasAntes(relogio(), diasGuardados));
+    if (!senhas && !agendamentos && !listaDeEspera) return;
+    logger.info('pacientes_anonimizados', { senhas, agendamentos, lista_de_espera: listaDeEspera });
+    const partes = [comPlural(senhas, 'senha', 'senhas'), comPlural(agendamentos, 'agendamento', 'agendamentos')];
+    if (listaDeEspera) partes.push(comPlural(listaDeEspera, 'pedido da lista de espera', 'pedidos da lista de espera'));
+    auditoria.registrar({ acao: 'anonimizacao', detalhe: partes.join(', ').replace(/, ([^,]*)$/, ' e $1') });
   }
 
   /** @returns {void} */
