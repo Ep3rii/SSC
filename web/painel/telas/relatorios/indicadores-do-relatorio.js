@@ -1,13 +1,14 @@
-// Indicadores dos Relatórios em três grupos (Recepção, Consultório, Agenda). Em cada um, dois cartões em
-// destaque (o que pede atenção: espera e fila; na agenda, faltas) e quatro discretos. Cada cartão traz a
-// diferença para o período anterior e, se a clínica definiu, a meta: a cor de alerta só vem da meta.
-/** @import { IndicadoresDoPeriodo, MetasDoRelatorio, RelatorioDoPeriodo } from '../../tipos-do-painel' */
-/** @import { FormatoDoNumero, MelhorQuando } from './comparacao.js' */
-import { avaliarMeta, numeroFormatado, variacao } from './comparacao.js';
+// Indicadores dos Relatórios: um resumo neutro do que aconteceu, em três grupos (Recepção, Consultório, Agenda).
+// Dois cartões em destaque por grupo e quatro discretos. A comparação com o período anterior vem em palavras e sem
+// cor de julgamento; a cor de alerta fica só para o que pede ação: senhas de dias anteriores não encerradas.
+/** @import { IndicadoresDoPeriodo, RelatorioDoPeriodo } from '../../tipos-do-painel' */
+/** @import { FormatoDoNumero, ReferenciaDaComparacao } from './comparacao.js' */
+import { escaparHtml } from '../../../shared/escapar-html.js';
+import { numeroFormatado, referenciaDaComparacao, textoDaComparacao } from './comparacao.js';
 
 /**
- * @typedef {{ rotulo: string, valor: (numeros: IndicadoresDoPeriodo) => number | null, formato?: FormatoDoNumero, melhorQuando: MelhorQuando,
- *   destaque?: boolean, meta?: keyof MetasDoRelatorio, vazio?: string, explicacao?: string }} Medida
+ * @typedef {{ rotulo: string, valor: (numeros: IndicadoresDoPeriodo) => number | null, formato?: FormatoDoNumero, curto?: string,
+ *   destaque?: boolean, vazio?: string, explicacao?: string }} Medida
  */
 
 /** @param {IndicadoresDoPeriodo} numeros @param {string} fila @param {string[] | null} status @returns {number} */
@@ -18,23 +19,19 @@ const somar = ({ porStatus }, fila, status) => porStatus
 /** @param {IndicadoresDoPeriodo} numeros @param {string[]} status @returns {number} */
 const naAgenda = ({ agenda }, status) => agenda.filter((linha) => status.includes(linha.status)).reduce((soma, { total }) => soma + total, 0);
 
-/** @param {'recepcao' | 'consultorio'} fila @returns {Medida[]} os destaques primeiro */
+/** @param {'recepcao' | 'consultorio'} fila @returns {Medida[]} sem "Pessoas aguardando", que tem cartão próprio */
 const medidasDaFila = (fila) => [
   {
-    rotulo: 'Espera média', formato: 'minutos', melhorQuando: 'menor', destaque: true, meta: fila === 'recepcao' ? 'espera_recepcao' : 'espera_consultorio',
-    vazio: 'Sem senhas chamadas', explicacao: 'Média do tempo entre emitir a senha e chamá-la, nas senhas chamadas.',
+    rotulo: 'Tempo médio de espera', curto: 'Espera', formato: 'minutos', destaque: true, vazio: 'Nenhuma senha chamada',
+    explicacao: 'Média do tempo entre emitir a senha e chamá-la, considerando só as senhas chamadas.',
     valor: ({ espera }) => espera.find((linha) => linha.fila === fila)?.espera_media_min ?? null,
   },
+  { rotulo: 'Senhas emitidas', valor: (numeros) => somar(numeros, fila, null) },
+  { rotulo: 'Atendimentos concluídos', valor: (numeros) => somar(numeros, fila, ['finalizada']), explicacao: 'Senhas finalizadas no atendimento.' },
+  { rotulo: 'Ausentes ao chamado', valor: (numeros) => somar(numeros, fila, ['ausente']), explicacao: 'Senhas chamadas cujo paciente não apareceu.' },
   {
-    rotulo: 'Ainda na fila', melhorQuando: 'menor', destaque: true, meta: 'fila',
-    explicacao: 'Senhas emitidas no período que ainda aguardam ser chamadas.', valor: (numeros) => somar(numeros, fila, ['aguardando']),
-  },
-  { rotulo: 'Emitidas', valor: (numeros) => somar(numeros, fila, null), melhorQuando: null },
-  { rotulo: 'Finalizadas', valor: (numeros) => somar(numeros, fila, ['finalizada']), melhorQuando: 'maior' },
-  { rotulo: 'Ausentes', valor: (numeros) => somar(numeros, fila, ['ausente']), melhorQuando: 'menor' },
-  {
-    rotulo: 'Atendimento médio', formato: 'minutos', melhorQuando: null, vazio: 'Sem atendimentos finalizados',
-    explicacao: 'Média do tempo entre chamar e finalizar, só nas senhas finalizadas.',
+    rotulo: 'Tempo médio de atendimento', curto: 'Atendimento', formato: 'minutos', vazio: 'Nenhum atendimento concluído',
+    explicacao: 'Média do tempo entre chamar e finalizar, considerando só os atendimentos concluídos.',
     valor: ({ atendimento }) => atendimento.find((linha) => linha.fila === fila)?.atendimento_medio_min ?? null,
   },
 ];
@@ -42,56 +39,91 @@ const medidasDaFila = (fila) => [
 /** @param {IndicadoresDoPeriodo} numeros @returns {number} consultas que não foram canceladas */
 const marcadas = (numeros) => naAgenda(numeros, ['agendado', 'chegou', 'atendido', 'faltou']);
 
-/** Faltas sobre as consultas que já tiveram desfecho (chegou, atendido ou faltou). @type {Medida[]} */
+/** @type {Medida[]} */
 const MEDIDAS_DA_AGENDA = [
+  { rotulo: 'Consultas marcadas', valor: marcadas, destaque: true, explicacao: 'Consultas do período, sem as canceladas.' },
   {
-    rotulo: 'Taxa de faltas', formato: 'porcento', melhorQuando: 'menor', destaque: true, meta: 'faltas', vazio: 'Sem consultas concluídas',
+    rotulo: 'Taxa de faltas', formato: 'porcento', destaque: true, vazio: 'Nenhuma consulta realizada ainda',
     explicacao: 'Faltas sobre as consultas que já aconteceram (atendidas, com check-in ou faltas).',
     valor: (numeros) => {
       const comDesfecho = naAgenda(numeros, ['chegou', 'atendido', 'faltou']);
       return comDesfecho ? Math.round((naAgenda(numeros, ['faltou']) / comDesfecho) * 100) : null;
     },
   },
-  { rotulo: 'Marcadas', valor: marcadas, melhorQuando: null, destaque: true, explicacao: 'Consultas no período, sem as canceladas.' },
-  { rotulo: 'Atendidas', valor: (numeros) => naAgenda(numeros, ['atendido']), melhorQuando: 'maior' },
-  { rotulo: 'Faltas', valor: (numeros) => naAgenda(numeros, ['faltou']), melhorQuando: 'menor' },
-  { rotulo: 'Canceladas', valor: (numeros) => naAgenda(numeros, ['cancelado']), melhorQuando: 'menor' },
-  { rotulo: 'Ainda a acontecer', valor: (numeros) => naAgenda(numeros, ['agendado']), melhorQuando: null },
+  { rotulo: 'Consultas atendidas', valor: (numeros) => naAgenda(numeros, ['atendido']) },
+  { rotulo: 'Faltas', valor: (numeros) => naAgenda(numeros, ['faltou']) },
+  { rotulo: 'Cancelamentos', valor: (numeros) => naAgenda(numeros, ['cancelado']) },
+  { rotulo: 'Ainda vão acontecer', valor: (numeros) => naAgenda(numeros, ['agendado']), explicacao: 'Consultas marcadas que ainda não aconteceram.' },
 ];
 
-/** @param {Medida} medida @param {number | null} atual @param {MetasDoRelatorio} metas @returns {{ classe: string, html: string }} */
-function linhaDaMeta({ meta, formato }, atual, metas) {
-  if (!meta) return { classe: '', html: '' };
-  const avaliacao = avaliarMeta(atual, metas[meta], formato);
-  if (!avaliacao) return { classe: '', html: metas[meta] === null ? '<small class="meta sem-meta">Sem meta definida</small>' : '' };
-  return { classe: avaliacao.situacao === 'acima' ? ' acima-da-meta' : '', html: `<small class="meta ${avaliacao.situacao}">${avaliacao.texto}</small>` };
+/** O "i": a explicação aparece ao passar o mouse ou ao tocar (foco). @param {string | undefined} explicacao @returns {string} */
+const iconeDeInformacao = (explicacao) => (explicacao
+  ? `<span class="info" tabindex="0" role="img" aria-label="Como é calculado: ${escaparHtml(explicacao)}" data-explicacao="${escaparHtml(explicacao)}">i</span>` : '');
+
+/**
+ * @param {string} rotulo @param {string} valor @param {string} linha
+ * @param {{ destaque?: boolean, alerta?: boolean, explicacao?: string, semValor?: boolean }} opcoes
+ */
+const cartao = (rotulo, valor, linha, { destaque, alerta, explicacao, semValor }) => `
+        <div class="indicador ${destaque ? 'destaque' : 'discreto'}${alerta ? ' pede-acao' : ''}">
+          <span class="rotulo-do-indicador">${rotulo}${iconeDeInformacao(explicacao)}</span>
+          <strong${semValor ? ' class="sem-valor"' : ''}>${valor}</strong>
+          ${linha}
+        </div>`;
+
+/** @param {Medida} medida @param {RelatorioDoPeriodo} relatorio @param {ReferenciaDaComparacao} referencia @returns {string} */
+function cartaoDaMedida(medida, relatorio, referencia) {
+  const atual = medida.valor(relatorio);
+  const anterior = relatorio.anterior ? medida.valor(relatorio.anterior) : null;
+  const valor = atual === null ? escaparHtml(medida.vazio ?? 'Sem dados') : numeroFormatado(atual, medida.formato);
+  const comparacao = `<small class="comparacao">${textoDaComparacao(atual, anterior, medida, referencia)}</small>`;
+  return cartao(medida.rotulo, valor, comparacao, { destaque: medida.destaque, explicacao: medida.explicacao, semValor: atual === null });
 }
 
-/** @param {Medida} medida @param {RelatorioDoPeriodo & { metas: MetasDoRelatorio }} relatorio @returns {string} */
-function cartaoDaMedida(medida, relatorio) {
-  const { rotulo, valor, formato, melhorQuando, destaque, vazio, explicacao } = medida;
-  const atual = valor(relatorio);
-  const comparada = relatorio.anterior ? variacao(atual, valor(relatorio.anterior), melhorQuando, formato) : null;
-  const meta = linhaDaMeta(medida, atual, relatorio.metas);
-  const numero = atual === null ? `<strong class="sem-valor">${vazio ?? 'Sem dados'}</strong>` : `<strong>${numeroFormatado(atual, formato)}</strong>`;
-  const comparacao = comparada
-    ? `<small class="variacao ${comparada.sentido}" title="${comparada.titulo}">${comparada.texto}</small>`
-    : '<small class="variacao sem-base">Sem comparação disponível</small>';
-  return `<div class="indicador ${destaque ? 'destaque' : 'discreto'}${meta.classe}"${explicacao ? ` title="${explicacao}"` : ''}>
-          <span>${rotulo}</span>${numero}${meta.html}${comparacao}${destaque && explicacao ? `<small class="explicacao">${explicacao}</small>` : ''}
-        </div>`;
+/** @param {number} antigas senhas de dias passados ainda aguardando @param {boolean} incluiHoje @returns {string} */
+function avisoDePendencia(antigas, incluiHoje) {
+  if (!antigas) return '';
+  const quantas = antigas === 1 ? '1 senha ficou' : `${antigas} senhas ficaram`;
+  return `<small class="pendencia">${incluiHoje ? `Mais ${antigas} de dias anteriores sem encerrar.` : `${quantas} sem encerrar.`}
+          Use o Fechamento do dia, no fim da página.</small>`;
 }
 
 /**
- * @param {{ titulo: string, dica: string, classe: string, aviso?: string, vazio?: string }} cabecalho vazio: a mensagem quando tudo é zero
- * @param {Medida[]} medidas @param {RelatorioDoPeriodo & { metas: MetasDoRelatorio }} relatorio
+ * Hoje no período: a fila de agora; as de dias anteriores que ficaram aguardando são o que pede ação (encerrar no
+ * Fechamento do dia). Só dias passados: o número é das senhas que não foram encerradas naqueles dias.
+ * @param {RelatorioDoPeriodo} relatorio @param {'recepcao' | 'consultorio'} fila @returns {string}
+ */
+function cartaoDeAguardando(relatorio, fila) {
+  const noPeriodo = somar(relatorio, fila, ['aguardando']);
+  const incluiHoje = Boolean(relatorio.hoje && relatorio.hoje >= relatorio.de && relatorio.hoje <= relatorio.ate);
+  const agora = relatorio.aguardando_hoje.find((linha) => linha.fila === fila)?.total ?? 0;
+  const antigas = incluiHoje ? noPeriodo - agora : noPeriodo;
+  const pendencia = avisoDePendencia(antigas, incluiHoje);
+  if (incluiHoje) {
+    return cartao('Pessoas aguardando', String(agora), `<small class="comparacao">Na fila agora, em tempo real</small>${pendencia}`, {
+      destaque: true, alerta: antigas > 0, explicacao: 'Senhas de hoje que ainda não foram chamadas.',
+    });
+  }
+  return cartao('Senhas não encerradas', String(antigas), antigas ? pendencia : '<small class="comparacao">Todas as senhas do período foram encerradas</small>', {
+    destaque: true, alerta: antigas > 0, explicacao: 'Senhas desses dias que ficaram aguardando e não foram chamadas nem encerradas.',
+  });
+}
+
+/**
+ * @param {{ titulo: string, dica: string, classe: string, aviso?: string, vazio?: string, fila?: 'recepcao' | 'consultorio' }} cabecalho
+ *   vazio: a mensagem quando tudo é zero; fila: o grupo tem o cartão "Pessoas aguardando"
+ * @param {Medida[]} medidas @param {RelatorioDoPeriodo} relatorio
  * @returns {string}
  */
-function grupo({ titulo, dica, classe, aviso, vazio }, medidas, relatorio) {
+function grupo({ titulo, dica, classe, aviso, vazio, fila }, medidas, relatorio) {
+  const referencia = referenciaDaComparacao(relatorio, relatorio.hoje ?? relatorio.ate);
   const tudoZerado = medidas.every(({ valor }) => !valor(relatorio));
+  const cartoes = medidas.map((medida) => cartaoDaMedida(medida, relatorio, referencia));
+  // "Pessoas aguardando" é o segundo destaque das filas
+  if (fila) cartoes.splice(1, 0, cartaoDeAguardando(relatorio, fila));
   const conteudo = vazio && tudoZerado
     ? `<p class="grupo-vazio">${vazio}</p>`
-    : `<div class="indicadores-do-grupo">${medidas.map((medida) => cartaoDaMedida(medida, relatorio)).join('')}</div>`;
+    : `<div class="indicadores-do-grupo">${cartoes.join('')}</div>`;
   return `
     <section class="grupo-de-indicadores ${classe}">
       <h2>${titulo} <span class="dica">${dica}</span></h2>
@@ -103,16 +135,16 @@ function grupo({ titulo, dica, classe, aviso, vazio }, medidas, relatorio) {
 /**
  * Os grupos que o filtro deixa: a fila da recepção some com o filtro "Consultório", e o consultório e a agenda
  * somem com "Recepção" ou com um tipo de senha (que é só da recepção).
- * @param {RelatorioDoPeriodo & { metas: MetasDoRelatorio }} relatorio @param {{ fila: string, tipo_id: string }} filtros
+ * @param {RelatorioDoPeriodo} relatorio @param {{ fila: string, tipo_id: string }} filtros
  * @returns {string}
  */
 export function gruposDeIndicadores(relatorio, { fila, tipo_id: tipo }) {
   const recepcao = fila !== 'consultorio';
   const consultorio = fila !== 'recepcao' && !tipo;
   return [
-    recepcao ? grupo({ titulo: 'Recepção', dica: 'senhas do totem', classe: 'grupo-recepcao' }, medidasDaFila('recepcao'), relatorio) : '',
+    recepcao ? grupo({ titulo: 'Recepção', dica: 'senhas do totem', classe: 'grupo-recepcao', fila: 'recepcao' }, medidasDaFila('recepcao'), relatorio) : '',
     consultorio ? grupo({
-      titulo: 'Consultório', dica: 'senhas de consulta', classe: 'grupo-consultorio', vazio: 'Nenhuma senha de consultório no período.',
+      titulo: 'Consultório', dica: 'senhas de consulta', classe: 'grupo-consultorio', vazio: 'Nenhuma senha de consultório no período.', fila: 'consultorio',
     }, medidasDaFila('consultorio'), relatorio) : '',
     consultorio ? grupo({
       titulo: 'Agenda', dica: 'consultas marcadas', classe: 'grupo-agenda', aviso: 'Filtros aplicados à agenda: período e profissional.',

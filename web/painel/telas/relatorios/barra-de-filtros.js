@@ -1,7 +1,7 @@
 // Relatórios: o período e os filtros numa barra só, fixa no topo ao rolar (no computador). Vale para os números,
 // a planilha, o CSV e a impressão (que mostra os filtros no subtítulo).
 import { escaparHtml } from '../../../shared/escapar-html.js';
-import { dataBrasileira, dataIsoLocal } from '../../../shared/formatos-de-data.js';
+import { dataIsoLocal } from '../../../shared/formatos-de-data.js';
 import { campoDoEvento } from '../../nucleo/elementos-da-pagina.js';
 import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
 import { ATALHOS_DO_RELATORIO, atalhoDoPeriodo, periodoDoAtalho } from '../../nucleo/periodos.js';
@@ -68,7 +68,6 @@ export function barraDeFiltros(opcoes) {
         <label>Período <select id="rel-periodo">${atalhos}</select></label>
         <label>De <input type="date" id="rel-de" value="${periodo.de}" max="${hoje}"></label>
         <label>Até <input type="date" id="rel-ate" value="${periodo.ate}" max="${hoje}"></label>
-        <button type="button" class="btn secundario botao-metas" data-acao="relMetas">Metas</button>
       </div>
       <div class="filtros-do-relatorio">
         ${seletor('fila', 'Fila', 'Todas', /** @type {[string, string][]} */ (FILAS))}
@@ -79,12 +78,6 @@ export function barraDeFiltros(opcoes) {
         ${ativos ? `<button type="button" class="btn link pequeno limpar-filtros" data-acao="relLimparFiltros">Limpar filtros (${ativos})</button>` : ''}
       </div>
     </section>`;
-}
-
-/** @param {string} de @param {string} ate @returns {string} ex.: "09/12/2026" ou "03/12 a 09/12/2026" */
-export function textoCurtoDoPeriodo(de, ate) {
-  if (de === ate) return dataBrasileira(de);
-  return `${dataBrasileira(de).slice(0, 5)} a ${dataBrasileira(ate)}`;
 }
 
 /** Período escolhido no seletor, nas datas, ou um filtro trocado: redesenha com os números novos. @param {HTMLElement} area @returns {void} */

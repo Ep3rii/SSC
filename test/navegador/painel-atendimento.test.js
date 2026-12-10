@@ -69,7 +69,7 @@ test('senhas do dia: lista e busca por paciente', async () => {
 test('relatórios e encerramento das pendentes', async () => {
   const { pagina } = painel;
   await painel.irPara('Relatórios');
-  await pagina.waitForSelector('.grupo-recepcao .indicador:has-text("Emitidas") strong:text-is("2")');
+  await pagina.waitForSelector('.grupo-recepcao .indicador:has-text("Senhas emitidas") strong:text-is("2")');
   await pagina.click('[data-acao="encerrarDia"]');
   await painel.esperarAviso('encerrada');
   assert.deepEqual(painel.errosDaPagina, []);

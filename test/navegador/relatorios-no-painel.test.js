@@ -17,9 +17,10 @@ after(() => tela.parar());
 
 test('relatório do dia: indicadores com espera e atendimento, e a tabela por tipo de senha', async () => {
   const { pagina } = tela;
-  assert.match(await pagina.textContent('.grupo-recepcao') ?? '', /Atendimento médio/);
-  assert.equal(await pagina.locator('.grupo-recepcao .indicador.destaque').count(), 2, 'espera média e ainda na fila em destaque');
-  assert.match(await pagina.textContent('.grupo-recepcao') ?? '', /Sem comparação disponível|igual ao anterior|▲|▼/);
+  assert.match(await pagina.textContent('.grupo-recepcao') ?? '', /Tempo médio de atendimento/);
+  assert.equal(await pagina.locator('.grupo-recepcao .indicador.destaque').count(), 2, 'espera e pessoas aguardando em destaque');
+  assert.match(await pagina.textContent('.grupo-recepcao') ?? '', /Sem dados anteriores|a mais que ontem|Mesmo número de ontem/);
+  assert.doesNotMatch(await pagina.textContent('#conteudo') ?? '', /Metas|Sem meta|melhorou|piorou/);
   assert.match(await pagina.textContent('.grupo-agenda') ?? '', /Nenhum agendamento no período/);
   assert.match(await pagina.textContent('.grupo-agenda') ?? '', /Filtros aplicados à agenda: período e profissional/);
   const porTipo = pagina.locator('section.cartao', { hasText: 'Por tipo de senha' });
@@ -49,7 +50,7 @@ test('filtros: fila Consultório esconde a recepção; o filtro aparece no subt�
   await tela.escolher('Período', 'Hoje');
   // a tela é redesenhada: espera o período de um dia antes de mexer no filtro
   await pagina.waitForFunction(() => !document.querySelector('.subtitulo')?.textContent?.startsWith('De '));
-  await pagina.waitForSelector('.comparacao-do-relatorio:has-text("diferença em relação a")');
+  await pagina.waitForSelector('.comparacao-do-relatorio:has-text("Comparação com o dia anterior, usando os mesmos filtros.")');
   await tela.escolher('Filtrar por fila', 'Consultório');
   await pagina.waitForSelector('.subtitulo:has-text("Consultório")');
   assert.equal(await pagina.locator('.grupo-recepcao').count(), 0);
@@ -63,22 +64,15 @@ test('filtros: fila Consultório esconde a recepção; o filtro aparece no subt�
   assert.deepEqual(tela.errosDaPagina, []);
 });
 
-test('metas: só com meta o cartão fica em alerta; acima dela, "Acima da meta"', async () => {
-  const { pagina, servidor } = tela;
-  // duas senhas aguardando: passam da meta de 1
-  await servidor.pedir('POST', '/api/senhas', { token: await servidor.entrarComoAdmin(), corpo: { fila: 'recepcao' } });
+test('pessoas aguardando: hoje é a fila de agora; num dia passado, as senhas que ficaram sem encerrar pedem ação', async () => {
+  const { pagina } = tela;
   await tela.abrir('relatorios');
-  await pagina.waitForSelector('.grupo-recepcao .indicador:has-text("Ainda na fila") .meta.sem-meta');
-  assert.equal(await pagina.locator('.acima-da-meta').count(), 0, 'sem meta, sem alerta');
-  await pagina.click('[data-acao="relMetas"]');
-  await pagina.fill('#modal [name=fila]', '1');
-  await pagina.click('#modal-ok');
-  await tela.esperarAviso('Metas salvas');
-  await pagina.waitForSelector('.grupo-recepcao .indicador.acima-da-meta:has-text("Ainda na fila") .meta:has-text("Acima da meta (1)")');
-  await pagina.click('[data-acao="relMetas"]');
-  await pagina.fill('#modal [name=fila]', '');
-  await pagina.click('#modal-ok');
-  await pagina.waitForSelector('.grupo-recepcao .indicador:has-text("Ainda na fila") .meta.sem-meta');
+  await tela.escolher('Período', 'Hoje');
+  await pagina.waitForSelector('.grupo-recepcao .indicador:has-text("Pessoas aguardando") .comparacao:has-text("Na fila agora")');
+  await tela.escolher('Período', 'Ontem');
+  await pagina.waitForSelector('.grupo-recepcao .indicador:has-text("Senhas não encerradas")');
+  assert.equal(await pagina.locator('.grupo-recepcao .pede-acao').count(), 0, 'ontem não ficou nada aguardando');
+  assert.ok(await pagina.locator('.grupo-recepcao .info').count() >= 2, 'explicações no "i"');
   assert.deepEqual(tela.errosDaPagina, []);
 });
 

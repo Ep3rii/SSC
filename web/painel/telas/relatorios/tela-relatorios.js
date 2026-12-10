@@ -1,4 +1,4 @@
-/** @import { MetasDoRelatorio, RelatorioDoPeriodo } from '../../tipos-do-painel' */
+/** @import { RelatorioDoPeriodo } from '../../tipos-do-painel' */
 /** @import { OpcoesDosFiltros } from './barra-de-filtros.js' */
 import { chamarApi } from '../../../shared/cliente-da-api.js';
 import { mostrarAviso } from '../../../shared/avisos-na-tela.js';
@@ -12,9 +12,9 @@ import { areaDeConteudo } from '../../nucleo/elementos-da-pagina.js';
 import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
 import { renderizar } from '../../nucleo/renderizacao.js';
 import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
-import { barraDeFiltros, consultaDoRelatorio, ligarBarraDeFiltros, textoCurtoDoPeriodo, textoDosFiltros } from './barra-de-filtros.js';
+import { barraDeFiltros, consultaDoRelatorio, ligarBarraDeFiltros, textoDosFiltros } from './barra-de-filtros.js';
 import { gruposDeIndicadores, senhasPorHora } from './indicadores-do-relatorio.js';
-import { abrirMetas } from './janela-de-metas.js';
+import { referenciaDaComparacao } from './comparacao.js';
 import { tabelaPorAtendente, tabelaPorConsultorio, tabelaPorDia, tabelaPorProfissional, tabelaPorTipo } from './tabelas-do-relatorio.js';
 
 /** @param {{ de: string, ate: string }} periodo @returns {string} */
@@ -46,9 +46,8 @@ async function opcoesDosFiltros() {
 }
 
 /** @param {RelatorioDoPeriodo} relatorio @returns {string} a linha que diz com o que os indicadores são comparados */
-const linhaDaComparacao = ({ anterior }) => (anterior
-  ? `<p class="dica comparacao-do-relatorio">Abaixo de cada número, a diferença em relação a <strong>${textoCurtoDoPeriodo(anterior.de, anterior.ate)}</strong>, com os mesmos filtros:
-      <span class="variacao melhor">verde</span> melhorou, <span class="variacao pior">laranja</span> piorou. O alerta laranja no cartão só aparece acima de uma meta (botão Metas).</p>` : '');
+const linhaDaComparacao = (relatorio) => (relatorio.anterior
+  ? `<p class="dica comparacao-do-relatorio">${referenciaDaComparacao(relatorio, relatorio.hoje ?? relatorio.ate).legenda}</p>` : '');
 
 /** @returns {Promise<void>} */
 export async function desenharRelatorios() {
@@ -89,11 +88,7 @@ export async function desenharRelatorios() {
     </div>
     ${cartaoDoFechamento(pendentes.total)}`;
   ligarBarraDeFiltros(areaDeConteudo());
-  metasNaTela = relatorio.metas;
 }
-
-/** As metas do último relatório desenhado: a janela abre com elas. @type {MetasDoRelatorio} */
-let metasNaTela = { espera_recepcao: null, espera_consultorio: null, fila: null, faltas: null };
 
 /** Cancela as pendentes de hoje e de dias anteriores esquecidos. @returns {Promise<void>} */
 async function encerrarPendentes() {
@@ -128,7 +123,6 @@ async function exportar(formato) {
 export function registrarAcoesDosRelatorios() {
   registrarAcoes({
     encerrarDia: () => executarComTratamento(encerrarPendentes),
-    relMetas: () => abrirMetas(metasNaTela),
     relLimparFiltros: () => {
       estadoDoPainel.filtrosDoRelatorio = { fila: '', tipo_id: '', local_id: '', usuario_id: '', profissional_id: '' };
       renderizar();

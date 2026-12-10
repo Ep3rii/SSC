@@ -433,14 +433,6 @@ export interface AlertaDeIp {
 type Minutos = number | null;
 
 /** Relatórios › período escolhido: só números, sem dados de pacientes. */
-/** Relatórios › Metas: null = sem meta. */
-export interface MetasDoRelatorio {
-  espera_recepcao: number | null;
-  espera_consultorio: number | null;
-  fila: number | null;
-  /** % */
-  faltas: number | null;
-}
 /** Relatórios: null = todos. */
 export interface FiltrosDoRelatorio {
   fila: 'recepcao' | 'consultorio' | null;
@@ -459,6 +451,9 @@ export interface RelatorioDoPeriodo {
   de: string;
   ate: string;
   filtros: FiltrosDoRelatorio;
+  /** a data de hoje no servidor, e as senhas aguardando hoje por fila (o resto do período: dias anteriores não encerrados) */
+  hoje: string | null;
+  aguardando_hoje: { fila: string; total: number }[];
   /** o período anterior do mesmo tamanho, com os mesmos filtros (só na tela) */
   anterior: (IndicadoresDoPeriodo & { de: string; ate: string }) | null;
   porStatus: { fila: string; status: string; total: number }[];

@@ -129,3 +129,10 @@ test('período anterior: do mesmo tamanho, logo antes; o relatório traz o resum
 test('dados para importar também seguem os filtros', () => {
   assert.equal(listarSenhasParaExportar(banco, { de: '2026-12-01', ate: '2026-12-02' }, lerFiltros({ fila: 'consultorio' })).length, 1);
 });
+
+test('aguardando hoje: só as senhas do dia de hoje (as de dias anteriores ficam no total do período)', () => {
+  const relatorio = JSON.parse(JSON.stringify(gerarRelatorioDoPeriodo(banco, { de: '2026-12-01', ate: '2026-12-02' }, lerFiltros({}), { hoje: '2026-12-02' })));
+  assert.deepEqual(relatorio.aguardando_hoje, [{ fila: 'recepcao', total: 1 }]);
+  const passado = gerarRelatorioDoPeriodo(banco, { de: '2026-12-01', ate: '2026-12-01' }, lerFiltros({}), { hoje: '2026-12-02' });
+  assert.deepEqual(passado.aguardando_hoje, [], 'período sem hoje: nada é "agora"');
+});

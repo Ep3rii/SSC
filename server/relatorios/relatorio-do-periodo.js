@@ -89,6 +89,12 @@ function resumoDoPeriodo(banco, onde) {
   };
 }
 
+/** @param {BancoDeDados} banco @param {string} hoje @param {FiltrosDoRelatorio} filtros @returns {{ fila: string, total: number }[]} */
+function aguardandoHoje(banco, hoje, filtros) {
+  const { sql, parametros } = condicaoDasSenhas({ de: hoje, ate: hoje }, filtros);
+  return banco.buscarTodos(`SELECT s.fila, COUNT(*) AS total FROM senhas s WHERE ${sql} AND s.status = 'aguardando' GROUP BY s.fila`, ...parametros);
+}
+
 /** @param {{ de: string, ate: string }} periodo @param {FiltrosDoRelatorio} filtros @returns {Condicoes} */
 const condicoes = (periodo, filtros) => ({ senhas: condicaoDasSenhas(periodo, filtros), agenda: condicaoDaAgenda(periodo, filtros) });
 
@@ -97,14 +103,16 @@ const condicoes = (periodo, filtros) => ({ senhas: condicaoDasSenhas(periodo, fi
  * @param {BancoDeDados} banco
  * @param {{ de: string, ate: string }} periodo já conferido por exigirPeriodo
  * @param {FiltrosDoRelatorio} [filtros]
- * @param {{ comparar?: boolean }} [opcoes] comparar: traz os indicadores do período anterior do mesmo tamanho
+ * @param {{ comparar?: boolean, hoje?: string }} [opcoes] comparar: traz os indicadores do período anterior do mesmo tamanho;
+ *   hoje: separa a fila de agora das senhas de dias anteriores que ficaram aguardando
  * @returns {RelatorioDoPeriodo}
  */
-function gerarRelatorioDoPeriodo(banco, { de, ate }, filtros = SEM_FILTROS, { comparar = false } = {}) {
+function gerarRelatorioDoPeriodo(banco, { de, ate }, filtros = SEM_FILTROS, { comparar = false, hoje } = {}) {
   const onde = condicoes({ de, ate }, filtros);
   const antes = periodoAnterior({ de, ate });
   return /** @type {RelatorioDoPeriodo} */ ({
-    de, ate, filtros, ...resumoDoPeriodo(banco, onde), ...tabelasPorDiaETipo(banco, onde), ...tabelasDosConsultorios(banco, onde),
+    de, ate, filtros, hoje: hoje ?? null, aguardando_hoje: hoje && hoje >= de && hoje <= ate ? aguardandoHoje(banco, hoje, filtros) : [],
+    ...resumoDoPeriodo(banco, onde), ...tabelasPorDiaETipo(banco, onde), ...tabelasDosConsultorios(banco, onde),
     anterior: comparar ? { ...antes, ...indicadoresDoPeriodo(banco, condicoes(antes, filtros)) } : null,
   });
 }

@@ -29,8 +29,6 @@ const CHAVES_INTERNAS = [
   'logo_versao', 'logo_formato', 'logos_das_telas', 'atualizacao_dispensada', 'perfil_ativo',
   // a cópia do backup tem rota própria, que confere a pasta antes de gravar
   'backup_destino', 'backup_destino_em', 'backup_copia_em', 'backup_copia_erro',
-  // as metas dos Relatórios têm rota própria (gerente também define)
-  'meta_espera_recepcao', 'meta_espera_consultorio', 'meta_fila', 'meta_faltas',
 ];
 
 /** As cores vão para uma folha de estilo: só #RRGGBB, nada que possa virar CSS. @param {CorpoDaRequisicao} corpo @returns {void} */
