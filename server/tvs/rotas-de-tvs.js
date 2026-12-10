@@ -14,9 +14,13 @@ function criarRotasDeTvs({ auditoria, controleDeAcesso, locais, notificador, tvs
   const somenteGerente = controleDeAcesso.exigirPerfil('gerente');
   const idsDosLocais = () => new Set(locais.listar({ incluirInativos: true }).map(({ id }) => id));
 
-  // pública: a página inicial lista as TVs para quem esqueceu o endereço de uma delas (só nome e endereço)
+  // pública: a página inicial lista as TVs para quem esqueceu o endereço de uma delas. Só nome, endereço e os
+  // nomes dos locais (os mesmos que a própria TV mostra); locais null = todos
   rotas.get('/api/tvs/publicas', (requisicao, resposta) => {
-    resposta.json(tvs.listar().filter(({ ativa }) => ativa).map(({ nome, endereco }) => ({ nome, endereco })));
+    const nomeDoLocal = new Map(locais.listar({ incluirInativos: true }).map(({ id, nome }) => [id, nome]));
+    resposta.json(tvs.listar().filter(({ ativa }) => ativa).map(({ nome, endereco, locais: ids }) => ({
+      nome, endereco, locais: ids && ids.map((id) => nomeDoLocal.get(id) ?? `local ${id}`),
+    })));
   });
 
   rotas.get('/api/tvs', somenteGerente, (requisicao, resposta) => {

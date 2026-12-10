@@ -20,19 +20,20 @@ async function mostrarMarcaDaClinica() {
   }
 }
 
-/** @param {string} nome @param {string} endereco @param {string} [detalhe] @returns {string} */
-const linkDaTv = (nome, endereco, detalhe = '') => `
-        <li><a href="${escaparHtml(endereco)}"><strong>${escaparHtml(nome)}</strong><span>${escaparHtml(detalhe || endereco)}</span></a></li>`;
+/** @param {{ nome: string, endereco: string, locais: string[] | null }} tv @returns {string} */
+const linkDaTv = ({ nome, endereco, locais }) => `
+        <li><a href="/tv/?tela=${encodeURIComponent(endereco)}">
+          <strong>${escaparHtml(nome)}</strong><span>${escaparHtml(locais ? locais.join(', ') : 'Todos os guichês e consultórios')}</span>
+        </a></li>`;
 
-/** Sem TVs cadastradas, fica só o cartão "TV de chamadas". @returns {Promise<void>} */
+/** Sem TVs cadastradas, fica só o cartão "TV de chamadas", que já abre a TV com todas as chamadas. @returns {Promise<void>} */
 async function mostrarTvsCadastradas() {
   try {
-    /** @type {{ nome: string, endereco: string }[]} */
+    /** @type {{ nome: string, endereco: string, locais: string[] | null }[]} */
     const tvs = await chamarApi('/tvs/publicas');
     if (!tvs.length) return;
     const secao = /** @type {HTMLElement} */ (document.getElementById('tvs-cadastradas'));
-    /** @type {HTMLElement} */ (secao.querySelector('.lista-das-tvs')).innerHTML = tvs.map(({ nome, endereco }) => linkDaTv(nome, `/tv/?tela=${encodeURIComponent(endereco)}`)).join('')
-      + linkDaTv('Todas as chamadas', '/tv', 'TV sem cadastro: todos os guichês e consultórios');
+    /** @type {HTMLElement} */ (secao.querySelector('.lista-das-tvs')).innerHTML = tvs.map(linkDaTv).join('');
     secao.classList.remove('oculto');
   } catch (erro) {
     registrarErroNoConsole('inicio_tvs_falharam', erro);

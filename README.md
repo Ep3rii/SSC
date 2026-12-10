@@ -71,7 +71,7 @@ Sistema de senhas para clínicas e consultórios, com **três telas** servidas p
 | Tela | Endereço | Onde usar | Para que serve |
 |---|---|---|---|
 | **Painel** | `http://IP:3000/painel` | PCs da recepção e dos consultórios | Atendimento (chamar, rechamar, finalizar), agenda por profissional, check-in, emissão de senhas, relatórios e cadastros. Exige login. |
-| **TV** | `http://IP:3000/tv` | TV ou monitor da sala de espera | Mostra e anuncia as senhas chamadas, com campainha e voz em português, e os avisos da clínica nos intervalos. Uma TV cadastrada em *TVs* abre em `/tv/?tela=<endereço>` e mostra só as chamadas dos seus locais; a página inicial (`http://IP:3000/`) lista o endereço de cada uma. |
+| **TV** | `http://IP:3000/tv` | TV ou monitor da sala de espera | Mostra e anuncia as senhas chamadas, com campainha e voz em português, e os avisos da clínica nos intervalos. Uma TV cadastrada em *TVs* abre em `/tv/?tela=<endereço>` e mostra só as chamadas dos seus locais; a página inicial (`http://IP:3000/`) lista cada uma, com os seus locais. |
 | **Totem** | `http://IP:3000/totem` | Tela touch com impressora térmica | O paciente retira a senha num dos tipos cadastrados pela clínica (por padrão, Normal e Preferencial) para ser atendido na recepção. |
 
 `IP` é o endereço do computador onde o SSC está instalado. O instalador mostra esse endereço no final.
