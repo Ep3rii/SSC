@@ -31,24 +31,38 @@ Sistema de senhas para clínicas e consultórios, com **três telas** servidas p
     <td colspan="2"><img src=".github/imagens/inicio-personalizado.png" alt="Página inicial com o logo e o nome da clínica e os ícones nas cores dela"></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><sub>Painel do guichê · TV de chamadas (com a identidade do SSC e com o logo, o nome e as três cores da clínica) · Totem com os tipos de senha cadastrados · Página inicial com a marca da clínica</sub></td>
+    <td colspan="2"><img src=".github/imagens/painel-escuro.png" alt="O mesmo painel no modo escuro"></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src=".github/imagens/perfis-de-aparencia.png" alt="Perfis de aparência: Campanha de vacinação, Dia a dia (ativo) e Plantão noturno, cada um com o seu logo, cores e modos"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>Painel do guichê · TV de chamadas (com a identidade do SSC e com o logo, o nome e as três cores da clínica) · Totem com os tipos de senha cadastrados · Página inicial com a marca da clínica · Painel no modo escuro · Perfis de aparência trocados com um clique</sub></td>
   </tr>
 </table>
 
 ## Destaques
 
+**Atendimento**
+
 - **Tipos de senha** cadastrados pela clínica (Normal, Preferencial, Exames…), cada um com a sua letra; preferenciais são chamados primeiro.
 - **TV com voz** em português, campainha e nome do paciente abreviado ("Maria S.") para respeitar a LGPD.
 - **Agenda por profissional**, com check-in que gera a senha do consultório.
 - **Relatórios por período** (hoje, 7 ou 30 dias, mês, ou datas livres até 1 ano): espera e atendimento médios por dia, tipo de senha, profissional e consultório, com exportação em planilha do Excel (uma aba por tabela), dados em CSV para importar em outro sistema (uma linha por senha, sem nome de paciente) e impressão ou PDF.
+
+**Identidade da clínica**
+
+- **Logo, nome e três cores** (primária, secundária e terciária), escolhidos na instalação ou depois no painel. Cada tela (painel, TV, totem, página inicial e senha impressa) pode ter um logo e um nome próprios, ou ficar sem nome. O SSC aparece só numa assinatura discreta.
+- **Modo claro e escuro:** no painel, cada pessoa escolhe Claro, Escuro ou Automático (segue o Windows); a TV e o totem seguem o modo definido em Configurações. O escuro é gerado a partir das cores da clínica, com contraste garantido.
+- **Perfis de aparência:** salve a aparência de agora (nomes, cores, modos e logos) com um nome, como "Dia a dia" ou "Campanha de vacinação", e troque de uma para outra com um clique. Um perfil fica ativo por vez, e o painel avisa quando a aparência mudou desde que ele foi aplicado.
+- **Qualquer tela:** painel de 1280×600 a 2K, TV deitada ou em pé, totem de tablets pequenos a monitores 4K.
+
+**Instalação e cuidado com os dados**
+
+- **Instalador offline** para Windows e Linux, que já traz tudo o que precisa e atualiza sem perder os dados.
 - **Backups pelo painel:** fazer na hora, baixar, enviar e restaurar, com cópia de segurança antes de cada restauração.
 - **Aviso de versão nova:** o administrador vê no painel quando sai uma atualização, com as novidades e o instalador certo para o servidor (a consulta ao GitHub é anônima e pode ser desligada).
-- **Aparência da clínica:** logo e nome gerais (e, se quiser, um logo e um nome próprios para o painel, a TV, o totem, a página inicial ou a senha impressa) e paleta de três cores (primária, secundária e terciária), escolhidos na instalação ou depois no painel. A página inicial, o painel, a TV e o totem seguem a marca da clínica, com o SSC só numa assinatura discreta.
-- **Qualquer tela:** painel de 1280×600 a 2K, TV deitada ou em pé, totem de tablets pequenos a monitores 4K.
-- **Modo claro e escuro:** no painel, cada pessoa escolhe Claro, Escuro ou Automático (segue o Windows) no menu; a TV e o totem seguem o modo definido em Configurações. O escuro é gerado a partir da paleta da clínica, com contraste garantido.
-- **Perfis de aparência:** salve a aparência de agora (nome da clínica e de cada tela, cores, modo da TV e do totem e logos) com um nome, como "Dia a dia" ou "Campanha de vacinação", e troque de uma para outra com um clique em *Configurações › Perfis de aparência*. Um perfil fica ativo por vez, e o painel avisa quando a aparência mudou desde que ele foi aplicado.
 - **Seguro por padrão:** HTTPS automático, senhas fortes, bloqueio por inatividade, perfis de acesso e auditoria com verificação de integridade.
-- **Instalador offline** para Windows e Linux, que já traz tudo o que precisa e atualiza sem perder os dados.
 
 ## As três telas
 
@@ -135,7 +149,7 @@ Cada instalação gera uma **senha inicial aleatória** para o usuário **`admin
 
 Entre no painel com esse usuário e senha. O sistema **obriga** a criar uma senha nova (mínimo de 8 caracteres, com letras e números) e então apaga o `PRIMEIRO-ACESSO.txt`. Enquanto isso não acontece, a tela de login mostra onde encontrar a senha inicial. Depois:
 
-1. **Configurações**: nome da clínica, **aparência** (logo, paleta de cores e **perfis de aparência**), como o nome do paciente aparece na TV, os horários da agenda, os **backups** (fazer na hora, baixar, enviar e restaurar) e a **rede** (IP do servidor; no Windows, manter o IP fixo).
+1. **Configurações**: nome da clínica, **aparência** (logo e nome de cada tela, paleta de cores, modo da TV e do totem e **perfis de aparência**), como o nome do paciente aparece na TV, os horários da agenda, os **backups** (fazer na hora, baixar, enviar e restaurar) e a **rede** (IP do servidor; no Windows, manter o IP fixo).
 2. **Guichês e consultórios**: cadastre os guichês e consultórios com os nomes que devem aparecer na TV. A instalação começa sem nenhum.
 3. **Tipos de senha**: os botões do totem. Já vêm **Atendimento Normal** (N) e **Preferencial** (P); acrescente outros, como Exames (E) ou Retorno (R), cada um com a sua letra e, se quiser, a sua cor no totem (de uma lista de cores sempre legíveis).
 4. **Profissionais**: cadastre médicos, dentistas e outros profissionais, cada um com o seu consultório. Isso é necessário para a agenda.
@@ -303,11 +317,11 @@ server/
   senhas/  agendamentos/  locais/  profissionais/  usuarios/  relatorios/  configuracoes/
   telas-publicas/ dados da TV e do totem
   tipos-de-senha/ tipos cadastráveis da recepção (botões do totem)
-  aparencia/      logo, paletas e tema da clínica (cores com contraste garantido)
+  aparencia/      logos, paletas, tema claro e escuro e perfis de aparência (cores com contraste garantido)
   instalacao/     personalização escolhida no instalador (Windows e Linux)
   certificados/   HTTPS automático da clínica
   rede/           endereços do servidor e aviso de mudança de IP
-  manutencao/     backup diário, anonimização (LGPD) e limpeza
+  manutencao/     backups (diário, manual e restauração), anonimização (LGPD) e limpeza
   comum/          datas, validação de campos, erros e log estruturado
   tipos.d.ts      tipos do servidor
 test/             testes de API (api/), de unidade (unidade/) e do painel no navegador (navegador/)
