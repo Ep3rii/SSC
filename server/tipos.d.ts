@@ -407,6 +407,10 @@ export interface Ambiente {
   senhaInicial: string | null;
   portasDedicadas: { tela: string; porta: number }[];
   versao: string;
+  /** sistema do servidor, como o Node informa (win32, linux...) */
+  sistema: NodeJS.Platform;
+  /** onde ficam os arquivos do SSC: os Termos, a documentação e os avisos de terceiros */
+  pastaDoAplicativo: string;
   /** caminho do rede.ps1 (só no Windows instalado) */
   scriptDeRede: string | null;
   redeSimulada: boolean;

@@ -18,6 +18,7 @@ import { configurarTratamentoDeErros, executarComTratamento } from './nucleo/tra
 import { registrarAcoesDoAvisoDeAtualizacao } from './sessao/aviso-de-atualizacao.js';
 import { iniciarEscolhaDeTema } from './sessao/escolha-de-tema.js';
 import { mostrarAvisoDeRede } from './sessao/aviso-de-rede.js';
+import { abrirSobreOSsc } from './layout/sobre-o-ssc.js';
 import { configurarEntrada, encerrarSessao, entrarNoPainel, mostrarNomeDaClinica, sairDoPainel } from './sessao/entrada-no-painel.js';
 import { bloquearTela, definirLimite, iniciarControleDeInatividade, telaBloqueada } from './sessao/inatividade.js';
 import { abrirTrocaDeSenha, exigirTrocaDeSenha } from './sessao/senha-propria.js';
@@ -53,6 +54,7 @@ function registrarAcoesGerais() {
     fecharModal: () => fecharJanela(),
     sair: () => executarComTratamento(encerrarSessao),
     trocarSenha: () => abrirTrocaDeSenha(),
+    sobre: () => executarComTratamento(abrirSobreOSsc),
     redeCiente: () => executarComTratamento(async () => {
       await chamarApi('/admin/rede/ciente', { metodo: 'POST' });
       await mostrarAvisoDeRede(telaBloqueada());

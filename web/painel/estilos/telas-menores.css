@@ -57,7 +57,8 @@
     transition: transform .22s ease;
   }
   .lateral .rotulo { opacity: 1; }
-  .lateral:not(.aberta) .acoes-usuario { visibility: visible; height: auto; margin: 0; }
+  /* na gaveta não há menu recolhido: o que só aparece com o menu aberto fica sempre visível */
+  .lateral:not(.aberta) :is(.acoes-usuario, .escolha-de-tema, .link-sobre) { visibility: visible; height: auto; margin: 0; }
   .marca { cursor: default; padding-right: 3.5rem; }
   .fechar-gaveta {
     position: absolute;

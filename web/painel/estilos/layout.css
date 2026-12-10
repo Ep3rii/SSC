@@ -123,3 +123,11 @@
 .escolha-de-tema .modo:focus-visible { outline: 3px solid var(--foco); outline-offset: -3px; }
 .lateral:not(.aberta) .escolha-de-tema { visibility: hidden; height: 0; margin-top: -.7rem; }
 
+/* "Sobre o SSC": um link discreto abaixo do modo, também só com o menu aberto */
+.link-sobre {
+  width: fit-content; padding: .1rem 0; border: none; background: none; color: var(--cinza); font: inherit; font-size: .75rem;
+  text-decoration: underline; text-underline-offset: .2em; cursor: pointer;
+}
+.link-sobre:hover { color: var(--texto-forte); }
+.lateral:not(.aberta) .link-sobre { visibility: hidden; height: 0; margin-top: -.7rem; }
+

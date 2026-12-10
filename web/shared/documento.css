@@ -1,0 +1,30 @@
+/* Páginas do "Sobre o SSC": Termos de Licença, Privacidade e componentes de terceiros, nas cores da clínica. */
+.documento { min-height: 100vh; display: flex; flex-direction: column; background: var(--fundo); }
+.topo-do-documento, .texto-do-documento, .rodape-do-documento { width: min(100% - 2rem, 52rem); margin-inline: auto; }
+.topo-do-documento { padding: 1.6rem 0 1rem; }
+.logo-do-documento { height: 2.4rem; }
+.texto-do-documento {
+  flex: 1; padding: clamp(1.2rem, 4vw, 2.4rem); border-radius: var(--raio); background: var(--superficie); box-shadow: var(--sombra);
+  line-height: 1.65; overflow-wrap: break-word;
+}
+.texto-do-documento h1 { font-size: clamp(1.4rem, 3vw, 1.9rem); margin-bottom: 1rem; }
+.texto-do-documento h2 { font-size: 1.2rem; margin: 2rem 0 .6rem; }
+.texto-do-documento h3 { font-size: 1.05rem; margin: 1.4rem 0 .4rem; }
+.texto-do-documento p, .texto-do-documento ul, .texto-do-documento ol, .texto-do-documento blockquote, .texto-do-documento table { margin: 0 0 .9rem; }
+.texto-do-documento ul, .texto-do-documento ol { padding-left: 1.4rem; }
+.texto-do-documento li + li { margin-top: .25rem; }
+.texto-do-documento li > ul, .texto-do-documento li > ol { margin: .25rem 0 0; }
+.texto-do-documento a { color: var(--azul-na-tela); }
+.texto-do-documento code { padding: .05rem .35rem; border-radius: .35rem; background: var(--nevoa); font-size: .9em; }
+.texto-do-documento blockquote { padding: .8rem 1rem; border-left: 4px solid var(--alerta-na-tela); border-radius: var(--raio-pequeno); background: var(--alerta-claro); }
+.texto-do-documento blockquote p:last-child { margin-bottom: 0; }
+.texto-do-documento table { display: block; width: 100%; overflow-x: auto; border-collapse: collapse; font-size: .92rem; }
+.texto-do-documento th, .texto-do-documento td { min-width: 7rem; padding: .55rem .7rem; border: 1px solid var(--borda); text-align: left; vertical-align: top; }
+.texto-do-documento th { background: var(--nevoa); color: var(--texto-forte); }
+.texto-corrido { white-space: pre-wrap; font-size: .85rem; line-height: 1.5; }
+.rodape-do-documento { padding: 1.2rem 0 2rem; color: var(--cinza); font-size: .82rem; text-align: center; }
+
+@media print {
+  .documento { background: #fff; }
+  .texto-do-documento { box-shadow: none; padding: 0; }
+}

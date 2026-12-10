@@ -65,6 +65,8 @@ function lerAmbiente(variaveis, sistema = process.platform) {
     senhaInicial: variaveis.SSC_SENHA_INICIAL || null,
     portasDedicadas: TELAS_COM_PORTA_DEDICADA.map(([variavel, tela]) => ({ tela, porta: Number(variaveis[variavel]) })).filter(({ porta }) => porta),
     versao,
+    sistema,
+    pastaDoAplicativo: RAIZ_DO_PROJETO,
     ...lerRedeDoServidor(variaveis, sistema),
     enderecoDeAtualizacao: lerEnderecoDeAtualizacao(variaveis),
   };

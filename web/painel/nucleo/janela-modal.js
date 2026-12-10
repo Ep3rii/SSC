@@ -27,17 +27,18 @@ export const chaveDoFocoAntesDaJanela = () => janela.chaveDoFocoAntes;
 export const esquecerFocoAntesDaJanela = () => { janela.chaveDoFocoAntes = null; };
 
 /**
- * @param {{ titulo: string, corpo: string, ok?: string, largo?: boolean, obrigatoria?: boolean,
+ * semCancelar: janela só para ler (ex.: "Sobre o SSC"), com um único botão; ainda fecha com Esc.
+ * @param {{ titulo: string, corpo: string, ok?: string, largo?: boolean, obrigatoria?: boolean, semCancelar?: boolean,
  *   aoConfirmar: (dados: DadosDoFormulario) => Promise<void> }} opcoes
  * @returns {void}
  */
-export function abrirJanela({ titulo, corpo, ok = 'Salvar', aoConfirmar, largo = false, obrigatoria = false }) {
+export function abrirJanela({ titulo, corpo, ok = 'Salvar', aoConfirmar, largo = false, obrigatoria = false, semCancelar = false }) {
   if (!janelaAberta()) {
     janela.focoAntes = /** @type {HTMLElement | null} */ (document.activeElement);
     janela.chaveDoFocoAntes = chaveDoFoco(areaDeConteudo());
   }
   janela.obrigatoria = obrigatoria;
-  elemento('#modal-form [data-acao="fecharModal"]').classList.toggle('oculto', obrigatoria);
+  elemento('#modal-form [data-acao="fecharModal"]').classList.toggle('oculto', obrigatoria || semCancelar);
   elemento('#modal-form').classList.toggle('largo', largo);
   elemento('#modal-titulo').textContent = titulo;
   elemento('#modal-corpo').innerHTML = corpo;

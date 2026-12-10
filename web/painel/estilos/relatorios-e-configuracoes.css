@@ -124,3 +124,9 @@
 .nome-da-tela { display: flex; flex-direction: column; gap: .3rem; }
 .nome-da-tela .linha-check { font-size: .8rem; }
 .nome-da-tela input:disabled::placeholder { opacity: 0; }
+
+/* "Sobre o SSC" (menu do usuário) */
+.sobre-o-ssc { display: flex; flex-direction: column; gap: .6rem; }
+.logo-do-sobre { width: min(100%, 18rem); margin-bottom: .4rem; }
+.documentos-do-sobre { display: flex; flex-direction: column; gap: .3rem; margin: .3rem 0 0; padding-left: 1.2rem; }
+.documentos-do-sobre a { color: var(--azul-na-tela); }
