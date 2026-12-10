@@ -6,21 +6,28 @@ import { campoDoEvento } from '../../nucleo/elementos-da-pagina.js';
 import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
 import { ATALHOS_DO_RELATORIO, atalhoDoPeriodo, periodoDoAtalho } from '../../nucleo/periodos.js';
 import { renderizar } from '../../nucleo/renderizacao.js';
+import { motivoSemProfissional } from './regras-dos-filtros.js';
 
 /** @typedef {{ id: number, nome: string }} OpcaoDoFiltro */
 /**
- * @typedef {{ tipos: (OpcaoDoFiltro & { letra?: string })[], locais: OpcaoDoFiltro[], atendentes: OpcaoDoFiltro[],
+ * @typedef {{ tipos: (OpcaoDoFiltro & { letra?: string })[], locais: (OpcaoDoFiltro & { tipo?: string })[], atendentes: OpcaoDoFiltro[],
  *   profissionais: OpcaoDoFiltro[] }} OpcoesDosFiltros
  */
 /** @typedef {'fila' | 'tipo_id' | 'local_id' | 'usuario_id' | 'profissional_id'} ChaveDoFiltro */
 
 const FILAS = [['recepcao', 'Recepção'], ['consultorio', 'Consultório']];
 
-/** @param {string} nome @param {string} rotulo @param {string} todos @param {[string | number, string][]} opcoes @returns {string} */
-function seletor(nome, rotulo, todos, opcoes) {
-  const atual = estadoDoPainel.filtrosDoRelatorio[/** @type {ChaveDoFiltro} */ (nome)];
+/**
+ * @param {string} nome @param {string} rotulo @param {string} todos @param {[string | number, string][]} opcoes
+ * @param {string | null} [bloqueio] o motivo de o filtro não valer agora (fica desabilitado, com a explicação)
+ * @returns {string}
+ */
+function seletor(nome, rotulo, todos, opcoes, bloqueio = null) {
+  const atual = bloqueio ? '' : estadoDoPainel.filtrosDoRelatorio[/** @type {ChaveDoFiltro} */ (nome)];
   const itens = opcoes.map(([valor, texto]) => `<option value="${valor}" ${String(valor) === atual ? 'selected' : ''}>${escaparHtml(texto)}</option>`).join('');
-  return `<label class="filtro${atual ? ' ativo' : ''}">${rotulo}<select data-filtro="${nome}" aria-label="Filtrar por ${rotulo.toLowerCase()}"><option value="">${todos}</option>${itens}</select></label>`;
+  return `<label class="filtro${atual ? ' ativo' : ''}${bloqueio ? ' bloqueado' : ''}"${bloqueio ? ` title="${escaparHtml(bloqueio)}"` : ''}>${rotulo}
+          <select data-filtro="${nome}" aria-label="Filtrar por ${rotulo.toLowerCase()}" ${bloqueio ? 'disabled' : ''}><option value="">${bloqueio ? 'Não se aplica' : todos}</option>${itens}</select>
+          ${bloqueio ? `<small class="dica">${escaparHtml(bloqueio)}</small>` : ''}</label>`;
 }
 
 /** @returns {number} quantos filtros estão escolhidos */
@@ -42,8 +49,12 @@ export function textoDosFiltros(opcoes) {
     usuario && `Atendente: ${nome(opcoes.atendentes, usuario)}`, profissional && nome(opcoes.profissionais, profissional)].filter(Boolean).join(' · ');
 }
 
+/** Os locais da última barra desenhada: dizem se o escolhido é guichê. @type {(OpcaoDoFiltro & { tipo?: string })[]} */
+let locaisDaBarra = [];
+
 /** @param {OpcoesDosFiltros} opcoes @returns {string} */
 export function barraDeFiltros(opcoes) {
+  locaisDaBarra = opcoes.locais;
   const periodo = estadoDoPainel.periodoDoRelatorio;
   const atalho = atalhoDoPeriodo(periodo);
   const hoje = dataIsoLocal();
@@ -64,7 +75,7 @@ export function barraDeFiltros(opcoes) {
         ${seletor('tipo_id', 'Tipo de senha', 'Todos', opcoes.tipos.map(({ id, nome, letra }) => [id, letra ? `${letra} · ${nome}` : nome]))}
         ${seletor('local_id', 'Guichê ou consultório', 'Todos', pares(opcoes.locais))}
         ${seletor('usuario_id', 'Atendente', 'Todos', pares(opcoes.atendentes))}
-        ${seletor('profissional_id', 'Profissional', 'Todos', pares(opcoes.profissionais))}
+        ${seletor('profissional_id', 'Profissional', 'Todos', pares(opcoes.profissionais), motivoSemProfissional(estadoDoPainel.filtrosDoRelatorio, opcoes.locais))}
         ${ativos ? `<button type="button" class="btn link pequeno limpar-filtros" data-acao="relLimparFiltros">Limpar filtros (${ativos})</button>` : ''}
       </div>
     </section>`;
@@ -96,7 +107,10 @@ export function ligarBarraDeFiltros(area) {
   }
   area.querySelectorAll('[data-filtro]').forEach((campo) => campo.addEventListener('change', (evento) => {
     const seletorDoFiltro = /** @type {HTMLSelectElement} */ (evento.target);
-    estadoDoPainel.filtrosDoRelatorio = { ...estadoDoPainel.filtrosDoRelatorio, [seletorDoFiltro.dataset.filtro ?? '']: seletorDoFiltro.value };
+    const filtros = { ...estadoDoPainel.filtrosDoRelatorio, [seletorDoFiltro.dataset.filtro ?? '']: seletorDoFiltro.value };
+    // recepção, guichê ou tipo de senha: o profissional escolhido antes deixa de valer (e não fica escondido no filtro)
+    if (motivoSemProfissional(filtros, locaisDaBarra)) filtros.profissional_id = '';
+    estadoDoPainel.filtrosDoRelatorio = filtros;
     renderizar();
   }));
 }

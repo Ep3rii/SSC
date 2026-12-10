@@ -81,3 +81,15 @@ test('metas: só com meta o cartão fica em alerta; acima dela, "Acima da meta"'
   await pagina.waitForSelector('.grupo-recepcao .indicador:has-text("Ainda na fila") .meta.sem-meta');
   assert.deepEqual(tela.errosDaPagina, []);
 });
+
+test('profissional desabilitado com a recepção (ou um guichê): atende só no consultório', async () => {
+  const { pagina } = tela;
+  await tela.abrir('relatorios');
+  await pagina.waitForSelector('.grupo-recepcao');
+  await tela.escolher('Filtrar por fila', 'Recepção');
+  await pagina.waitForSelector('.filtro.bloqueado:has-text("Profissional") select[disabled]', { state: 'attached' });
+  assert.match(await pagina.textContent('.filtro.bloqueado') ?? '', /Não se aplica à recepção/);
+  await pagina.click('[data-acao="relLimparFiltros"]');
+  await pagina.waitForSelector('.filtro:has-text("Profissional"):not(.bloqueado)');
+  assert.deepEqual(tela.errosDaPagina, []);
+});

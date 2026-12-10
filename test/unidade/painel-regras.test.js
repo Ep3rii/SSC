@@ -112,3 +112,14 @@ test('relatórios: tempos por extenso e a meta (a cor de alerta só existe com m
   assert.deepEqual(avaliarMeta(4, 5, null), { situacao: 'dentro', texto: 'Dentro da meta (5)' });
   assert.deepEqual(avaliarMeta(18, 15, 'porcento'), { situacao: 'acima', texto: 'Acima da meta (15%)' });
 });
+
+test('relatórios: o filtro de profissional não vale com a recepção, um guichê ou um tipo de senha', async () => {
+  const { motivoSemProfissional } = await importarDoPainel('telas/relatorios/regras-dos-filtros.js');
+  const locais = [{ id: 1, nome: 'Guichê 1', tipo: 'guiche' }, { id: 2, nome: 'Consultório 1', tipo: 'consultorio' }];
+  const filtros = { fila: '', tipo_id: '', local_id: '', usuario_id: '', profissional_id: '' };
+  assert.equal(motivoSemProfissional(filtros, locais), null);
+  assert.equal(motivoSemProfissional({ ...filtros, fila: 'consultorio', local_id: '2' }, locais), null);
+  assert.match(motivoSemProfissional({ ...filtros, fila: 'recepcao' }, locais) ?? '', /recepção/);
+  assert.match(motivoSemProfissional({ ...filtros, local_id: '1' }, locais) ?? '', /guichê/);
+  assert.match(motivoSemProfissional({ ...filtros, tipo_id: '3' }, locais) ?? '', /tipo de senha/);
+});

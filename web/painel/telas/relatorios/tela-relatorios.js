@@ -40,7 +40,7 @@ async function opcoesDosFiltros() {
   const atendentes = /** @type {{ id: number, nome: string }[]} */ (await chamarApi('/usuarios').catch(() => []));
   return {
     tipos: estadoDoPainel.tiposDeSenha, atendentes,
-    locais: estadoDoPainel.locais.map(({ id, nome }) => ({ id, nome })),
+    locais: estadoDoPainel.locais.map(({ id, nome, tipo }) => ({ id, nome, tipo })),
     profissionais: estadoDoPainel.profissionais.map(({ id, nome }) => ({ id, nome })),
   };
 }
