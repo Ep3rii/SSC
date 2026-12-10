@@ -23,6 +23,8 @@
 
 .grade { display: grid; gap: 1.6rem; }
 .grade.duas { grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); }
+/* tabelas de relatório: só ficam lado a lado com espaço para todas as colunas */
+.grade.duas.largas { grid-template-columns: repeat(auto-fit, minmax(min(30rem, 100%), 1fr)); }
 /* cartões de alturas bem diferentes: cada um com a própria altura, sem vazio esticado no menor */
 .grade.no-topo { align-items: start; }
 .nota-rodape strong { white-space: nowrap; }
@@ -54,7 +56,9 @@
   .tabela.em-cartoes tr { padding: .8rem 0; border-bottom: 1px solid var(--borda); }
   .tabela.em-cartoes tr:last-child { border-bottom: none; }
   .tabela.em-cartoes td { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: .6rem; align-items: start; padding: .25rem 0; border: none; white-space: normal; min-width: 0; }
-  .tabela.em-cartoes td::before { content: attr(data-rotulo); font-size: .75rem; font-weight: 500; color: var(--cinza); padding-top: .15rem; }
+  .tabela.em-cartoes td { grid-template-columns: 7.5rem minmax(0, 1fr); }
+  /* rótulo longo ("Atendimento médio") quebra em linhas em vez de invadir o valor */
+  .tabela.em-cartoes td::before { content: attr(data-rotulo); font-size: .75rem; font-weight: 500; color: var(--cinza); padding-top: .15rem; white-space: normal; overflow-wrap: anywhere; }
   /* o rótulo fica na 1ª coluna; tudo o que a célula tiver (nome, telefone, selo) fica na 2ª, sem esticar */
   .tabela.em-cartoes td { justify-items: start; }
   .tabela.em-cartoes td > * { grid-column: 2; }

@@ -32,7 +32,7 @@ function mostrarCertificado({ impressao_digital: impressao, porta }) {
   elemento('#conteudo').classList.remove('oculto');
   mostrarImpressaoDigital(impressao ?? '');
   const base = escaparHtml(`https://${location.hostname}:${porta}`);
-  elemento('#enderecos').innerHTML = TELAS.map(([nome, caminho]) => `<li><strong>${nome}:</strong> <a href="${base}${caminho}">${base}${caminho}</a></li>`).join('');
+  elemento('#enderecos').innerHTML = TELAS.map(([nome, caminho]) => `<li><strong>${nome}</strong><a href="${base}${caminho}">${base}${caminho}</a></li>`).join('');
 }
 
 /** @type {SituacaoDoHttps} */

@@ -202,3 +202,9 @@
 .dias-da-espera legend { padding: 0 .3rem; font-size: .85rem; color: var(--cinza); }
 .horas-do-bloqueio[hidden] { display: none; }
 .pedidos-de-espera li.combina .btn.claro { background: var(--superficie); }
+
+/* celular: as ações da consulta ocupam a linha toda, com o check-in em cima */
+@media (max-width: 640px) {
+  .dia-agenda .tabela.em-cartoes td:last-child { width: auto; }
+  .dia-agenda .tabela.em-cartoes .acoes { width: 100%; justify-content: flex-start; }
+}

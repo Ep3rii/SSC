@@ -72,15 +72,15 @@ export async function desenharRelatorios() {
     <div class="indicadores">
       ${indicadoresDoPeriodo(relatorio)}
     </div>
-    <div class="grade duas no-topo">
+    <div class="grade duas largas no-topo">
       ${tabelaPorTipo(relatorio)}
       ${variosDias ? tabelaPorDia(relatorio) : senhasPorHora(relatorio)}
     </div>
-    <div class="grade duas no-topo">
+    <div class="grade duas largas no-topo">
       ${tabelaPorProfissional(relatorio)}
       ${tabelaPorConsultorio(relatorio)}
     </div>
-    <div class="grade duas no-topo">
+    <div class="grade duas largas no-topo">
       ${variosDias ? senhasPorHora(relatorio) : ''}
       ${tabelaPorAtendente(relatorio)}
     </div>

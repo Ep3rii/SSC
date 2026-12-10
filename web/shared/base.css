@@ -89,14 +89,15 @@ button { font: inherit; cursor: pointer; }
   padding: .6rem 1.1rem;
   border: 1px solid transparent;
   border-radius: var(--raio-pequeno);
-  background: var(--verde);
+  /* o tom da paleta calculado para texto branco legível (4,5:1); o --verde puro fica para pontos e traços */
+  background: var(--verde-texto);
   color: #fff;
   font-weight: 500;
   font-size: .9rem;
   white-space: nowrap;
   transition: background .15s, color .15s, opacity .15s;
 }
-.btn:hover { background: var(--verde-escuro); }
+.btn:hover { background: color-mix(in srgb, var(--verde-texto), black 18%); }
 .btn:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
 /* anel de foco padrão de tudo que é clicável (o aqua da marca fica para fundos escuros) */
 :where(button, a, [tabindex]):focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
@@ -112,7 +113,7 @@ button { font: inherit; cursor: pointer; }
 .btn.marinho:hover { background: var(--noite); }
 .btn.perigo { background: var(--perigo); }
 .btn.perigo:hover { background: var(--perigo-escuro); }
-.btn.sucesso { background: var(--verde); }
+.btn.sucesso { background: var(--verde-texto); }
 .btn.alerta { background: var(--azul); }
 .btn.alerta:hover { background: var(--azul-escuro); }
 .btn.link { background: none; color: var(--cinza); padding: .4rem .6rem; }
@@ -143,6 +144,8 @@ input, select, textarea {
 input:not([type=checkbox]):not([type=radio]), select { height: 2.65rem; min-height: 2.65rem; }
 /* caixas de marcar no tamanho do texto (em telas grandes o padrão do navegador fica minúsculo) e na cor da paleta */
 input[type=checkbox], input[type=radio] { width: 1.1em; height: 1.1em; min-height: 0; flex: none; accent-color: var(--verde-texto); }
+/* no toque, caixas e rádios com tamanho de dedo (24 px) */
+@media (pointer: coarse), (max-width: 640px) { input[type=checkbox], input[type=radio] { width: max(1.5rem, 24px); height: max(1.5rem, 24px); } }
 input::placeholder, textarea::placeholder { color: var(--cinza); font-weight: 400; opacity: 1; }
 input:focus, select:focus, textarea:focus {
   outline: 3px solid var(--verde-claro);

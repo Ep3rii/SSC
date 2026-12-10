@@ -6,7 +6,7 @@
 .modal-corpo { display: flex; flex-direction: column; gap: .9rem; }
 .modal-acoes { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1.5rem; }
 .linha-check { flex-direction: row; align-items: center; gap: .5rem; color: var(--texto-forte); }
-.linha-check input { accent-color: var(--verde); }
+.linha-check input { accent-color: var(--verde-texto); }
 .dica { font-size: .8rem; color: var(--cinza); font-weight: 400; }
 /* dois campos curtos lado a lado (ex.: letra e ordem do tipo de senha) */
 .modal-corpo .linha-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }

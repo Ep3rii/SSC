@@ -50,7 +50,7 @@ html, body { height: 100%; overflow: hidden; user-select: none; -webkit-user-sel
 .opcao:disabled { opacity: .6; }
 .opcao:focus-visible { outline: 5px solid var(--foco); outline-offset: 4px; }
 .opcao.normal { background: var(--azul); }
-.opcao.preferencial { background: var(--verde); }
+.opcao.preferencial { background: var(--verde-texto); }
 .opcao.agendada { background: var(--marinho); }
 .opcao .titulo { font-size: clamp(1.8rem, 3.5vh, 4rem); font-weight: 700; line-height: 1.15; }
 .opcao .descricao { font-size: clamp(1.1rem, 1.9vh, 2.2rem); font-weight: 500; line-height: 1.35; text-wrap: pretty; }

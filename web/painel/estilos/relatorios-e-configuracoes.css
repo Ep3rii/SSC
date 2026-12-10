@@ -32,7 +32,7 @@
 .acoes-logo { display: flex; gap: .6rem; margin-top: .7rem; }
 .paletas { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: .5rem; }
 .opcao-paleta { display: flex; align-items: center; gap: .55rem; padding: .5rem .7rem; border: 1px solid var(--borda); border-radius: var(--raio-pequeno); cursor: pointer; font-size: .88rem; }
-.opcao-paleta:has(input:checked) { border-color: var(--verde-texto); background: var(--verde-claro); font-weight: 500; }
+.opcao-paleta:has(input:checked) { border-color: var(--verde-texto); background: var(--verde-claro); color: var(--verde-texto-claro); font-weight: 500; }
 .opcao-paleta input { position: absolute; opacity: 0; pointer-events: none; }
 .opcao-paleta:has(input:focus-visible) { outline: 3px solid var(--foco); outline-offset: 2px; }
 .amostras { display: inline-flex; }

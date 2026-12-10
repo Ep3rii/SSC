@@ -4,6 +4,13 @@
   .atendimento, .agenda { grid-template-columns: minmax(0, 1fr); }
   .agenda .calendario { max-width: 28rem; }
 }
+/* tablet: o calendário divide a linha com a lista de espera, e o dia escolhido vem embaixo, na largura toda */
+@media (min-width: 641px) and (max-width: 1100px) {
+  .agenda { grid-template-columns: minmax(17rem, 22rem) minmax(0, 1fr); grid-template-areas: "calendario espera" "dia dia"; }
+  .agenda > .calendario { grid-area: calendario; max-width: none; }
+  .agenda > .dia-agenda { grid-area: dia; }
+  .agenda > .lista-de-espera { grid-area: espera; align-self: stretch; }
+}
 /* barra do topo e gaveta: só em telas estreitas */
 .barra-topo, .fechar-gaveta, .fundo-gaveta { display: none; }
 @media (max-width: 800px) {

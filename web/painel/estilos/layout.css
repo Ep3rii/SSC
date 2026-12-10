@@ -144,3 +144,9 @@
 .link-sobre:hover { color: var(--texto-forte); }
 .lateral:not(.aberta) .link-sobre { visibility: hidden; height: 0; margin-top: -.7rem; }
 
+
+/* no celular e no toque, o modo e o "Sobre o SSC" ganham altura de dedo */
+@media (max-width: 800px), (pointer: coarse) {
+  .escolha-de-tema .modo { min-height: 2.5rem; padding: .4rem .8rem; font-size: .8rem; }
+  .link-sobre { display: inline-block; padding: .6rem 0; }
+}

@@ -10,7 +10,7 @@ h1 { font-size: 1.7rem; margin-bottom: .8rem; }
 .numero { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--verde-texto); color: #fff; font-weight: 700; }
 .passo h2 { font-size: 1.15rem; margin: .35rem 0 .8rem; }
 .passo p { line-height: 1.6; margin-bottom: .8rem; }
-.link-alt { margin-left: 1rem; color: var(--azul-na-tela); }
+.link-alt { display: inline-block; margin-left: 1rem; padding: .6rem .2rem; color: var(--azul-na-tela); }
 code { padding: .1rem .35rem; border-radius: .3rem; background: var(--nevoa); font-size: .85em; overflow-wrap: anywhere; }
 /* comandos para copiar: numa linha só, com rolagem, para nunca quebrar no meio de uma palavra */
 .instrucoes code { display: block; width: fit-content; max-width: 100%; margin-top: .35rem; padding: .45rem .6rem; overflow-x: auto; overflow-wrap: normal; white-space: pre; }
@@ -23,15 +23,19 @@ code { padding: .1rem .35rem; border-radius: .3rem; background: var(--nevoa); fo
   .cartao { padding: 1.3rem 1.1rem; }
   .passo { grid-template-columns: 1fr; gap: .4rem; }
   .passo .numero { width: 2rem; height: 2rem; }
-  .link-alt { display: inline-block; margin: .6rem 0 0; }
+  .link-alt { margin: .2rem 0 0; padding-left: 0; }
+  .enderecos li { flex-direction: column; align-items: flex-start; }
 }
 .abas { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
 .abas button { padding: .45rem .9rem; border: 1.5px solid var(--borda-campo); border-radius: 999px; background: var(--superficie); color: var(--texto-forte); font-weight: 500; }
 .abas button[aria-selected="true"] { background: var(--verde-texto); border-color: var(--verde-texto); color: #fff; font-weight: 700; }
 .instrucoes { margin: 0; padding-left: 1.3rem; line-height: 1.7; }
 .instrucoes li { margin-bottom: .5rem; }
-.enderecos { list-style: none; margin: 0 0 1rem; padding: 0; line-height: 2; }
-.enderecos a { color: var(--azul-na-tela); font-weight: 500; }
+/* um endereço por linha: o nome da tela em cima e o link embaixo, com altura de dedo, sem quebrar no meio */
+.enderecos { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .5rem; }
+.enderecos li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem 1rem; padding: .55rem .9rem; border-radius: var(--raio-pequeno); background: var(--nevoa); }
+.enderecos strong { min-width: 9rem; color: var(--texto-forte); }
+.enderecos a { display: inline-block; padding: .25rem 0; color: var(--azul-na-tela); font-weight: 500; overflow-wrap: anywhere; }
 .aviso-caixa { border-left: 4px solid var(--alerta); }
 .aviso-caixa h2 { font-size: 1.15rem; margin-bottom: .5rem; }
 .aviso-caixa p { line-height: 1.6; }
