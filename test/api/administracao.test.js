@@ -83,3 +83,15 @@ test('certificado, backup do dia e aviso de rede', async () => {
   assert.equal((await pedir('GET', '/api/admin/rede')).corpo.alerta, null);
   assert.equal((await pedir('POST', '/api/admin/rede/ciente')).status, 200);
 });
+
+test('voz da TV: velocidade e voz escolhidas vão para a TV; velocidade fora da lista é recusada', async () => {
+  const token = await servidor.entrarComoAdmin();
+  const salvar = (corpo) => servidor.pedir('PUT', '/api/admin/config', { token, corpo });
+  assert.equal((await salvar({ tv_voz_velocidade: '1.15', tv_voz_nome: 'Microsoft Maria - Portuguese (Brazil)' })).status, 200);
+  const publica = (await servidor.pedir('GET', '/api/config')).corpo;
+  assert.equal(publica.tv_voz_velocidade, 1.15);
+  assert.equal(publica.tv_voz_nome, 'Microsoft Maria - Portuguese (Brazil)');
+  assert.equal((await salvar({ tv_voz_velocidade: '3' })).status, 400);
+  await salvar({ tv_voz_velocidade: '0.9', tv_voz_nome: '' });
+  assert.equal((await servidor.pedir('GET', '/api/config')).corpo.tv_voz_nome, '', 'vazio: a automática da TV');
+});

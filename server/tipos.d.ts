@@ -228,6 +228,10 @@ export interface Configuracoes {
   nomes_ocultos: string;
   tv_nome_formato: string;
   tv_voz: string;
+  /** '0.75' a '1.3' */
+  tv_voz_velocidade: string;
+  /** nome da voz do sistema; vazio = automática */
+  tv_voz_nome: string;
   totem_mensagem: string;
   totem_impressao: string;
   /** 'claro' ou 'escuro' */

@@ -1,6 +1,8 @@
 /** @import { Configuracoes } from '../tipos' */
 
 const FORMATOS_DO_NOME_NA_TV = ['abreviado', 'completo', 'oculto', 'campainha'];
+/** Velocidade da fala na TV (1 = a do sistema); 0,9 era a fixa até a v2.22. */
+const VELOCIDADES_DA_VOZ = ['0.75', '0.9', '1', '1.15', '1.3'];
 const INTERVALOS_DA_AGENDA_MIN = [10, 15, 20, 30, 40, 45, 60];
 const INATIVIDADES_MIN = [5, 10, 15, 30, 60];
 /** LGPD: prazo até anonimizar pacientes; 0 = nunca. */
@@ -22,6 +24,9 @@ const CONFIGURACOES_PADRAO = {
   nomes_ocultos: '',
   tv_nome_formato: 'abreviado',
   tv_voz: '1',
+  tv_voz_velocidade: '0.9',
+  // nome da voz do sistema (ex.: "Microsoft Maria"); vazio ou ausente na TV = a automática
+  tv_voz_nome: '',
   totem_mensagem: 'Toque na opção desejada para retirar sua senha',
   totem_impressao: '1',
   // QR na senha do totem para acompanhar a fila pelo celular: desligado, porque a rede de visitantes costuma isolar os celulares
@@ -52,4 +57,4 @@ const CONFIGURACOES_PADRAO = {
   perfil_ativo: '',
 };
 
-module.exports = { CONFIGURACOES_PADRAO, FORMATOS_DO_NOME_NA_TV, INTERVALOS_DA_AGENDA_MIN, INATIVIDADES_MIN, RETENCOES_DIAS };
+module.exports = { CONFIGURACOES_PADRAO, FORMATOS_DO_NOME_NA_TV, VELOCIDADES_DA_VOZ, INTERVALOS_DA_AGENDA_MIN, INATIVIDADES_MIN, RETENCOES_DIAS };

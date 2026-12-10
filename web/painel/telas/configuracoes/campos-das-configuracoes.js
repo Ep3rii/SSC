@@ -11,6 +11,8 @@ const INATIVIDADES_MIN = [5, 10, 15, 30, 60];
 const HORARIOS_OFERECIDOS = 37;
 /** TV e totem: o modo é igual para todos os aparelhos (no painel, cada pessoa escolhe no menu). */
 const MODOS_DA_TELA = [['claro', 'Claro'], ['escuro', 'Escuro']];
+/** Os mesmos valores de server/configuracoes/configuracoes-padrao.js (VELOCIDADES_DA_VOZ). */
+const VELOCIDADES_DA_VOZ = [['0.75', 'Bem devagar'], ['0.9', 'Devagar (padrão)'], ['1', 'Normal'], ['1.15', 'Um pouco rápida'], ['1.3', 'Rápida']];
 /** As mesmas telas dos logos próprios (server/aparencia/logo-da-clinica.js). */
 const NOMES_DAS_TELAS = [['painel', 'Painel'], ['tv', 'TV'], ['totem', 'Totem'], ['inicio', 'Página inicial'], ['impressao', 'Senha impressa'], ['celular', 'Senha no celular']];
 
@@ -85,6 +87,12 @@ export function secoesDaClinicaTvETotem(salvas) {
         <select name="tv_nome_formato">${opcoes(FORMATOS_DO_NOME_NA_TV, salvas.tv_nome_formato)}</select>
       </label>
       ${caixaDeMarcar('tv_voz', 'Anunciar chamadas por voz na TV', salvas.tv_voz)}
+      <div class="grade formulario voz-da-tv">
+        <label>Velocidade da voz <select name="tv_voz_velocidade">${opcoes(VELOCIDADES_DA_VOZ, salvas.tv_voz_velocidade || '0.9')}</select></label>
+        <label>Voz <select name="tv_voz_nome" id="voz-da-tv" data-salva="${escaparHtml(salvas.tv_voz_nome || '')}"><option value="">Automática</option></select></label>
+      </div>
+      <p class="dica">As vozes da lista são as deste computador. A TV usa a mesma se também a tiver; senão, a automática.
+        <button type="button" class="btn secundario pequeno" id="ouvir-voz">Ouvir exemplo</button></p>
       <label>Modo da TV <select name="tv_tema">${opcoes(MODOS_DA_TELA, salvas.tv_tema)}</select></label>
       </fieldset>
       <fieldset>

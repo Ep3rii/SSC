@@ -3,7 +3,7 @@ const { ErroHttp } = require('../comum/erro-http');
 const { exigirHoraMinuto, exigirOpcao, textoOuNulo } = require('../comum/campos-da-requisicao');
 const { PALETAS_ACEITAS } = require('../aparencia/paletas-prontas');
 const { FORMATO_HEX } = require('../aparencia/cores-acessiveis');
-const { FORMATOS_DO_NOME_NA_TV, INTERVALOS_DA_AGENDA_MIN, INATIVIDADES_MIN, RETENCOES_DIAS } = require('./configuracoes-padrao');
+const { FORMATOS_DO_NOME_NA_TV, INTERVALOS_DA_AGENDA_MIN, INATIVIDADES_MIN, RETENCOES_DIAS, VELOCIDADES_DA_VOZ } = require('./configuracoes-padrao');
 
 /** Telas que podem ter nome próprio ou ficar sem nome (as mesmas dos logos por tela). */
 const TELAS_COM_NOME = ['painel', 'tv', 'totem', 'inicio', 'impressao', 'celular'];
@@ -14,6 +14,7 @@ const CAMPOS_COM_OPCOES = [
   { chave: 'retencao_dias', opcoes: RETENCOES_DIAS, nome: 'Prazo de retenção' },
   { chave: 'inatividade_min', opcoes: INATIVIDADES_MIN, nome: 'Tempo de inatividade' },
   { chave: 'tv_nome_formato', opcoes: FORMATOS_DO_NOME_NA_TV, nome: 'Formato do nome na TV' },
+  { chave: 'tv_voz_velocidade', opcoes: VELOCIDADES_DA_VOZ, nome: 'Velocidade da voz da TV' },
   { chave: 'paleta', opcoes: PALETAS_ACEITAS, nome: 'Paleta de cores' },
   { chave: 'verificar_atualizacoes', opcoes: ['0', '1'], nome: 'Verificar novas versões' },
   { chave: 'tv_tema', opcoes: ['claro', 'escuro'], nome: 'Modo da TV' },
@@ -24,7 +25,11 @@ const CAMPOS_DE_COR = [
   { chave: 'cor_principal', nome: 'Cor primária' }, { chave: 'cor_destaque', nome: 'Cor secundária' }, { chave: 'cor_terciaria', nome: 'Cor terciária' },
 ];
 /** Só o envio do logo, os perfis de aparência e o "Agora não" do aviso de versão mudam estas chaves. */
-const CHAVES_INTERNAS = ['logo_versao', 'logo_formato', 'logos_das_telas', 'atualizacao_dispensada', 'perfil_ativo'];
+const CHAVES_INTERNAS = [
+  'logo_versao', 'logo_formato', 'logos_das_telas', 'atualizacao_dispensada', 'perfil_ativo',
+  // a cópia do backup tem rota própria, que confere a pasta antes de gravar
+  'backup_destino', 'backup_destino_em', 'backup_copia_em', 'backup_copia_erro',
+];
 
 /** As cores vão para uma folha de estilo: só #RRGGBB, nada que possa virar CSS. @param {CorpoDaRequisicao} corpo @returns {void} */
 function validarCores(corpo) {
@@ -35,7 +40,7 @@ function validarCores(corpo) {
   }
 }
 const CAMPOS_DE_TEXTO = [
-  { chave: 'nome_clinica', tamanhoMaximo: 80 }, { chave: 'totem_mensagem', tamanhoMaximo: 120 }, { chave: 'wifi_paciente', tamanhoMaximo: 40 },
+  { chave: 'nome_clinica', tamanhoMaximo: 80 }, { chave: 'totem_mensagem', tamanhoMaximo: 120 }, { chave: 'wifi_paciente', tamanhoMaximo: 40 }, { chave: 'tv_voz_nome', tamanhoMaximo: 100 },
   ...TELAS_COM_NOME.map((tela) => ({ chave: `nome_${tela}`, tamanhoMaximo: 80 })),
 ];
 

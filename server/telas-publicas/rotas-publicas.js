@@ -28,6 +28,8 @@ function criarRotaDeConfiguracaoPublica({ configuracoes, httpsDaClinica, ambient
     resposta.json({
       nome_clinica: salvas.nome_clinica,
       tv_voz: salvas.tv_voz === '1' && salvas.tv_nome_formato !== 'campainha',
+      tv_voz_velocidade: Number(salvas.tv_voz_velocidade) || 0.9,
+      tv_voz_nome: salvas.tv_voz_nome ?? '',
       totem_mensagem: salvas.totem_mensagem,
       totem_impressao: salvas.totem_impressao === '1',
       tv_tema: salvas.tv_tema === 'escuro' ? 'escuro' : 'claro',

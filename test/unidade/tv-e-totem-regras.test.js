@@ -54,3 +54,16 @@ test('avisos na TV: só depois de 20 s sem chamada, e cada um pela sua duração
   assert.equal(avisoDoMomento(duracoes, 15_000), 0, 'volta ao primeiro');
   assert.equal(avisoDoMomento(duracoes, 15_000 * 7 + 11_000), 1);
 });
+
+test('voz da TV: a escolhida pelo nome, se a TV tiver; senão a automática (Google ou Microsoft em pt-BR)', async () => {
+  const { escolherVozDaTv } = await import('../../web/tv/regras-da-voz.js');
+  const vozes = [
+    { name: 'English', lang: 'en-US' }, { name: 'Português genérico', lang: 'pt-BR' },
+    { name: 'Microsoft Daniel - Portuguese (Brazil)', lang: 'pt-BR' }, { name: 'Microsoft Maria - Portuguese (Brazil)', lang: 'pt-BR' },
+  ];
+  assert.equal(escolherVozDaTv(vozes, 'Microsoft Maria - Portuguese (Brazil)')?.name, 'Microsoft Maria - Portuguese (Brazil)');
+  assert.equal(escolherVozDaTv(vozes, '')?.name, 'Microsoft Daniel - Portuguese (Brazil)', 'automática');
+  assert.equal(escolherVozDaTv(vozes, 'Voz que só existe no painel')?.name, 'Microsoft Daniel - Portuguese (Brazil)', 'sem a escolhida, a automática');
+  assert.equal(escolherVozDaTv([{ name: 'Portugal', lang: 'pt-PT' }], '')?.name, 'Portugal');
+  assert.equal(escolherVozDaTv([], ''), null);
+});

@@ -25,14 +25,17 @@ const AGRUPAR_MUDANCAS_MS = 300;
 const elemento = (seletor) => /** @type {HTMLElement} */ (document.querySelector(seletor));
 
 const { filaUnica, modoDoSom, tela } = lerOpcoesDaTv(new URLSearchParams(location.search));
-const configuracao = { vozLigada: true, carregada: false };
+const configuracao = { vozLigada: true, carregada: false, vozVelocidade: 0.9, vozNome: '' };
 /**
  * A TV cadastrada (?tela=), como o servidor a devolve em /api/tv; configuracao null = todas as chamadas.
  * @type {{ configuracao: ConfiguracaoDaTv | null, desconhecida: boolean }}
  */
 const estadoDaTela = { configuracao: null, desconhecida: false };
 const campainha = new Campainha({ muda: modoDoSom === 'off' });
-const voz = new VozDaTv({ muda: modoDoSom === 'off', vozLigada: () => configuracao.vozLigada });
+const voz = new VozDaTv({
+  muda: modoDoSom === 'off', vozLigada: () => configuracao.vozLigada,
+  preferencias: () => ({ velocidade: configuracao.vozVelocidade, nome: configuracao.vozNome }),
+});
 const anuncios = new FilaDeAnuncios({ destaque: elemento('#destaque'), campainha, voz, somDaTv: () => estadoDaTela.configuracao?.som ?? 'padrao' });
 const chamadasNaTela = new ChamadasNaTela({ atual: elemento('#atual'), historico: elemento('#historico') });
 const avisos = new AvisosNaTv({
@@ -90,13 +93,18 @@ function atualizarEmBreve() {
 /** @returns {Promise<void>} */
 async function carregarConfiguracao() {
   try {
-    /** @type {{ nome_clinica: string, tv_voz: boolean, tv_tema: string, logo_da_clinica: string | null, nomes?: Record<string, string> }} */
+    /**
+     * @type {{ nome_clinica: string, tv_voz: boolean, tv_voz_velocidade?: number, tv_voz_nome?: string, tv_tema: string,
+     *   logo_da_clinica: string | null, nomes?: Record<string, string> }}
+     */
     const publica = await chamarApi('/config');
     // na primeira carga as cores já vieram com a página; depois, só recarrega quando a configuração muda
     aplicarMarcaDaClinica(publica, { tela: 'tv', recarregarCores: configuracao.carregada });
     aplicarModo(publica.tv_tema);
     configuracao.carregada = true;
     configuracao.vozLigada = publica.tv_voz;
+    configuracao.vozVelocidade = Number(publica.tv_voz_velocidade) || 0.9;
+    configuracao.vozNome = publica.tv_voz_nome ?? '';
     elemento('#nome-clinica').textContent = publica.nomes?.tv ?? publica.nome_clinica;
     encaixarTexto(elemento('#nome-clinica'));
     mostrarRodape();

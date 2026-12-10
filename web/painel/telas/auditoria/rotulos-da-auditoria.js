@@ -37,7 +37,7 @@ export const ACOES_DE_ALERTA = ['login_falhou', 'login_bloqueado'];
 
 /** Nomes das configurações, para o detalhe de "Alterou configurações" (o servidor registra as chaves). @type {Record<string, string>} */
 export const ROTULO_DA_CONFIGURACAO = {
-  nome_clinica: 'Nome da clínica', tv_nome_formato: 'Nome do paciente na TV', tv_voz: 'Voz na TV', totem_mensagem: 'Mensagem do totem',
+  nome_clinica: 'Nome da clínica', tv_nome_formato: 'Nome do paciente na TV', tv_voz: 'Voz na TV', tv_voz_velocidade: 'Velocidade da voz da TV', tv_voz_nome: 'Voz da TV', totem_mensagem: 'Mensagem do totem',
   totem_impressao: 'Impressão no totem', agenda_inicio: 'Início da agenda', agenda_fim: 'Fim da agenda', agenda_intervalo: 'Duração das consultas',
   retencao_dias: 'Prazo para apagar dados de pacientes', inatividade_min: 'Bloqueio por inatividade', paleta: 'Paleta de cores',
   cor_principal: 'Cor primária', cor_destaque: 'Cor secundária', cor_terciaria: 'Cor terciária', logo: 'Logo',

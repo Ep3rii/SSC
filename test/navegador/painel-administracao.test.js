@@ -60,3 +60,15 @@ test('trocar a própria senha e entrar de novo', async () => {
   await pagina.click('#form-login button[type=submit]');
   await pagina.waitForSelector('#tela-app:not(.oculto)');
 });
+
+test('Configurações › TV: a velocidade e a voz escolhidas chegam à TV; "Ouvir exemplo" não dá erro', async () => {
+  const { pagina } = painel;
+  await painel.irPara('Configurações');
+  await painel.escolher('Velocidade da voz', 'Normal');
+  assert.ok(await pagina.locator('#voz-da-tv option[value=""]').count(), 'automática sempre na lista');
+  await pagina.click('#ouvir-voz');
+  await pagina.click('#form-config button[type=submit]');
+  await painel.esperarAviso('Configurações salvas');
+  assert.equal((await painel.servidor.pedir('GET', '/api/config')).corpo.tv_voz_velocidade, 1);
+  assert.deepEqual(painel.errosDaPagina, []);
+});
