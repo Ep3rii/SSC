@@ -1,6 +1,6 @@
 {
   "name": "ssc",
-  "version": "2.20.0",
+  "version": "2.21.0",
   "description": "SSC - Sistema de Senhas de Consultórios/Clínicas: painel de gerenciamento, TV de chamadas e totem de auto-atendimento",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
