@@ -2,7 +2,7 @@
 
 > **Modelo.** Preencha os campos entre colchetes e colha a assinatura no dia da instalação. Este termo prova o que foi entregue (a Versão, a Unidade e o Servidor), a data de início da garantia de 90 dias e o aceite dos Termos de Licença de Uso.
 
-**Licenciante:** Euzébio Pereira da Silva Filho, [CPF ou CNPJ]
+**Licenciante:** Euzébio Pereira da Silva Filho, CPF [CPF]
 
 **Licenciado:** [RAZÃO SOCIAL DA CLÍNICA], CNPJ [CNPJ]
 

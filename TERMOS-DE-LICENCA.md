@@ -4,7 +4,7 @@
 Titular: **Euzébio Pereira da Silva Filho** ("Licenciante")
 Versão dos termos: 1.2, de dezembro de 2026
 
-> **Aviso ao Licenciante:** estes termos são um modelo inicial. Antes de usá-los com clientes, peça a revisão de um advogado e complete os campos entre colchetes, como `[CIDADE/UF]`. Os modelos do contrato de manutenção e do termo de entrega estão na pasta `comercial/` do repositório.
+> **Aviso ao Licenciante:** estes termos são um modelo inicial. Antes de usá-los com clientes, peça a revisão de um advogado. Os modelos do contrato de manutenção e do termo de entrega estão na pasta `comercial/` do repositório.
 
 Estes Termos regulam o uso do SSC pela clínica, consultório ou estabelecimento de saúde que adquiriu a licença ("Licenciado"). Ao instalar ou usar o SSC, o Licenciado declara que leu e aceita estes Termos. Se houver conflito entre estes Termos e a proposta comercial ou o contrato assinados pelas partes, prevalecem a proposta ou o contrato.
 
@@ -110,7 +110,7 @@ Na medida permitida pela lei:
 ## 11. Disposições gerais
 
 - Estes Termos são regidos pelas leis da República Federativa do Brasil.
-- Fica eleito o foro da comarca de **[CIDADE/UF]**, com renúncia a qualquer outro, ressalvado o foro do consumidor quando aplicável.
+- Fica eleito o foro da comarca de **São Luís/MA**, com renúncia a qualquer outro, ressalvado o foro do consumidor quando aplicável.
 - A tolerância de uma das partes com o descumprimento da outra não significa renúncia de direitos.
 - Se uma cláusula for considerada inválida, as demais continuam válidas.
 

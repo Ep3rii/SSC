@@ -4,7 +4,7 @@
 
 ## Partes
 
-**CONTRATADO:** Euzébio Pereira da Silva Filho, [CPF ou CNPJ], com endereço em [ENDEREÇO], contato [TELEFONE / E-MAIL].
+**CONTRATADO:** Euzébio Pereira da Silva Filho, CPF [CPF], com endereço em [ENDEREÇO], São Luís/MA, contato pelos canais do Anexo I.
 
 **CONTRATANTE:** [RAZÃO SOCIAL DA CLÍNICA], CNPJ [CNPJ], com endereço em [ENDEREÇO DA UNIDADE], representada por [NOME E CARGO], contato [TELEFONE / E-MAIL].
 
@@ -41,7 +41,7 @@ Não fazem parte deste contrato e, se pedidos, são orçados à parte:
 
 ## 4. Atendimento
 
-4.1. Os chamados são abertos pelos canais do Anexo I, informando a unidade, quem pede e a descrição do problema.
+4.1. Os chamados são abertos pelos canais do Anexo I (e-mail, mensagem de WhatsApp ou ligação), informando a unidade, quem pede e a descrição do problema. Chamados de gravidade crítica devem ser abertos por ligação.
 
 4.2. Os prazos de resposta e de solução seguem a gravidade do Anexo I e contam em horário de atendimento.
 
@@ -99,7 +99,7 @@ O CONTRATANTE deve:
 - Este contrato não cria vínculo empregatício nem societário entre as partes.
 - Avisos e notificações valem por escrito, inclusive por e-mail ou mensagem com confirmação de leitura, nos contatos acima.
 - A tolerância de uma das partes com o descumprimento da outra não significa renúncia de direitos.
-- Fica eleito o foro da comarca de **[CIDADE/UF]**, com renúncia a qualquer outro.
+- Fica eleito o foro da comarca de **São Luís/MA**, com renúncia a qualquer outro.
 
 [CIDADE], [DATA].
 
@@ -126,8 +126,10 @@ CONTRATANTE: [NOME DO REPRESENTANTE], [CARGO]
 
 ### Canais e horário
 
-- Canais: [TELEFONE], [WHATSAPP], [E-MAIL].
-- Horário de atendimento: [DIAS], das [HORA] às [HORA], exceto feriados.
+- **E-mail:** [E-MAIL].
+- **WhatsApp**, só mensagens: [NÚMERO].
+- **Telefone**, só ligações: [NÚMERO].
+- **Horário de atendimento:** de segunda a sexta-feira, das 8h às 17h (horário de Brasília), exceto feriados nacionais e de São Luís/MA. Mensagens e e-mails recebidos fora desse horário são atendidos no próximo período de atendimento.
 
 ### Prazos por gravidade
 
