@@ -433,6 +433,14 @@ export interface AlertaDeIp {
 type Minutos = number | null;
 
 /** Relatórios › período escolhido: só números, sem dados de pacientes. */
+/** Relatórios › Metas: null = sem meta. */
+export interface MetasDoRelatorio {
+  espera_recepcao: number | null;
+  espera_consultorio: number | null;
+  fila: number | null;
+  /** % */
+  faltas: number | null;
+}
 /** Relatórios: null = todos. */
 export interface FiltrosDoRelatorio {
   fila: 'recepcao' | 'consultorio' | null;

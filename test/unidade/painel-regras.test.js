@@ -83,13 +83,32 @@ test('relatórios: atalhos Ontem e Este ano, e o atalho que corresponde ao perí
   assert.equal(atalhoDoPeriodo({ de: '2026-12-02', ate: '2026-12-05' }, dia9), 'personalizado');
 });
 
-test('relatórios: variação contra o período anterior, e se ela é boa ou ruim para o indicador', async () => {
+test('relatórios: variação contra o período anterior, com a diferença, e se ela é boa ou ruim para o indicador', async () => {
   const { variacao } = await importarDoPainel('telas/relatorios/comparacao.js');
-  assert.deepEqual(variacao(66, 60, 'menor'), { texto: '▲ 10%', sentido: 'pior', titulo: 'antes: 60' });
-  assert.deepEqual(variacao(54, 60, 'menor'), { texto: '▼ 10%', sentido: 'melhor', titulo: 'antes: 60' });
-  assert.deepEqual(variacao(12, 10, 'maior'), { texto: '▲ 20%', sentido: 'melhor', titulo: 'antes: 10' });
-  assert.deepEqual(variacao(12, 10, null), { texto: '▲ 20%', sentido: 'neutra', titulo: 'antes: 10' });
-  assert.deepEqual(variacao(10, 10, 'menor'), { texto: '= igual', sentido: 'neutra', titulo: 'antes: 10' });
-  assert.equal(variacao(5, 0, 'maior'), null, 'sem base para comparar');
-  assert.equal(variacao(null, 10, 'menor'), null);
+  assert.deepEqual(variacao(66, 60, 'menor', 'minutos'), { texto: '▲ 10% (+6 min)', sentido: 'pior', titulo: 'antes: 1 h' });
+  assert.deepEqual(variacao(54, 60, 'menor', 'minutos'), { texto: '▼ 10% (−6 min)', sentido: 'melhor', titulo: 'antes: 1 h' });
+  assert.deepEqual(variacao(12, 10, 'maior'), { texto: '▲ 20% (+2)', sentido: 'melhor', titulo: 'antes: 10' });
+  assert.deepEqual(variacao(12, 10, null), { texto: '▲ 20% (+2)', sentido: 'neutra', titulo: 'antes: 10' });
+  assert.deepEqual(variacao(10, 10, 'menor'), { texto: '= igual ao anterior', sentido: 'neutra', titulo: 'antes: 10' });
+  assert.deepEqual(variacao(5, 0, 'menor'), { texto: '▲ +5 (antes: 0)', sentido: 'pior', titulo: 'antes: 0' });
+  assert.deepEqual(variacao(12, 15, 'menor', 'porcento'), { texto: '▼ 3 pontos', sentido: 'melhor', titulo: 'antes: 15%' });
+  assert.equal(variacao(null, 10, 'menor'), null, 'sem o número de agora');
+  assert.equal(variacao(10, null, 'menor'), null, 'sem base para comparar');
+});
+
+test('relatórios: tempos por extenso e a meta (a cor de alerta só existe com meta)', async () => {
+  const { formatarTempo } = await importarDoPainel('telas/relatorios/tempos.js');
+  assert.equal(formatarTempo(58.1), '58 min 6 s');
+  assert.equal(formatarTempo(12), '12 min');
+  assert.equal(formatarTempo(0.75), '45 s');
+  assert.equal(formatarTempo(0), '0 s');
+  assert.equal(formatarTempo(65.5), '1 h 5 min');
+  assert.equal(formatarTempo(120), '2 h');
+  const { avaliarMeta } = await importarDoPainel('telas/relatorios/comparacao.js');
+  assert.equal(avaliarMeta(30, null, 'minutos'), null);
+  assert.equal(avaliarMeta(null, 20, 'minutos'), null);
+  assert.deepEqual(avaliarMeta(30, 20, 'minutos'), { situacao: 'acima', texto: 'Acima da meta (20 min)' });
+  assert.deepEqual(avaliarMeta(20, 20, 'minutos'), { situacao: 'dentro', texto: 'Dentro da meta (20 min)' });
+  assert.deepEqual(avaliarMeta(4, 5, null), { situacao: 'dentro', texto: 'Dentro da meta (5)' });
+  assert.deepEqual(avaliarMeta(18, 15, 'porcento'), { situacao: 'acima', texto: 'Acima da meta (15%)' });
 });

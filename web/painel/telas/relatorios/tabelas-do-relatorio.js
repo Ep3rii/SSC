@@ -2,9 +2,10 @@
 /** @import { RelatorioDoPeriodo } from '../../tipos-do-painel' */
 import { escaparHtml } from '../../../shared/escapar-html.js';
 import { dataBrasileira } from '../../../shared/formatos-de-data.js';
+import { formatarTempo } from './tempos.js';
 
-/** @param {number | null} valor @returns {string} "12,5 min", ou "—" sem atendimentos */
-export const minutos = (valor) => (valor === null || valor === undefined ? '—' : `${String(valor).replace('.', ',')} min`);
+/** @param {number | null} valor @returns {string} "12 min 30 s", ou "—" sem atendimentos */
+export const minutos = (valor) => (valor === null || valor === undefined ? '—' : formatarTempo(valor));
 
 /**
  * Tabela que vira cartões no celular (cada célula com o rótulo da coluna).

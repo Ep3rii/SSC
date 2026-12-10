@@ -57,6 +57,7 @@ export function barraDeFiltros(opcoes) {
         <label>Período <select id="rel-periodo">${atalhos}</select></label>
         <label>De <input type="date" id="rel-de" value="${periodo.de}" max="${hoje}"></label>
         <label>Até <input type="date" id="rel-ate" value="${periodo.ate}" max="${hoje}"></label>
+        <button type="button" class="btn secundario botao-metas" data-acao="relMetas">Metas</button>
       </div>
       <div class="filtros-do-relatorio">
         ${seletor('fila', 'Fila', 'Todas', /** @type {[string, string][]} */ (FILAS))}

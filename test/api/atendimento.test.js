@@ -93,3 +93,15 @@ test('relatório por período: tabelas por dia e por tipo, CSV para o Excel e pe
   assert.equal((await pedir('GET', '/api/relatorios?de=2026-12-10&ate=2026-12-01')).status, 400);
   assert.equal((await pedir('GET', '/api/relatorios?de=2020-01-01&ate=2026-12-01')).status, 400);
 });
+
+test('metas dos relatórios: gerente define, vêm com o relatório; valor fora do limite é recusado; atendente não muda', async () => {
+  const salvas = await pedir('PUT', '/api/relatorios/metas', { espera_recepcao: 20, fila: '', faltas: '15' });
+  assert.equal(salvas.status, 200, JSON.stringify(salvas.corpo));
+  assert.deepEqual(salvas.corpo, { espera_recepcao: 20, espera_consultorio: null, fila: null, faltas: 15 });
+  assert.deepEqual((await pedir('GET', '/api/relatorios')).corpo.metas, salvas.corpo);
+  for (const ruim of [{ espera_recepcao: 0 }, { faltas: 101 }, { fila: 'muitos' }, { espera_consultorio: 2.5 }]) {
+    assert.equal((await pedir('PUT', '/api/relatorios/metas', ruim)).status, 400, JSON.stringify(ruim));
+  }
+  const atendente = await servidor.criarUsuarioPronto(token, { nome: 'Rosa', usuario: 'rosa', perfil: 'atendente' });
+  assert.equal((await servidor.pedir('PUT', '/api/relatorios/metas', { token: atendente, corpo: { fila: 3 } })).status, 403);
+});
