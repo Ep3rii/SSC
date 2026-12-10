@@ -134,7 +134,7 @@ test('logo por tela: a tela com logo próprio usa o dela; as outras usam o geral
   const { logo_da_clinica: geral, logos } = (await servidor.pedir('GET', '/api/config')).corpo;
   assert.match(logos.tv, /^\/marca\/logo-da-clinica\/tv\?v=[0-9a-f]+$/);
   assert.deepEqual(Buffer.from(await (await fetch(servidor.base + logos.tv)).arrayBuffer()), PNG_DA_TV);
-  for (const tela of ['painel', 'totem', 'inicio', 'impressao']) assert.equal(logos[tela], geral, tela);
+  for (const tela of ['painel', 'totem', 'inicio', 'impressao', 'celular']) assert.equal(logos[tela], geral, tela);
   const { _logos: proprios } = (await pedir('GET', '/api/admin/config')).corpo;
   assert.deepEqual(Object.keys(proprios.telas), ['tv']);
   // "usar o geral": a TV volta ao logo geral
@@ -150,11 +150,11 @@ test('logo por tela: tela desconhecida é recusada, e o SVG passa pela mesma con
 });
 
 test('nome por tela: a tela com nome próprio usa o dela; vazio volta ao nome geral', async () => {
-  await pedir('PUT', '/api/admin/config', { nome_clinica: 'Clínica Vida Plena', nome_tv: 'Clínica Vida - Recepção', nome_impressao: 'Clínica Vida Plena Ltda.' });
+  await pedir('PUT', '/api/admin/config', { nome_clinica: 'Clínica Vida Plena', nome_tv: 'Clínica Vida - Recepção', nome_impressao: 'Clínica Vida Plena Ltda.', nome_celular: 'Vida Plena' });
   const { nome_clinica: geral, nomes } = (await servidor.pedir('GET', '/api/config')).corpo;
   assert.equal(geral, 'Clínica Vida Plena');
   assert.deepEqual(nomes, {
-    painel: 'Clínica Vida Plena', tv: 'Clínica Vida - Recepção', totem: 'Clínica Vida Plena', inicio: 'Clínica Vida Plena', impressao: 'Clínica Vida Plena Ltda.',
+    painel: 'Clínica Vida Plena', tv: 'Clínica Vida - Recepção', totem: 'Clínica Vida Plena', inicio: 'Clínica Vida Plena', impressao: 'Clínica Vida Plena Ltda.', celular: 'Vida Plena',
   });
   await pedir('PUT', '/api/admin/config', { nome_tv: '   ' });
   assert.equal((await servidor.pedir('GET', '/api/config')).corpo.nomes.tv, 'Clínica Vida Plena');
@@ -163,10 +163,11 @@ test('nome por tela: a tela com nome próprio usa o dela; vazio volta ao nome ge
 });
 
 test('"Sem nome": a tela marcada não mostra nome; as outras seguem normais', async () => {
-  await pedir('PUT', '/api/admin/config', { nome_clinica: 'Clínica Vida Plena', nome_totem: '', nomes_ocultos: 'tv,impressao' });
+  await pedir('PUT', '/api/admin/config', { nome_clinica: 'Clínica Vida Plena', nome_totem: '', nomes_ocultos: 'tv,impressao,celular' });
   const { nomes } = (await servidor.pedir('GET', '/api/config')).corpo;
   assert.equal(nomes.tv, '');
   assert.equal(nomes.impressao, '');
+  assert.equal(nomes.celular, '');
   assert.equal(nomes.totem, 'Clínica Vida Plena');
   assert.equal((await pedir('PUT', '/api/admin/config', { nomes_ocultos: 'tv,cozinha' })).status, 400);
   await pedir('PUT', '/api/admin/config', { nomes_ocultos: '' });

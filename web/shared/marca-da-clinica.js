@@ -45,7 +45,7 @@ function recarregarCores() {
 
 /**
  * @param {MarcaNaConfiguracao} configuracao a de /api/config
- * @param {{ tela?: 'painel' | 'tv' | 'totem' | 'inicio', recarregarCores?: boolean }} [opcoes]
+ * @param {{ tela?: 'painel' | 'tv' | 'totem' | 'inicio' | 'celular', recarregarCores?: boolean }} [opcoes]
  *   tela: qual logo próprio usar; recarregarCores: true quando a configuração mudou com a tela aberta
  * @returns {void}
  */

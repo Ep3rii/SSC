@@ -78,13 +78,13 @@ function consultarEmBreve() {
   consultaAgendada = setTimeout(consultar, AGRUPAR_MUDANCAS_MS);
 }
 
-/** A página segue a marca da clínica (a mesma da página inicial). @returns {Promise<void>} */
+/** A página usa o nome e o logo da tela "Senha no celular" (ou os gerais). @returns {Promise<void>} */
 async function mostrarMarcaDaClinica() {
   try {
     /** @type {{ nome_clinica: string, logo_da_clinica: string | null, nomes?: Record<string, string> }} */
     const publica = await chamarApi('/config');
-    aplicarMarcaDaClinica(publica, { tela: 'inicio' });
-    elemento('nome-clinica').textContent = publica.nomes?.inicio ?? publica.nome_clinica;
+    aplicarMarcaDaClinica(publica, { tela: 'celular' });
+    elemento('nome-clinica').textContent = publica.nomes?.celular ?? publica.nome_clinica;
   } catch (erro) {
     registrarErroNoConsole('fila_configuracao_falhou', erro);
   }

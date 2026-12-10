@@ -6,7 +6,7 @@ const { FORMATO_HEX } = require('../aparencia/cores-acessiveis');
 const { FORMATOS_DO_NOME_NA_TV, INTERVALOS_DA_AGENDA_MIN, INATIVIDADES_MIN, RETENCOES_DIAS } = require('./configuracoes-padrao');
 
 /** Telas que podem ter nome próprio ou ficar sem nome (as mesmas dos logos por tela). */
-const TELAS_COM_NOME = ['painel', 'tv', 'totem', 'inicio', 'impressao'];
+const TELAS_COM_NOME = ['painel', 'tv', 'totem', 'inicio', 'impressao', 'celular'];
 
 /** @type {{ chave: string, opcoes: (string | number)[], nome: string }[]} */
 const CAMPOS_COM_OPCOES = [

@@ -12,7 +12,7 @@ const { coresEscolhidas } = require('./tema-da-clinica');
 
 /** O que um perfil guarda além dos logos. Os modos da TV e do totem entram: um perfil "Noite" pode trazer o escuro. */
 const CHAVES_DA_APARENCIA = [
-  'nome_clinica', 'nome_painel', 'nome_tv', 'nome_totem', 'nome_inicio', 'nome_impressao', 'nomes_ocultos',
+  'nome_clinica', 'nome_painel', 'nome_tv', 'nome_totem', 'nome_inicio', 'nome_impressao', 'nome_celular', 'nomes_ocultos',
   'paleta', 'cor_principal', 'cor_destaque', 'cor_terciaria', 'tv_tema', 'totem_tema',
 ];
 const TAMANHO_MAXIMO_DO_NOME = 40;

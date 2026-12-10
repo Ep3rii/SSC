@@ -14,7 +14,7 @@ import { ligarSecaoDeAtualizacoes, secaoDeAtualizacoes } from './secao-de-atuali
 import { ligarSecaoDePerfisDeAparencia, secaoDePerfisDeAparencia } from './secao-de-perfis-de-aparencia.js';
 
 const CAMPOS_DE_VALOR = [
-  'nome_clinica', 'nome_painel', 'nome_tv', 'nome_totem', 'nome_inicio', 'nome_impressao',
+  'nome_clinica', 'nome_painel', 'nome_tv', 'nome_totem', 'nome_inicio', 'nome_impressao', 'nome_celular',
   'tv_nome_formato', 'tv_tema', 'totem_tema', 'totem_mensagem', 'endereco_celular', 'wifi_paciente', 'agenda_inicio', 'agenda_fim', 'agenda_intervalo', 'retencao_dias', 'inatividade_min',
 ];
 const CAIXAS_DE_MARCAR = ['tv_voz', 'totem_impressao', 'totem_qr'];

@@ -131,6 +131,8 @@ export interface Configuracoes {
   nome_totem: string;
   nome_inicio: string;
   nome_impressao: string;
+  /** página do celular (/fila) */
+  nome_celular: string;
   /** telas sem nome nenhum, separadas por vírgula (ex.: "tv,impressao") */
   nomes_ocultos: string;
   tv_nome_formato: string;

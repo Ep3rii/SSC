@@ -29,8 +29,8 @@ function exigirSvgSeguro(conteudo, formato) {
   if (problema) throw new ErroHttp(400, problema);
 }
 
-/** Telas que podem ter logo próprio; sem ele, usam o geral. impressao = senha impressa do totem. */
-const TELAS_COM_LOGO = ['painel', 'tv', 'totem', 'inicio', 'impressao'];
+/** Telas que podem ter logo próprio; sem ele, usam o geral. impressao = senha impressa do totem; celular = página /fila. */
+const TELAS_COM_LOGO = ['painel', 'tv', 'totem', 'inicio', 'impressao', 'celular'];
 const GERAL = 'geral';
 
 /** @param {string} formato png, jpeg, webp ou svg @returns {string | null} o Content-Type, ou null se o formato não é aceito */

@@ -8,6 +8,7 @@ import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
 const TELAS = [
   ['painel', 'Painel', 'menu e tela de login'], ['tv', 'TV', 'topo da TV de chamadas'], ['totem', 'Totem', 'topo da tela do paciente'],
   ['inicio', 'Página inicial', 'escolha da tela do equipamento'], ['impressao', 'Senha impressa', 'papel do totem (sai em preto)'],
+  ['celular', 'Senha no celular', 'página aberta pelo QR da senha'],
 ];
 const FORMATOS = 'image/png,image/jpeg,image/webp,image/svg+xml,.svg';
 

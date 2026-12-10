@@ -12,7 +12,7 @@ const HORARIOS_OFERECIDOS = 37;
 /** TV e totem: o modo é igual para todos os aparelhos (no painel, cada pessoa escolhe no menu). */
 const MODOS_DA_TELA = [['claro', 'Claro'], ['escuro', 'Escuro']];
 /** As mesmas telas dos logos próprios (server/aparencia/logo-da-clinica.js). */
-const NOMES_DAS_TELAS = [['painel', 'Painel'], ['tv', 'TV'], ['totem', 'Totem'], ['inicio', 'Página inicial'], ['impressao', 'Senha impressa']];
+const NOMES_DAS_TELAS = [['painel', 'Painel'], ['tv', 'TV'], ['totem', 'Totem'], ['inicio', 'Página inicial'], ['impressao', 'Senha impressa'], ['celular', 'Senha no celular']];
 
 /**
  * @typedef {Record<string, string> & { _versao?: string, _backup?: { ultimo: string | null, dias: number, pasta: string },

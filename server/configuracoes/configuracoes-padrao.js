@@ -16,6 +16,8 @@ const CONFIGURACOES_PADRAO = {
   nome_totem: '',
   nome_inicio: '',
   nome_impressao: '',
+  // página do celular (/fila), aberta pelo QR da senha
+  nome_celular: '',
   // telas que não mostram nome nenhum ("Sem nome"), separadas por vírgula: ex. "tv,impressao"
   nomes_ocultos: '',
   tv_nome_formato: 'abreviado',

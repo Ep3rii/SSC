@@ -21,6 +21,7 @@ test('ligar o QR em Configurações › Totem: os campos do endereço e do Wi-Fi
   assert.equal(await pagina.isVisible('#form-config [name=wifi_paciente]'), false, 'desligado por padrão');
   await pagina.check('#form-config [name=totem_qr]');
   await pagina.fill('#form-config [name=wifi_paciente]', 'Clínica Sol Visitantes');
+  await pagina.fill('#form-config [name=nome_celular]', 'Clínica Sol - Acompanhe');
   assert.match(await pagina.getAttribute('#form-config [name=endereco_celular]', 'placeholder') ?? '', /^http:\/\/.+:\d+$/);
   await pagina.click('#form-config button[type=submit]');
   await tela.esperarAviso('Configurações salvas');
@@ -49,6 +50,7 @@ test('a página do celular acompanha a senha e, com o aviso ligado, vibra e dest
   // o QR leva ao IP do servidor na rede; no teste, o mesmo caminho no endereço local
   await celular.goto(`${tela.servidor.base}/fila/${new URL(enderecoDoQr).search}`);
   await celular.waitForSelector('#titulo:text-is("Aguarde ser chamado")');
+  await celular.waitForSelector('#nome-clinica:text-is("Clínica Sol - Acompanhe")');
   const codigo = await celular.textContent('#codigo');
   // o navegador só deixa tocar e vibrar depois de um toque na página
   await celular.click('#ativar-aviso');
