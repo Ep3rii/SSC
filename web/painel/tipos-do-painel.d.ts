@@ -300,6 +300,8 @@ export interface RelatorioDoPeriodo {
   /** hoje no servidor e as senhas aguardando hoje, por fila */
   hoje: string | null;
   aguardando_hoje: { fila: string; total: number }[];
+  /** o dia da senha ou consulta mais antiga até hoje: o início de "Todo o histórico" */
+  primeiro_dia: string | null;
   porStatus: { fila: string; status: string; total: number }[];
   espera: { fila: string; atendidas: number; espera_media_min: MinutosDoRelatorio; espera_max_min: MinutosDoRelatorio }[];
   atendimento: { fila: string; atendimento_medio_min: MinutosDoRelatorio }[];

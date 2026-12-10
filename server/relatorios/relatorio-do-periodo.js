@@ -9,15 +9,15 @@ const ESPERA = '(julianday(s.chamada_em) - julianday(s.criada_em)) * 1440';
 // Atendimento: da chamada até finalizar (só as finalizadas têm fim)
 const ATENDIMENTO = `CASE WHEN s.status = 'finalizada' AND s.finalizada_em IS NOT NULL
   THEN (julianday(s.finalizada_em) - julianday(s.chamada_em)) * 1440 END`;
-/** Um ano: o bastante para comparar meses, sem consultas pesadas no servidor da clínica. */
-const DIAS_NO_MAXIMO = 366;
+/** Dez anos: cobre "Todo o histórico" de uma clínica; somar senhas por dia segue leve no SQLite mesmo assim. */
+const DIAS_NO_MAXIMO = 3653;
 
 /** @param {{ de: string, ate: string }} periodo como veio no pedido (ainda não conferido) @returns {{ de: string, ate: string }} */
 function exigirPeriodo({ de, ate }) {
   const [inicio, fim] = [exigirDataIso(de), exigirDataIso(ate)];
   if (inicio > fim) throw new ErroHttp(400, `Período inválido: o início (${inicio}) deve ser até o fim (${fim}).`);
   const dias = (Date.parse(fim) - Date.parse(inicio)) / 86_400_000 + 1;
-  if (dias > DIAS_NO_MAXIMO) throw new ErroHttp(400, `Período longo demais: ${dias} dias, o máximo é 1 ano (${DIAS_NO_MAXIMO} dias).`);
+  if (dias > DIAS_NO_MAXIMO) throw new ErroHttp(400, `Período longo demais: ${dias} dias, o máximo é 10 anos (${DIAS_NO_MAXIMO} dias).`);
   return { de: inicio, ate: fim };
 }
 
@@ -95,6 +95,17 @@ function aguardandoHoje(banco, hoje, filtros) {
   return banco.buscarTodos(`SELECT s.fila, COUNT(*) AS total FROM senhas s WHERE ${sql} AND s.status = 'aguardando' GROUP BY s.fila`, ...parametros);
 }
 
+/**
+ * O dia da senha ou da consulta mais antiga, sem filtros: o início de "Todo o histórico". Consultas marcadas para depois
+ * de hoje não contam (o período não pode terminar antes de começar).
+ * @param {BancoDeDados} banco @param {string} hoje @returns {string | null}
+ */
+function primeiroDiaComDados(banco, hoje) {
+  const linha = /** @type {{ dia: string | null } | undefined} */ (banco.buscarUm(`
+    SELECT MIN(dia) AS dia FROM (SELECT MIN(data) AS dia FROM senhas WHERE data <= ? UNION ALL SELECT MIN(data) FROM agendamentos WHERE data <= ?)`, hoje, hoje));
+  return linha?.dia ?? null;
+}
+
 /** @param {{ de: string, ate: string }} periodo @param {FiltrosDoRelatorio} filtros @returns {Condicoes} */
 const condicoes = (periodo, filtros) => ({ senhas: condicaoDasSenhas(periodo, filtros), agenda: condicaoDaAgenda(periodo, filtros) });
 
@@ -104,14 +115,15 @@ const condicoes = (periodo, filtros) => ({ senhas: condicaoDasSenhas(periodo, fi
  * @param {{ de: string, ate: string }} periodo já conferido por exigirPeriodo
  * @param {FiltrosDoRelatorio} [filtros]
  * @param {{ comparar?: boolean, hoje?: string }} [opcoes] comparar: traz os indicadores do período anterior do mesmo tamanho;
- *   hoje: separa a fila de agora das senhas de dias anteriores que ficaram aguardando
+ *   hoje: separa a fila de agora das senhas de dias anteriores que ficaram aguardando e dá o primeiro dia com dados
  * @returns {RelatorioDoPeriodo}
  */
 function gerarRelatorioDoPeriodo(banco, { de, ate }, filtros = SEM_FILTROS, { comparar = false, hoje } = {}) {
   const onde = condicoes({ de, ate }, filtros);
   const antes = periodoAnterior({ de, ate });
   return /** @type {RelatorioDoPeriodo} */ ({
-    de, ate, filtros, hoje: hoje ?? null, aguardando_hoje: hoje && hoje >= de && hoje <= ate ? aguardandoHoje(banco, hoje, filtros) : [],
+    de, ate, filtros, hoje: hoje ?? null, primeiro_dia: hoje ? primeiroDiaComDados(banco, hoje) : null,
+    aguardando_hoje: hoje && hoje >= de && hoje <= ate ? aguardandoHoje(banco, hoje, filtros) : [],
     ...resumoDoPeriodo(banco, onde), ...tabelasPorDiaETipo(banco, onde), ...tabelasDosConsultorios(banco, onde),
     anterior: comparar ? { ...antes, ...indicadoresDoPeriodo(banco, condicoes(antes, filtros)) } : null,
   });

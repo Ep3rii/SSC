@@ -91,7 +91,7 @@ test('relatório por período: tabelas por dia e por tipo, CSV para o Excel e pe
   const dados = await fetch(`${servidor.base}/api/relatorios/senhas.csv?de=${hoje}&ate=${hoje}`, autorizacao);
   assert.match((await dados.text()).split('\r\n')[0], /^\uFEFF?data,codigo,fila,tipo,/);
   assert.equal((await pedir('GET', '/api/relatorios?de=2026-12-10&ate=2026-12-01')).status, 400);
-  assert.equal((await pedir('GET', '/api/relatorios?de=2020-01-01&ate=2026-12-01')).status, 400);
+  assert.equal((await pedir('GET', '/api/relatorios?de=2015-01-01&ate=2026-12-01')).status, 400);
 });
 
 test('relatório de hoje separa a fila de agora; as metas não existem mais', async () => {

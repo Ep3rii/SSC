@@ -45,6 +45,19 @@ test('período "Últimos 30 dias" mostra a tabela por dia; exporta planilha e da
   assert.deepEqual(tela.errosDaPagina, []);
 });
 
+test('período "Todo o histórico": do primeiro dia com dados até hoje', async () => {
+  const { pagina } = tela;
+  await tela.escolher('Período', 'Este ano');
+  const hoje = await pagina.evaluate(() => new Date().toLocaleDateString('sv-SE'));
+  await pagina.waitForFunction((inicio) => document.querySelector('#rel-de')?.value === inicio, `${hoje.slice(0, 4)}-01-01`);
+  const primeiro = await pagina.getAttribute('#rel-periodo', 'data-primeiro');
+  assert.equal(primeiro, hoje, 'as senhas do teste são de hoje');
+  await tela.escolher('Período', 'Todo o histórico');
+  await pagina.waitForFunction((dia) => document.querySelector('#rel-de')?.value === dia, primeiro);
+  assert.equal(await pagina.inputValue('#rel-ate'), hoje);
+  assert.deepEqual(tela.errosDaPagina, []);
+});
+
 test('filtros: fila Consultório esconde a recepção; o filtro aparece no subtítulo e "Limpar filtros" volta tudo; há comparação', async () => {
   const { pagina } = tela;
   await tela.escolher('Período', 'Hoje');

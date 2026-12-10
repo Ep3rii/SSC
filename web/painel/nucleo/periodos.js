@@ -39,3 +39,27 @@ export function atalhoDoPeriodo({ de, ate }, agora = new Date()) {
   });
   return atalho?.[0] ?? 'personalizado';
 }
+
+/** Os do seletor "Período" da Auditoria e dos Relatórios: os dos Relatórios, "Todo o histórico" e "Personalizado". */
+export const ATALHOS_COM_HISTORICO = [...ATALHOS_DO_RELATORIO, ['tudo', 'Todo o histórico'], ['personalizado', 'Personalizado']];
+
+/**
+ * O período de um atalho do seletor; "tudo" vai do primeiro dia com dados até hoje (sem dados: só hoje).
+ * @param {string} atalho @param {string | null} primeiro @param {Date} [agora] @returns {{ de: string, ate: string }}
+ */
+export function periodoDoSeletor(atalho, primeiro, agora = new Date()) {
+  if (atalho !== 'tudo') return periodoDoAtalho(atalho, agora);
+  const hoje = dataIsoLocal(agora);
+  return { de: primeiro && primeiro < hoje ? primeiro : hoje, ate: hoje };
+}
+
+/**
+ * O atalho do seletor que dá este período, contando "Todo o histórico". Os atalhos comuns vêm antes: numa instalação
+ * nova, o histórico começa hoje, e "Hoje" continua aparecendo como "Hoje".
+ * @param {{ de: string, ate: string }} periodo @param {string | null} primeiro @param {Date} [agora] @returns {string}
+ */
+export function atalhoComHistorico(periodo, primeiro, agora = new Date()) {
+  const comum = atalhoDoPeriodo(periodo, agora);
+  if (comum !== 'personalizado') return comum;
+  return primeiro && periodo.de === primeiro && periodo.ate === dataIsoLocal(agora) ? 'tudo' : comum;
+}

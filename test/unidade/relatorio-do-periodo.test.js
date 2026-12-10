@@ -72,11 +72,17 @@ test('resumo por fila: espera e atendimento médios; o dia de fora do período n
   assert.equal(espera.find(({ fila }) => fila === 'recepcao')?.espera_media_min, 14);
 });
 
-test('período: datas válidas, início antes do fim e no máximo um ano', () => {
+test('período: datas válidas, início antes do fim e até 10 anos (o bastante para "Todo o histórico")', () => {
   assert.deepEqual(exigirPeriodo({ de: '2026-01-01', ate: '2026-12-31' }), { de: '2026-01-01', ate: '2026-12-31' });
+  assert.deepEqual(exigirPeriodo({ de: '2020-01-01', ate: '2026-12-31' }), { de: '2020-01-01', ate: '2026-12-31' });
   assert.throws(() => exigirPeriodo({ de: '2026-12-02', ate: '2026-12-01' }), /início/);
-  assert.throws(() => exigirPeriodo({ de: '2025-01-01', ate: '2026-12-31' }), /1 ano/);
+  assert.throws(() => exigirPeriodo({ de: '2015-01-01', ate: '2026-12-31' }), /10 anos/);
   assert.throws(() => exigirPeriodo({ de: '01/12/2026', ate: '2026-12-31' }), /AAAA-MM-DD/);
+});
+
+test('primeiro dia com dados: a senha ou a consulta mais antiga, sem filtros e nunca depois de hoje', () => {
+  assert.equal(gerarRelatorioDoPeriodo(banco, { de: '2026-12-01', ate: '2026-12-02' }, undefined, { hoje: '2026-12-10' }).primeiro_dia, '2026-11-30');
+  assert.equal(gerarRelatorioDoPeriodo(banco, { de: '2026-12-01', ate: '2026-12-02' }, undefined, { hoje: '2026-11-01' }).primeiro_dia, null);
 });
 
 test('planilha do relatório: abas Resumo, Por dia, Por tipo, Por profissional, Por consultório e Atendentes', () => {

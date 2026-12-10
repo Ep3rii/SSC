@@ -83,6 +83,20 @@ test('relatórios: atalhos Ontem e Este ano, e o atalho que corresponde ao perí
   assert.equal(atalhoDoPeriodo({ de: '2026-12-02', ate: '2026-12-05' }, dia9), 'personalizado');
 });
 
+test('"Todo o histórico": do primeiro dia com dados até hoje, e reconhecido de volta no seletor', async () => {
+  const { periodoDoSeletor, atalhoComHistorico, ATALHOS_COM_HISTORICO } = await importarDoPainel('nucleo/periodos.js');
+  const dia9 = new Date(2026, 11, 9, 15);
+  assert.deepEqual(ATALHOS_COM_HISTORICO.slice(-2).map(([codigo]) => codigo), ['tudo', 'personalizado']);
+  assert.deepEqual(periodoDoSeletor('tudo', '2024-03-15', dia9), { de: '2024-03-15', ate: '2026-12-09' });
+  assert.deepEqual(periodoDoSeletor('tudo', null, dia9), { de: '2026-12-09', ate: '2026-12-09' });
+  assert.deepEqual(periodoDoSeletor('ontem', '2024-03-15', dia9), { de: '2026-12-08', ate: '2026-12-08' });
+  assert.equal(atalhoComHistorico({ de: '2024-03-15', ate: '2026-12-09' }, '2024-03-15', dia9), 'tudo');
+  assert.equal(atalhoComHistorico({ de: '2026-12-03', ate: '2026-12-09' }, '2024-03-15', dia9), '7');
+  assert.equal(atalhoComHistorico({ de: '2024-03-15', ate: '2026-12-01' }, '2024-03-15', dia9), 'personalizado');
+  // instalação nova: o histórico começa hoje, e o seletor continua mostrando "Hoje"
+  assert.equal(atalhoComHistorico({ de: '2026-12-09', ate: '2026-12-09' }, '2026-12-09', dia9), 'hoje');
+});
+
 test('relatórios: comparação neutra, em palavras, contra ontem, o dia anterior ou o período anterior', async () => {
   const { textoDaComparacao, referenciaDaComparacao } = await importarDoPainel('telas/relatorios/comparacao.js');
   const ontem = referenciaDaComparacao({ de: '2026-12-10', ate: '2026-12-10' }, '2026-12-10');

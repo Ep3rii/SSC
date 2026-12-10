@@ -4,7 +4,7 @@ import { escaparHtml } from '../../../shared/escapar-html.js';
 import { dataIsoLocal } from '../../../shared/formatos-de-data.js';
 import { campoDoEvento } from '../../nucleo/elementos-da-pagina.js';
 import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
-import { ATALHOS_DO_RELATORIO, atalhoDoPeriodo, periodoDoAtalho } from '../../nucleo/periodos.js';
+import { ATALHOS_COM_HISTORICO, atalhoComHistorico, periodoDoSeletor } from '../../nucleo/periodos.js';
 import { renderizar } from '../../nucleo/renderizacao.js';
 import { motivoSemProfissional } from './regras-dos-filtros.js';
 
@@ -52,20 +52,24 @@ export function textoDosFiltros(opcoes) {
 /** Os locais da última barra desenhada: dizem se o escolhido é guichê. @type {(OpcaoDoFiltro & { tipo?: string })[]} */
 let locaisDaBarra = [];
 
-/** @param {OpcoesDosFiltros} opcoes @returns {string} */
-export function barraDeFiltros(opcoes) {
+/**
+ * @param {OpcoesDosFiltros} opcoes
+ * @param {string | null} primeiroDia o dia da senha ou consulta mais antiga: o início de "Todo o histórico"
+ * @returns {string}
+ */
+export function barraDeFiltros(opcoes, primeiroDia) {
   locaisDaBarra = opcoes.locais;
   const periodo = estadoDoPainel.periodoDoRelatorio;
-  const atalho = atalhoDoPeriodo(periodo);
+  const atalho = atalhoComHistorico(periodo, primeiroDia);
   const hoje = dataIsoLocal();
-  const atalhos = [...ATALHOS_DO_RELATORIO, ['personalizado', 'Personalizado']]
+  const atalhos = ATALHOS_COM_HISTORICO
     .map(([valor, texto]) => `<option value="${valor}" ${valor === atalho ? 'selected' : ''}>${texto}</option>`).join('');
   const ativos = filtrosAtivos();
   /** @param {OpcaoDoFiltro[]} lista @returns {[number, string][]} */
   const pares = (lista) => lista.map(({ id, nome }) => [id, nome]);
   return `<section class="cartao barra-do-relatorio" aria-label="Período e filtros do relatório">
       <div class="periodo-do-relatorio">
-        <label>Período <select id="rel-periodo">${atalhos}</select></label>
+        <label>Período <select id="rel-periodo" data-primeiro="${primeiroDia ?? ''}">${atalhos}</select></label>
         <label>De <input type="date" id="rel-de" value="${periodo.de}" max="${hoje}"></label>
         <label>Até <input type="date" id="rel-ate" value="${periodo.ate}" max="${hoje}"></label>
       </div>
@@ -83,9 +87,9 @@ export function barraDeFiltros(opcoes) {
 /** Período escolhido no seletor, nas datas, ou um filtro trocado: redesenha com os números novos. @param {HTMLElement} area @returns {void} */
 export function ligarBarraDeFiltros(area) {
   area.querySelector('#rel-periodo')?.addEventListener('change', (evento) => {
-    const atalho = campoDoEvento(evento.target).value;
-    if (atalho === 'personalizado') return;
-    estadoDoPainel.periodoDoRelatorio = periodoDoAtalho(atalho);
+    const seletorDoPeriodo = /** @type {HTMLSelectElement} */ (evento.target);
+    if (seletorDoPeriodo.value === 'personalizado') return;
+    estadoDoPainel.periodoDoRelatorio = periodoDoSeletor(seletorDoPeriodo.value, seletorDoPeriodo.dataset.primeiro || null);
     renderizar();
   });
   for (const [id, campo] of /** @type {const} */ ([['#rel-de', 'de'], ['#rel-ate', 'ate']])) {

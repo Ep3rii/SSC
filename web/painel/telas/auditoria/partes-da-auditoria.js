@@ -1,7 +1,7 @@
 /** @import { FiltroDaAuditoria, ResultadoDaIntegridade } from '../../tipos-do-painel' */
 import { escaparHtml } from '../../../shared/escapar-html.js';
 import { dataBrasileira, dataIsoLocal } from '../../../shared/formatos-de-data.js';
-import { ATALHOS_DO_RELATORIO, atalhoDoPeriodo } from '../../nucleo/periodos.js';
+import { ATALHOS_COM_HISTORICO, atalhoComHistorico } from '../../nucleo/periodos.js';
 import { ACOES_COM_CONFIGURACOES, ACOES_DE_ALERTA, ROTULO_DA_ACAO, ROTULO_DA_CATEGORIA, ROTULO_DA_CONFIGURACAO } from './rotulos-da-auditoria.js';
 import { comPlural } from '../../../shared/plural.js';
 
@@ -22,20 +22,11 @@ export function faixaDaIntegridade(resultado) {
     </div>`;
 }
 
-/**
- * O atalho que corresponde ao período: os dos Relatórios e "Todo o histórico" (do primeiro registro até hoje).
- * @param {FiltroDaAuditoria} filtro @param {string | null} primeiro @returns {string}
- */
-function atalhoDaAuditoria(filtro, primeiro) {
-  if (primeiro && filtro.de === primeiro && filtro.ate === dataIsoLocal()) return 'tudo';
-  return atalhoDoPeriodo(filtro);
-}
-
 /** @param {FiltroDaAuditoria} filtro @param {string[]} usuarios do período @param {string | null} primeiro o dia do registro mais antigo @returns {string} */
 export function cartaoDosFiltros(filtro, usuarios, primeiro) {
   const hoje = dataIsoLocal();
-  const atalho = atalhoDaAuditoria(filtro, primeiro);
-  const periodos = [...ATALHOS_DO_RELATORIO, ['tudo', 'Todo o histórico'], ['personalizado', 'Personalizado']]
+  const atalho = atalhoComHistorico(filtro, primeiro);
+  const periodos = ATALHOS_COM_HISTORICO
     .map(([valor, texto]) => `<option value="${valor}" ${valor === atalho ? 'selected' : ''}>${texto}</option>`).join('');
   /** @param {string} valor */
   const marcado = (valor) => (filtro.usuario === valor ? 'selected' : '');

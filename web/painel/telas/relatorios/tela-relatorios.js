@@ -95,7 +95,7 @@ export async function desenharRelatorios() {
         <button class="btn secundario" data-acao="relImprimir">Imprimir / PDF</button>
       </div>
     </div>
-    ${barraDeFiltros(opcoes)}
+    ${barraDeFiltros(opcoes, relatorio.primeiro_dia)}
     ${linhaDaComparacao(relatorio)}
     ${gruposDeIndicadores(relatorio, estadoDoPainel.filtrosDoRelatorio)}
     <div class="grade duas largas no-topo">

@@ -454,6 +454,8 @@ export interface RelatorioDoPeriodo {
   /** a data de hoje no servidor, e as senhas aguardando hoje por fila (o resto do período: dias anteriores não encerrados) */
   hoje: string | null;
   aguardando_hoje: { fila: string; total: number }[];
+  /** o dia da senha ou da consulta mais antiga até hoje (início de "Todo o histórico"); null sem dados ou sem "hoje" */
+  primeiro_dia: string | null;
   /** o período anterior do mesmo tamanho, com os mesmos filtros (só na tela) */
   anterior: (IndicadoresDoPeriodo & { de: string; ate: string }) | null;
   porStatus: { fila: string; status: string; total: number }[];

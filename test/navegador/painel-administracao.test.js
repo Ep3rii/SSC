@@ -82,7 +82,8 @@ test('Auditoria › Período: Este ano e Todo o histórico (do primeiro registro
   const primeiro = await pagina.getAttribute('#aud-periodo', 'data-primeiro');
   await painel.escolher('Período', 'Todo o histórico');
   await pagina.waitForFunction((dia) => document.querySelector('#aud-de')?.value === dia, primeiro);
-  assert.equal(await pagina.inputValue('#aud-periodo'), 'tudo');
   assert.equal(await pagina.inputValue('#aud-ate'), hoje);
+  // o histórico do teste começa hoje: o seletor mostra o atalho comum de mesmo período ("Hoje")
+  assert.equal(await pagina.inputValue('#aud-periodo'), primeiro === hoje ? 'hoje' : 'tudo');
   assert.deepEqual(painel.errosDaPagina, []);
 });

@@ -9,7 +9,7 @@ import { renderizar } from '../../nucleo/renderizacao.js';
 import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
 import { consultaDoFiltro, filtroPadraoDaAuditoria, mudarFiltro } from './filtro-da-auditoria.js';
 import { baixarArquivoDaApi } from '../../nucleo/baixar-arquivo.js';
-import { inicioDoPeriodo, periodoDoAtalho } from '../../nucleo/periodos.js';
+import { periodoDoSeletor } from '../../nucleo/periodos.js';
 import { cartaoDosFiltros, faixaDaIntegridade, resumoDaAuditoria, tabelaDaAuditoria } from './partes-da-auditoria.js';
 
 const ESPERA_DA_BUSCA_MS = 400;
@@ -36,7 +36,7 @@ function ligarFiltros() {
     const seletor = /** @type {HTMLSelectElement} */ (evento.target);
     if (seletor.value === 'personalizado') return;
     // "Todo o histórico": do primeiro registro da auditoria até hoje
-    const periodo = seletor.value === 'tudo' ? { de: seletor.dataset.primeiro || inicioDoPeriodo(1), ate: inicioDoPeriodo(1) } : periodoDoAtalho(seletor.value);
+    const periodo = periodoDoSeletor(seletor.value, seletor.dataset.primeiro || null);
     Object.assign(filtroAtual(), { ...periodo, pagina: 1 });
     renderizar();
   });
