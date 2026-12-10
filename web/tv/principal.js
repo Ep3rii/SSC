@@ -6,6 +6,7 @@ import { registrarErroNoConsole } from '../shared/erros-no-console.js';
 import { aplicarMarcaDaClinica } from '../shared/marca-da-clinica.js';
 import { aplicarModo } from '../shared/modo-claro-escuro.js';
 import '../shared/pwa.js';
+import { AvisosNaTv } from './avisos-na-tv.js';
 import { Campainha } from './campainha.js';
 import { ChamadasNaTela } from './chamadas-na-tela.js';
 import { FilaDeAnuncios } from './fila-de-anuncios.js';
@@ -14,6 +15,8 @@ import { VozDaTv } from './voz-da-tv.js';
 
 /** Garante dados atualizados mesmo se algum aviso do servidor se perder. */
 const ATUALIZAR_SEMPRE_MS = 30_000;
+/** Os avisos mudam de um dia para o outro (período); a TV fica ligada dias seguidos. */
+const ATUALIZAR_AVISOS_MS = 5 * 60_000;
 /** Várias mudanças seguidas viram uma única consulta. */
 const AGRUPAR_MUDANCAS_MS = 300;
 
@@ -31,6 +34,13 @@ const campainha = new Campainha({ muda: modoDoSom === 'off' });
 const voz = new VozDaTv({ muda: modoDoSom === 'off', vozLigada: () => configuracao.vozLigada });
 const anuncios = new FilaDeAnuncios({ destaque: elemento('#destaque'), campainha, voz, somDaTv: () => estadoDaTela.configuracao?.som ?? 'padrao' });
 const chamadasNaTela = new ChamadasNaTela({ atual: elemento('#atual'), historico: elemento('#historico') });
+const avisos = new AvisosNaTv({
+  area: elemento('#aviso'),
+  aoMudar: (mostrando) => {
+    elemento('.palco').classList.toggle('com-aviso', mostrando);
+    chamadasNaTela.mostrarComAviso(mostrando);
+  },
+});
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let atualizacaoAgendada;
 
@@ -52,6 +62,15 @@ async function atualizarChamadas() {
     mostrarRodape();
   } catch (erro) {
     registrarErroNoConsole('tv_atualizacao_falhou', erro);
+  }
+}
+
+/** @returns {Promise<void>} */
+async function atualizarAvisos() {
+  try {
+    avisos.definir(await chamarApi(`/tv/avisos${tela ? `?tela=${encodeURIComponent(tela)}` : ''}`));
+  } catch (erro) {
+    registrarErroNoConsole('tv_avisos_falharam', erro);
   }
 }
 
@@ -111,6 +130,7 @@ function ligarTempoReal() {
     elemento('#conexao').classList.add('oculto');
     carregarConfiguracao();
     atualizarChamadas();
+    atualizarAvisos();
   });
   canal.on('disconnect', () => elemento('#conexao').classList.remove('oculto'));
   canal.on('atualizacao', atualizarEmBreve);
@@ -118,10 +138,13 @@ function ligarTempoReal() {
   canal.on('config', () => {
     carregarConfiguracao();
     atualizarChamadas();
+    atualizarAvisos();
   });
   canal.on('chamada', (/** @type {ChamadaNaTv} */ chamada) => {
     atualizarEmBreve();
-    if (anunciaNestaTv(chamada, { filaUnica, tela: estadoDaTela.configuracao })) anuncios.anunciar(chamada);
+    if (!anunciaNestaTv(chamada, { filaUnica, tela: estadoDaTela.configuracao })) return;
+    avisos.registrarChamada();
+    anuncios.anunciar(chamada);
   });
 }
 
@@ -129,5 +152,7 @@ mostrarRelogio();
 setInterval(mostrarRelogio, 1000);
 ligarTempoReal();
 setInterval(atualizarChamadas, ATUALIZAR_SEMPRE_MS);
+setInterval(atualizarAvisos, ATUALIZAR_AVISOS_MS);
+avisos.iniciar();
 if (modoDoSom === 'manual') pedirToqueParaAtivarOSom();
 if (modoDoSom === 'auto') liberarSom();

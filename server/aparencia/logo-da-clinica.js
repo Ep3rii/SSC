@@ -164,4 +164,4 @@ class LogoDaClinica {
   }
 }
 
-module.exports = { LogoDaClinica, TAMANHO_MAXIMO_BYTES, TELAS_COM_LOGO, exigirTelaDoLogo, tipoDoFormato };
+module.exports = { FORMATOS_ACEITOS, LogoDaClinica, TAMANHO_MAXIMO_BYTES, TELAS_COM_LOGO, exigirTelaDoLogo, tipoDoFormato };

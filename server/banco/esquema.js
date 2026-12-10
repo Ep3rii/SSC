@@ -105,6 +105,21 @@ CREATE TABLE IF NOT EXISTS tvs (
   ativa           INTEGER NOT NULL DEFAULT 1
 );
 
+-- avisos que as TVs mostram nos intervalos entre as chamadas (texto ou imagem); tvs = JSON com os ids, ou NULL para todas
+CREATE TABLE IF NOT EXISTS avisos_da_tv (
+  id        INTEGER PRIMARY KEY,
+  tipo      TEXT NOT NULL CHECK (tipo IN ('texto','imagem')),
+  titulo    TEXT,
+  mensagem  TEXT,
+  imagem    TEXT,
+  duracao   INTEGER NOT NULL DEFAULT 10,
+  inicio    TEXT,
+  fim       TEXT,
+  tvs       TEXT,
+  ativo     INTEGER NOT NULL DEFAULT 1,
+  ordem     INTEGER NOT NULL DEFAULT 0
+);
+
 -- aparências salvas (nome, cores, modos e logos), trocadas com um clique; aparencia é JSON (FotografiaDaAparencia)
 CREATE TABLE IF NOT EXISTS perfis_de_aparencia (
   id             INTEGER PRIMARY KEY,

@@ -1,5 +1,5 @@
 // TVs: cada TV cadastrada abre em /tv/?tela=<endereço> e mostra só as chamadas dos seus locais, com o seu som.
-// Sem cadastro, /tv continua mostrando todas as chamadas.
+// Sem cadastro, /tv continua mostrando todas as chamadas. Os avisos das TVs ficam na mesma tela (secao-de-avisos.js).
 /** @import { TvCadastrada } from '../../tipos-do-painel' */
 import { chamarApi } from '../../../shared/cliente-da-api.js';
 import { copiarTexto } from '../../../shared/copiar-texto.js';
@@ -12,6 +12,7 @@ import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
 import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
 import { situacaoDoCadastro } from '../cadastros/situacao-do-cadastro.js';
 import { abrirCadastroDaTv, SONS_DA_TV } from './janela-da-tv.js';
+import { ligarSecaoDeAvisos, secaoDeAvisos } from './secao-de-avisos.js';
 
 /** A última lista recebida: a janela de edição parte dela. @type {TvCadastrada[]} */
 let tvsCadastradas = [];
@@ -64,7 +65,9 @@ export async function desenharTvs() {
     <section class="cartao secao-das-tvs">
       <p class="dica">Abra o endereço da TV no navegador dela. Sem cadastro, <code>http://IP:PORTA/tv</code> mostra todas as chamadas.</p>
       ${tabelaDasTvs()}
-    </section>`;
+    </section>
+    ${secaoDeAvisos()}`;
+  ligarSecaoDeAvisos(tvsCadastradas);
 }
 
 /** @returns {void} */

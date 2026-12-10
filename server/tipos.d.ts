@@ -186,6 +186,26 @@ export interface ConfiguracaoDaTv {
   locais: number[] | null;
 }
 
+/** Aviso das TVs (TVs › Avisos). tvs null = todas; inicio e fim AAAA-MM-DD, opcionais. */
+export interface AvisoDaTv {
+  id: number;
+  tipo: 'texto' | 'imagem';
+  titulo: string | null;
+  mensagem: string | null;
+  /** arquivo em midia-da-tv (hash.formato) */
+  imagem: string | null;
+  /** segundos na tela, de 5 a 60 */
+  duracao: number;
+  inicio: string | null;
+  fim: string | null;
+  tvs: number[] | null;
+  ativo: number;
+  ordem: number;
+}
+export type DadosDoAviso = Omit<AvisoDaTv, 'id' | 'ordem'>;
+/** O que a TV recebe de cada aviso. */
+export type AvisoNaTv = Pick<AvisoDaTv, 'id' | 'tipo' | 'titulo' | 'mensagem' | 'imagem' | 'duracao'>;
+
 /** Um logo guardado: hash curto do conteúdo e formato reconhecido (png, jpeg, webp ou svg). */
 export interface DadosDoLogo {
   versao: string;

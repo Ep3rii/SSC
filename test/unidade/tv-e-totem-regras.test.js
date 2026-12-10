@@ -39,3 +39,18 @@ test('totem: textos da senha e tempo na tela', async () => {
   assert.equal(segundosNaTelaDaSenha(false), 20);
   assert.equal(tituloDoRodape(false), 'Guarde o número da sua senha');
 });
+
+test('avisos na TV: só depois de 20 s sem chamada, e cada um pela sua duração, em revezamento', async () => {
+  const { avisoDoMomento, podeMostrarAvisos, INTERVALO_SEM_CHAMADA_MS } = await import('../../web/tv/regras-dos-avisos.js');
+  assert.equal(INTERVALO_SEM_CHAMADA_MS, 20_000);
+  assert.equal(podeMostrarAvisos({ agora: 100_000, ultimaChamadaEm: 85_000, quantos: 2 }), false, 'chamada há 15 s');
+  assert.equal(podeMostrarAvisos({ agora: 100_000, ultimaChamadaEm: 80_000, quantos: 2 }), true);
+  assert.equal(podeMostrarAvisos({ agora: 100_000, ultimaChamadaEm: 0, quantos: 0 }), false, 'sem avisos');
+  const duracoes = [{ duracao: 10 }, { duracao: 5 }];
+  assert.equal(avisoDoMomento(duracoes, 0), 0);
+  assert.equal(avisoDoMomento(duracoes, 9_999), 0);
+  assert.equal(avisoDoMomento(duracoes, 10_000), 1);
+  assert.equal(avisoDoMomento(duracoes, 14_999), 1);
+  assert.equal(avisoDoMomento(duracoes, 15_000), 0, 'volta ao primeiro');
+  assert.equal(avisoDoMomento(duracoes, 15_000 * 7 + 11_000), 1);
+});

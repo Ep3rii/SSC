@@ -4,6 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { RepositorioDeAgendamentos } = require('../agendamentos/repositorio-de-agendamentos');
 const { AcervoDeLogos } = require('../aparencia/acervo-de-logos');
+const { MidiaDaTv } = require('../avisos-da-tv/midia-da-tv');
+const { RepositorioDeAvisosDaTv } = require('../avisos-da-tv/repositorio-de-avisos-da-tv');
 const { LogoDaClinica } = require('../aparencia/logo-da-clinica');
 const { PerfisDeAparencia } = require('../aparencia/perfis-de-aparencia');
 const { RepositorioDePerfisDeAparencia } = require('../aparencia/repositorio-de-perfis-de-aparencia');
@@ -93,6 +95,8 @@ function comporComponentes(base) {
     servicoDeLogin: new ServicoDeLogin({ limiteDeTentativas, usuarios }),
     tiposDeSenha: new RepositorioDeTiposDeSenha({ banco }),
     tvs: new RepositorioDeTvs({ banco }),
+    avisosDaTv: new RepositorioDeAvisosDaTv({ banco }),
+    midiaDaTv: new MidiaDaTv({ pasta: path.join(ambiente.pastaDeDados, 'midia-da-tv') }),
     vigiaDoIp: new VigiaDoIp({ configuracoes, listarIps: listarIpsDaMaquina, descobrirIpDaRota }),
     verificadorDeAtualizacao: new VerificadorDeAtualizacao({
       buscarUltimaVersao: ambiente.enderecoDeAtualizacao ? criarConsultaAoGitHub(ambiente.enderecoDeAtualizacao, fetch) : null,

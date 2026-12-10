@@ -137,3 +137,27 @@
 .locais-da-tv legend { padding: 0 .3rem; font-weight: 500; }
 .lista-de-locais-da-tv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: .2rem 1rem; padding-left: 1.6rem; }
 .locais-da-tv:has([value="todos"]:checked) .lista-de-locais-da-tv { opacity: .5; }
+
+/* TVs › Avisos: a lista com a miniatura de como cada aviso fica na TV */
+.secao-dos-avisos { display: flex; flex-direction: column; gap: .8rem; margin-top: 1.6rem; }
+.secao-dos-avisos h2 { font-size: 1.05rem; }
+.lista-de-avisos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .8rem; margin: 0; padding: 0; list-style: none; }
+.cartao-aviso { display: flex; flex-direction: column; gap: .6rem; min-width: 0; padding: .8rem; border: 1px solid var(--borda); border-radius: var(--raio-pequeno); background: var(--superficie); }
+.previa-do-aviso {
+  display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 9; overflow: hidden;
+  border: 1px solid var(--borda); border-radius: .5rem; background: var(--fundo);
+}
+.previa-do-aviso img { width: 100%; height: 100%; object-fit: contain; }
+.previa-texto { display: flex; flex-direction: column; gap: .3rem; padding: .6rem; text-align: center; overflow-wrap: anywhere; }
+.previa-texto strong { color: var(--texto-forte); font-size: .95rem; line-height: 1.2; }
+.previa-texto span { color: var(--cinza); font-size: .75rem; line-height: 1.3; }
+.dados-do-aviso { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
+.dados-do-aviso strong { overflow-wrap: anywhere; }
+.cartao-aviso .acoes { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: auto; }
+.imagem-do-aviso { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; }
+.imagem-do-aviso .previa-do-aviso { width: min(100%, 22rem); }
+.periodo-do-aviso { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .6rem; }
+label:has([name="com_periodo"]:not(:checked)) + .periodo-do-aviso { display: none; }
+.locais-da-tv:has([value="todas"]:checked) .lista-de-locais-da-tv { opacity: .5; }
+/* o "Abrir" da lista de TVs é um link com cara de botão */
+.secao-das-tvs a.btn { text-decoration: none; }

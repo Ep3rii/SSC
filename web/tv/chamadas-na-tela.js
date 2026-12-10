@@ -46,14 +46,27 @@ export class ChamadasNaTela {
     this.historico = historico;
     /** @type {string | null} */
     this.chaveDaAtual = null;
+    /** @type {ChamadaNaTv[]} */
+    this.ultimas = [];
+    /** com um aviso no lugar da chamada atual, ela vai para o topo da lista lateral */
+    this.comAviso = false;
   }
 
   /** @param {ChamadaNaTv[]} chamadas da mais recente para a mais antiga @returns {void} */
-  desenhar([atual, ...anteriores]) {
+  desenhar(chamadas) {
+    this.ultimas = chamadas;
+    const [atual, ...anteriores] = chamadas;
     if (atual) this.desenharAtual(atual);
     else this.desenharEspera();
-    this.historico.innerHTML = anteriores.slice(0, CHAMADAS_NO_HISTORICO).map(itemDoHistorico).join('');
+    this.historico.innerHTML = (this.comAviso ? chamadas : anteriores).slice(0, CHAMADAS_NO_HISTORICO).map(itemDoHistorico).join('');
     limitarHistorico(this.historico);
+  }
+
+  /** @param {boolean} comAviso @returns {void} */
+  mostrarComAviso(comAviso) {
+    if (comAviso === this.comAviso) return;
+    this.comAviso = comAviso;
+    this.desenhar(this.ultimas);
   }
 
   /** @param {ChamadaNaTv} chamada @returns {void} */

@@ -153,6 +153,21 @@ export interface TvCadastrada {
   ativa: number;
 }
 
+/** TVs › Avisos (GET /api/avisos-da-tv). Mesmo formato de AvisoDaTv em server/tipos.d.ts. */
+export interface AvisoDaTv {
+  id: number;
+  tipo: 'texto' | 'imagem';
+  titulo: string | null;
+  mensagem: string | null;
+  imagem: string | null;
+  duracao: number;
+  inicio: string | null;
+  fim: string | null;
+  tvs: number[] | null;
+  ativo: number;
+  ordem: number;
+}
+
 /** Configurações › Perfis de aparência. Mesmo formato de ResumoDoPerfilDeAparencia em server/tipos.d.ts. */
 export interface ResumoDoPerfilDeAparencia {
   id: number;
