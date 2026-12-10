@@ -1,0 +1,44 @@
+# Página do SSC no GitHub Pages (https://ep3rii.github.io/SSC/): a pasta site/ com o logo e a fonte da marca.
+name: Página
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "web/shared/marca/**"
+      - "web/shared/fontes/**"
+      - ".github/workflows/pagina.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# uma publicação por vez; a mais nova não interrompe a que já está no ar
+concurrency:
+  group: pagina
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.publicacao.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Montar a página
+        run: |
+          mkdir -p _site
+          cp -r site/. _site/
+          cp -r web/shared/marca _site/marca
+          cp -r web/shared/fontes _site/fontes
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - id: publicacao
+        uses: actions/deploy-pages@v4

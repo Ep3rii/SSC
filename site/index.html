@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SSC — Sistema de Senhas de Consultórios/Clínicas</title>
+  <meta name="description" content="Totem, TV de chamadas com voz e painel de atendimento para clínicas e consultórios. Funciona na rede da clínica, sem internet e sem mensalidade pelo programa.">
+  <meta property="og:title" content="SSC — Sistema de Senhas de Consultórios/Clínicas">
+  <meta property="og:description" content="Totem, TV de chamadas com voz e painel de atendimento para clínicas e consultórios.">
+  <meta property="og:image" content="https://ep3rii.github.io/SSC/imagens/previa-social.png">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0B2A4A">
+  <link rel="icon" href="marca/ssc-simbolo-cor.svg" type="image/svg+xml">
+  <link rel="preload" href="fontes/poppins-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="topo">
+    <a class="marca" href="./" aria-label="SSC, início"><img src="marca/ssc-logo-horizontal-cor.svg" alt="SSC" width="132" height="40"></a>
+    <nav aria-label="Seções">
+      <a href="#como-funciona">Como funciona</a>
+      <a href="#painel">Painel</a>
+      <a href="#instalacao">Instalação</a>
+      <a class="botao pequeno" href="https://github.com/Ep3rii/SSC/releases/latest">Baixar</a>
+    </nav>
+  </header>
+
+  <main id="conteudo">
+    <section class="abertura">
+      <div class="abertura-texto">
+        <h1>Senha chamada, paciente avisado.</h1>
+        <p class="lead">O SSC organiza a fila da clínica: o paciente retira a senha no totem, a recepção chama pelo painel e a TV da sala de espera mostra e fala quem é a vez.</p>
+        <p>Roda num computador da própria clínica. Não depende de internet, e os dados dos pacientes não saem de lá.</p>
+        <div class="acoes">
+          <a class="botao" href="https://github.com/Ep3rii/SSC/releases/latest">Baixar a versão mais recente</a>
+          <a class="botao secundario" href="#como-funciona">Ver como funciona</a>
+        </div>
+        <p class="nota">Instalador para Windows 10 e 11 e para Linux (x64 e ARM). Instala sem internet.</p>
+      </div>
+
+      <figure class="tv" aria-label="Exemplo da TV de chamadas">
+        <div class="tv-tela" aria-hidden="true">
+          <div class="tv-topo"><span>Clínica Exemplo</span><span class="tv-hora">09:42</span></div>
+          <div class="chamadas">
+            <div class="chamada"><span class="rotulo">Senha</span><strong>P002</strong><span class="destino">Guichê 1</span></div>
+            <div class="chamada"><span class="rotulo">Senha</span><strong>C001</strong><span class="paciente">Maria S.</span><span class="destino">Consultório 2</span></div>
+            <div class="chamada"><span class="rotulo">Senha</span><strong>N014</strong><span class="destino">Guichê 2</span></div>
+          </div>
+          <div class="tv-rodape">Fique atento à TV. Mantenha sua senha em mãos.</div>
+        </div>
+        <figcaption>Na TV, o nome aparece abreviado, como pede a LGPD. A chamada também é falada em português.</figcaption>
+      </figure>
+    </section>
+
+    <section id="como-funciona" class="secao">
+      <h2>Um computador da clínica, três telas</h2>
+      <p class="intro">O SSC é instalado uma vez, num PC que fica ligado durante o expediente. Os outros aparelhos só abrem o endereço no navegador.</p>
+      <ol class="passos">
+        <li>
+          <img src="imagens/totem.png" alt="Totem com os botões Atendimento Normal, Preferencial e Exames" width="1080" height="1920" loading="lazy" decoding="async">
+          <h3>O paciente retira a senha</h3>
+          <p>No totem, em tela de toque, com os tipos de senha que a clínica cadastrou. A senha sai na impressora térmica.</p>
+        </li>
+        <li>
+          <img src="imagens/painel.png" alt="Painel de atendimento com a senha P002 chamada e a fila de espera" width="1440" height="900" loading="lazy" decoding="async">
+          <h3>A recepção chama</h3>
+          <p>No painel, com um clique: chamar a próxima, rechamar, marcar ausente ou encaminhar ao consultório. Preferenciais vêm primeiro.</p>
+        </li>
+        <li>
+          <img src="imagens/tv.png" alt="TV de chamadas mostrando a senha C001, Maria S., Consultório 2" width="1600" height="900" loading="lazy" decoding="async">
+          <h3>A TV anuncia</h3>
+          <p>Com campainha e voz. Entre as chamadas, a TV mostra os avisos e as campanhas da clínica.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section id="painel" class="secao">
+      <h2>O painel do dia a dia</h2>
+
+      <div class="mostra">
+        <div class="mostra-texto">
+          <h3>Agenda por profissional</h3>
+          <p>Consultas por dia e por profissional, cada um com o seu horário de atendimento. O check-in gera a senha do consultório.</p>
+          <ul>
+            <li>Consultas que se repetem toda semana</li>
+            <li>Feriados e dias sem atendimento</li>
+            <li>Horários bloqueados e lista de espera</li>
+          </ul>
+        </div>
+        <img src="imagens/agenda.png" alt="Agenda com o calendário do mês e as consultas do dia de dois profissionais" width="1440" height="900" loading="lazy" decoding="async">
+      </div>
+
+      <div class="mostra invertida">
+        <div class="mostra-texto">
+          <h3>Relatórios que respondem perguntas</h3>
+          <p>Quanto tempo as pessoas esperaram, quantas foram atendidas e quantas faltaram, por dia, tipo de senha, profissional, consultório e atendente.</p>
+          <ul>
+            <li>De hoje até todo o histórico, com comparação ao período anterior</li>
+            <li>Planilha do Excel, dados em CSV e PDF com o cabeçalho da clínica</li>
+            <li>Sem nome de paciente nos números</li>
+          </ul>
+        </div>
+        <img src="imagens/relatorios.png" alt="Relatórios dos últimos 30 dias com tempo médio de espera, senhas emitidas e atendimentos concluídos" width="1440" height="900" loading="lazy" decoding="async">
+      </div>
+
+      <div class="mostra">
+        <div class="mostra-texto">
+          <h3>Claro ou escuro</h3>
+          <p>Cada pessoa escolhe o modo do seu painel. O escuro é gerado a partir das cores da clínica, com contraste garantido.</p>
+        </div>
+        <img src="imagens/painel-escuro.png" alt="O painel de atendimento no modo escuro" width="1440" height="900" loading="lazy" decoding="async">
+      </div>
+    </section>
+
+    <section class="secao identidade">
+      <h2>Com a cara da clínica</h2>
+      <p class="intro">Logo, nome e três cores, escolhidos na instalação ou depois no painel. O SSC aparece só numa assinatura discreta.</p>
+      <div class="par">
+        <img src="imagens/tv-personalizada.png" alt="TV de chamadas com o logo e as cores de uma clínica fictícia" width="1600" height="900" loading="lazy" decoding="async">
+        <img src="imagens/inicio-personalizado.png" alt="Página inicial do SSC com o logo da clínica e os atalhos para o painel, a TV e o totem" width="1440" height="900" loading="lazy" decoding="async">
+      </div>
+    </section>
+
+    <section class="secao recursos">
+      <h2>O que mais vem junto</h2>
+      <dl>
+        <div><dt>Várias TVs</dt><dd>Cada TV mostra só as chamadas dos seus guichês e consultórios, por exemplo uma no térreo e outra no andar de cima.</dd></div>
+        <div><dt>Acompanhar pelo celular</dt><dd>Opcional: a senha impressa traz um QR code, e o paciente vê no celular quantas pessoas estão na frente.</dd></div>
+        <div><dt>Backups</dt><dd>Todos os dias, automáticos, com cópia para um pen drive ou uma pasta da rede. Restaurar é pelo painel.</dd></div>
+        <div><dt>Perfis de acesso</dt><dd>Administrador, gerente e atendente, cada um vendo só o que usa. A tela de entrada bloqueia depois de tentativas erradas.</dd></div>
+        <div><dt>Auditoria</dt><dd>Quem entrou, quem mudou o quê e quando, com verificação de que o registro não foi alterado.</dd></div>
+        <div><dt>LGPD</dt><dd>Os nomes dos pacientes são apagados depois do prazo que a clínica definir (o padrão é 1 ano). Os relatórios continuam valendo.</dd></div>
+        <div><dt>Qualquer tela</dt><dd>Painel de 1280×600 a 2K, TV deitada ou em pé, totem de tablets a monitores 4K. Também instala como aplicativo.</dd></div>
+        <div><dt>Atualizações</dt><dd>O painel avisa quando sai uma versão nova. Atualizar é rodar o instalador; os dados ficam.</dd></div>
+      </dl>
+    </section>
+
+    <section id="instalacao" class="secao instalacao">
+      <h2>Instalação</h2>
+      <ol class="etapas">
+        <li><strong>Baixe o instalador</strong> do seu sistema na <a href="https://github.com/Ep3rii/SSC/releases/latest">página da versão mais recente</a>. Ele já traz tudo e pode ir num pen drive.</li>
+        <li><strong>Instale no computador que será o servidor.</strong> No Windows, são dois cliques e Avançar. No Linux, um comando.</li>
+        <li><strong>Abra o endereço nos outros aparelhos.</strong> O instalador mostra no final o endereço e a senha inicial do administrador.</li>
+      </ol>
+      <div class="tabela">
+        <table>
+          <caption>Instaladores</caption>
+          <thead><tr><th scope="col">Sistema</th><th scope="col">Arquivo</th><th scope="col">Como instalar</th></tr></thead>
+          <tbody>
+            <tr><td>Windows 10 ou 11 (64 bits)</td><td><code>SSC-Instalador-Windows.exe</code></td><td>Dois cliques e Avançar</td></tr>
+            <tr><td>Linux, PC comum (64 bits)</td><td><code>SSC-Linux-x64.run</code></td><td><code>sudo sh SSC-Linux-x64.run</code></td></tr>
+            <tr><td>Linux ARM, como o Raspberry Pi 4 ou 5</td><td><code>SSC-Linux-arm64.run</code></td><td><code>sudo sh SSC-Linux-arm64.run</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="nota">Detalhes de rede, portas, HTTPS e IP fixo estão no <a href="https://github.com/Ep3rii/SSC#instalação">guia de instalação</a>.</p>
+    </section>
+
+    <section class="secao licenca">
+      <h2>Licença e suporte</h2>
+      <p>O SSC é um programa proprietário, licenciado por clínica ou unidade, conforme os <a href="https://github.com/Ep3rii/SSC/blob/main/TERMOS-DE-LICENCA.md">Termos de Licença de Uso</a>. O código está visível no GitHub, mas isso não dá licença de uso.</p>
+      <p>Manutenção e suporte são contratados à parte. Para conversar sobre licença ou suporte, fale com <a href="https://github.com/Ep3rii">@Ep3rii no GitHub</a>.</p>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <img src="marca/ssc-logo-horizontal-negativo.svg" alt="SSC" width="110" height="34">
+    <p>Sistema de Senhas de Consultórios/Clínicas. © 2026 Euzébio Pereira da Silva Filho.</p>
+    <p><a href="https://github.com/Ep3rii/SSC/blob/main/docs/SEGURANCA.md">Segurança</a> <a href="https://github.com/Ep3rii/SSC/blob/main/docs/PRIVACIDADE-LGPD.md">Privacidade (LGPD)</a> <a href="https://github.com/Ep3rii/SSC">Código no GitHub</a></p>
+  </footer>
+</body>
+</html>

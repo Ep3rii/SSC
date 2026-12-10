@@ -10,6 +10,7 @@
     "start": "node --disable-warning=ExperimentalWarning server/index.js",
     "dev": "node --disable-warning=ExperimentalWarning --watch server/index.js",
     "empacotar": "node scripts/empacotar.mjs",
+    "capturar-telas": "node --disable-warning=ExperimentalWarning scripts/apresentacao/capturar-telas.mjs",
     "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=4 \"test/**/*.test.js\"",
     "lint": "eslint .",
     "tipos": "tsc && tsc -p tsconfig.web.json && tsc -p tsconfig.sw.json && tsc -p tsconfig.scripts.json",

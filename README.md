@@ -11,60 +11,71 @@
 
 # SSC — Sistema de Senhas de Consultórios/Clínicas
 
-Sistema de senhas para clínicas e consultórios, com **três telas** servidas por **um único servidor** na rede local: o **totem** emite a senha, a **TV** chama com voz e o **painel** organiza o atendimento e a agenda. Funciona sem internet, sem banco de dados externo e sem mensalidade, e os dados dos pacientes ficam só no computador da clínica.
+**Senha chamada, paciente avisado.** O paciente retira a senha no **totem**, a recepção chama pelo **painel** e a **TV** da sala de espera mostra e fala quem é a vez. Tudo roda num computador da própria clínica: sem internet, sem banco de dados externo, e os dados dos pacientes não saem de lá.
 
-**[⬇ Baixar a versão mais recente](https://github.com/Ep3rii/SSC/releases/latest)** · [Instalação](#instalação) · [Como funciona](#como-funciona) · [Segurança](docs/SEGURANCA.md) · [Privacidade (LGPD)](docs/PRIVACIDADE-LGPD.md)
+**[⬇ Baixar a versão mais recente](https://github.com/Ep3rii/SSC/releases/latest)** · [Página do SSC](https://ep3rii.github.io/SSC/) · [Instalação](#instalação) · [Como funciona](#como-funciona) · [Segurança](docs/SEGURANCA.md) · [Privacidade (LGPD)](docs/PRIVACIDADE-LGPD.md)
 
 <p align="center">
-  <img src=".github/imagens/painel.png" alt="Painel: atendimento no guichê, com a senha chamada e a fila de espera" width="100%">
+  <img src="site/imagens/painel.png" alt="Painel de atendimento: a senha P002 chamada no Guichê 1, a fila de espera e as consultas de hoje" width="100%">
 </p>
 
 <table>
   <tr>
-    <td width="62%"><img src=".github/imagens/tv.png" alt="TV de chamadas: senha C001, Maria S., Consultório 2"></td>
-    <td width="38%" rowspan="2"><img src=".github/imagens/totem.png" alt="Totem: botões Atendimento Normal, Preferencial e Exames"></td>
+    <td width="36%" rowspan="2"><img src="site/imagens/totem.png" alt="Totem com os botões Atendimento Normal, Preferencial e Exames"></td>
+    <td width="64%"><img src="site/imagens/tv.png" alt="TV de chamadas: senha C001, Maria S., Consultório 2"></td>
   </tr>
   <tr>
-    <td><img src=".github/imagens/tv-personalizada.png" alt="A mesma TV com o logo, o nome e a paleta Vinho de uma clínica"></td>
+    <td><img src="site/imagens/tv-personalizada.png" alt="A mesma TV com o logo e as cores de uma clínica"></td>
   </tr>
   <tr>
-    <td colspan="2"><img src=".github/imagens/inicio-personalizado.png" alt="Página inicial com o logo e o nome da clínica e os ícones nas cores dela"></td>
-  </tr>
-  <tr>
-    <td colspan="2"><img src=".github/imagens/painel-escuro.png" alt="O mesmo painel no modo escuro"></td>
-  </tr>
-  <tr>
-    <td colspan="2"><img src=".github/imagens/perfis-de-aparencia.png" alt="Perfis de aparência: Campanha de vacinação, Dia a dia (ativo) e Plantão noturno, cada um com o seu logo, cores e modos"></td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center"><sub>Painel do guichê · TV de chamadas (com a identidade do SSC e com o logo, o nome e as três cores da clínica) · Totem com os tipos de senha cadastrados · Página inicial com a marca da clínica · Painel no modo escuro · Perfis de aparência trocados com um clique</sub></td>
+    <td colspan="2" align="center"><sub>O paciente retira a senha no totem · a TV chama com voz, com a identidade do SSC ou com o logo e as cores da clínica</sub></td>
   </tr>
 </table>
 
 ## Destaques
 
-**Atendimento**
+### Atendimento
 
-- **Tipos de senha** cadastrados pela clínica (Normal, Preferencial, Exames…), cada um com a sua letra; preferenciais são chamados primeiro.
-- **TV com voz** em português, campainha e nome do paciente abreviado ("Maria S.") para respeitar a LGPD.
-- **Várias TVs:** cada TV cadastrada mostra e anuncia só as chamadas dos seus guichês e consultórios (por exemplo, uma no térreo e outra no 2º andar), com o seu som.
-- **Acompanhar pelo celular (opcional):** a senha do totem traz um QR code; o paciente abre no celular e vê quantas pessoas estão na frente e quando é a vez dele, sem nome de paciente na tela. Funciona com o celular na mesma rede do servidor e vem desligado (*Configurações › Totem*).
-- **Avisos e imagens na TV:** campanhas, horários e recados aparecem nos intervalos entre as chamadas, com período e TVs escolhidos. Uma chamada sempre interrompe o aviso.
-- **Agenda por profissional**, com check-in que gera a senha do consultório.
-- **Relatórios por período** (hoje, 7 ou 30 dias, mês, ou datas livres até 1 ano): espera e atendimento médios por dia, tipo de senha, profissional e consultório, com exportação em planilha do Excel (uma aba por tabela), dados em CSV para importar em outro sistema (uma linha por senha, sem nome de paciente) e impressão ou PDF.
+- **Tipos de senha** cadastrados pela clínica (Normal, Preferencial, Exames…), cada um com a sua letra e a sua ordem no totem; preferenciais são chamados primeiro.
+- **TV com voz** em português, campainha e nome do paciente abreviado ("Maria S."), como pede a LGPD. Entre as chamadas, a TV mostra os **avisos e as campanhas** da clínica.
+- **Várias TVs:** cada uma mostra e anuncia só as chamadas dos seus guichês e consultórios (uma no térreo e outra no 2º andar, por exemplo).
+- **Acompanhar pelo celular (opcional):** a senha impressa traz um QR code, e o paciente vê quantas pessoas estão na frente, sem nome de paciente na tela.
 
-**Identidade da clínica**
+### Agenda
 
-- **Logo, nome e três cores** (primária, secundária e terciária), escolhidos na instalação ou depois no painel. Cada tela (painel, TV, totem, página inicial e senha impressa) pode ter um logo e um nome próprios, ou ficar sem nome. O SSC aparece só numa assinatura discreta.
-- **Modo claro e escuro:** no painel, cada pessoa escolhe Claro, Escuro ou Automático (segue o Windows); a TV e o totem seguem o modo definido em Configurações. O escuro é gerado a partir das cores da clínica, com contraste garantido.
-- **Perfis de aparência:** salve a aparência de agora (nomes, cores, modos e logos) com um nome, como "Dia a dia" ou "Campanha de vacinação", e troque de uma para outra com um clique. Um perfil fica ativo por vez, e o painel avisa quando a aparência mudou desde que ele foi aplicado.
+<img src="site/imagens/agenda.png" alt="Agenda com o calendário do mês e as consultas do dia de dois profissionais" width="100%">
+
+- **Consultas por profissional**, cada um com o seu horário de atendimento, e **check-in** que gera a senha do consultório.
+- **Consultas que se repetem**, **feriados e dias sem atendimento**, **horários bloqueados** e **lista de espera**.
+
+### Relatórios
+
+<img src="site/imagens/relatorios.png" alt="Relatórios dos últimos 30 dias: tempo médio de espera, pessoas aguardando, senhas emitidas e atendimentos concluídos" width="100%">
+
+- Espera e atendimento médios, senhas emitidas, ausentes e faltas, **por dia, tipo de senha, profissional, consultório e atendente**.
+- Períodos de hoje até **todo o histórico**, filtros por fila, tipo, local, atendente e profissional, e comparação com o período anterior.
+- Exportação em **planilha do Excel**, **dados em CSV** (sem nome de paciente) e **PDF** com o cabeçalho da clínica.
+
+### Identidade da clínica
+
+<table>
+  <tr>
+    <td width="50%"><img src="site/imagens/painel-escuro.png" alt="O painel de atendimento no modo escuro"></td>
+    <td width="50%"><img src="site/imagens/inicio-personalizado.png" alt="Página inicial com o logo da clínica e os atalhos para o painel, a TV e o totem"></td>
+  </tr>
+</table>
+
+- **Logo, nome e três cores** (primária, secundária e terciária), escolhidos na instalação ou depois no painel. Cada tela pode ter logo e nome próprios; o SSC aparece só numa assinatura discreta.
+- **Modo claro e escuro:** cada pessoa escolhe o do seu painel; a TV e o totem seguem o definido em Configurações. O escuro é gerado a partir das cores da clínica, com contraste garantido.
+- **Perfis de aparência:** salve a aparência de agora com um nome ("Dia a dia", "Campanha de vacinação") e troque com um clique.
 - **Qualquer tela:** painel de 1280×600 a 2K, TV deitada ou em pé, totem de tablets pequenos a monitores 4K.
 
-**Instalação e cuidado com os dados**
+### Instalação e cuidado com os dados
 
-- **Instalador offline** para Windows e Linux, que já traz tudo o que precisa e atualiza sem perder os dados.
-- **Backups pelo painel:** fazer na hora, baixar, enviar e restaurar, com cópia de segurança antes de cada restauração.
-- **Aviso de versão nova:** o administrador vê no painel quando sai uma atualização, com as novidades e o instalador certo para o servidor (a consulta ao GitHub é anônima e pode ser desligada).
+- **Instalador offline** para Windows e Linux, que já traz tudo, atualiza sem perder os dados e tem a opção de **instalação limpa** (desmarcada por padrão).
+- **Backups** automáticos diários, com cópia para um pen drive ou uma pasta da rede, e restauração pelo painel.
+- **Cadastros:** inativos sem histórico podem ser excluídos; os com histórico são arquivados, e os relatórios continuam completos.
+- **Aviso de versão nova** no painel do administrador (a consulta ao GitHub é anônima e pode ser desligada).
 - **Seguro por padrão:** HTTPS automático, senhas fortes, bloqueio por inatividade, perfis de acesso e auditoria com verificação de integridade.
 
 ## As três telas
@@ -314,6 +325,8 @@ O log (uma linha JSON por evento) mostra os endereços da rede local e o arquivo
 | SSL.com eSigner, DigiCert ONE, Azure Key Vault, Google Cloud KMS, AWS KMS | `SSC_ASSINATURA_TIPO` (`ESIGNER`, `DIGICERTONE`, `AZUREKEYVAULT`, `GOOGLECLOUD`, `AWS`), `SSC_ASSINATURA_KEYSTORE`, `SSC_ASSINATURA_ALIAS`, `SSC_ASSINATURA_SENHA` e, se o serviço pedir, `SSC_ASSINATURA_CERTFILE` (conforme a [documentação do jsign](https://ebourg.github.io/jsign/)) |
 
 Opcional: `SSC_ASSINATURA_TIMESTAMP` (padrão: `http://timestamp.digicert.com`). As senhas e tokens só passam pelo ambiente, nunca por arquivos ou pela linha de comando. Sem essas variáveis, o instalador sai sem assinatura.
+
+**Imagens de apresentação** (README e [página do SSC](https://ep3rii.github.io/SSC/)): `npm run capturar-telas` sobe um servidor de teste com uma clínica fictícia, abre as telas no Chrome instalado e grava as imagens em `site/imagens`. Rode a cada versão que mude o visual. A página fica em `site/` e é publicada no GitHub Pages pelo workflow `.github/workflows/pagina.yml` a cada envio que mude `site/`.
 
 Anexe os pacotes ao release da versão no GitHub: eles ficam disponíveis em [Releases](https://github.com/Ep3rii/SSC/releases). O `install.sh` também funciona sozinho, baixando tudo da internet: `curl -fsSL https://raw.githubusercontent.com/Ep3rii/SSC/main/install.sh | sudo bash`.
 

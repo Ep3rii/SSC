@@ -108,16 +108,19 @@ test('relatórios: comparação neutra, em palavras, contra ontem, o dia anterio
   assert.equal(textoDaComparacao(12, 5, {}, ontem), '7 a mais que ontem');
   assert.equal(textoDaComparacao(1, 4, {}, ontem), '3 a menos que ontem');
   assert.equal(textoDaComparacao(5, 5, {}, ontem), 'Mesmo número de ontem');
-  assert.equal(textoDaComparacao(15, 20, { formato: 'minutos', curto: 'Espera' }, ontem), 'Espera 5 min menor que ontem');
-  assert.equal(textoDaComparacao(21.5, 20, { formato: 'minutos', curto: 'Atendimento' }, ontem), 'Atendimento 1 min 30 s maior que ontem');
+  assert.equal(textoDaComparacao(15, 20, { formato: 'minutos', curto: 'Espera' }, ontem), 'Espera 5\u00a0min menor que ontem');
+  assert.equal(textoDaComparacao(21.5, 20, { formato: 'minutos', curto: 'Atendimento' }, ontem), 'Atendimento 1\u00a0min 30\u00a0s maior que ontem');
   assert.equal(textoDaComparacao(20, 20, { formato: 'minutos', curto: 'Espera' }, ontem), 'Mesmo tempo de ontem');
   assert.equal(textoDaComparacao(12, 15, { formato: 'porcento' }, ontem), '3 pontos a menos que ontem');
   assert.equal(textoDaComparacao(5, null, {}, ontem), 'Sem dados anteriores');
   assert.equal(textoDaComparacao(null, 5, {}, ontem), 'Sem dados anteriores');
 });
 
-test('relatórios: tempos por extenso', async () => {
-  const { formatarTempo } = await importarDoPainel('telas/relatorios/tempos.js');
+test('relatórios: tempos por extenso, sem separar o número da unidade numa quebra de linha', async () => {
+  const { formatarTempo: comEspacoFixo } = await importarDoPainel('telas/relatorios/tempos.js');
+  assert.equal(comEspacoFixo(26.5), '26\u00a0min 30\u00a0s');
+  /** @param {number} minutos */
+  const formatarTempo = (minutos) => comEspacoFixo(minutos).replaceAll('\u00a0', ' ');
   assert.equal(formatarTempo(58.1), '58 min 6 s');
   assert.equal(formatarTempo(12), '12 min');
   assert.equal(formatarTempo(0.75), '45 s');
