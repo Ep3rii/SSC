@@ -3,8 +3,10 @@ const { test } = require('node:test');
 
 test('TV: opções da URL, ordem das chamadas e texto falado', async () => {
   const { lerOpcoesDaTv, chamadasEmOrdem, textoDoAnuncio, codigoFalado, dataNaTv, mensagemDoRodape } = await import('../../web/tv/regras-da-tv.js');
-  assert.deepEqual(lerOpcoesDaTv(new URLSearchParams('fila=consultorio&som=auto')), { filaUnica: 'consultorio', modoDoSom: 'auto' });
-  assert.deepEqual(lerOpcoesDaTv(new URLSearchParams('fila=x&som=y')), { filaUnica: null, modoDoSom: 'manual' });
+  assert.deepEqual(lerOpcoesDaTv(new URLSearchParams('fila=consultorio&som=auto')), { filaUnica: 'consultorio', modoDoSom: 'auto', tela: null });
+  assert.deepEqual(lerOpcoesDaTv(new URLSearchParams('fila=x&som=y')), { filaUnica: null, modoDoSom: 'manual', tela: null });
+  assert.equal(lerOpcoesDaTv(new URLSearchParams('tela=tv-da-recepcao')).tela, 'tv-da-recepcao');
+  assert.equal(lerOpcoesDaTv(new URLSearchParams('tela=../x')).tela, null, 'só letras minúsculas, números e hífens');
   const chamada = (id, fila, chamadaEm) => ({ id, fila, chamada_em: chamadaEm });
   const filas = { recepcao: [chamada(1, 'recepcao', '2026-12-04 10:00:05')], consultorio: [chamada(2, 'consultorio', '2026-12-04 10:00:05'), chamada(3, 'consultorio', '2026-12-04 09:00:00')] };
   assert.deepEqual(chamadasEmOrdem(filas, null).map(({ id }) => id), [2, 1, 3]);
@@ -14,6 +16,18 @@ test('TV: opções da URL, ordem das chamadas e texto falado', async () => {
   assert.equal(textoDoAnuncio({ fila: 'recepcao', primeiro_nome: null, codigo: 'P001', local: null }), 'Senha P, 1.');
   assert.equal(dataNaTv(new Date(2026, 11, 4)), 'sex, 04 dez');
   assert.equal(mensagemDoRodape(true, 'off'), 'Fique atento à TV');
+  assert.equal(mensagemDoRodape(true, 'manual', 'campainha'), 'Fique atento à TV', 'TV cadastrada só com campainha não promete voz');
+  assert.equal(mensagemDoRodape(true, 'manual', 'padrao'), 'Fique atento à TV e ao chamado por voz');
+});
+
+test('TV cadastrada: anuncia só as chamadas dos seus locais e da fila escolhida', async () => {
+  const { anunciaNestaTv } = await import('../../web/tv/regras-da-tv.js');
+  const doGuiche1 = { fila: 'recepcao', local_id: 1 };
+  assert.equal(anunciaNestaTv(doGuiche1, { filaUnica: null, tela: null }), true, 'sem TV cadastrada: todas');
+  assert.equal(anunciaNestaTv(doGuiche1, { filaUnica: null, tela: { locais: null } }), true, 'TV com todos os locais');
+  assert.equal(anunciaNestaTv(doGuiche1, { filaUnica: null, tela: { locais: [2, 3] } }), false);
+  assert.equal(anunciaNestaTv(doGuiche1, { filaUnica: null, tela: { locais: [1] } }), true);
+  assert.equal(anunciaNestaTv(doGuiche1, { filaUnica: 'consultorio', tela: { locais: [1] } }), false, 'a fila da URL também vale');
 });
 
 test('totem: textos da senha e tempo na tela', async () => {

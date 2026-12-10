@@ -4,6 +4,7 @@ export const ROTULO_DA_ACAO = {
   login_falhou: 'Tentativa de login falhou', login_bloqueado: 'Login bloqueado (muitas tentativas)',
   senha_trocada: 'Trocou a própria senha', usuario_criado: 'Criou usuário', usuario_alterado: 'Alterou usuário',
   config_alterada: 'Alterou configurações', local_criado: 'Criou local', local_alterado: 'Alterou local',
+  tv_criada: 'Cadastrou TV', tv_alterada: 'Alterou TV',
   profissional_criado: 'Criou profissional', profissional_alterado: 'Alterou profissional',
   tipo_de_senha_criado: 'Criou tipo de senha', tipo_de_senha_alterado: 'Alterou tipo de senha',
   logo_alterado: 'Alterou o logo da clínica', personalizacao_da_instalacao: 'Aparência escolhida na instalação',

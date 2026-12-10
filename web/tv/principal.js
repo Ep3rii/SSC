@@ -1,6 +1,6 @@
 // TV: mostra e anuncia as chamadas da recepção (totem) e dos consultórios (painel).
 // Opções de URL em regras-da-tv.js (lerOpcoesDaTv).
-/** @import { ChamadaNaTv, ChamadasDasFilas } from './regras-da-tv.js' */
+/** @import { ChamadaNaTv, ChamadasDasFilas, ConfiguracaoDaTv } from './regras-da-tv.js' */
 import { chamarApi } from '../shared/cliente-da-api.js';
 import { registrarErroNoConsole } from '../shared/erros-no-console.js';
 import { aplicarMarcaDaClinica } from '../shared/marca-da-clinica.js';
@@ -9,7 +9,7 @@ import '../shared/pwa.js';
 import { Campainha } from './campainha.js';
 import { ChamadasNaTela } from './chamadas-na-tela.js';
 import { FilaDeAnuncios } from './fila-de-anuncios.js';
-import { chamadasEmOrdem, dataNaTv, lerOpcoesDaTv, mensagemDoRodape } from './regras-da-tv.js';
+import { anunciaNestaTv, chamadasEmOrdem, dataNaTv, lerOpcoesDaTv, mensagemDoRodape } from './regras-da-tv.js';
 import { VozDaTv } from './voz-da-tv.js';
 
 /** Garante dados atualizados mesmo se algum aviso do servidor se perder. */
@@ -20,11 +20,16 @@ const AGRUPAR_MUDANCAS_MS = 300;
 /** @param {string} seletor @returns {HTMLElement} */
 const elemento = (seletor) => /** @type {HTMLElement} */ (document.querySelector(seletor));
 
-const { filaUnica, modoDoSom } = lerOpcoesDaTv(new URLSearchParams(location.search));
+const { filaUnica, modoDoSom, tela } = lerOpcoesDaTv(new URLSearchParams(location.search));
 const configuracao = { vozLigada: true, carregada: false };
+/**
+ * A TV cadastrada (?tela=), como o servidor a devolve em /api/tv; configuracao null = todas as chamadas.
+ * @type {{ configuracao: ConfiguracaoDaTv | null, desconhecida: boolean }}
+ */
+const estadoDaTela = { configuracao: null, desconhecida: false };
 const campainha = new Campainha({ muda: modoDoSom === 'off' });
 const voz = new VozDaTv({ muda: modoDoSom === 'off', vozLigada: () => configuracao.vozLigada });
-const anuncios = new FilaDeAnuncios({ destaque: elemento('#destaque'), campainha, voz });
+const anuncios = new FilaDeAnuncios({ destaque: elemento('#destaque'), campainha, voz, somDaTv: () => estadoDaTela.configuracao?.som ?? 'padrao' });
 const chamadasNaTela = new ChamadasNaTela({ atual: elemento('#atual'), historico: elemento('#historico') });
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let atualizacaoAgendada;
@@ -40,11 +45,20 @@ function mostrarRelogio() {
 async function atualizarChamadas() {
   try {
     /** @type {ChamadasDasFilas} */
-    const chamadas = await chamarApi('/tv');
+    const chamadas = await chamarApi(`/tv${tela ? `?tela=${encodeURIComponent(tela)}` : ''}`);
+    estadoDaTela.configuracao = chamadas.tela ?? null;
+    estadoDaTela.desconhecida = Boolean(chamadas.tela_desconhecida);
     chamadasNaTela.desenhar(chamadasEmOrdem(chamadas, filaUnica));
+    mostrarRodape();
   } catch (erro) {
     registrarErroNoConsole('tv_atualizacao_falhou', erro);
   }
+}
+
+/** A mensagem depende da voz (Configurações) e do som da TV cadastrada. @returns {void} */
+function mostrarRodape() {
+  elemento('#mensagem-rodape').textContent = mensagemDoRodape(configuracao.vozLigada, modoDoSom, estadoDaTela.configuracao?.som);
+  elemento('#aviso-da-tela').classList.toggle('oculto', !estadoDaTela.desconhecida);
 }
 
 /** @returns {void} */
@@ -64,7 +78,7 @@ async function carregarConfiguracao() {
     configuracao.carregada = true;
     configuracao.vozLigada = publica.tv_voz;
     elemento('#nome-clinica').textContent = publica.nomes?.tv ?? publica.nome_clinica;
-    elemento('#mensagem-rodape').textContent = mensagemDoRodape(publica.tv_voz, modoDoSom);
+    mostrarRodape();
     document.title = `${publica.nomes?.tv || publica.nome_clinica} - TV`;
   } catch (erro) {
     registrarErroNoConsole('tv_configuracao_falhou', erro);
@@ -100,10 +114,14 @@ function ligarTempoReal() {
   });
   canal.on('disconnect', () => elemento('#conexao').classList.remove('oculto'));
   canal.on('atualizacao', atualizarEmBreve);
-  canal.on('config', carregarConfiguracao);
+  // o cadastro da TV também chega pelo aviso de configuração: recarrega as chamadas com a configuração nova
+  canal.on('config', () => {
+    carregarConfiguracao();
+    atualizarChamadas();
+  });
   canal.on('chamada', (/** @type {ChamadaNaTv} */ chamada) => {
     atualizarEmBreve();
-    if (!filaUnica || chamada.fila === filaUnica) anuncios.anunciar(chamada);
+    if (anunciaNestaTv(chamada, { filaUnica, tela: estadoDaTela.configuracao })) anuncios.anunciar(chamada);
   });
 }
 

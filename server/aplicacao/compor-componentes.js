@@ -36,6 +36,7 @@ const { VigiaDoIp } = require('../rede/vigia-do-ip');
 const { RepositorioDeSenhas } = require('../senhas/repositorio-de-senhas');
 const { RepositorioDeTiposDeSenha } = require('../tipos-de-senha/repositorio-de-tipos-de-senha');
 const { ServicoDeSenhas } = require('../senhas/servico-de-senhas');
+const { RepositorioDeTvs } = require('../tvs/repositorio-de-tvs');
 const { RepositorioDeUsuarios } = require('../usuarios/repositorio-de-usuarios');
 
 /** @typedef {{ ambiente: Ambiente, banco: BancoDeDados, logger: Logger, notificador: NotificadorDasTelas, relogio: Relogio }} Base */
@@ -91,6 +92,7 @@ function comporComponentes(base) {
     servicoDeCheckin: new ServicoDeCheckin({ agendamentos, profissionais, servicoDeSenhas }),
     servicoDeLogin: new ServicoDeLogin({ limiteDeTentativas, usuarios }),
     tiposDeSenha: new RepositorioDeTiposDeSenha({ banco }),
+    tvs: new RepositorioDeTvs({ banco }),
     vigiaDoIp: new VigiaDoIp({ configuracoes, listarIps: listarIpsDaMaquina, descobrirIpDaRota }),
     verificadorDeAtualizacao: new VerificadorDeAtualizacao({
       buscarUltimaVersao: ambiente.enderecoDeAtualizacao ? criarConsultaAoGitHub(ambiente.enderecoDeAtualizacao, fetch) : null,

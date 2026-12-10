@@ -142,6 +142,17 @@ export interface ItemDeBackup {
   tamanho: number;
 }
 
+/** Cadastros › TVs (GET /api/tvs). Mesmo formato de TvCadastrada em server/tipos.d.ts. */
+export interface TvCadastrada {
+  id: number;
+  nome: string;
+  endereco: string;
+  locais: number[] | null;
+  som: 'padrao' | 'campainha' | 'mudo';
+  mostrar_avisos: number;
+  ativa: number;
+}
+
 /** Configurações › Perfis de aparência. Mesmo formato de ResumoDoPerfilDeAparencia em server/tipos.d.ts. */
 export interface ResumoDoPerfilDeAparencia {
   id: number;

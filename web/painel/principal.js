@@ -30,6 +30,7 @@ import { atualizarCronometro } from './telas/atendimento/cronometro.js';
 import { iniciarFechamentoDoMenuDeLocal } from './telas/atendimento/seletor-de-local.js';
 import { registrarAcoesDaAuditoria } from './telas/auditoria/tela-auditoria.js';
 import { registrarAcoesDeLocais } from './telas/cadastros/tela-locais.js';
+import { registrarAcoesDeTvs } from './telas/tvs/tela-tvs.js';
 import { registrarAcoesDeProfissionais } from './telas/cadastros/tela-profissionais.js';
 import { registrarAcoesDeTiposDeSenha } from './telas/cadastros/tela-tipos-de-senha.js';
 import { registrarAcoesDeUsuarios } from './telas/cadastros/tela-usuarios.js';
@@ -60,7 +61,7 @@ function registrarAcoesGerais() {
       await mostrarAvisoDeRede(telaBloqueada());
     }),
   });
-  [registrarAcoesDoAtendimento, registrarAcoesDaAgenda, registrarAcoesDeEmissao, registrarAcoesDosRelatorios, registrarAcoesDeLocais,
+  [registrarAcoesDoAtendimento, registrarAcoesDaAgenda, registrarAcoesDeEmissao, registrarAcoesDosRelatorios, registrarAcoesDeLocais, registrarAcoesDeTvs,
     registrarAcoesDeProfissionais, registrarAcoesDeTiposDeSenha, registrarAcoesDeUsuarios, registrarAcoesDaAuditoria, registrarAcoesDoAvisoDeAtualizacao,
   ].forEach((registrar) => registrar());
 }

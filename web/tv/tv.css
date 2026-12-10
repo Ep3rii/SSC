@@ -167,6 +167,8 @@ body { display: flex; flex-direction: column; }
 .chamada-atual.vazio .simbolo { width: auto; height: calc(14 * var(--u)); max-width: 40vw; }
 .com-logo-da-clinica .ativar-som .logo-som { height: calc(14 * var(--u)); max-width: 60vw; }
 .rodape .assinatura-ssc { margin-left: auto; font-size: calc(1.4 * var(--u)); }
+/* ?tela= de uma TV que não está (mais) nos cadastros: mostra todas as chamadas e avisa, discretamente */
+.rodape .aviso-da-tela { padding: .15em .7em; border-radius: 999px; background: var(--alerta-claro); color: var(--alerta-na-tela); font-size: calc(1.3 * var(--u)); }
 
 /* TV em pé (retrato): a chamada atual em cima e as últimas chamadas numa linha embaixo */
 @media (orientation: portrait) {

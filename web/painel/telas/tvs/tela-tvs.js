@@ -1,0 +1,79 @@
+// TVs: cada TV cadastrada abre em /tv/?tela=<endereço> e mostra só as chamadas dos seus locais, com o seu som.
+// Sem cadastro, /tv continua mostrando todas as chamadas.
+/** @import { TvCadastrada } from '../../tipos-do-painel' */
+import { chamarApi } from '../../../shared/cliente-da-api.js';
+import { copiarTexto } from '../../../shared/copiar-texto.js';
+import { mostrarAviso } from '../../../shared/avisos-na-tela.js';
+import { escaparHtml } from '../../../shared/escapar-html.js';
+import { registrarAcoes } from '../../nucleo/acoes-de-clique.js';
+import { carregarLocais } from '../../nucleo/cadastros-carregados.js';
+import { areaDeConteudo } from '../../nucleo/elementos-da-pagina.js';
+import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
+import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
+import { situacaoDoCadastro } from '../cadastros/situacao-do-cadastro.js';
+import { abrirCadastroDaTv, SONS_DA_TV } from './janela-da-tv.js';
+
+/** A última lista recebida: a janela de edição parte dela. @type {TvCadastrada[]} */
+let tvsCadastradas = [];
+
+/** @param {string} endereco @returns {string} */
+const enderecoCompleto = (endereco) => `${location.origin}/tv/?tela=${endereco}`;
+
+/** @param {number[] | null} locais @returns {string} */
+function nomesDosLocais(locais) {
+  if (!locais) return 'Todos';
+  return locais.map((id) => estadoDoPainel.locais.find((local) => local.id === id)?.nome ?? `local ${id}`).join(', ');
+}
+
+/** @param {TvCadastrada} tv @returns {string} */
+const linhaDaTv = (tv) => `
+          <tr>
+            <td data-rotulo="Nome"><strong>${escaparHtml(tv.nome)}</strong></td>
+            <td data-rotulo="Endereço"><code class="endereco-da-tv">/tv/?tela=${escaparHtml(tv.endereco)}</code></td>
+            <td data-rotulo="Locais">${escaparHtml(nomesDosLocais(tv.locais))}</td>
+            <td data-rotulo="Som">${SONS_DA_TV.find(([valor]) => valor === tv.som)?.[1].split(' (')[0] ?? ''}</td>
+            <td data-rotulo="Situação">${situacaoDoCadastro(tv.ativa)}</td>
+            <td class="celula-acoes"><div class="acoes">
+              <button class="btn pequeno secundario" data-acao="copiarEnderecoDaTv" data-endereco="${escaparHtml(tv.endereco)}">Copiar endereço</button>
+              <a class="btn pequeno secundario" href="/tv/?tela=${encodeURIComponent(tv.endereco)}" target="_blank" rel="noopener">Abrir</a>
+              <button class="btn pequeno secundario" data-acao="editarTv" data-id="${tv.id}">Editar</button>
+            </div></td>
+          </tr>`;
+
+/** @returns {string} */
+function tabelaDasTvs() {
+  if (!tvsCadastradas.length) {
+    return '<p class="dica">Nenhuma TV cadastrada: <code>/tv</code> mostra as chamadas de todos os guichês e consultórios.</p>';
+  }
+  return `
+      <div class="tabela-rolagem"><table class="tabela em-cartoes">
+        <thead><tr><th>Nome</th><th>Endereço</th><th>Locais</th><th>Som</th><th>Situação</th><th></th></tr></thead>
+        <tbody>${tvsCadastradas.map(linhaDaTv).join('')}</tbody>
+      </table></div>`;
+}
+
+/** @returns {Promise<void>} */
+export async function desenharTvs() {
+  const [tvs] = await Promise.all([chamarApi('/tvs'), carregarLocais()]);
+  tvsCadastradas = /** @type {TvCadastrada[]} */ (tvs);
+  areaDeConteudo().innerHTML = `
+    <div class="cabecalho">
+      <div><h1>TVs</h1><div class="subtitulo">Cada TV pode mostrar só as chamadas de alguns guichês e consultórios, com o seu som</div></div>
+      <div class="ferramentas"><button class="btn" data-acao="editarTv">+ Nova TV</button></div>
+    </div>
+    <section class="cartao secao-das-tvs">
+      <p class="dica">Abra o endereço da TV no navegador dela. Sem cadastro, <code>http://IP:PORTA/tv</code> mostra todas as chamadas.</p>
+      ${tabelaDasTvs()}
+    </section>`;
+}
+
+/** @returns {void} */
+export function registrarAcoesDeTvs() {
+  registrarAcoes({
+    editarTv: ({ id }) => abrirCadastroDaTv(tvsCadastradas.find((tv) => tv.id === Number(id)) ?? null),
+    copiarEnderecoDaTv: ({ endereco = '' }) => executarComTratamento(async () => {
+      const copiou = await copiarTexto(enderecoCompleto(endereco));
+      mostrarAviso(copiou ? 'Endereço copiado.' : `Não foi possível copiar: ${enderecoCompleto(endereco)}`, copiou ? 'ok' : 'erro');
+    }),
+  });
+}

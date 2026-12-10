@@ -20,6 +20,7 @@ const { criarRotasDeSenhas } = require('../senhas/rotas-de-senhas');
 const { criarRotasDoSobre } = require('../sobre/rotas-do-sobre');
 const { criarRotasPublicas } = require('../telas-publicas/rotas-publicas');
 const { criarRotasDeTiposDeSenha } = require('../tipos-de-senha/rotas-de-tipos-de-senha');
+const { criarRotasDeTvs } = require('../tvs/rotas-de-tvs');
 const { criarRotasDeUsuarios } = require('../usuarios/rotas-de-usuarios');
 const { aplicarCabecalhosDeSeguranca } = require('./cabecalhos-de-seguranca');
 const { RAIZ_DO_PROJETO } = require('./ler-ambiente');
@@ -29,7 +30,7 @@ const CRIADORES_DE_ROTAS = [
   criarRotasPublicas, criarRotasDeCertificado, criarRotasDeAutenticacao, criarRotasDeLocais, criarRotasDeProfissionais, criarRotasDeSenhas,
   criarRotasDeAgendamentos, criarRotasDeUsuarios, criarRotasDeRelatorios, criarRotasDeConfiguracoes, criarRotasDeEncerramentoDoDia,
   criarRotasDeAuditoria, criarRotasDeRede, criarRotasDeTiposDeSenha, criarRotasDeAparencia, criarRotasDeBackup,
-  criarRotasDeAtualizacao, criarRotasDePerfisDeAparencia, criarRotasDoSobre,
+  criarRotasDeAtualizacao, criarRotasDePerfisDeAparencia, criarRotasDoSobre, criarRotasDeTvs,
 ];
 
 /** @param {Express} aplicacaoWeb @param {Componentes} componentes @returns {void} */

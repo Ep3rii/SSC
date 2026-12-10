@@ -130,3 +130,10 @@
 .logo-do-sobre { width: min(100%, 18rem); margin-bottom: .4rem; }
 .documentos-do-sobre { display: flex; flex-direction: column; gap: .3rem; margin: .3rem 0 0; padding-left: 1.2rem; }
 .documentos-do-sobre a { color: var(--azul-na-tela); }
+
+/* TVs: endereço legível e a escolha dos locais na janela de cadastro */
+.endereco-da-tv { font-size: .85rem; overflow-wrap: anywhere; }
+.locais-da-tv { display: flex; flex-direction: column; gap: .35rem; margin: 0; padding: .8rem 1rem; border: 1px solid var(--borda); border-radius: var(--raio-pequeno); }
+.locais-da-tv legend { padding: 0 .3rem; font-weight: 500; }
+.lista-de-locais-da-tv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: .2rem 1rem; padding-left: 1.6rem; }
+.locais-da-tv:has([value="todos"]:checked) .lista-de-locais-da-tv { opacity: .5; }

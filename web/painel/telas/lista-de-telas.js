@@ -10,6 +10,7 @@ import { desenharConfiguracoes } from './configuracoes/tela-configuracoes.js';
 import { desenharEmitir } from './emitir/tela-emitir.js';
 import { desenharRelatorios } from './relatorios/tela-relatorios.js';
 import { desenharSenhasDoDia } from './senhas-do-dia/tela-senhas-do-dia.js';
+import { desenharTvs } from './tvs/tela-tvs.js';
 
 /** Ordem do menu; os grupos viram separadores. Nível: 1 atendente, 2 gerente, 3 administrador. @type {(TelaDoPainel | GrupoDoMenu)[]} */
 export const ITENS_DO_MENU = [
@@ -23,6 +24,7 @@ export const ITENS_DO_MENU = [
   { id: 'profissionais', nome: 'Profissionais', nivel: 2, desenhar: desenharProfissionais },
   { id: 'locais', nome: 'Guichês e consultórios', nivel: 2, desenhar: desenharLocais },
   { id: 'tipos', nome: 'Tipos de senha', nivel: 2, desenhar: desenharTiposDeSenha },
+  { id: 'tvs', nome: 'TVs', nivel: 2, desenhar: desenharTvs },
   { id: 'usuarios', nome: 'Usuários', nivel: 2, desenhar: desenharUsuarios },
   { grupo: 'Sistema', nivel: 3 },
   { id: 'config', nome: 'Configurações', nivel: 3, desenhar: desenharConfiguracoes },

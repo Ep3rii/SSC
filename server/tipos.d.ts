@@ -163,6 +163,29 @@ export interface Configuracoes {
   perfil_ativo: string;
 }
 
+/** Som de uma TV: o das Configurações (campainha e voz), só a campainha, ou nenhum. */
+export type SomDaTv = 'padrao' | 'campainha' | 'mudo';
+
+/** TV cadastrada (Cadastros › TVs). locais null = todos os guichês e consultórios. */
+export interface TvCadastrada {
+  id: number;
+  nome: string;
+  endereco: string;
+  locais: number[] | null;
+  som: SomDaTv;
+  mostrar_avisos: number;
+  ativa: number;
+}
+export type DadosDaTv = Omit<TvCadastrada, 'id' | 'endereco'> & { endereco: string | null };
+
+/** O que a própria TV recebe da sua configuração, em /api/tv?tela=. */
+export interface ConfiguracaoDaTv {
+  nome: string;
+  som: SomDaTv;
+  mostrar_avisos: boolean;
+  locais: number[] | null;
+}
+
 /** Um logo guardado: hash curto do conteúdo e formato reconhecido (png, jpeg, webp ou svg). */
 export interface DadosDoLogo {
   versao: string;

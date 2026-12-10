@@ -28,6 +28,8 @@ function chamadaParaTv(senha, { tv_nome_formato: formato }) {
     paciente: paciente && nomeNoFormato(paciente, formato),
     primeiro_nome: paciente && paciente.trim().split(/\s+/)[0],
     local: senha.local_nome,
+    // as TVs cadastradas filtram as chamadas pelos seus locais
+    local_id: senha.local_id ?? null,
     profissional: senha.local_tipo === 'consultorio' ? (senha.agenda_profissional || senha.consultorio_profissional) : null,
     chamada_em: senha.chamada_em,
     vezes_chamada: senha.vezes_chamada,

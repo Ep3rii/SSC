@@ -93,6 +93,18 @@ CREATE TABLE IF NOT EXISTS config (
   valor TEXT
 );
 
+-- TVs cadastradas: cada uma abre em /tv/?tela=<endereco> e mostra só as chamadas dos seus locais
+-- (locais = JSON com os ids, ou NULL para todos)
+CREATE TABLE IF NOT EXISTS tvs (
+  id              INTEGER PRIMARY KEY,
+  nome            TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  endereco        TEXT NOT NULL UNIQUE,
+  locais          TEXT,
+  som             TEXT NOT NULL DEFAULT 'padrao' CHECK (som IN ('padrao','campainha','mudo')),
+  mostrar_avisos  INTEGER NOT NULL DEFAULT 1,
+  ativa           INTEGER NOT NULL DEFAULT 1
+);
+
 -- aparências salvas (nome, cores, modos e logos), trocadas com um clique; aparencia é JSON (FotografiaDaAparencia)
 CREATE TABLE IF NOT EXISTS perfis_de_aparencia (
   id             INTEGER PRIMARY KEY,

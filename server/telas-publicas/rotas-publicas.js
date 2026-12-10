@@ -49,16 +49,24 @@ function criarRotaDeConfiguracaoPublica({ configuracoes, httpsDaClinica, ambient
 }
 
 /** @param {Componentes} componentes @returns {TipoRouter} */
-function criarRotasDaTvEDoTotem({ configuracoes, relogio, senhas, servicoDeSenhas, tiposDeSenha }) {
+function criarRotasDaTvEDoTotem({ configuracoes, relogio, senhas, servicoDeSenhas, tiposDeSenha, tvs }) {
   const rotas = Router();
   /** @type {Map<string, number>} */
   const ultimaEmissaoPorIp = new Map();
 
+  // ?tela=<endereço>: a TV cadastrada recebe só as chamadas dos seus locais e a própria configuração;
+  // não achada (ou inativa), mostra todas e avisa, para nunca ficar em branco
   rotas.get('/api/tv', (requisicao, resposta) => {
     const salvas = configuracoes.ler();
+    const enderecoPedido = typeof requisicao.query.tela === 'string' ? requisicao.query.tela.slice(0, 60) : '';
+    const tv = enderecoPedido ? tvs.ativaPeloEndereco(enderecoPedido) : null;
     /** @param {Fila} fila @returns {object[]} */
-    const ultimas = (fila) => senhas.ultimasChamadas(fila).map((senha) => chamadaParaTv(senha, salvas));
-    resposta.json({ recepcao: ultimas('recepcao'), consultorio: ultimas('consultorio') });
+    const ultimas = (fila) => senhas.ultimasChamadas(fila, tv?.locais ?? null).map((senha) => chamadaParaTv(senha, salvas));
+    resposta.json({
+      recepcao: ultimas('recepcao'), consultorio: ultimas('consultorio'),
+      tela: tv && { nome: tv.nome, som: tv.som, mostrar_avisos: Boolean(tv.mostrar_avisos), locais: tv.locais },
+      tela_desconhecida: Boolean(enderecoPedido) && !tv,
+    });
   });
 
   rotas.post('/api/totem/senha', (requisicao, resposta) => {

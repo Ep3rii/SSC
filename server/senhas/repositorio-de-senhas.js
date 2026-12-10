@@ -39,11 +39,16 @@ class RepositorioDeSenhas {
     return this.banco.buscarTodos(`${CONSULTA_COM_NOMES} WHERE ${condicoes.join(' AND ')} ORDER BY s.prioridade DESC, s.id`, ...parametros);
   }
 
-  /** @param {Fila} fila @returns {Senha[]} */
-  ultimasChamadas(fila) {
+  /**
+   * O filtro de locais vai no banco: a TV de um andar continua com o histórico cheio.
+   * @param {Fila} fila @param {number[] | null} [locaisIds] só desses locais (a TV cadastrada); null = todos
+   * @returns {Senha[]}
+   */
+  ultimasChamadas(fila, locaisIds = null) {
+    const soDosLocais = locaisIds ? `AND s.local_id IN (${locaisIds.map(() => '?').join(', ')})` : '';
     return this.banco.buscarTodos(`${CONSULTA_COM_NOMES}
-      WHERE s.data = ? AND s.fila = ? AND s.chamada_em IS NOT NULL AND s.status <> 'cancelada'
-      ORDER BY s.chamada_em DESC, s.id DESC LIMIT ?`, this.hoje(), fila, CHAMADAS_NA_TV);
+      WHERE s.data = ? AND s.fila = ? AND s.chamada_em IS NOT NULL AND s.status <> 'cancelada' ${soDosLocais}
+      ORDER BY s.chamada_em DESC, s.id DESC LIMIT ?`, this.hoje(), fila, ...(locaisIds ?? []), CHAMADAS_NA_TV);
   }
 
   /** @param {NovaSenha} nova @param {string} prefixo letra do tipo da senha, ou C no consultório @returns {Senha} */
