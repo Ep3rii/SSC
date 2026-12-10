@@ -161,3 +161,10 @@ label:has([name="com_periodo"]:not(:checked)) + .periodo-do-aviso { display: non
 .locais-da-tv:has([value="todas"]:checked) .lista-de-locais-da-tv { opacity: .5; }
 /* o "Abrir" da lista de TVs é um link com cara de botão */
 .secao-das-tvs a.btn { text-decoration: none; }
+
+/* Configurações › Totem: os campos do QR só aparecem com a opção ligada */
+.campos-do-qr { display: flex; flex-direction: column; gap: .6rem; padding-left: 1.6rem; }
+label:has([name="totem_qr"]:not(:checked)) + .campos-do-qr { display: none; }
+.qr-da-tv { display: flex; flex-direction: column; align-items: center; gap: .7rem; text-align: center; }
+.qr-da-tv img { width: min(100%, 16rem); border-radius: .5rem; background: #fff; }
+.qr-da-tv code { overflow-wrap: anywhere; }

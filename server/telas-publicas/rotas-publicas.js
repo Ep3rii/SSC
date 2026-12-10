@@ -5,6 +5,7 @@ const { Router } = require('express');
 const { corpoDaRequisicao } = require('../comum/campos-da-requisicao');
 const { ErroHttp } = require('../comum/erro-http');
 const { TELAS_COM_LOGO } = require('../aparencia/logo-da-clinica');
+const { linkDeAcompanhamento } = require('../acompanhamento/link-de-acompanhamento');
 const { chamadaParaTv } = require('../senhas/chamada-para-tv');
 const { tipoParaOTotem, tipoPedidoParaARecepcao } = require('../tipos-de-senha/tipo-pedido-para-a-recepcao');
 
@@ -49,7 +50,7 @@ function criarRotaDeConfiguracaoPublica({ configuracoes, httpsDaClinica, ambient
 }
 
 /** @param {Componentes} componentes @returns {TipoRouter} */
-function criarRotasDaTvEDoTotem({ configuracoes, relogio, senhas, servicoDeSenhas, tiposDeSenha, tvs }) {
+function criarRotasDaTvEDoTotem({ ambiente, configuracoes, descobrirIpDoServidor, relogio, senhas, servicoDeSenhas, tiposDeSenha, tvs }) {
   const rotas = Router();
   /** @type {Map<string, number>} */
   const ultimaEmissaoPorIp = new Map();
@@ -69,16 +70,19 @@ function criarRotasDaTvEDoTotem({ configuracoes, relogio, senhas, servicoDeSenha
     });
   });
 
-  rotas.post('/api/totem/senha', (requisicao, resposta) => {
+  rotas.post('/api/totem/senha', async (requisicao, resposta) => {
     const ip = requisicao.ip ?? '';
     const agora = relogio().getTime();
     if (agora - (ultimaEmissaoPorIp.get(ip) ?? 0) < INTERVALO_DO_TOTEM_MS) throw new ErroHttp(429, 'Aguarde um instante.');
     ultimaEmissaoPorIp.set(ip, agora);
     const tipo = tipoPedidoParaARecepcao(corpoDaRequisicao(requisicao), tiposDeSenha);
     const senha = servicoDeSenhas.emitir({ fila: 'recepcao', origem: 'totem', tipo });
+    const salvas = configuracoes.ler();
+    const ipDoServidor = salvas.totem_qr === '1' && !salvas.endereco_celular ? await descobrirIpDoServidor() : null;
     resposta.json({
       codigo: senha.codigo, prioridade: senha.prioridade, tipo_nome: senha.tipo_nome, tipo_cor: senha.tipo_cor,
       criada_em: senha.criada_em, a_frente: senhas.contarAFrente(senha),
+      acompanhar: linkDeAcompanhamento(senha, salvas, { ip: ipDoServidor, porta: ambiente.porta }),
     });
   });
 

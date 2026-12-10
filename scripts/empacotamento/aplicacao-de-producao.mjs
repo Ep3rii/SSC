@@ -2,9 +2,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { executarNpm, executarTar } from './comandos-externos.mjs';
+import { licencaSemArquivo } from './licenca-sem-arquivo.mjs';
 
 /** @typedef {import('./tipos-do-empacotamento.mjs').ContextoDoEmpacotamento} ContextoDoEmpacotamento */
-/** @typedef {{ name: string, version: string, license?: string, homepage?: string }} PacoteDoNpm */
+/** @typedef {{ name: string, version: string, license?: string, homepage?: string, main?: string }} PacoteDoNpm */
 
 const ITENS_DA_APLICACAO = ['server', 'web', 'package.json', 'package-lock.json', 'README.md', 'LICENSE', 'TERMOS-DE-LICENCA.md', 'SECURITY.md', 'docs'];
 const SEPARADOR_DE_LICENCAS = '-'.repeat(100);
@@ -28,7 +29,7 @@ function pacotesInstalados(modulos) {
 /** @param {string} pasta @param {PacoteDoNpm} pacote @returns {string} */
 function blocoDoPacote(pasta, pacote) {
   const site = pacote.homepage ? `\n${pacote.homepage}` : '';
-  return `${pacote.name} ${pacote.version} — licença ${pacote.license || 'ver texto'}${site}\n\n${textoDaLicenca(pasta) || `Licença: ${pacote.license}`}`;
+  return `${pacote.name} ${pacote.version} — licença ${pacote.license || 'ver texto'}${site}\n\n${textoDaLicenca(pasta) || licencaSemArquivo(pasta, pacote)}`;
 }
 
 /**

@@ -7,6 +7,7 @@ import { aplicarModo } from '../shared/modo-claro-escuro.js';
 import '../shared/pwa.js';
 import { mostrarRelogio } from '../shared/relogio-na-tela.js';
 import { imprimirSenha } from './impressao-da-senha.js';
+import { svgSeguro } from './qr-da-senha.js';
 import { desenharOpcoesDoTotem, pedidoDoBotao } from './opcoes-do-totem.js';
 import { elementoDoTotem, TelaDoTotem } from './tela-do-totem.js';
 import { pessoasAFrente, segundosNaTelaDaSenha, tipoDoAtendimento, tituloDoRodape } from './textos-do-totem.js';
@@ -43,6 +44,16 @@ async function carregarConfiguracao() {
   }
 }
 
+/** @import { AcompanhamentoDaSenha } from './qr-da-senha.js' */
+
+/** O QR fica na tela junto com a senha; sem ele (desligado ou erro), some. @param {AcompanhamentoDaSenha | null | undefined} acompanhar @returns {void} */
+function mostrarQrDaSenha(acompanhar) {
+  const svg = acompanhar ? svgSeguro(acompanhar.qr_svg) : '';
+  elementoDoTotem('#senha-qr').classList.toggle('oculto', !svg);
+  elementoDoTotem('#senha-qr-imagem').innerHTML = svg;
+  elementoDoTotem('#senha-qr-wifi').textContent = acompanhar?.wifi ? ` · Wi-Fi: ${acompanhar.wifi}` : '';
+}
+
 /** @param {{ rotulo: string, codigo: string, tipo: string, classeDoTipo: string, informacao: string, cor?: string | null }} textos @returns {void} */
 function mostrarResultado({ rotulo, codigo, tipo, classeDoTipo, informacao, cor }) {
   elementoDoTotem('#senha-rotulo').textContent = rotulo;
@@ -59,6 +70,7 @@ function mostrarResultado({ rotulo, codigo, tipo, classeDoTipo, informacao, cor 
 function mostrarErro(erro) {
   elementoDoTotem('#resultado').classList.add('erro');
   const informacao = erro instanceof Error ? erro.message : '';
+  mostrarQrDaSenha(null);
   mostrarResultado({ rotulo: 'NÃO FOI POSSÍVEL GERAR A SENHA', codigo: '', tipo: 'Por favor, procure a recepção.', classeDoTipo: 'erro', informacao });
   tela.voltarEm(SEGUNDOS_NA_TELA_DE_ERRO);
 }
@@ -67,14 +79,18 @@ function mostrarErro(erro) {
 async function emitirSenha(botao) {
   tela.bloquearOpcoes(botao);
   try {
-    /** @type {{ codigo: string, prioridade: number, tipo_nome: string | null, tipo_cor: string | null, a_frente: number }} */
+    /**
+     * @type {{ codigo: string, prioridade: number, tipo_nome: string | null, tipo_cor: string | null, a_frente: number,
+     *   acompanhar?: AcompanhamentoDaSenha | null }}
+     */
     const senha = await chamarApi('/totem/senha', { metodo: 'POST', corpo: pedidoDoBotao(botao) });
     mostrarResultado({
       rotulo: 'SUA SENHA', codigo: senha.codigo, tipo: tipoDoAtendimento(senha),
       classeDoTipo: senha.prioridade ? 'preferencial' : 'normal', informacao: pessoasAFrente(senha.a_frente), cor: senha.tipo_cor,
     });
+    mostrarQrDaSenha(senha.acompanhar);
     if (configuracao.comImpressao) setTimeout(() => imprimirSenha(senha, configuracao.nomeDaClinica), ATRASO_DA_IMPRESSAO_MS);
-    tela.voltarEm(segundosNaTelaDaSenha(configuracao.comImpressao));
+    tela.voltarEm(segundosNaTelaDaSenha(configuracao.comImpressao, Boolean(senha.acompanhar)));
   } catch (erro) {
     mostrarErro(erro);
   }

@@ -15,9 +15,9 @@ import { ligarSecaoDePerfisDeAparencia, secaoDePerfisDeAparencia } from './secao
 
 const CAMPOS_DE_VALOR = [
   'nome_clinica', 'nome_painel', 'nome_tv', 'nome_totem', 'nome_inicio', 'nome_impressao',
-  'tv_nome_formato', 'tv_tema', 'totem_tema', 'totem_mensagem', 'agenda_inicio', 'agenda_fim', 'agenda_intervalo', 'retencao_dias', 'inatividade_min',
+  'tv_nome_formato', 'tv_tema', 'totem_tema', 'totem_mensagem', 'endereco_celular', 'wifi_paciente', 'agenda_inicio', 'agenda_fim', 'agenda_intervalo', 'retencao_dias', 'inatividade_min',
 ];
-const CAIXAS_DE_MARCAR = ['tv_voz', 'totem_impressao'];
+const CAIXAS_DE_MARCAR = ['tv_voz', 'totem_impressao', 'totem_qr'];
 
 /** O servidor guarda as caixas de marcar como '1' e '0'. @param {HTMLFormElement} formulario @returns {Record<string, string>} */
 function lerConfiguracoes(formulario) {

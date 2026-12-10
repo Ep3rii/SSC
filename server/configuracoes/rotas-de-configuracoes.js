@@ -2,6 +2,7 @@
 /** @import { Componentes } from '../aplicacao/compor-componentes' */
 const { Router } = require('express');
 const { corpoDaRequisicao } = require('../comum/campos-da-requisicao');
+const { enderecoParaOCelular } = require('../acompanhamento/link-de-acompanhamento');
 const { gerarTemaDaClinica } = require('../aparencia/tema-da-clinica');
 const { PALETAS_PRONTAS } = require('../aparencia/paletas-prontas');
 
@@ -10,16 +11,22 @@ const PALETAS_PARA_O_PAINEL = Object.entries(PALETAS_PRONTAS).map(([id, paleta])
 const { validarConfiguracoes } = require('./validar-configuracoes');
 
 /** @param {Componentes} componentes @returns {TipoRouter} */
-function criarRotasDeConfiguracoes({ ambiente, auditoria, backup, configuracoes, controleDeAcesso, logoDaClinica, manutencao, notificador }) {
+function criarRotasDeConfiguracoes(componentes) {
+  const { ambiente, auditoria, backup, configuracoes, controleDeAcesso, descobrirIpDoServidor, logoDaClinica, manutencao, notificador } = componentes;
   const rotas = Router();
 
-  rotas.get('/api/admin/config', controleDeAcesso.exigirPerfil('admin'), (requisicao, resposta) => {
+  rotas.get('/api/admin/config', controleDeAcesso.exigirPerfil('admin'), async (requisicao, resposta) => {
     const situacaoDoBackup = { ultimo: backup.dataDoUltimo(), pasta: ambiente.pastaDeBackup, dias: ambiente.diasDeBackup };
     const salvas = configuracoes.ler();
     // _tema.ajustes: cores escurecidas para manter a leitura, mostradas como aviso no painel
     const tema = { ajustes: gerarTemaDaClinica(salvas).ajustes };
     const logos = { geral: logoDaClinica.endereco(), telas: logoDaClinica.proprios() };
-    resposta.json({ ...salvas, _versao: ambiente.versao, _backup: situacaoDoBackup, _tema: tema, _paletas: PALETAS_PARA_O_PAINEL, _logos: logos });
+    // o que o QR da senha usa quando o endereço para o celular fica vazio (aparece como exemplo no campo)
+    const enderecoAutomatico = enderecoParaOCelular({ endereco_celular: '' }, { ip: await descobrirIpDoServidor(), porta: ambiente.porta });
+    resposta.json({
+      ...salvas, _versao: ambiente.versao, _backup: situacaoDoBackup, _tema: tema, _paletas: PALETAS_PARA_O_PAINEL, _logos: logos,
+      _endereco_celular_automatico: enderecoAutomatico,
+    });
   });
 
   rotas.put('/api/admin/config', controleDeAcesso.exigirPerfil('admin'), (requisicao, resposta) => {

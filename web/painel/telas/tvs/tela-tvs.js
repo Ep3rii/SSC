@@ -9,6 +9,7 @@ import { registrarAcoes } from '../../nucleo/acoes-de-clique.js';
 import { carregarLocais } from '../../nucleo/cadastros-carregados.js';
 import { areaDeConteudo } from '../../nucleo/elementos-da-pagina.js';
 import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
+import { abrirJanela } from '../../nucleo/janela-modal.js';
 import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
 import { situacaoDoCadastro } from '../cadastros/situacao-do-cadastro.js';
 import { abrirCadastroDaTv, SONS_DA_TV } from './janela-da-tv.js';
@@ -36,6 +37,7 @@ const linhaDaTv = (tv) => `
             <td data-rotulo="Situação">${situacaoDoCadastro(tv.ativa)}</td>
             <td class="celula-acoes"><div class="acoes">
               <button class="btn pequeno secundario" data-acao="copiarEnderecoDaTv" data-endereco="${escaparHtml(tv.endereco)}">Copiar endereço</button>
+              <button class="btn pequeno secundario" data-acao="qrDaTv" data-endereco="${escaparHtml(tv.endereco)}" data-nome="${escaparHtml(tv.nome)}">QR</button>
               <a class="btn pequeno secundario" href="/tv/?tela=${encodeURIComponent(tv.endereco)}" target="_blank" rel="noopener">Abrir</a>
               <button class="btn pequeno secundario" data-acao="editarTv" data-id="${tv.id}">Editar</button>
             </div></td>
@@ -70,10 +72,25 @@ export async function desenharTvs() {
   ligarSecaoDeAvisos(tvsCadastradas);
 }
 
+/** O QR do endereço: na smart TV, basta apontar a câmera do celular e mandar o link para ela. @param {string} endereco @param {string} nome @returns {void} */
+function mostrarQrDaTv(endereco, nome) {
+  const completo = enderecoCompleto(endereco);
+  abrirJanela({
+    titulo: `QR da ${nome}`, ok: 'Fechar', semCancelar: true, aoConfirmar: async () => {},
+    corpo: `
+      <div class="qr-da-tv">
+        <img src="/qr.svg?texto=${encodeURIComponent(completo)}" alt="QR code do endereço da TV">
+        <code>${escaparHtml(completo)}</code>
+        <p class="dica">Aponte a câmera do celular para abrir o endereço e envie-o para a TV, ou digite-o no navegador dela.</p>
+      </div>`,
+  });
+}
+
 /** @returns {void} */
 export function registrarAcoesDeTvs() {
   registrarAcoes({
     editarTv: ({ id }) => abrirCadastroDaTv(tvsCadastradas.find((tv) => tv.id === Number(id)) ?? null),
+    qrDaTv: ({ endereco = '', nome = '' }) => mostrarQrDaTv(endereco, nome),
     copiarEnderecoDaTv: ({ endereco = '' }) => executarComTratamento(async () => {
       const copiou = await copiarTexto(enderecoCompleto(endereco));
       mostrarAviso(copiou ? 'Endereço copiado.' : `Não foi possível copiar: ${enderecoCompleto(endereco)}`, copiou ? 'ok' : 'erro');

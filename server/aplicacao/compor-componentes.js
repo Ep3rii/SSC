@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { RepositorioDeAgendamentos } = require('../agendamentos/repositorio-de-agendamentos');
+const { ConsultaDoAcompanhamento } = require('../acompanhamento/consulta-do-acompanhamento');
 const { AcervoDeLogos } = require('../aparencia/acervo-de-logos');
 const { MidiaDaTv } = require('../avisos-da-tv/midia-da-tv');
 const { RepositorioDeAvisosDaTv } = require('../avisos-da-tv/repositorio-de-avisos-da-tv');
@@ -53,6 +54,21 @@ function scriptDeRedeDoAmbiente(ambiente) {
     powershell: ambiente.powershell,
   });
 }
+/**
+ * TVs cadastradas, avisos das TVs e acompanhamento da senha pelo celular.
+ * @param {Base} base
+ */
+function componentesDasTelasPublicas({ ambiente, banco, relogio }) {
+  return {
+    tvs: new RepositorioDeTvs({ banco }),
+    avisosDaTv: new RepositorioDeAvisosDaTv({ banco }),
+    midiaDaTv: new MidiaDaTv({ pasta: path.join(ambiente.pastaDeDados, 'midia-da-tv') }),
+    consultaDoAcompanhamento: new ConsultaDoAcompanhamento({ banco, relogio }),
+    // o link do QR da senha usa o IP atual do servidor (rota da rede), quando a clínica não configurou outro
+    descobrirIpDoServidor: descobrirIpDaRota,
+  };
+}
+
 /** @typedef {ReturnType<typeof comporComponentes>} Componentes */
 
 /**
@@ -94,9 +110,7 @@ function comporComponentes(base) {
     servicoDeCheckin: new ServicoDeCheckin({ agendamentos, profissionais, servicoDeSenhas }),
     servicoDeLogin: new ServicoDeLogin({ limiteDeTentativas, usuarios }),
     tiposDeSenha: new RepositorioDeTiposDeSenha({ banco }),
-    tvs: new RepositorioDeTvs({ banco }),
-    avisosDaTv: new RepositorioDeAvisosDaTv({ banco }),
-    midiaDaTv: new MidiaDaTv({ pasta: path.join(ambiente.pastaDeDados, 'midia-da-tv') }),
+    ...componentesDasTelasPublicas(base),
     vigiaDoIp: new VigiaDoIp({ configuracoes, listarIps: listarIpsDaMaquina, descobrirIpDaRota }),
     verificadorDeAtualizacao: new VerificadorDeAtualizacao({
       buscarUltimaVersao: ambiente.enderecoDeAtualizacao ? criarConsultaAoGitHub(ambiente.enderecoDeAtualizacao, fetch) : null,

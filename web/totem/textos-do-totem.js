@@ -12,5 +12,8 @@ export function pessoasAFrente(pessoas) {
 /** @param {boolean} comImpressao @returns {string} */
 export const tituloDoRodape = (comImpressao) => (comImpressao ? 'Retire sua senha na saída abaixo' : 'Guarde o número da sua senha');
 
-/** Sem impressão, o paciente precisa de mais tempo para memorizar o número. @param {boolean} comImpressao @returns {number} segundos */
-export const segundosNaTelaDaSenha = (comImpressao) => (comImpressao ? 12 : 20);
+/**
+ * Sem impressão, o paciente precisa de mais tempo para memorizar o número; com o QR na tela, para apontar a câmera.
+ * @param {boolean} comImpressao @param {boolean} [comQr] @returns {number} segundos
+ */
+export const segundosNaTelaDaSenha = (comImpressao, comQr = false) => Math.max(comImpressao ? 12 : 20, comQr ? 15 : 0);

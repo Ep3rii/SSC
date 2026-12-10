@@ -1,0 +1,67 @@
+const assert = require('node:assert/strict');
+const { after, before, test } = require('node:test');
+const { PainelNoNavegador } = require('./apoio/painel-no-navegador');
+
+const tela = new PainelNoNavegador(4399);
+let token = '';
+/** O endereço do QR da última senha emitida no totem. */
+let enderecoDoQr = '';
+
+before(async () => {
+  await tela.iniciar();
+  await tela.contexto.addInitScript(() => { window.print = () => {}; });
+  await tela.entrarComoAdmin();
+  token = await tela.servidor.entrarComoAdmin();
+});
+after(() => tela.parar());
+
+test('ligar o QR em Configurações › Totem: os campos do endereço e do Wi-Fi aparecem', async () => {
+  const { pagina } = tela;
+  await tela.irPara('Configurações');
+  assert.equal(await pagina.isVisible('#form-config [name=wifi_paciente]'), false, 'desligado por padrão');
+  await pagina.check('#form-config [name=totem_qr]');
+  await pagina.fill('#form-config [name=wifi_paciente]', 'Clínica Sol Visitantes');
+  assert.match(await pagina.getAttribute('#form-config [name=endereco_celular]', 'placeholder') ?? '', /^http:\/\/.+:\d+$/);
+  await pagina.click('#form-config button[type=submit]');
+  await tela.esperarAviso('Configurações salvas');
+});
+
+test('o totem mostra o QR junto com a senha e o imprime no papel', async () => {
+  const totem = await tela.contexto.newPage();
+  await totem.goto(`${tela.servidor.base}/totem/`);
+  await totem.waitForSelector('.opcao');
+  const [resposta] = await Promise.all([totem.waitForResponse('**/api/totem/senha'), totem.click('.opcao >> nth=0')]);
+  enderecoDoQr = (await resposta.json()).acompanhar.endereco;
+  await totem.waitForSelector('#senha-qr:not(.oculto) #senha-qr-imagem svg');
+  assert.match(await totem.textContent('#senha-qr') ?? '', /Wi-Fi: Clínica Sol Visitantes/);
+  await totem.waitForSelector('#impressao .i-qr svg', { state: 'attached' });
+  assert.match(await totem.textContent('#impressao') ?? '', /Acompanhe a fila pelo celular/);
+  await totem.close();
+});
+
+test('a página do celular acompanha a senha e destaca quando é a vez do paciente', async () => {
+  const celular = await tela.contexto.newPage();
+  await celular.setViewportSize({ width: 390, height: 780 });
+  // o QR leva ao IP do servidor na rede; no teste, o mesmo caminho no endereço local
+  await celular.goto(`${tela.servidor.base}/fila/${new URL(enderecoDoQr).search}`);
+  await celular.waitForSelector('#titulo:text-is("Aguarde ser chamado")');
+  const codigo = await celular.textContent('#codigo');
+  const [guiche] = (await tela.servidor.pedir('GET', '/api/locais', { token })).corpo;
+  await tela.servidor.pedir('POST', '/api/senhas/proxima', { token, corpo: { local_id: guiche.id } });
+  await celular.waitForSelector('#cartao.sua-vez #titulo:text-is("Sua vez!")');
+  assert.equal(await celular.textContent('#codigo'), codigo);
+  assert.equal(await celular.textContent('#detalhe'), `Dirija-se ao ${guiche.nome}`);
+  await celular.goto(`${tela.servidor.base}/fila/?s=token-que-nao-existe`);
+  await celular.waitForSelector('#cartao.invalida');
+  await celular.close();
+});
+
+test('na lista de TVs, o botão QR mostra o QR do endereço da TV', async () => {
+  const { pagina } = tela;
+  await tela.servidor.pedir('POST', '/api/tvs', { token, corpo: { nome: 'TV da recepção' } });
+  await tela.irPara('TVs');
+  await pagina.click('[data-acao="qrDaTv"]');
+  await pagina.waitForSelector('#modal-corpo .qr-da-tv img[src^="/qr.svg?texto="]');
+  assert.equal(await pagina.evaluate(() => /** @type {HTMLImageElement} */ (document.querySelector('.qr-da-tv img')).naturalWidth > 0), true);
+  assert.deepEqual(tela.errosDaPagina, []);
+});

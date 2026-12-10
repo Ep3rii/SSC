@@ -21,6 +21,7 @@
     "web/totem",
     "web/certificado",
     "web/inicio",
+    "web/fila",
     "web/shared/*.js",
     "web/shared/*.d.ts"
   ]

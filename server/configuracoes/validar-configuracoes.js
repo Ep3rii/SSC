@@ -18,6 +18,7 @@ const CAMPOS_COM_OPCOES = [
   { chave: 'verificar_atualizacoes', opcoes: ['0', '1'], nome: 'Verificar novas versões' },
   { chave: 'tv_tema', opcoes: ['claro', 'escuro'], nome: 'Modo da TV' },
   { chave: 'totem_tema', opcoes: ['claro', 'escuro'], nome: 'Modo do totem' },
+  { chave: 'totem_qr', opcoes: ['0', '1'], nome: 'QR para acompanhar pelo celular' },
 ];
 const CAMPOS_DE_COR = [
   { chave: 'cor_principal', nome: 'Cor primária' }, { chave: 'cor_destaque', nome: 'Cor secundária' }, { chave: 'cor_terciaria', nome: 'Cor terciária' },
@@ -34,7 +35,7 @@ function validarCores(corpo) {
   }
 }
 const CAMPOS_DE_TEXTO = [
-  { chave: 'nome_clinica', tamanhoMaximo: 80 }, { chave: 'totem_mensagem', tamanhoMaximo: 120 },
+  { chave: 'nome_clinica', tamanhoMaximo: 80 }, { chave: 'totem_mensagem', tamanhoMaximo: 120 }, { chave: 'wifi_paciente', tamanhoMaximo: 40 },
   ...TELAS_COM_NOME.map((tela) => ({ chave: `nome_${tela}`, tamanhoMaximo: 80 })),
 ];
 
@@ -44,6 +45,15 @@ function validarNomesOcultos({ nomes_ocultos: ocultos }) {
   const desconhecidas = String(ocultos).split(',').filter((tela) => !TELAS_COM_NOME.includes(tela));
   if (!desconhecidas.length) return;
   throw new ErroHttp(400, `Telas sem nome inválidas: recebido "${desconhecidas.join(',').slice(0, 30)}", esperado ${TELAS_COM_NOME.join(', ')}.`);
+}
+
+/** Vai num link impresso e no QR: só http(s), sem espaços nem aspas. */
+const ENDERECO_PARA_O_CELULAR = /^https?:\/\/[^\s"'<>]{1,120}$/;
+
+/** @param {CorpoDaRequisicao} corpo @returns {void} */
+function validarEnderecoParaOCelular({ endereco_celular: endereco }) {
+  if (endereco === undefined || endereco === '' || ENDERECO_PARA_O_CELULAR.test(String(endereco))) return;
+  throw new ErroHttp(400, `Endereço para o celular inválido: recebido "${String(endereco).slice(0, 40)}", esperado http://IP:PORTA (ex.: http://192.168.0.10:3000).`);
 }
 
 /** @param {CorpoDaRequisicao} corpo @returns {void} */
@@ -58,6 +68,7 @@ function validarConfiguracoes(corpo) {
   validarHorarioDaAgenda(corpo);
   validarCores(corpo);
   validarNomesOcultos(corpo);
+  validarEnderecoParaOCelular(corpo);
   const comOpcoes = CAMPOS_COM_OPCOES.filter(({ chave }) => corpo[chave] !== undefined);
   for (const { chave, opcoes, nome } of comOpcoes) exigirOpcao(corpo[chave], opcoes, nome);
   const textos = CAMPOS_DE_TEXTO.filter(({ chave }) => corpo[chave] !== undefined)

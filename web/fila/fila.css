@@ -1,0 +1,22 @@
+/* Acompanhamento da senha pelo celular: uma coluna, letras grandes, nas cores da clínica */
+body { min-height: 100vh; display: flex; flex-direction: column; align-items: center; gap: 1.2rem; padding: 1.2rem 1rem 2rem; background: var(--fundo); }
+.topo-da-fila { display: flex; flex-direction: column; align-items: center; gap: .5rem; padding-top: .6rem; }
+.topo-da-fila .logo { height: 2.6rem; max-width: 80vw; object-fit: contain; }
+.topo-da-fila .clinica { font-weight: 500; color: var(--texto-forte); text-align: center; }
+.topo-da-fila .clinica:empty { display: none; }
+.cartao-da-senha {
+  width: min(100%, 26rem); display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: 2rem 1.4rem;
+  border-radius: var(--raio); background: var(--superficie); box-shadow: var(--sombra); text-align: center;
+}
+.cartao-da-senha .rotulo { font-size: .8rem; font-weight: 700; letter-spacing: .3em; color: var(--cinza); }
+.cartao-da-senha .codigo { font-size: clamp(3.5rem, 22vw, 5.5rem); font-weight: 700; line-height: 1; color: var(--texto-forte); }
+.cartao-da-senha .situacao { margin-top: .8rem; font-size: 1.5rem; color: var(--texto-forte); text-wrap: balance; }
+.cartao-da-senha .detalhe { color: var(--cinza); line-height: 1.5; text-wrap: pretty; }
+/* a vez do paciente: o cartão inteiro na cor de destaque, para ver de longe */
+.cartao-da-senha.sua-vez { background: var(--verde); }
+.cartao-da-senha.sua-vez :is(.rotulo, .codigo, .situacao, .detalhe) { color: #fff; }
+.cartao-da-senha.sua-vez .situacao { font-size: 2rem; }
+@media (prefers-reduced-motion: no-preference) { .cartao-da-senha.sua-vez { animation: chamar 1s ease-in-out 3; } }
+@keyframes chamar { 50% { transform: scale(1.03); } }
+.cartao-da-senha.invalida .codigo { font-size: 2.6rem; color: var(--cinza); }
+.rodape-da-fila { max-width: 26rem; color: var(--cinza); font-size: .85rem; text-align: center; }

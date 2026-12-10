@@ -48,6 +48,7 @@ Sistema de senhas para clínicas e consultórios, com **três telas** servidas p
 - **Tipos de senha** cadastrados pela clínica (Normal, Preferencial, Exames…), cada um com a sua letra; preferenciais são chamados primeiro.
 - **TV com voz** em português, campainha e nome do paciente abreviado ("Maria S.") para respeitar a LGPD.
 - **Várias TVs:** cada TV cadastrada mostra e anuncia só as chamadas dos seus guichês e consultórios (por exemplo, uma no térreo e outra no 2º andar), com o seu som.
+- **Acompanhar pelo celular (opcional):** a senha do totem traz um QR code; o paciente abre no celular e vê quantas pessoas estão na frente e quando é a vez dele, sem nome de paciente na tela. Funciona com o celular na mesma rede do servidor e vem desligado (*Configurações › Totem*).
 - **Avisos e imagens na TV:** campanhas, horários e recados aparecem nos intervalos entre as chamadas, com período e TVs escolhidos. Uma chamada sempre interrompe o aviso.
 - **Agenda por profissional**, com check-in que gera a senha do consultório.
 - **Relatórios por período** (hoje, 7 ou 30 dias, mês, ou datas livres até 1 ano): espera e atendimento médios por dia, tipo de senha, profissional e consultório, com exportação em planilha do Excel (uma aba por tabela), dados em CSV para importar em outro sistema (uma linha por senha, sem nome de paciente) e impressão ou PDF.

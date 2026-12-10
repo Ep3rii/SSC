@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Sua senha - SSC</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/aparencia.css" data-aparencia>
+  <link rel="stylesheet" href="/fila/fila.css">
+  <script type="module" src="/fila/principal.js"></script>
+</head>
+<body>
+  <!-- acompanhamento da senha pelo celular: o QR impresso no totem abre esta página (/fila/?s=<token>) -->
+  <header class="topo-da-fila">
+    <img class="logo" src="/shared/marca/ssc-logo-horizontal-cor.svg" alt="" data-logo-da-clinica>
+    <span id="nome-clinica" class="clinica"></span>
+  </header>
+  <main class="cartao-da-senha" id="cartao" aria-live="polite">
+    <p class="rotulo">SUA SENHA</p>
+    <div class="codigo" id="codigo">…</div>
+    <h1 class="situacao" id="titulo">Carregando…</h1>
+    <p class="detalhe" id="detalhe"></p>
+  </main>
+  <p class="rodape-da-fila" id="rodape">Esta página se atualiza sozinha. Deixe-a aberta e acompanhe a TV.</p>
+  <script src="/socket.io/socket.io.js"></script>
+</body>
+</html>

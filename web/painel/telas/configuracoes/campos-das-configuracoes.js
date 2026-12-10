@@ -16,7 +16,8 @@ const NOMES_DAS_TELAS = [['painel', 'Painel'], ['tv', 'TV'], ['totem', 'Totem'],
 
 /**
  * @typedef {Record<string, string> & { _versao?: string, _backup?: { ultimo: string | null, dias: number, pasta: string },
- *   _tema?: { ajustes: string[] }, _paletas?: PaletaPronta[], _logos?: { geral: string | null, telas: Record<string, string> } }} ConfiguracoesSalvas
+ *   _tema?: { ajustes: string[] }, _paletas?: PaletaPronta[], _logos?: { geral: string | null, telas: Record<string, string> },
+ *   _endereco_celular_automatico?: string }} ConfiguracoesSalvas
  */
 /**
  * Paleta pronta, como o servidor envia (server/aparencia/paletas-prontas.js).
@@ -57,6 +58,17 @@ export function ligarNomesDasTelas(formulario) {
   }));
 }
 
+/** QR para acompanhar pelo celular: só funciona se o celular alcançar o servidor (mesma rede). @param {ConfiguracoesSalvas} salvas @returns {string} */
+const camposDoQrDaSenha = (salvas) => `
+        ${caixaDeMarcar('totem_qr', 'Mostrar e imprimir um QR code para acompanhar a senha pelo celular', salvas.totem_qr)}
+        <div class="campos-do-qr">
+          <p class="dica">Funciona só se o celular do paciente estiver na mesma rede do servidor do SSC. Muitas redes de visitantes isolam os
+            celulares: teste com o seu antes de ligar.</p>
+          <label>Endereço para o celular <span class="dica">Vazio, usa o IP atual do servidor.</span>
+            <input name="endereco_celular" maxlength="128" value="${escaparHtml(salvas.endereco_celular ?? '')}" placeholder="${escaparHtml(salvas._endereco_celular_automatico ?? 'http://IP:PORTA')}"></label>
+          <label>Nome do Wi-Fi para o paciente (opcional) <input name="wifi_paciente" maxlength="40" value="${escaparHtml(salvas.wifi_paciente ?? '')}" placeholder="Ex.: Clínica Sol Visitantes"></label>
+        </div>`;
+
 /** @param {ConfiguracoesSalvas} salvas @returns {string} */
 export function secoesDaClinicaTvETotem(salvas) {
   return `
@@ -80,6 +92,7 @@ export function secoesDaClinicaTvETotem(salvas) {
         <label>Mensagem abaixo de "Bem-vindo(a)!" <input name="totem_mensagem" maxlength="120" value="${escaparHtml(salvas.totem_mensagem)}" placeholder="Escolha o tipo de atendimento"></label>
         ${caixaDeMarcar('totem_impressao', 'Imprimir senha no totem', salvas.totem_impressao)}
         <label>Modo do totem <select name="totem_tema">${opcoes(MODOS_DA_TELA, salvas.totem_tema)}</select></label>
+        ${camposDoQrDaSenha(salvas)}
       </fieldset>`;
 }
 

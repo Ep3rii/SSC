@@ -84,6 +84,8 @@ export interface Senha {
   tipo_id: number | null;
   tipo_nome: string | null;
   tipo_cor: string | null;
+  /** link do acompanhamento pelo celular (/fila/?s=) */
+  token_publico: string | null;
 }
 export interface NovaSenha {
   fila: Fila;
@@ -161,6 +163,12 @@ export interface Configuracoes {
   logos_das_telas: string;
   /** id do perfil de aparência aplicado ou salvo por último; vazio = nenhum */
   perfil_ativo: string;
+  /** '1' imprime e mostra no totem o QR para acompanhar a senha pelo celular; '0' (padrão) não */
+  totem_qr: string;
+  /** início do link do QR (ex.: http://192.168.0.10:3000); vazio = o IP atual do servidor e a porta HTTP */
+  endereco_celular: string;
+  /** nome do Wi-Fi impresso junto do QR; opcional */
+  wifi_paciente: string;
 }
 
 /** Som de uma TV: o das Configurações (campainha e voz), só a campainha, ou nenhum. */
@@ -205,6 +213,16 @@ export interface AvisoDaTv {
 export type DadosDoAviso = Omit<AvisoDaTv, 'id' | 'ordem'>;
 /** O que a TV recebe de cada aviso. */
 export type AvisoNaTv = Pick<AvisoDaTv, 'id' | 'tipo' | 'titulo' | 'mensagem' | 'imagem' | 'duracao'>;
+
+/** O que a página do celular (/fila) mostra de uma senha: nunca o nome do paciente. */
+export interface SituacaoParaOCelular {
+  codigo: string;
+  situacao: 'aguardando' | 'chamada' | 'encaminhada' | 'em_atendimento' | 'concluida' | 'ausente' | 'cancelada';
+  /** senhas que serão chamadas antes (aguardando ou encaminhada) */
+  a_frente: number;
+  local: string | null;
+  espera_media_min: number;
+}
 
 /** Um logo guardado: hash curto do conteúdo e formato reconhecido (png, jpeg, webp ou svg). */
 export interface DadosDoLogo {

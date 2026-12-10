@@ -83,7 +83,9 @@ CREATE TABLE IF NOT EXISTS senhas (
   local_id        INTEGER REFERENCES locais(id),
   chamada_por     INTEGER REFERENCES usuarios(id),
   vezes_chamada   INTEGER NOT NULL DEFAULT 0,
-  finalizada_em   TEXT
+  finalizada_em   TEXT,
+  -- acompanhamento pelo celular (QR da senha): aleatório, para ninguém adivinhar o de outra pessoa
+  token_publico   TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_senhas_data ON senhas (data, fila, status);
 CREATE INDEX IF NOT EXISTS idx_agendamentos_data ON agendamentos (data);

@@ -66,6 +66,14 @@ html, body { height: 100%; overflow: hidden; user-select: none; -webkit-user-sel
 .resultado.erro .rotulo { color: var(--perigo-na-tela); letter-spacing: .12em; margin-right: -.12em; }
 .resultado.erro .senha:empty { display: none; }
 .resultado .info { font-size: clamp(1.1rem, 2.2vh, 2.4rem); color: var(--cinza); }
+/* QR para acompanhar pelo celular, ao lado da explicação */
+.qr-da-senha {
+  display: flex; align-items: center; gap: 2vw; max-width: 90%; padding: 1.4vh 2vw; border: 1px solid var(--borda); border-radius: clamp(14px, 1.4vh, 26px);
+  background: var(--superficie); text-align: left; font-size: clamp(1rem, 1.9vh, 2rem); color: var(--cinza); line-height: 1.4;
+}
+.qr-da-senha strong { color: var(--texto-forte); }
+.qr-da-senha .qr { flex: none; width: clamp(110px, 15vh, 260px); }
+.qr-da-senha .qr svg { display: block; width: 100%; height: auto; border-radius: .4rem; }
 .resultado .btn { margin-top: 4vh; min-width: 40%; font-size: clamp(1.2rem, 2.4vh, 2.4rem); padding: 1.6vh 3vw; border-radius: clamp(14px, 1.4vh, 26px); }
 
 .rodape {
@@ -105,6 +113,9 @@ html, body { height: 100%; overflow: hidden; user-select: none; -webkit-user-sel
   .impressao .i-tipo { font-size: 11pt; font-weight: 700; }
   .impressao .i-frente { font-size: 9.5pt; font-weight: 500; margin-top: .5mm; }
   .impressao .i-corte { margin: 4mm 0 3mm; border-top: 1px dashed #000; }
+  .impressao .i-qr { width: 28mm; margin: 4mm auto 1mm; }
+  .impressao .i-qr svg { display: block; width: 100%; height: auto; }
+  .impressao .i-qr-texto { font-size: 9pt; font-weight: 500; }
   .impressao .i-rodape { font-size: 9.5pt; font-weight: 500; }
   .impressao .i-data { margin-top: 1.5mm; font-size: 9.5pt; font-weight: 500; }
 }

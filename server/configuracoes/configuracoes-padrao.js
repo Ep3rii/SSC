@@ -22,6 +22,10 @@ const CONFIGURACOES_PADRAO = {
   tv_voz: '1',
   totem_mensagem: 'Toque na opção desejada para retirar sua senha',
   totem_impressao: '1',
+  // QR na senha do totem para acompanhar a fila pelo celular: desligado, porque a rede de visitantes costuma isolar os celulares
+  totem_qr: '0',
+  endereco_celular: '',
+  wifi_paciente: '',
   agenda_inicio: '07:00',
   agenda_fim: '18:00',
   agenda_intervalo: '30',

@@ -1,5 +1,6 @@
 /** @import { BancoDeDados } from '../banco/banco-de-dados' */
 /** @import { FiltroDeSenhas, Fila, Local, NovaSenha, Relogio, Senha, StatusDaSenha } from '../tipos' */
+const crypto = require('node:crypto');
 const { dataHoraLocal, dataLocal } = require('../comum/data-hora-local');
 const { ErroHttp } = require('../comum/erro-http');
 
@@ -54,11 +55,14 @@ class RepositorioDeSenhas {
   /** @param {NovaSenha} nova @param {string} prefixo letra do tipo da senha, ou C no consultório @returns {Senha} */
   criar(nova, prefixo) {
     const { idInserido } = this.banco.executar(
-      `INSERT INTO senhas (codigo, fila, prioridade, tipo_id, origem, paciente, consultorio_id, agendamento_id, senha_origem_id, data, criada_em, criada_por)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO senhas (codigo, fila, prioridade, tipo_id, origem, paciente, consultorio_id, agendamento_id, senha_origem_id, data, criada_em, criada_por,
+         token_publico)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       this.proximoCodigo(prefixo), nova.fila, Number(nova.prioridade ?? false), nova.tipo?.id ?? null, nova.origem, nova.paciente ?? null,
       nova.consultorioId ?? null,
       nova.agendamentoId ?? null, nova.senhaOrigemId ?? null, this.hoje(), this.agora(), nova.usuarioId ?? null,
+      // 16 bytes aleatórios: o link do QR não deixa adivinhar a senha de outra pessoa
+      crypto.randomBytes(16).toString('base64url'),
     );
     return this.exigirPorId(idInserido);
   }
