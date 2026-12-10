@@ -101,21 +101,34 @@
         <span class="rotulo">Instalar app</span>
       </button>
       <div class="usuario">
-        <div class="perfil">
-          <span class="avatar"><span id="usuario-iniciais"></span><i id="status-conexao" class="status-conexao" title="Conectado ao servidor"></i></span>
-          <div class="rotulo">
-            <strong id="usuario-nome"></strong>
-            <span id="usuario-perfil"></span>
+        <!-- menu do usuário: abre por cima, ao tocar no nome -->
+        <div id="menu-do-usuario" class="rotulo acoes-usuario menu-suspenso" role="menu" aria-label="Conta" hidden>
+          <button type="button" class="item-suspenso" role="menuitem" data-acao="trocarSenha">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            Trocar senha
+          </button>
+          <button type="button" class="item-suspenso" role="menuitem" data-acao="sair">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>
+            Sair
+          </button>
+        </div>
+        <div class="linha-do-usuario">
+          <button type="button" id="botao-usuario" class="perfil" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-do-usuario">
+            <span class="avatar"><span id="usuario-iniciais"></span><i id="status-conexao" class="status-conexao" title="Conectado ao servidor"></i></span>
+            <span class="rotulo">
+              <strong id="usuario-nome"></strong>
+              <span id="usuario-perfil"></span>
+            </span>
+          </button>
+          <!-- modo claro, escuro ou automático: um ícone no canto, que abre as três opções -->
+          <div class="rotulo seletor-de-tema">
+            <div id="opcoes-de-tema" class="escolha-de-tema menu-suspenso" role="radiogroup" aria-label="Modo do painel neste computador" hidden>
+              <button type="button" class="modo" data-acao="tema" data-modo="claro" role="radio"><span class="icone-modo" data-icone="claro"></span>Claro</button>
+              <button type="button" class="modo" data-acao="tema" data-modo="escuro" role="radio"><span class="icone-modo" data-icone="escuro"></span>Escuro</button>
+              <button type="button" class="modo" data-acao="tema" data-modo="automatico" role="radio" title="Segue o modo do Windows"><span class="icone-modo" data-icone="automatico"></span>Automático</button>
+            </div>
+            <button type="button" id="botao-tema" class="botao-tema" aria-haspopup="true" aria-expanded="false" aria-controls="opcoes-de-tema"></button>
           </div>
-        </div>
-        <div class="rotulo acoes-usuario">
-          <button class="btn pequeno secundario" data-acao="trocarSenha">Trocar senha</button>
-          <button class="btn pequeno secundario" data-acao="sair">Sair</button>
-        </div>
-        <div class="rotulo escolha-de-tema" role="radiogroup" aria-label="Modo do painel neste computador">
-          <button type="button" class="modo" data-acao="tema" data-modo="claro" role="radio">Claro</button>
-          <button type="button" class="modo" data-acao="tema" data-modo="escuro" role="radio">Escuro</button>
-          <button type="button" class="modo" data-acao="tema" data-modo="automatico" role="radio" title="Segue o modo do Windows">Automático</button>
         </div>
         <button type="button" class="rotulo link-sobre" data-acao="sobre">Sobre o SSC</button>
       </div>

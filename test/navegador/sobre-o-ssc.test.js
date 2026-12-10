@@ -41,8 +41,10 @@ test('no celular, a gaveta do menu mostra a escolha do modo e o "Sobre o SSC"', 
   const { pagina } = tela;
   await pagina.setViewportSize({ width: 390, height: 800 });
   await pagina.click('#btn-menu');
+  await pagina.click('#botao-tema');
   await pagina.locator('.escolha-de-tema [data-modo="escuro"]').click();
   assert.equal(await pagina.getAttribute('html', 'data-tema'), 'escuro');
   assert.equal(await pagina.isVisible('[data-acao="sobre"]'), true);
+  await pagina.click('#botao-tema');
   await pagina.locator('.escolha-de-tema [data-modo="automatico"]').click();
 });

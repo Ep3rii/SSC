@@ -1,6 +1,7 @@
 // TV: mostra e anuncia as chamadas da recepção (totem) e dos consultórios (painel).
 // Opções de URL em regras-da-tv.js (lerOpcoesDaTv).
 /** @import { ChamadaNaTv, ChamadasDasFilas, ConfiguracaoDaTv } from './regras-da-tv.js' */
+import { encaixarTexto } from '../shared/encaixar-texto.js';
 import { chamarApi } from '../shared/cliente-da-api.js';
 import { registrarErroNoConsole } from '../shared/erros-no-console.js';
 import { aplicarMarcaDaClinica } from '../shared/marca-da-clinica.js';
@@ -97,6 +98,7 @@ async function carregarConfiguracao() {
     configuracao.carregada = true;
     configuracao.vozLigada = publica.tv_voz;
     elemento('#nome-clinica').textContent = publica.nomes?.tv ?? publica.nome_clinica;
+    encaixarTexto(elemento('#nome-clinica'));
     mostrarRodape();
     document.title = `${publica.nomes?.tv || publica.nome_clinica} - TV`;
   } catch (erro) {

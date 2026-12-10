@@ -44,7 +44,7 @@
   .topo-marca { display: flex; align-items: center; gap: .6rem; min-width: 0; flex: 1; }
   .topo-marca .simbolo { width: 2.2rem; flex: none; }
   .topo-marca div { min-width: 0; }
-  .topo-marca strong { display: block; font-size: 1.15rem; line-height: 1.1; color: var(--texto-forte); }
+  .topo-marca strong { font-size: 1.15rem; line-height: 1.15; color: var(--texto-forte); overflow-wrap: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .topo-marca span { display: block; font-size: .72rem; color: var(--cinza); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .topo-avatar { flex: none; }
 
@@ -65,7 +65,7 @@
   }
   .lateral .rotulo { opacity: 1; }
   /* na gaveta não há menu recolhido: o que só aparece com o menu aberto fica sempre visível */
-  .lateral:not(.aberta) :is(.acoes-usuario, .escolha-de-tema, .link-sobre) { visibility: visible; height: auto; margin: 0; }
+  .lateral:not(.aberta) .link-sobre { visibility: visible; height: auto; margin: 0; }
   .marca { cursor: default; padding-right: 3.5rem; }
   .fechar-gaveta {
     position: absolute;

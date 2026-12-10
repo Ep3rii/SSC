@@ -1,4 +1,5 @@
 /** @import { GrupoDoMenu, TelaDoPainel, UsuarioDoPainel } from '../tipos-do-painel' */
+import { encaixarTexto } from '../../shared/encaixar-texto.js';
 import { chamarApi, tokenDaSessao } from '../../shared/cliente-da-api.js';
 import { aplicarMarcaDaClinica } from '../../shared/marca-da-clinica.js';
 import { montarMenu } from '../layout/menu-lateral.js';
@@ -38,6 +39,9 @@ export function mostrarNomeDaClinica(opcoes = {}) {
   const nome = nomes?.painel ?? geral ?? 'SSC';
   elemento('#app-clinica').textContent = nome;
   elemento('#topo-clinica').textContent = nome;
+  // nome comprido: a fonte diminui até caber nas linhas do menu e da barra do topo
+  encaixarTexto(elemento('#app-clinica'));
+  encaixarTexto(elemento('#topo-clinica'));
   aplicarMarcaDaClinica(estadoDoPainel.configuracao, { ...opcoes, tela: 'painel' });
 }
 

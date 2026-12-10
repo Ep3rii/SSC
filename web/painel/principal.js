@@ -16,7 +16,9 @@ import { atualizarAoVivo, iniciarRedesenhoAdiado, registrarTelas, renderizar, te
 import { conectarTempoReal } from './nucleo/tempo-real.js';
 import { configurarTratamentoDeErros, executarComTratamento } from './nucleo/tratamento-de-erros.js';
 import { registrarAcoesDoAvisoDeAtualizacao } from './sessao/aviso-de-atualizacao.js';
-import { iniciarEscolhaDeTema } from './sessao/escolha-de-tema.js';
+import { abrirMenuLateral, iniciarEscolhaDeTema } from './sessao/escolha-de-tema.js';
+import { ligarMenuSuspenso } from './nucleo/menu-suspenso.js';
+import { elemento } from './nucleo/elementos-da-pagina.js';
 import { mostrarAvisoDeRede } from './sessao/aviso-de-rede.js';
 import { abrirSobreOSsc } from './layout/sobre-o-ssc.js';
 import { configurarEntrada, encerrarSessao, entrarNoPainel, mostrarNomeDaClinica, sairDoPainel } from './sessao/entrada-no-painel.js';
@@ -92,6 +94,8 @@ function ligarTempoReal() {
 /** @returns {void} */
 function iniciarPainel() {
   iniciarEscolhaDeTema();
+  // tocar no usuário abre Trocar senha e Sair
+  ligarMenuSuspenso(elemento('#botao-usuario'), elemento('#menu-do-usuario'), { aoAbrir: abrirMenuLateral });
   apagarLoginGuardadoPorVersaoAntiga();
   const painelFlutuanteAberto = () => seletorAberto() || calendarioAberto() || Boolean(document.querySelector('.data-painel, .seletor-painel'));
   configurarTratamentoDeErros({

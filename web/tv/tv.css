@@ -20,12 +20,13 @@ body { display: flex; flex-direction: column; }
   background: var(--superficie);
   border-bottom: 1px solid var(--borda);
 }
-.topo .marca { display: flex; align-items: center; gap: 1.6vw; min-width: 0; }
+.topo .marca { flex: 1; display: flex; align-items: center; gap: 1.6vw; min-width: 0; margin-right: 2vw; }
+.topo .marca > :not(.clinica) { flex: none; }
 /* o SVG do logo tem margem interna; a altura compensa para o símbolo ficar com ~calc(5 * var(--u)) */
 .topo .logo { height: calc(9.5 * var(--u)); margin: 0 -1.2vw 0 -1.6vw; }
 .topo .marca:has(.clinica:empty) .divisor { display: none; }
 .topo .divisor { width: 2px; height: calc(4.4 * var(--u)); background: var(--borda); }
-.topo .clinica { font-size: calc(3 * var(--u)); color: var(--cinza); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topo .clinica { font-size: calc(3 * var(--u)); line-height: 1.2; color: var(--cinza); overflow-wrap: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: 1; min-width: 0; }
 .relogio { display: flex; align-items: baseline; gap: 1.6vw; white-space: nowrap; }
 .relogio span { font-size: calc(2.6 * var(--u)); color: var(--cinza); }
 .relogio strong { font-size: calc(4.8 * var(--u)); color: var(--texto-forte); font-variant-numeric: tabular-nums; }

@@ -66,8 +66,15 @@
 .menu button:focus-visible { outline: 3px solid var(--foco); outline-offset: -3px; }
 .menu .grupo { height: 1px; margin: .5rem .5rem; background: var(--borda); flex: none; }
 
-.usuario { display: flex; flex-direction: column; gap: .7rem; padding: 1rem 0 1.4rem 1.5rem; }
-.perfil { display: flex; align-items: center; gap: .75rem; }
+.usuario { position: relative; display: flex; flex-direction: column; gap: .5rem; padding: 1rem 1rem 1.2rem 1.5rem; }
+.linha-do-usuario { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+/* o usuário é um botão: abre Trocar senha e Sair por cima. A margem negativa mantém o avatar no eixo dos ícones */
+.perfil {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: .75rem; margin-left: -.3rem; padding: .3rem;
+  border: none; border-radius: var(--raio-pequeno); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.perfil:hover, .perfil[aria-expanded="true"] { background: color-mix(in srgb, var(--texto-forte) 7%, transparent); }
+.perfil .rotulo { min-width: 0; }
 .avatar {
   position: relative;
   width: 2.5rem;
@@ -82,7 +89,7 @@
   font-weight: 700;
   font-size: .85rem;
 }
-.perfil .rotulo strong { display: block; font-weight: 500; font-size: .9rem; color: var(--texto-forte); }
+.perfil .rotulo strong { display: block; font-weight: 500; font-size: .9rem; color: var(--texto-forte); overflow: hidden; text-overflow: ellipsis; }
 .perfil .rotulo span { display: block; font-size: .75rem; color: var(--cinza); }
 .status-conexao {
   position: absolute;
@@ -95,13 +102,16 @@
   background: var(--verde);
 }
 .status-conexao.off { background: var(--perigo); }
-.acoes-usuario { display: flex; gap: .4rem; }
-.lateral:not(.aberta) .acoes-usuario { visibility: hidden; height: 0; margin-top: -.7rem; }
 
 /* o conteúdo usa toda a largura disponível; só em telas muito largas o texto para de esticar */
 .conteudo { padding: 2.2rem clamp(1.2rem, 3vw, 3.4rem) 2.5rem; min-width: 0; max-width: 112rem; }
-/* nome da clínica em destaque (até duas linhas); o do SSC fica menor, abaixo */
-.marca strong { font-size: 1.05rem; line-height: 1.2; max-width: 11rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* nome da clínica em destaque; o do SSC fica menor, abaixo. Largura fixa: a conta do encaixe (encaixar-texto.js)
+   não muda com o menu recolhido. Até quatro linhas, com a fonte diminuindo antes de cortar */
+.marca strong {
+  width: 11rem; font-size: 1.05rem; line-height: 1.2; white-space: normal; overflow-wrap: break-word;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}
+.marca .rotulo { flex: none; }
 .marca .simbolo, .topo-marca .simbolo { height: 2.75rem; }
 .topo-marca .simbolo { height: 2.2rem; }
 /* o logo da clínica entra no lugar do símbolo: usa quase toda a largura do menu recolhido (5,5rem),
@@ -128,13 +138,35 @@
   .usuario { padding-top: .4rem; padding-bottom: .6rem; }
 }
 
-/* Claro, Escuro ou Automático: só com o menu aberto, como Trocar senha e Sair */
-.escolha-de-tema { display: flex; gap: 0; border: 1px solid var(--borda); border-radius: .6rem; overflow: hidden; width: fit-content; }
-.escolha-de-tema .modo { padding: .3rem .55rem; border: none; background: var(--superficie); color: var(--cinza); font-size: .75rem; font-weight: 500; }
-.escolha-de-tema .modo + .modo { border-left: 1px solid var(--borda); }
+/* painéis que abrem por cima do rodapé do menu: o do usuário e o do modo */
+.menu-suspenso {
+  position: absolute; bottom: calc(100% + .4rem); z-index: 5; display: flex; flex-direction: column; gap: .15rem; min-width: 10.5rem; padding: .3rem;
+  border: 1px solid var(--borda); border-radius: var(--raio-pequeno); background: var(--superficie); box-shadow: var(--sombra-flutuante);
+}
+.menu-suspenso[hidden] { display: none; }
+#menu-do-usuario { left: 1.2rem; right: 1rem; bottom: calc(100% - .4rem); }
+.item-suspenso, .escolha-de-tema .modo {
+  display: flex; align-items: center; gap: .65rem; width: 100%; min-height: 2.5rem; padding: .45rem .7rem;
+  border: none; border-radius: .5rem; background: none; color: var(--texto-forte); font: inherit; font-size: .85rem; font-weight: 500; text-align: left; white-space: nowrap;
+}
+.item-suspenso:hover, .escolha-de-tema .modo:hover { background: var(--nevoa); }
+.item-suspenso svg { width: 1.15rem; height: 1.15rem; flex: none; color: var(--cinza); }
+.item-suspenso:focus-visible, .escolha-de-tema .modo:focus-visible { outline: 3px solid var(--foco); outline-offset: -3px; }
+
+/* modo claro, escuro ou automático: um ícone redondo no canto direito, que abre as três opções */
+.seletor-de-tema { position: relative; flex: none; }
+#opcoes-de-tema { right: 0; }
+.botao-tema {
+  display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0;
+  border: 1px solid var(--borda); border-radius: 50%; background: var(--superficie); color: var(--texto-forte); cursor: pointer;
+}
+.botao-tema:hover, .botao-tema[aria-expanded="true"] { background: var(--nevoa); }
+.botao-tema svg, .icone-modo svg { width: 1.2rem; height: 1.2rem; }
+.letra-modo { font-size: 1rem; font-weight: 700; line-height: 1; }
+.icone-modo { display: inline-grid; place-items: center; width: 1.3rem; flex: none; color: var(--cinza); }
+.icone-modo .letra-modo { font-size: .9rem; }
 .escolha-de-tema .modo[aria-checked="true"] { background: var(--verde-claro); color: var(--verde-texto-claro); font-weight: 700; }
-.escolha-de-tema .modo:focus-visible { outline: 3px solid var(--foco); outline-offset: -3px; }
-.lateral:not(.aberta) .escolha-de-tema { visibility: hidden; height: 0; margin-top: -.7rem; }
+.escolha-de-tema .modo[aria-checked="true"] .icone-modo { color: inherit; }
 
 /* "Sobre o SSC": um link discreto abaixo do modo, também só com o menu aberto */
 .link-sobre {
@@ -147,6 +179,5 @@
 
 /* no celular e no toque, o modo e o "Sobre o SSC" ganham altura de dedo */
 @media (max-width: 800px), (pointer: coarse) {
-  .escolha-de-tema .modo { min-height: 2.5rem; padding: .4rem .8rem; font-size: .8rem; }
   .link-sobre { display: inline-block; padding: .6rem 0; }
 }

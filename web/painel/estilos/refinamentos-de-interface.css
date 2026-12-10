@@ -58,7 +58,7 @@
 
 /* botão "Instalar app" (PWA) no menu lateral */
 .botao-app {
-  display: flex; align-items: center; gap: .9rem; min-height: 3rem; margin: 0 1.25rem .4rem; padding: 0 .75rem;
+  display: flex; align-items: center; gap: .9rem; min-height: 3rem; margin: .9rem 1.25rem .4rem; padding: 0 .75rem;
   border: 1.5px dashed var(--verde); border-radius: var(--raio-pequeno); background: var(--verde-claro);
   color: var(--verde-texto-claro); font-weight: 700; font-size: .88rem; text-align: left;
 }

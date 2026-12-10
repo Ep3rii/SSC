@@ -1,4 +1,5 @@
 // Totem: o paciente retira a senha da recepção, num dos tipos cadastrados no painel.
+import { encaixarTexto } from '../shared/encaixar-texto.js';
 import { chamarApi } from '../shared/cliente-da-api.js';
 import { registrarErroNoConsole } from '../shared/erros-no-console.js';
 import { corDoTipoValida } from '../shared/cor-do-tipo.js';
@@ -36,6 +37,7 @@ async function carregarConfiguracao() {
     // a senha impressa pode ter um nome próprio (ex.: a razão social)
     Object.assign(configuracao, { nomeDaClinica: publica.nomes?.impressao ?? publica.nome_clinica, comImpressao: publica.totem_impressao });
     elementoDoTotem('#nome-clinica').textContent = publica.nomes?.totem ?? publica.nome_clinica;
+    encaixarTexto(elementoDoTotem('#nome-clinica'));
     elementoDoTotem('#mensagem').textContent = publica.totem_mensagem || 'Escolha o tipo de atendimento';
     elementoDoTotem('#rodape-titulo').textContent = tituloDoRodape(publica.totem_impressao);
     document.title = `${publica.nomes?.totem || publica.nome_clinica} - Totem`;
