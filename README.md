@@ -259,7 +259,8 @@ Veja [SECURITY.md](SECURITY.md), que traz a política e como relatar vulnerabili
 
 O SSC é um **produto comercial** e um software **proprietário**, não de código aberto. Copyright © 2026 Euzébio Pereira da Silva Filho. Todos os direitos reservados.
 
-- **Para usar**, a clínica contrata uma licença por unidade, nos [Termos de Licença de Uso](TERMOS-DE-LICENCA.md). A instalação no Windows só continua depois que os Termos são aceitos.
+- **Para usar**, a clínica adquire uma **licença perpétua por unidade**, paga uma vez, nos [Termos de Licença de Uso](TERMOS-DE-LICENCA.md). A instalação no Windows só continua depois que os Termos são aceitos.
+- **Manutenção e suporte** (versões novas, correções e atendimento) são um contrato à parte, renovável. Sem ele, o SSC continua funcionando na versão instalada. Os modelos do contrato e do termo de entrega estão em [comercial/](comercial).
 - **O código está visível** neste repositório para consulta e transparência, mas isso não é uma licença: sem contrato, não é permitido usar, instalar, copiar, modificar ou distribuir o SSC. Veja o [LICENSE](LICENSE).
 - **Para contratar** ou tirar dúvidas sobre o licenciamento, fale com [@Ep3rii](https://github.com/Ep3rii).
 
