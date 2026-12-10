@@ -93,6 +93,14 @@ CREATE TABLE IF NOT EXISTS config (
   valor TEXT
 );
 
+-- aparências salvas (nome, cores, modos e logos), trocadas com um clique; aparencia é JSON (FotografiaDaAparencia)
+CREATE TABLE IF NOT EXISTS perfis_de_aparencia (
+  id             INTEGER PRIMARY KEY,
+  nome           TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  aparencia      TEXT NOT NULL,
+  atualizado_em  TEXT NOT NULL
+);
+
 -- quem fez o quê e quando (sem dados de pacientes)
 CREATE TABLE IF NOT EXISTS auditoria (
   id          INTEGER PRIMARY KEY,

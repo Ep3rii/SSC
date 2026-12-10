@@ -3,7 +3,10 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { RepositorioDeAgendamentos } = require('../agendamentos/repositorio-de-agendamentos');
+const { AcervoDeLogos } = require('../aparencia/acervo-de-logos');
 const { LogoDaClinica } = require('../aparencia/logo-da-clinica');
+const { PerfisDeAparencia } = require('../aparencia/perfis-de-aparencia');
+const { RepositorioDePerfisDeAparencia } = require('../aparencia/repositorio-de-perfis-de-aparencia');
 const { ServicoDeCheckin } = require('../agendamentos/servico-de-checkin');
 const { ConsultaDeAuditoria } = require('../auditoria/consulta-de-auditoria');
 const { TrilhaDeAuditoria } = require('../auditoria/trilha-de-auditoria');
@@ -66,8 +69,13 @@ function comporComponentes(base) {
   const servicoDeSenhas = new ServicoDeSenhas({ agendamentos, configuracoes, notificador, senhas });
   const backup = new BackupDiario({ banco, pasta: ambiente.pastaDeBackup, diasMantidos: ambiente.diasDeBackup, relogio });
   const listaDeBackups = new ListaDeBackups({ banco, pasta: ambiente.pastaDeBackup, relogio });
+  const logoDaClinica = new LogoDaClinica({ pastaDeDados: ambiente.pastaDeDados, configuracoes });
+  const acervoDeLogos = new AcervoDeLogos({ pasta: path.join(ambiente.pastaDeDados, 'marca', 'perfis') });
   return {
-    ...base, agendamentos, auditoria, backup, listaDeBackups,
+    ...base, acervoDeLogos, agendamentos, auditoria, backup, listaDeBackups, logoDaClinica,
+    perfisDeAparencia: new PerfisDeAparencia({
+      configuracoes, logoDaClinica, acervo: acervoDeLogos, repositorio: new RepositorioDePerfisDeAparencia({ banco }), relogio, logger,
+    }),
     restauracaoDeBackup: new RestauracaoDeBackup({
       banco, caminhoDoBanco: path.join(ambiente.pastaDeDados, 'ssc.db'), lista: listaDeBackups, abrirBancoEm,
     }), configuracoes, limiteDeTentativas, profissionais, senhas, servicoDeSenhas, sessoes, usuarios,
@@ -78,7 +86,6 @@ function comporComponentes(base) {
       cofre: () => new CofreDeCertificados({ pasta: path.join(ambiente.pastaDeDados, 'https') }), configuracoes, auditoria, relogio, logger,
     }),
     locais: new RepositorioDeLocais({ banco }),
-    logoDaClinica: new LogoDaClinica({ pastaDeDados: ambiente.pastaDeDados, configuracoes }),
     manutencao: new ManutencaoPeriodica({ auditoria, backup, banco, configuracoes, logger, relogio, sessoes }),
     primeiroAcesso: new PrimeiroAcesso({ pastaDeDados: ambiente.pastaDeDados }),
     servicoDeCheckin: new ServicoDeCheckin({ agendamentos, profissionais, servicoDeSenhas }),

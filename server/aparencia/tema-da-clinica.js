@@ -122,4 +122,4 @@ function cssDoTema({ variaveis, escuras }) {
     + `@media screen and (prefers-color-scheme: dark) {\n  html:not([data-tema]) {\n${escuro}\n  }\n}\n`;
 }
 
-module.exports = { gerarTemaDaClinica, cssDoTema };
+module.exports = { gerarTemaDaClinica, cssDoTema, coresEscolhidas };

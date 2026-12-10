@@ -46,6 +46,7 @@ Sistema de senhas para clínicas e consultórios, com **três telas** servidas p
 - **Aparência da clínica:** logo e nome gerais (e, se quiser, um logo e um nome próprios para o painel, a TV, o totem, a página inicial ou a senha impressa) e paleta de três cores (primária, secundária e terciária), escolhidos na instalação ou depois no painel. A página inicial, o painel, a TV e o totem seguem a marca da clínica, com o SSC só numa assinatura discreta.
 - **Qualquer tela:** painel de 1280×600 a 2K, TV deitada ou em pé, totem de tablets pequenos a monitores 4K.
 - **Modo claro e escuro:** no painel, cada pessoa escolhe Claro, Escuro ou Automático (segue o Windows) no menu; a TV e o totem seguem o modo definido em Configurações. O escuro é gerado a partir da paleta da clínica, com contraste garantido.
+- **Perfis de aparência:** salve a aparência de agora (nome da clínica e de cada tela, cores, modo da TV e do totem e logos) com um nome, como "Dia a dia" ou "Campanha de vacinação", e troque de uma para outra com um clique em *Configurações › Perfis de aparência*. Um perfil fica ativo por vez, e o painel avisa quando a aparência mudou desde que ele foi aplicado.
 - **Seguro por padrão:** HTTPS automático, senhas fortes, bloqueio por inatividade, perfis de acesso e auditoria com verificação de integridade.
 - **Instalador offline** para Windows e Linux, que já traz tudo o que precisa e atualiza sem perder os dados.
 
@@ -134,7 +135,7 @@ Cada instalação gera uma **senha inicial aleatória** para o usuário **`admin
 
 Entre no painel com esse usuário e senha. O sistema **obriga** a criar uma senha nova (mínimo de 8 caracteres, com letras e números) e então apaga o `PRIMEIRO-ACESSO.txt`. Enquanto isso não acontece, a tela de login mostra onde encontrar a senha inicial. Depois:
 
-1. **Configurações**: nome da clínica, **aparência** (logo e paleta de cores), como o nome do paciente aparece na TV, os horários da agenda, os **backups** (fazer na hora, baixar, enviar e restaurar) e a **rede** (IP do servidor; no Windows, manter o IP fixo).
+1. **Configurações**: nome da clínica, **aparência** (logo, paleta de cores e **perfis de aparência**), como o nome do paciente aparece na TV, os horários da agenda, os **backups** (fazer na hora, baixar, enviar e restaurar) e a **rede** (IP do servidor; no Windows, manter o IP fixo).
 2. **Guichês e consultórios**: cadastre os guichês e consultórios com os nomes que devem aparecer na TV. A instalação começa sem nenhum.
 3. **Tipos de senha**: os botões do totem. Já vêm **Atendimento Normal** (N) e **Preferencial** (P); acrescente outros, como Exames (E) ou Retorno (R), cada um com a sua letra e, se quiser, a sua cor no totem (de uma lista de cores sempre legíveis).
 4. **Profissionais**: cadastre médicos, dentistas e outros profissionais, cada um com o seu consultório. Isso é necessário para a agenda.

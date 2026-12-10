@@ -42,6 +42,8 @@ const CONFIGURACOES_PADRAO = {
   // logos próprios de cada tela: { tv: { versao, formato }, ... } (LogoDaClinica)
   logos_das_telas: '{}',
   logo_formato: '',
+  // id do perfil de aparência aplicado ou salvo por último; vazio = nenhum (PerfisDeAparencia)
+  perfil_ativo: '',
 };
 
 module.exports = { CONFIGURACOES_PADRAO, FORMATOS_DO_NOME_NA_TV, INTERVALOS_DA_AGENDA_MIN, INATIVIDADES_MIN, RETENCOES_DIAS };

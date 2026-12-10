@@ -159,6 +159,47 @@ export interface Configuracoes {
   logo_formato: string;
   /** JSON com os logos próprios de cada tela: { tv: { versao, formato } } */
   logos_das_telas: string;
+  /** id do perfil de aparência aplicado ou salvo por último; vazio = nenhum */
+  perfil_ativo: string;
+}
+
+/** Um logo guardado: hash curto do conteúdo e formato reconhecido (png, jpeg, webp ou svg). */
+export interface DadosDoLogo {
+  versao: string;
+  formato: string;
+}
+
+/** A aparência num instante: os valores das configurações de aparência e os logos ('geral' e os de cada tela). */
+export interface FotografiaDaAparencia {
+  valores: Record<string, string>;
+  logos: Record<string, DadosDoLogo>;
+}
+
+export interface PerfilDeAparencia {
+  id: number;
+  nome: string;
+  aparencia: FotografiaDaAparencia;
+  atualizado_em: string;
+}
+
+/** O que o painel mostra de cada perfil, sem a fotografia inteira. */
+export interface ResumoDoPerfilDeAparencia {
+  id: number;
+  nome: string;
+  atualizado_em: string;
+  nome_clinica: string;
+  /** primária, secundária e terciária, já resolvidas da paleta */
+  cores: string[];
+  modos: { tv: string, totem: string };
+  /** endereço do logo geral guardado no perfil */
+  logo: string | null;
+}
+
+export interface SituacaoDosPerfisDeAparencia {
+  perfis: ResumoDoPerfilDeAparencia[];
+  ativo: number | null;
+  /** a aparência mudou depois que o perfil ativo foi aplicado ou salvo */
+  alterado: boolean;
 }
 
 /** Cores das telas, já com os tons derivados, e o que foi ajustado para manter a leitura. */

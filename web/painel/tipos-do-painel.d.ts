@@ -142,6 +142,24 @@ export interface ItemDeBackup {
   tamanho: number;
 }
 
+/** Configurações › Perfis de aparência. Mesmo formato de ResumoDoPerfilDeAparencia em server/tipos.d.ts. */
+export interface ResumoDoPerfilDeAparencia {
+  id: number;
+  nome: string;
+  atualizado_em: string;
+  nome_clinica: string;
+  cores: string[];
+  modos: { tv: string, totem: string };
+  logo: string | null;
+}
+
+/** GET /api/admin/aparencia/perfis. Mesmo formato de SituacaoDosPerfisDeAparencia em server/tipos.d.ts. */
+export interface SituacaoDosPerfisDeAparencia {
+  perfis: ResumoDoPerfilDeAparencia[];
+  ativo: number | null;
+  alterado: boolean;
+}
+
 type MinutosDoRelatorio = number | null;
 /** Relatórios (GET /api/relatorios?de=&ate=). Mesmo formato de RelatorioDoPeriodo em server/tipos.d.ts. */
 export interface RelatorioDoPeriodo {

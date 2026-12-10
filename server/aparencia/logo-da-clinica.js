@@ -1,4 +1,5 @@
 /** @import { RepositorioDeConfiguracoes } from '../configuracoes/repositorio-de-configuracoes' */
+/** @import { DadosDoLogo } from '../tipos' */
 const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -32,6 +33,9 @@ function exigirSvgSeguro(conteudo, formato) {
 const TELAS_COM_LOGO = ['painel', 'tv', 'totem', 'inicio', 'impressao'];
 const GERAL = 'geral';
 
+/** @param {string} formato png, jpeg, webp ou svg @returns {string | null} o Content-Type, ou null se o formato não é aceito */
+const tipoDoFormato = (formato) => FORMATOS_ACEITOS.find((aceito) => aceito.formato === formato)?.tipo ?? null;
+
 /** @param {unknown} tela @returns {string} 'geral' ou uma de TELAS_COM_LOGO */
 function exigirTelaDoLogo(tela) {
   const pedida = tela === undefined || tela === '' ? GERAL : String(tela);
@@ -56,7 +60,7 @@ class LogoDaClinica {
     return path.join(this.pasta, tela === GERAL ? 'logo-da-clinica' : `logo-${tela}`);
   }
 
-  /** @returns {Record<string, { versao: string, formato: string }>} */
+  /** @returns {Record<string, DadosDoLogo>} */
   lerDasTelas() {
     try {
       return JSON.parse(this.configuracoes.lerValor('logos_das_telas') || '{}');
@@ -65,14 +69,14 @@ class LogoDaClinica {
     }
   }
 
-  /** @param {string} tela @returns {{ versao: string, formato: string } | null} */
+  /** @param {string} tela @returns {DadosDoLogo | null} */
   dadosDa(tela) {
     if (tela !== GERAL) return this.lerDasTelas()[tela] ?? null;
     const [versao, formato] = [this.configuracoes.lerValor('logo_versao'), this.configuracoes.lerValor('logo_formato')];
     return versao && formato ? { versao, formato } : null;
   }
 
-  /** @param {string} tela @param {{ versao: string, formato: string } | null} dados @returns {void} */
+  /** @param {string} tela @param {DadosDoLogo | null} dados @returns {void} */
   guardarDados(tela, dados) {
     if (tela === GERAL) {
       this.configuracoes.salvarValor('logo_formato', dados?.formato ?? '');
@@ -92,12 +96,36 @@ class LogoDaClinica {
     const reconhecido = FORMATOS_ACEITOS.find(({ reconhecer }) => reconhecer(conteudo));
     if (!reconhecido) throw new ErroHttp(400, 'Logo em formato não aceito: envie uma imagem PNG, JPEG, WebP ou SVG.');
     exigirSvgSeguro(conteudo, reconhecido.formato);
+    this.gravar(tela, conteudo, { formato: reconhecido.formato, versao: createHash('sha256').update(conteudo).digest('hex').slice(0, 12) });
+  }
+
+  /**
+   * Grava ao lado e troca de uma vez: uma tela nunca recebe um arquivo pela metade.
+   * @param {string} tela @param {Buffer} conteudo @param {DadosDoLogo} dados @returns {void}
+   */
+  gravar(tela, conteudo, dados) {
     fs.mkdirSync(this.pasta, { recursive: true });
-    // grava ao lado e troca de uma vez: uma tela nunca recebe um arquivo pela metade
     const arquivo = this.arquivoDa(tela);
     fs.writeFileSync(`${arquivo}.novo`, conteudo);
     fs.renameSync(`${arquivo}.novo`, arquivo);
-    this.guardarDados(tela, { formato: reconhecido.formato, versao: createHash('sha256').update(conteudo).digest('hex').slice(0, 12) });
+    this.guardarDados(tela, dados);
+  }
+
+  /**
+   * Perfil de aparência aplicado: o logo volta de uma cópia já conferida quando foi enviado.
+   * @param {string} tela 'geral' ou uma de TELAS_COM_LOGO @param {string} origem @param {DadosDoLogo} dados @returns {void}
+   */
+  instalarCopia(tela, origem, dados) {
+    this.gravar(exigirTelaDoLogo(tela), fs.readFileSync(origem), dados);
+  }
+
+  /** Os logos de agora ('geral' e os de cada tela), na ordem fixa: duas fotografias iguais dão o mesmo JSON. @returns {Record<string, DadosDoLogo>} */
+  fotografia() {
+    const presentes = [GERAL, ...TELAS_COM_LOGO].filter((tela) => this.atual(tela));
+    return Object.fromEntries(presentes.map((tela) => {
+      const { versao, formato } = /** @type {DadosDoLogo} */ (this.dadosDa(tela));
+      return [tela, { versao, formato }];
+    }));
   }
 
   /** @param {unknown} [telaPedida] @returns {void} */
@@ -136,4 +164,4 @@ class LogoDaClinica {
   }
 }
 
-module.exports = { LogoDaClinica, TAMANHO_MAXIMO_BYTES, TELAS_COM_LOGO, exigirTelaDoLogo };
+module.exports = { LogoDaClinica, TAMANHO_MAXIMO_BYTES, TELAS_COM_LOGO, exigirTelaDoLogo, tipoDoFormato };

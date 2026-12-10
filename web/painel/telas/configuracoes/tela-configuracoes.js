@@ -11,6 +11,7 @@ import { lerAparencia, ligarSecaoDaAparencia, secaoDaAparencia } from './secao-d
 import { ligarSecaoDaRede, secaoDaRede } from './secao-da-rede.js';
 import { ligarSecaoDeBackups, secaoDeBackups } from './secao-de-backups.js';
 import { ligarSecaoDeAtualizacoes, secaoDeAtualizacoes } from './secao-de-atualizacoes.js';
+import { ligarSecaoDePerfisDeAparencia, secaoDePerfisDeAparencia } from './secao-de-perfis-de-aparencia.js';
 
 const CAMPOS_DE_VALOR = [
   'nome_clinica', 'nome_painel', 'nome_tv', 'nome_totem', 'nome_inicio', 'nome_impressao',
@@ -30,12 +31,17 @@ function lerConfiguracoes(formulario) {
   ]);
 }
 
+/** @param {HTMLFormElement} formulario @returns {Promise<void>} */
+async function gravarFormulario(formulario) {
+  await chamarApi('/admin/config', { metodo: 'PUT', corpo: lerConfiguracoes(formulario) });
+  estadoDoPainel.configuracao = await chamarApi('/config');
+}
+
 /** @param {SubmitEvent} evento @returns {void} */
 function salvarConfiguracoes(evento) {
   evento.preventDefault();
   executarComTratamento(async () => {
-    await chamarApi('/admin/config', { metodo: 'PUT', corpo: lerConfiguracoes(/** @type {HTMLFormElement} */ (evento.target)) });
-    estadoDoPainel.configuracao = await chamarApi('/config');
+    await gravarFormulario(/** @type {HTMLFormElement} */ (evento.target));
     mostrarAviso('Configurações salvas.', 'ok');
     // redesenha para mostrar algum ajuste de cor feito pelo servidor
     renderizar();
@@ -55,6 +61,7 @@ export async function desenharConfiguracoes() {
       ${secaoDePrivacidadeESeguranca(salvas)}
       <div class="rodape-form"><button class="btn" type="submit">Salvar configurações</button></div>
     </form>
+    ${secaoDePerfisDeAparencia()}
     ${secaoDeBackups()}
     ${secaoDaRede()}
     ${secaoDeAtualizacoes()}`;
@@ -62,6 +69,8 @@ export async function desenharConfiguracoes() {
   formulario.addEventListener('submit', (evento) => salvarConfiguracoes(/** @type {SubmitEvent} */ (evento)));
   ligarSecaoDaAparencia(formulario);
   ligarNomesDasTelas(formulario);
+  // o perfil guarda o que está na tela: grava o formulário antes de criar ou atualizar um perfil
+  ligarSecaoDePerfisDeAparencia(() => gravarFormulario(formulario));
   // fora do formulário: a rede muda na hora, com a senha confirmada, e não pelo "Salvar configurações"
   ligarSecaoDaRede();
   ligarSecaoDeBackups();
