@@ -1,20 +1,19 @@
-/**
- * @typedef {{ porStatus: { fila: string, status: string, total: number }[], espera: { fila: string, espera_media_min: number | null }[],
- *   porUsuario: { nome: string, fila: string, chamadas: number }[], porHora: { hora: string, fila: string, emitidas: number }[],
- *   agenda: { status: string, total: number }[] }} RelatorioDoDia
- */
+/** @import { RelatorioDoPeriodo } from '../../tipos-do-painel' */
+import { minutos } from './tabelas-do-relatorio.js';
 
 /** @param {string} rotulo @param {string | number} valor @returns {string} */
 const indicador = (rotulo, valor) => `<div class="indicador"><span>${rotulo}</span><strong>${valor}</strong></div>`;
 
-/** @param {RelatorioDoDia} relatorio @returns {string} */
-export function indicadoresDoDia({ porStatus, espera, agenda }) {
+/** @param {RelatorioDoPeriodo} relatorio @returns {string} */
+export function indicadoresDoPeriodo({ porStatus, espera, atendimento, agenda }) {
   /** @param {string | null} fila @param {string[] | null} status */
   const somar = (fila, status) => porStatus
     .filter((linha) => (!fila || linha.fila === fila) && (!status || status.includes(linha.status)))
     .reduce((soma, { total }) => soma + total, 0);
   /** @param {string} fila */
-  const esperaMedia = (fila) => espera.find((linha) => linha.fila === fila)?.espera_media_min ?? 0;
+  const esperaMedia = (fila) => espera.find((linha) => linha.fila === fila)?.espera_media_min ?? null;
+  /** @param {string} fila */
+  const atendimentoMedio = (fila) => atendimento.find((linha) => linha.fila === fila)?.atendimento_medio_min ?? null;
   const faltas = agenda.find(({ status }) => status === 'faltou')?.total || 0;
   return [
     indicador('Senhas do totem', somar('recepcao', null)),
@@ -23,12 +22,14 @@ export function indicadoresDoDia({ porStatus, espera, agenda }) {
     indicador('Ainda na fila', somar(null, ['aguardando'])),
     indicador('Finalizadas', somar(null, ['finalizada'])),
     indicador('Ausentes', somar(null, ['ausente'])),
-    indicador('Espera na recepção', `${esperaMedia('recepcao')} min`),
-    indicador('Espera no consultório', `${esperaMedia('consultorio')} min`),
+    indicador('Espera na recepção', minutos(esperaMedia('recepcao'))),
+    indicador('Espera no consultório', minutos(esperaMedia('consultorio'))),
+    indicador('Atendimento na recepção', minutos(atendimentoMedio('recepcao'))),
+    indicador('Atendimento no consultório', minutos(atendimentoMedio('consultorio'))),
   ].join('\n      ');
 }
 
-/** Barras proporcionais ao maior número do dia. @param {RelatorioDoDia} relatorio @returns {string} */
+/** Barras proporcionais à hora mais movimentada do período. @param {RelatorioDoPeriodo} relatorio @returns {string} */
 export function senhasPorHora({ porHora }) {
   const horas = [...new Set(porHora.map(({ hora }) => hora))];
   const maior = Math.max(1, ...porHora.map(({ emitidas }) => emitidas));

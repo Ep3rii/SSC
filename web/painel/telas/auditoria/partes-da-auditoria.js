@@ -1,7 +1,7 @@
 /** @import { FiltroDaAuditoria, ResultadoDaIntegridade } from '../../tipos-do-painel' */
 import { escaparHtml } from '../../../shared/escapar-html.js';
 import { dataBrasileira, dataIsoLocal } from '../../../shared/formatos-de-data.js';
-import { inicioDoPeriodo } from './filtro-da-auditoria.js';
+import { inicioDoPeriodo } from '../../nucleo/periodos.js';
 import { ACOES_COM_CONFIGURACOES, ACOES_DE_ALERTA, ROTULO_DA_ACAO, ROTULO_DA_CATEGORIA, ROTULO_DA_CONFIGURACAO } from './rotulos-da-auditoria.js';
 import { comPlural } from '../../../shared/plural.js';
 

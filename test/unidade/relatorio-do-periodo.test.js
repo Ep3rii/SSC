@@ -1,0 +1,88 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { after, before, test } = require('node:test');
+const { abrirBanco } = require('../../server/banco/abrir-banco');
+const { gerarRelatorioDoPeriodo, exigirPeriodo } = require('../../server/relatorios/relatorio-do-periodo');
+const { gerarCsvDoRelatorio } = require('../../server/relatorios/csv-do-relatorio');
+
+/** As linhas do node:sqlite não têm protótipo: viram objetos comuns para comparar. */
+const relatorioDoPeriodo = () => JSON.parse(JSON.stringify(gerarRelatorioDoPeriodo(banco, { de: '2026-12-01', ate: '2026-12-02' })));
+
+const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'ssc-relatorio-'));
+const banco = abrirBanco(pasta);
+
+/** @param {object} senha */
+function inserirSenha({ codigo, fila, tipo = null, data, criada, chamada = null, finalizada = null, status, consultorio = null, agendamento = null }) {
+  banco.executar(`INSERT INTO senhas (codigo, fila, tipo_id, origem, status, data, criada_em, chamada_em, finalizada_em, consultorio_id, agendamento_id)
+    VALUES (?, ?, ?, 'totem', ?, ?, ?, ?, ?, ?, ?)`, codigo, fila, tipo, status, data, `${data} ${criada}:00`,
+  chamada && `${data} ${chamada}:00`, finalizada && `${data} ${finalizada}:00`, consultorio, agendamento);
+}
+
+before(() => {
+  banco.executar("INSERT INTO tipos_de_senha (id, nome, letra, preferencial) VALUES (1, 'Atendimento Normal', 'N', 0), (2, 'Preferencial', 'P', 1)");
+  banco.executar("INSERT INTO locais (id, nome, tipo) VALUES (1, 'Guichê 1', 'guiche'), (2, 'Consultório 1', 'consultorio')");
+  banco.executar("INSERT INTO profissionais (id, nome, consultorio_id) VALUES (1, 'Dra. Ana', 2)");
+  banco.executar(`INSERT INTO agendamentos (id, paciente, profissional_id, data, hora, status, senha_id) VALUES
+    (1, 'Maria', 1, '2026-12-01', '10:00', 'atendido', 5), (2, 'João', 1, '2026-12-02', '10:00', 'faltou', NULL)`);
+  // dia 1: espera 10, 2 e 20 min; atendimento 10, 10 e 30 min
+  inserirSenha({ codigo: 'N001', fila: 'recepcao', tipo: 1, data: '2026-12-01', criada: '08:00', chamada: '08:10', finalizada: '08:20', status: 'finalizada' });
+  inserirSenha({ codigo: 'P001', fila: 'recepcao', tipo: 2, data: '2026-12-01', criada: '08:05', chamada: '08:07', finalizada: '08:17', status: 'finalizada' });
+  // dia 2: uma ausente (esperou 30 min) e uma ainda na fila
+  inserirSenha({ codigo: 'N001', fila: 'recepcao', tipo: 1, data: '2026-12-02', criada: '09:00', chamada: '09:30', status: 'ausente' });
+  inserirSenha({ codigo: 'N002', fila: 'recepcao', tipo: 1, data: '2026-12-02', criada: '09:10', status: 'aguardando' });
+  inserirSenha({
+    codigo: 'C001', fila: 'consultorio', data: '2026-12-01', criada: '10:00', chamada: '10:20', finalizada: '10:50', status: 'finalizada', consultorio: 2, agendamento: 1,
+  });
+  // fora do período: não entra em nada
+  inserirSenha({ codigo: 'N009', fila: 'recepcao', tipo: 1, data: '2026-11-30', criada: '08:00', chamada: '09:00', finalizada: '09:30', status: 'finalizada' });
+});
+after(() => {
+  banco.conexao.close();
+  fs.rmSync(pasta, { recursive: true, force: true });
+});
+
+test('por dia: emitidas, finalizadas, ausentes, espera e atendimento médios', () => {
+  const { porDia } = relatorioDoPeriodo();
+  assert.deepEqual(porDia, [
+    { data: '2026-12-01', emitidas: 3, finalizadas: 3, ausentes: 0, espera_media_min: 10.7, atendimento_medio_min: 16.7 },
+    { data: '2026-12-02', emitidas: 2, finalizadas: 0, ausentes: 1, espera_media_min: 30, atendimento_medio_min: null },
+  ]);
+});
+
+test('por tipo de senha: o tempo de espera de cada botão do totem', () => {
+  const { porTipo } = relatorioDoPeriodo();
+  assert.deepEqual(porTipo, [
+    { tipo: 'Atendimento Normal', letra: 'N', emitidas: 3, chamadas: 2, espera_media_min: 20, espera_max_min: 30, atendimento_medio_min: 10 },
+    { tipo: 'Preferencial', letra: 'P', emitidas: 1, chamadas: 1, espera_media_min: 2, espera_max_min: 2, atendimento_medio_min: 10 },
+  ]);
+});
+
+test('por profissional (agenda) e por consultório', () => {
+  const { porProfissional, porConsultorio } = relatorioDoPeriodo();
+  assert.deepEqual(porProfissional, [{ profissional: 'Dra. Ana', agendados: 2, atendidos: 1, faltas: 1, cancelados: 0, espera_media_min: 20 }]);
+  assert.deepEqual(porConsultorio, [{ local: 'Consultório 1', emitidas: 1, chamadas: 1, espera_media_min: 20, atendimento_medio_min: 30 }]);
+});
+
+test('resumo por fila: espera e atendimento médios; o dia de fora do período não conta', () => {
+  const { atendimento, espera } = relatorioDoPeriodo();
+  assert.deepEqual(atendimento, [{ fila: 'consultorio', atendimento_medio_min: 30 }, { fila: 'recepcao', atendimento_medio_min: 10 }]);
+  assert.equal(espera.find(({ fila }) => fila === 'recepcao')?.espera_media_min, 14);
+});
+
+test('período: datas válidas, início antes do fim e no máximo um ano', () => {
+  assert.deepEqual(exigirPeriodo({ de: '2026-01-01', ate: '2026-12-31' }), { de: '2026-01-01', ate: '2026-12-31' });
+  assert.throws(() => exigirPeriodo({ de: '2026-12-02', ate: '2026-12-01' }), /início/);
+  assert.throws(() => exigirPeriodo({ de: '2025-01-01', ate: '2026-12-31' }), /1 ano/);
+  assert.throws(() => exigirPeriodo({ de: '01/12/2026', ate: '2026-12-31' }), /AAAA-MM-DD/);
+});
+
+test('CSV: abre no Excel brasileiro (ponto e vírgula, acentos) com uma seção por tabela', () => {
+  const csv = gerarCsvDoRelatorio(relatorioDoPeriodo());
+  assert.ok(csv.startsWith('﻿'));
+  const cabecalhoPorDia = '"Data";"Emitidas";"Finalizadas";"Ausentes";"Espera média (min)";"Atendimento médio (min)"';
+  assert.ok(csv.includes(`"Por dia"\r\n${cabecalhoPorDia}\r\n"01/12/2026";"3";"3";"0";"10,7";"16,7"`));
+  assert.match(csv, /"Por tipo de senha"/);
+  assert.match(csv, /"Dra\. Ana";"2";"1";"1";"0";"20"/);
+});

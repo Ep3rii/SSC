@@ -29,7 +29,8 @@ export const estadoDoPainel = {
   dataDasSenhas: dataIsoLocal(),
   filaFiltrada: '',
   buscaDasSenhas: '',
-  dataDoRelatorio: dataIsoLocal(),
+  // Relatórios: começa no dia de hoje; os atalhos e os campos De/Até mudam o período
+  periodoDoRelatorio: { de: dataIsoLocal(), ate: dataIsoLocal() },
   /** @type {FiltroDaAuditoria | null} */
   filtroDaAuditoria: null,
   /** @type {ResultadoDaIntegridade | null} */

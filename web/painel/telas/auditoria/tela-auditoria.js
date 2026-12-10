@@ -1,13 +1,15 @@
 /** @import { FiltroDaAuditoria } from '../../tipos-do-painel' */
 /** @import { PaginaDaAuditoria } from './partes-da-auditoria.js' */
-import { chamarApi, tokenDaSessao } from '../../../shared/cliente-da-api.js';
+import { chamarApi } from '../../../shared/cliente-da-api.js';
 import { mostrarAviso } from '../../../shared/avisos-na-tela.js';
 import { registrarAcoes } from '../../nucleo/acoes-de-clique.js';
 import { areaDeConteudo, campoDoEvento } from '../../nucleo/elementos-da-pagina.js';
 import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
 import { renderizar } from '../../nucleo/renderizacao.js';
 import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
-import { consultaDoFiltro, filtroPadraoDaAuditoria, inicioDoPeriodo, mudarFiltro } from './filtro-da-auditoria.js';
+import { consultaDoFiltro, filtroPadraoDaAuditoria, mudarFiltro } from './filtro-da-auditoria.js';
+import { baixarArquivoDaApi } from '../../nucleo/baixar-arquivo.js';
+import { inicioDoPeriodo } from '../../nucleo/periodos.js';
 import { cartaoDosFiltros, faixaDaIntegridade, resumoDaAuditoria, tabelaDaAuditoria } from './partes-da-auditoria.js';
 
 const ESPERA_DA_BUSCA_MS = 400;
@@ -61,17 +63,10 @@ export async function desenharAuditoria() {
   ligarFiltros();
 }
 
-/** O CSV vem com o token no cabeçalho: um link comum não levaria o login. @returns {Promise<void>} */
+/** @returns {Promise<void>} */
 async function exportarCsv() {
   const filtro = filtroAtual();
-  const resposta = await fetch(`/api/admin/auditoria.csv?${consultaDoFiltro({ ...filtro, pagina: '' })}`, { headers: { Authorization: `Bearer ${tokenDaSessao.ler()}` } });
-  if (!resposta.ok) throw new Error(`Não foi possível exportar a auditoria (erro ${resposta.status}).`);
-  const endereco = URL.createObjectURL(await resposta.blob());
-  const link = Object.assign(document.createElement('a'), { href: endereco, download: `ssc-auditoria-${filtro.de}_a_${filtro.ate}.csv` });
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(endereco), 5000);
+  await baixarArquivoDaApi(`/api/admin/auditoria.csv?${consultaDoFiltro({ ...filtro, pagina: '' })}`, `ssc-auditoria-${filtro.de}_a_${filtro.ate}.csv`);
   mostrarAviso('Auditoria exportada.', 'ok');
 }
 

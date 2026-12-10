@@ -48,10 +48,21 @@ test('atendimento: fila do consultório, senha atual, espera média e agendados'
 });
 
 test('auditoria: datas invertidas se acertam e a consulta omite campos vazios', async () => {
-  const { mudarFiltro, consultaDoFiltro, inicioDoPeriodo } = await importarDoPainel('telas/auditoria/filtro-da-auditoria.js');
+  const { mudarFiltro, consultaDoFiltro } = await importarDoPainel('telas/auditoria/filtro-da-auditoria.js');
+  const { inicioDoPeriodo } = await importarDoPainel('nucleo/periodos.js');
   const filtro = { de: '2026-12-01', ate: '2026-12-04', usuario: '', categoria: '', q: '', pagina: 3 };
   assert.deepEqual(mudarFiltro(filtro, 'de', '2026-12-10'), { ...filtro, de: '2026-12-10', ate: '2026-12-10', pagina: 1 });
   assert.equal(consultaDoFiltro({ ...filtro, usuario: '(sistema)' }), 'de=2026-12-01&ate=2026-12-04&usuario=%28sistema%29&pagina=3');
   assert.equal(inicioDoPeriodo(7, new Date(2026, 11, 4, 12)), '2026-11-28');
 });
 
+
+test('atalhos de período dos relatórios: hoje, últimos dias, este mês e mês passado (inclusive na virada do ano)', async () => {
+  const { periodoDoAtalho } = await importarDoPainel('nucleo/periodos.js');
+  const dia9 = new Date(2026, 11, 9, 15);
+  assert.deepEqual(periodoDoAtalho('hoje', dia9), { de: '2026-12-09', ate: '2026-12-09' });
+  assert.deepEqual(periodoDoAtalho('7', dia9), { de: '2026-12-03', ate: '2026-12-09' });
+  assert.deepEqual(periodoDoAtalho('mes', dia9), { de: '2026-12-01', ate: '2026-12-09' });
+  assert.deepEqual(periodoDoAtalho('mes-passado', dia9), { de: '2026-11-01', ate: '2026-11-30' });
+  assert.deepEqual(periodoDoAtalho('mes-passado', new Date(2026, 0, 15)), { de: '2025-12-01', ate: '2025-12-31' });
+});

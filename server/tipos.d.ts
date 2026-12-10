@@ -206,6 +206,24 @@ export interface AlertaDeIp {
   atual: string;
 }
 
+type Minutos = number | null;
+
+/** Relatórios › período escolhido: só números, sem dados de pacientes. */
+export interface RelatorioDoPeriodo {
+  de: string;
+  ate: string;
+  porStatus: { fila: string; status: string; total: number }[];
+  espera: { fila: string; atendidas: number; espera_media_min: Minutos; espera_max_min: Minutos }[];
+  atendimento: { fila: string; atendimento_medio_min: Minutos }[];
+  porUsuario: { nome: string; fila: string; chamadas: number }[];
+  porHora: { hora: string; fila: string; emitidas: number }[];
+  agenda: { status: string; total: number }[];
+  porDia: { data: string; emitidas: number; finalizadas: number; ausentes: number; espera_media_min: Minutos; atendimento_medio_min: Minutos }[];
+  porTipo: { tipo: string; letra: string; emitidas: number; chamadas: number; espera_media_min: Minutos; espera_max_min: Minutos; atendimento_medio_min: Minutos }[];
+  porProfissional: { profissional: string; agendados: number; atendidos: number; faltas: number; cancelados: number; espera_media_min: Minutos }[];
+  porConsultorio: { local: string; emitidas: number; chamadas: number; espera_media_min: Minutos; atendimento_medio_min: Minutos }[];
+}
+
 /** Um arquivo da pasta de backups, como o painel o mostra. */
 export interface ItemDeBackup {
   nome: string;

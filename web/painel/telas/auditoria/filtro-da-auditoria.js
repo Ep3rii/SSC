@@ -10,13 +10,6 @@ export function consultaDoFiltro(filtro) {
   return new URLSearchParams(preenchidos).toString();
 }
 
-/** @param {number} dias 1 = só hoje @param {Date} [agora] @returns {string} primeiro dia do período */
-export function inicioDoPeriodo(dias, agora = new Date()) {
-  const inicio = new Date(agora);
-  inicio.setDate(inicio.getDate() - (dias - 1));
-  return dataIsoLocal(inicio);
-}
-
 /**
  * Datas invertidas: a outra ponta acompanha a que acabou de mudar.
  * @param {FiltroDaAuditoria} filtro

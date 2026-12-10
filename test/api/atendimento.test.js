@@ -77,3 +77,16 @@ test('relatório e encerramento do dia', async () => {
   assert.equal((await pedir('POST', '/api/admin/encerrar-dia')).corpo.encerradas, 1);
   assert.equal((await pedir('GET', '/api/admin/pendentes')).corpo.total, 0);
 });
+
+test('relatório por período: tabelas por dia e por tipo, CSV para o Excel e período inválido recusado', async () => {
+  const hoje = (await pedir('GET', '/api/relatorios')).corpo.de;
+  const { corpo: periodo } = await pedir('GET', `/api/relatorios?de=2026-01-01&ate=${hoje}`);
+  assert.equal(periodo.de, '2026-01-01');
+  assert.ok(periodo.porDia.length && periodo.porTipo.length);
+  const csv = await fetch(`${servidor.base}/api/relatorios.csv?de=${hoje}&ate=${hoje}`, { headers: { Authorization: `Bearer ${token}` } });
+  assert.equal(csv.status, 200);
+  assert.match(csv.headers.get('content-disposition') ?? '', /ssc-relatorio-/);
+  assert.match(await csv.text(), /"Por tipo de senha"/);
+  assert.equal((await pedir('GET', '/api/relatorios?de=2026-12-10&ate=2026-12-01')).status, 400);
+  assert.equal((await pedir('GET', '/api/relatorios?de=2020-01-01&ate=2026-12-01')).status, 400);
+});

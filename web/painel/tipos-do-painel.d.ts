@@ -137,3 +137,21 @@ export interface ItemDeBackup {
   criadoEm: string;
   tamanho: number;
 }
+
+type MinutosDoRelatorio = number | null;
+/** Relatórios (GET /api/relatorios?de=&ate=). Mesmo formato de RelatorioDoPeriodo em server/tipos.d.ts. */
+export interface RelatorioDoPeriodo {
+  de: string;
+  ate: string;
+  porStatus: { fila: string; status: string; total: number }[];
+  espera: { fila: string; atendidas: number; espera_media_min: MinutosDoRelatorio; espera_max_min: MinutosDoRelatorio }[];
+  atendimento: { fila: string; atendimento_medio_min: MinutosDoRelatorio }[];
+  porUsuario: { nome: string; fila: string; chamadas: number }[];
+  porHora: { hora: string; fila: string; emitidas: number }[];
+  agenda: { status: string; total: number }[];
+  porDia: { data: string; emitidas: number; finalizadas: number; ausentes: number; espera_media_min: MinutosDoRelatorio; atendimento_medio_min: MinutosDoRelatorio }[];
+  porTipo: { tipo: string; letra: string; emitidas: number; chamadas: number; espera_media_min: MinutosDoRelatorio; espera_max_min: MinutosDoRelatorio;
+    atendimento_medio_min: MinutosDoRelatorio }[];
+  porProfissional: { profissional: string; agendados: number; atendidos: number; faltas: number; cancelados: number; espera_media_min: MinutosDoRelatorio }[];
+  porConsultorio: { local: string; emitidas: number; chamadas: number; espera_media_min: MinutosDoRelatorio; atendimento_medio_min: MinutosDoRelatorio }[];
+}

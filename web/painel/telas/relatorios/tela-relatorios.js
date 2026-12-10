@@ -1,26 +1,21 @@
-/** @import { RelatorioDoDia } from './indicadores-do-relatorio.js' */
+/** @import { RelatorioDoPeriodo } from '../../tipos-do-painel' */
 import { chamarApi } from '../../../shared/cliente-da-api.js';
 import { mostrarAviso } from '../../../shared/avisos-na-tela.js';
 import { escaparHtml } from '../../../shared/escapar-html.js';
-import { dataIsoLocal } from '../../../shared/formatos-de-data.js';
+import { dataBrasileira, dataIsoLocal } from '../../../shared/formatos-de-data.js';
+import { comPlural } from '../../../shared/plural.js';
 import { registrarAcoes } from '../../nucleo/acoes-de-clique.js';
+import { baixarArquivoDaApi } from '../../nucleo/baixar-arquivo.js';
 import { areaDeConteudo, campoDoEvento } from '../../nucleo/elementos-da-pagina.js';
 import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
+import { ATALHOS_DE_PERIODO, periodoDoAtalho } from '../../nucleo/periodos.js';
 import { renderizar } from '../../nucleo/renderizacao.js';
 import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
-import { indicadoresDoDia, senhasPorHora } from './indicadores-do-relatorio.js';
-import { comPlural } from '../../../shared/plural.js';
+import { indicadoresDoPeriodo, senhasPorHora } from './indicadores-do-relatorio.js';
+import { tabelaPorAtendente, tabelaPorConsultorio, tabelaPorDia, tabelaPorProfissional, tabelaPorTipo } from './tabelas-do-relatorio.js';
 
-/** @param {RelatorioDoDia} relatorio @returns {string} */
-function cartaoDasChamadasPorAtendente({ porUsuario }) {
-  const tabela = porUsuario.length ? `<table class="tabela"><thead><tr><th>Atendente</th><th>Fila</th><th>Chamadas</th></tr></thead><tbody>
-          ${porUsuario.map(({ nome, fila, chamadas }) => `<tr><td>${escaparHtml(nome)}</td><td>${fila === 'recepcao' ? 'Recepção' : 'Consultório'}</td><td>${chamadas}</td></tr>`).join('')}
-        </tbody></table>` : '<p class="vazio-msg">Sem dados.</p>';
-  return `<div class="cartao">
-        <h2>Chamadas por atendente</h2>
-        ${tabela}
-      </div>`;
-}
+/** @param {{ de: string, ate: string }} periodo @returns {string} */
+const textoDoPeriodo = ({ de, ate }) => (de === ate ? dataBrasileira(de) : `De ${dataBrasileira(de)} a ${dataBrasileira(ate)}`);
 
 /** @param {number | null} pendentes @returns {string} */
 function cartaoDoFechamento(pendentes) {
@@ -28,7 +23,7 @@ function cartaoDoFechamento(pendentes) {
   return `<section class="cartao fechamento">
       <div>
         <h2>Fechamento do dia</h2>
-        <p class="dica">Cancela todas as senhas ainda aguardando, chamadas ou em atendimento de <strong>hoje e dos dias anteriores</strong>, independentemente da data escolhida acima. Elas saem da fila e da TV.</p>
+        <p class="dica">Cancela todas as senhas ainda aguardando, chamadas ou em atendimento de <strong>hoje e dos dias anteriores</strong>, independentemente do período escolhido acima. Elas saem da fila e da TV.</p>
       </div>
       <button class="btn perigo-contorno" data-acao="encerrarDia">
         ${texto}
@@ -36,34 +31,73 @@ function cartaoDoFechamento(pendentes) {
     </section>`;
 }
 
+/** @param {{ de: string, ate: string }} periodo @returns {string} */
+function filtroDoPeriodo(periodo) {
+  const hoje = dataIsoLocal();
+  const atalhos = ATALHOS_DE_PERIODO.map(([atalho, texto]) => {
+    const { de, ate } = periodoDoAtalho(atalho);
+    const ativo = de === periodo.de && ate === periodo.ate;
+    return `<button class="btn pequeno ${ativo ? '' : 'secundario'}" data-acao="relPeriodo" data-atalho="${atalho}" aria-pressed="${ativo}">${texto}</button>`;
+  }).join('');
+  return `<section class="cartao filtro-do-relatorio">
+      <div class="atalhos-periodo" role="group" aria-label="Período rápido">${atalhos}</div>
+      <div class="datas-do-relatorio">
+        <label>De <input type="date" id="rel-de" value="${periodo.de}" max="${hoje}"></label>
+        <label>Até <input type="date" id="rel-ate" value="${periodo.ate}" max="${hoje}"></label>
+      </div>
+    </section>`;
+}
+
 /** @returns {Promise<void>} */
 export async function desenharRelatorios() {
+  const periodo = estadoDoPainel.periodoDoRelatorio;
   const [relatorio, pendentes] = await Promise.all([
-    /** @type {Promise<RelatorioDoDia>} */ (chamarApi(`/relatorios?data=${estadoDoPainel.dataDoRelatorio}`)),
+    /** @type {Promise<RelatorioDoPeriodo>} */ (chamarApi(`/relatorios?de=${periodo.de}&ate=${periodo.ate}`)),
     /** @type {Promise<{ total: number | null }>} */ (chamarApi('/admin/pendentes')).catch(() => ({ total: null })),
   ]);
+  const variosDias = periodo.de !== periodo.ate;
   areaDeConteudo().innerHTML = `
     <div class="cabecalho">
       <div>
         <h1>Relatórios</h1>
-        <div class="subtitulo">Movimento do dia escolhido</div>
+        <div class="subtitulo">${textoDoPeriodo(periodo)}<span class="so-na-impressao">${escaparHtml(estadoDoPainel.configuracao.nome_clinica || '')}</span></div>
       </div>
       <div class="ferramentas">
-        <input type="date" id="data-rel" value="${estadoDoPainel.dataDoRelatorio}" max="${dataIsoLocal()}" aria-label="Data do relatório">
+        <button class="btn secundario" data-acao="relCsv">Exportar CSV</button>
+        <button class="btn secundario" data-acao="relImprimir">Imprimir / PDF</button>
       </div>
     </div>
+    ${filtroDoPeriodo(periodo)}
     <div class="indicadores">
-      ${indicadoresDoDia(relatorio)}
+      ${indicadoresDoPeriodo(relatorio)}
     </div>
-    <div class="grade duas">
-      ${senhasPorHora(relatorio)}
-      ${cartaoDasChamadasPorAtendente(relatorio)}
+    <div class="grade duas no-topo">
+      ${tabelaPorTipo(relatorio)}
+      ${variosDias ? tabelaPorDia(relatorio) : senhasPorHora(relatorio)}
+    </div>
+    <div class="grade duas no-topo">
+      ${tabelaPorProfissional(relatorio)}
+      ${tabelaPorConsultorio(relatorio)}
+    </div>
+    <div class="grade duas no-topo">
+      ${variosDias ? senhasPorHora(relatorio) : ''}
+      ${tabelaPorAtendente(relatorio)}
     </div>
     ${cartaoDoFechamento(pendentes.total)}`;
-  areaDeConteudo().querySelector('#data-rel')?.addEventListener('change', (evento) => {
-    estadoDoPainel.dataDoRelatorio = campoDoEvento(evento.target).value || dataIsoLocal();
-    renderizar();
-  });
+  ligarDatas();
+}
+
+/** Datas invertidas: a outra ponta acompanha a que acabou de mudar. @returns {void} */
+function ligarDatas() {
+  for (const [id, campo] of /** @type {const} */ ([['#rel-de', 'de'], ['#rel-ate', 'ate']])) {
+    areaDeConteudo().querySelector(id)?.addEventListener('change', (evento) => {
+      const valor = campoDoEvento(evento.target).value || dataIsoLocal();
+      const novo = { ...estadoDoPainel.periodoDoRelatorio, [campo]: valor };
+      if (novo.de > novo.ate) Object.assign(novo, campo === 'de' ? { ate: valor } : { de: valor });
+      estadoDoPainel.periodoDoRelatorio = novo;
+      renderizar();
+    });
+  }
 }
 
 /** Cancela as pendentes de hoje e de dias anteriores esquecidos. @returns {Promise<void>} */
@@ -83,7 +117,23 @@ async function encerrarPendentes() {
   renderizar();
 }
 
+/** @returns {Promise<void>} */
+async function exportarCsv() {
+  const { de, ate } = estadoDoPainel.periodoDoRelatorio;
+  await baixarArquivoDaApi(`/api/relatorios.csv?de=${de}&ate=${ate}`, `ssc-relatorio-${de}_a_${ate}.csv`);
+  mostrarAviso('Relatório exportado. Abra o arquivo no Excel ou no LibreOffice.', 'ok');
+}
+
 /** @returns {void} */
 export function registrarAcoesDosRelatorios() {
-  registrarAcoes({ encerrarDia: () => executarComTratamento(encerrarPendentes) });
+  registrarAcoes({
+    encerrarDia: () => executarComTratamento(encerrarPendentes),
+    relPeriodo: ({ atalho }) => {
+      estadoDoPainel.periodoDoRelatorio = periodoDoAtalho(atalho || 'hoje');
+      renderizar();
+    },
+    relCsv: () => executarComTratamento(exportarCsv),
+    // a impressão do navegador também salva em PDF; o estilo de impressão tira o menu e os botões
+    relImprimir: () => window.print(),
+  });
 }

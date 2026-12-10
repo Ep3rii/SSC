@@ -1,10 +1,11 @@
 // Configurações › Backups: cópias do banco (automáticas, manuais, de segurança e enviadas), baixar para
 // guardar fora do servidor e restaurar. Restaurar troca todos os dados: pede a senha e desconecta todos.
 /** @import { ItemDeBackup } from '../../tipos-do-painel' */
-import { chamarApi, tokenDaSessao } from '../../../shared/cliente-da-api.js';
+import { chamarApi } from '../../../shared/cliente-da-api.js';
 import { mostrarAviso } from '../../../shared/avisos-na-tela.js';
 import { escaparHtml } from '../../../shared/escapar-html.js';
 import { dataIsoLocal, dataBrasileira, horaMinutoLocal } from '../../../shared/formatos-de-data.js';
+import { baixarArquivoDaApi } from '../../nucleo/baixar-arquivo.js';
 import { abrirJanela } from '../../nucleo/janela-modal.js';
 import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
 import { sairDoPainel } from '../../sessao/entrada-no-painel.js';
@@ -66,16 +67,6 @@ export async function carregarSecaoDeBackups() {
   if (conteudo) conteudo.innerHTML = conteudoDosBackups(/** @type {{ pasta: string, dias: number, itens: ItemDeBackup[] }} */ (backups));
 }
 
-/** O backup vem com o token da sessão, então não dá para ser um link comum. @param {string} nome @returns {Promise<void>} */
-async function baixarBackup(nome) {
-  const resposta = await fetch(`/api/admin/backups/${encodeURIComponent(nome)}`, { headers: { Authorization: `Bearer ${tokenDaSessao.ler()}` } });
-  if (!resposta.ok) throw new Error(`Não foi possível baixar o backup (erro ${resposta.status}).`);
-  const endereco = URL.createObjectURL(await resposta.blob());
-  const link = Object.assign(document.createElement('a'), { href: endereco, download: nome });
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(endereco), 60_000);
-}
-
 /** @param {string} nome @param {string} quando ISO @returns {void} */
 function confirmarRestauracao(nome, quando) {
   abrirJanela({
@@ -99,7 +90,7 @@ function aoClicar(botao) {
   const { backup: acao, nome = '', quando = '' } = botao.dataset;
   if (acao === 'restaurar') return confirmarRestauracao(nome, quando);
   executarComTratamento(async () => {
-    if (acao === 'baixar') return baixarBackup(nome);
+    if (acao === 'baixar') return baixarArquivoDaApi(`/api/admin/backups/${encodeURIComponent(nome)}`, nome);
     await chamarApi('/admin/backups', { metodo: 'POST' });
     mostrarAviso('Backup feito. Ele já está na lista abaixo.', 'ok');
     await carregarSecaoDeBackups();

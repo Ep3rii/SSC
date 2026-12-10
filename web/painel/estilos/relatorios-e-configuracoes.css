@@ -61,3 +61,24 @@
 .resultado-da-rede.erro { background: var(--perigo-claro); color: var(--perigo); }
 .aplicando-rede { padding: .7rem 1rem; border-radius: var(--raio-pequeno); background: var(--azul-claro); color: var(--marinho); line-height: 1.5; }
 .acoes-da-rede { display: flex; flex-wrap: wrap; gap: .6rem; }
+
+/* Relatórios › período */
+.filtro-do-relatorio { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 2rem; }
+.datas-do-relatorio { display: flex; flex-wrap: wrap; gap: .8rem; }
+.datas-do-relatorio label { min-width: 13rem; }
+.so-na-impressao { display: none; }
+.tabela-relatorio td { font-variant-numeric: tabular-nums; }
+/* "18,4 min" numa linha só; o nome (primeira coluna) é que quebra */
+.tabela-relatorio td:not(:first-child) { white-space: nowrap; }
+
+/* Impressão (e "salvar em PDF"): só o relatório, sem menu, botões nem filtro */
+@media print {
+  .lateral, .barra-topo, .fundo-gaveta, .faixa-rede, .ferramentas, .filtro-do-relatorio, .fechamento, .aviso { display: none !important; }
+  .tela-app { padding-left: 0; }
+  html, body, .tela-app { background: #fff; }
+  .conteudo { padding: 0; max-width: none; }
+  .cartao { box-shadow: none; border: 1px solid var(--borda); break-inside: avoid; }
+  .so-na-impressao { display: inline; }
+  .so-na-impressao::before { content: "· "; margin-left: .35em; }
+  .grade.duas { grid-template-columns: 1fr 1fr; }
+}
