@@ -6,7 +6,7 @@ import { areaDeConteudo, elemento } from '../../nucleo/elementos-da-pagina.js';
 import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
 import { renderizar } from '../../nucleo/renderizacao.js';
 import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
-import { secaoDaAgenda, secaoDePrivacidadeESeguranca, secoesDaClinicaTvETotem } from './campos-das-configuracoes.js';
+import { lerNomesOcultos, ligarNomesDasTelas, secaoDaAgenda, secaoDePrivacidadeESeguranca, secoesDaClinicaTvETotem } from './campos-das-configuracoes.js';
 import { lerAparencia, ligarSecaoDaAparencia, secaoDaAparencia } from './secao-da-aparencia.js';
 import { ligarSecaoDaRede, secaoDaRede } from './secao-da-rede.js';
 import { ligarSecaoDeBackups, secaoDeBackups } from './secao-de-backups.js';
@@ -26,6 +26,7 @@ function lerConfiguracoes(formulario) {
     ...CAMPOS_DE_VALOR.map((nome) => [nome, campo(nome).value]),
     ...CAIXAS_DE_MARCAR.map((nome) => [nome, campo(nome).checked ? '1' : '0']),
     ...Object.entries(lerAparencia(formulario)),
+    ['nomes_ocultos', lerNomesOcultos(formulario)],
   ]);
 }
 
@@ -60,6 +61,7 @@ export async function desenharConfiguracoes() {
   const formulario = /** @type {HTMLFormElement} */ (elemento('#form-config'));
   formulario.addEventListener('submit', (evento) => salvarConfiguracoes(/** @type {SubmitEvent} */ (evento)));
   ligarSecaoDaAparencia(formulario);
+  ligarNomesDasTelas(formulario);
   // fora do formulário: a rede muda na hora, com a senha confirmada, e não pelo "Salvar configurações"
   ligarSecaoDaRede();
   ligarSecaoDeBackups();

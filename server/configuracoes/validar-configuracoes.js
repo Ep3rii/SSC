@@ -5,6 +5,9 @@ const { PALETAS_ACEITAS } = require('../aparencia/paletas-prontas');
 const { FORMATO_HEX } = require('../aparencia/cores-acessiveis');
 const { FORMATOS_DO_NOME_NA_TV, INTERVALOS_DA_AGENDA_MIN, INATIVIDADES_MIN, RETENCOES_DIAS } = require('./configuracoes-padrao');
 
+/** Telas que podem ter nome próprio ou ficar sem nome (as mesmas dos logos por tela). */
+const TELAS_COM_NOME = ['painel', 'tv', 'totem', 'inicio', 'impressao'];
+
 /** @type {{ chave: string, opcoes: (string | number)[], nome: string }[]} */
 const CAMPOS_COM_OPCOES = [
   { chave: 'agenda_intervalo', opcoes: INTERVALOS_DA_AGENDA_MIN, nome: 'Intervalo da agenda' },
@@ -32,8 +35,16 @@ function validarCores(corpo) {
 }
 const CAMPOS_DE_TEXTO = [
   { chave: 'nome_clinica', tamanhoMaximo: 80 }, { chave: 'totem_mensagem', tamanhoMaximo: 120 },
-  ...['nome_painel', 'nome_tv', 'nome_totem', 'nome_inicio', 'nome_impressao'].map((chave) => ({ chave, tamanhoMaximo: 80 })),
+  ...TELAS_COM_NOME.map((tela) => ({ chave: `nome_${tela}`, tamanhoMaximo: 80 })),
 ];
+
+/** @param {CorpoDaRequisicao} corpo @returns {void} */
+function validarNomesOcultos({ nomes_ocultos: ocultos }) {
+  if (ocultos === undefined || ocultos === '') return;
+  const desconhecidas = String(ocultos).split(',').filter((tela) => !TELAS_COM_NOME.includes(tela));
+  if (!desconhecidas.length) return;
+  throw new ErroHttp(400, `Telas sem nome inválidas: recebido "${desconhecidas.join(',').slice(0, 30)}", esperado ${TELAS_COM_NOME.join(', ')}.`);
+}
 
 /** @param {CorpoDaRequisicao} corpo @returns {void} */
 function validarHorarioDaAgenda({ agenda_inicio: inicio, agenda_fim: fim }) {
@@ -46,6 +57,7 @@ function validarHorarioDaAgenda({ agenda_inicio: inicio, agenda_fim: fim }) {
 function validarConfiguracoes(corpo) {
   validarHorarioDaAgenda(corpo);
   validarCores(corpo);
+  validarNomesOcultos(corpo);
   const comOpcoes = CAMPOS_COM_OPCOES.filter(({ chave }) => corpo[chave] !== undefined);
   for (const { chave, opcoes, nome } of comOpcoes) exigirOpcao(corpo[chave], opcoes, nome);
   const textos = CAMPOS_DE_TEXTO.filter(({ chave }) => corpo[chave] !== undefined)

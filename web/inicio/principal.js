@@ -11,7 +11,7 @@ async function mostrarMarcaDaClinica() {
     aplicarMarcaDaClinica(publica, { tela: 'inicio' });
     const nome = publica.nomes?.inicio ?? publica.nome_clinica;
     /** @type {HTMLElement} */ (document.getElementById('nome-clinica')).textContent = nome;
-    document.title = `${nome} - SSC`;
+    document.title = `${nome || publica.nome_clinica} - SSC`;
   } catch (erro) {
     // sem a configuração, a página continua útil com a marca do SSC
     registrarErroNoConsole('inicio_configuracao_falhou', erro);

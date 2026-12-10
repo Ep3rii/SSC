@@ -65,7 +65,7 @@ async function carregarConfiguracao() {
     configuracao.vozLigada = publica.tv_voz;
     elemento('#nome-clinica').textContent = publica.nomes?.tv ?? publica.nome_clinica;
     elemento('#mensagem-rodape').textContent = mensagemDoRodape(publica.tv_voz, modoDoSom);
-    document.title = `${publica.nomes?.tv ?? publica.nome_clinica} - TV`;
+    document.title = `${publica.nomes?.tv || publica.nome_clinica} - TV`;
   } catch (erro) {
     registrarErroNoConsole('tv_configuracao_falhou', erro);
   }

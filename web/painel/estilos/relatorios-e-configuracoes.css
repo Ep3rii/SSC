@@ -111,3 +111,6 @@
 /* Configurações › Clínica › Nome em cada tela */
 .nomes-das-telas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: .6rem .9rem; }
 .nomes-das-telas input::placeholder { opacity: .55; font-style: italic; }
+.nome-da-tela { display: flex; flex-direction: column; gap: .3rem; }
+.nome-da-tela .linha-check { font-size: .8rem; }
+.nome-da-tela input:disabled::placeholder { opacity: 0; }

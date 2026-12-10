@@ -124,6 +124,7 @@ html, body { height: 100%; overflow: hidden; user-select: none; -webkit-user-sel
 
 /* nome da clínica ao lado do logo, como na TV */
 .marca-totem { display: flex; align-items: center; gap: 2vw; min-width: 0; }
+.marca-totem:has(.clinica:empty) .divisor, .impressao .i-clinica:empty { display: none; }
 .marca-totem .divisor { flex: none; width: 2px; height: 4vh; background: var(--borda); }
 /* nome comprido: até duas linhas, antes de virar reticências */
 .marca-totem .clinica { font-size: clamp(1.1rem, 2.2vh, 2.6rem); line-height: 1.2; color: var(--cinza); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }

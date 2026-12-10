@@ -37,7 +37,7 @@ async function carregarConfiguracao() {
     elementoDoTotem('#nome-clinica').textContent = publica.nomes?.totem ?? publica.nome_clinica;
     elementoDoTotem('#mensagem').textContent = publica.totem_mensagem || 'Escolha o tipo de atendimento';
     elementoDoTotem('#rodape-titulo').textContent = tituloDoRodape(publica.totem_impressao);
-    document.title = `${publica.nomes?.totem ?? publica.nome_clinica} - Totem`;
+    document.title = `${publica.nomes?.totem || publica.nome_clinica} - Totem`;
   } catch (erro) {
     registrarErroNoConsole('totem_configuracao_falhou', erro);
   }

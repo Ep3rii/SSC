@@ -67,8 +67,7 @@ export async function iniciarTelaDeLogin() {
   /** @type {ConfiguracaoPublica} */
   const configuracao = await /** @type {Promise<ConfiguracaoPublica>} */ (chamarApi('/config')).catch(() => ({}));
   estadoDoPainel.configuracao = configuracao;
-  const nome = configuracao.nomes?.painel || configuracao.nome_clinica;
-  if (nome) elemento('#login-clinica').textContent = nome;
+  elemento('#login-clinica').textContent = configuracao.nomes?.painel ?? configuracao.nome_clinica ?? '';
   aplicarMarcaDaClinica(configuracao, { tela: 'painel' });
   if (configuracao.primeiro_acesso) mostrarPrimeiroAcesso();
   if (await retomarSessao()) return;

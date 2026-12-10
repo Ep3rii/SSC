@@ -64,3 +64,16 @@ test('nome por tela: a TV e a senha impressa mostram o nome próprio; o painel e
   assert.equal(await pagina.textContent('#app-clinica'), 'Clínica Vida Plena');
   assert.deepEqual(tela.errosDaPagina, []);
 });
+
+test('"Sem nome" na TV: o nome e o traço ao lado do logo somem só na TV', async () => {
+  const { pagina } = tela;
+  await pagina.check('#form-config [name=sem_nome_tv]');
+  assert.ok(await pagina.isDisabled('#form-config [name=nome_tv]'), 'o campo do nome fica desativado');
+  await pagina.click('#form-config button[type=submit]');
+  await tela.esperarAviso('Configurações salvas');
+  await tv.waitForFunction(() => document.getElementById('nome-clinica')?.textContent === '');
+  assert.equal(await tv.isVisible('.topo .divisor'), false);
+  assert.ok(await totem.isVisible('#nome-clinica'));
+  await pagina.waitForSelector('#form-config [name=sem_nome_tv]:checked');
+  assert.deepEqual(tela.errosDaPagina, []);
+});

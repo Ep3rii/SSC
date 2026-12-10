@@ -11,6 +11,14 @@ const { tipoParaOTotem, tipoPedidoParaARecepcao } = require('../tipos-de-senha/t
 /** Evita senhas repetidas por toque duplo no totem. */
 const INTERVALO_DO_TOTEM_MS = 1500;
 
+/** @param {Configuracoes} salvas @returns {Record<string, string>} */
+function nomesDasTelas(salvas) {
+  const ocultos = salvas.nomes_ocultos.split(',');
+  return Object.fromEntries(TELAS_COM_LOGO.map((tela) => [
+    tela, ocultos.includes(tela) ? '' : salvas[/** @type {keyof Configuracoes} */ (`nome_${tela}`)]?.trim() || salvas.nome_clinica,
+  ]));
+}
+
 /** @param {Componentes} componentes @returns {TipoRouter} */
 function criarRotaDeConfiguracaoPublica({ configuracoes, httpsDaClinica, ambiente, logoDaClinica, primeiroAcesso, tiposDeSenha }) {
   return Router().get('/api/config', (requisicao, resposta) => {
@@ -33,8 +41,8 @@ function criarRotaDeConfiguracaoPublica({ configuracoes, httpsDaClinica, ambient
       logo_da_clinica: logoDaClinica.endereco(),
       // cada tela usa o próprio logo, ou o geral
       logos: logoDaClinica.enderecosDasTelas(),
-      // o nome de cada tela: o próprio, ou o geral
-      nomes: Object.fromEntries(TELAS_COM_LOGO.map((tela) => [tela, salvas[/** @type {keyof Configuracoes} */ (`nome_${tela}`)]?.trim() || salvas.nome_clinica])),
+      // o nome de cada tela: vazio se marcada "Sem nome"; senão o próprio, ou o geral
+      nomes: nomesDasTelas(salvas),
       tipos_de_senha: tiposDeSenha.listar({ incluirInativos: false }).map(tipoParaOTotem),
     });
   });

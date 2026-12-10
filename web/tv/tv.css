@@ -23,6 +23,7 @@ body { display: flex; flex-direction: column; }
 .topo .marca { display: flex; align-items: center; gap: 1.6vw; min-width: 0; }
 /* o SVG do logo tem margem interna; a altura compensa para o símbolo ficar com ~calc(5 * var(--u)) */
 .topo .logo { height: calc(9.5 * var(--u)); margin: 0 -1.2vw 0 -1.6vw; }
+.topo .marca:has(.clinica:empty) .divisor { display: none; }
 .topo .divisor { width: 2px; height: calc(4.4 * var(--u)); background: var(--borda); }
 .topo .clinica { font-size: calc(3 * var(--u)); color: var(--cinza); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .relogio { display: flex; align-items: baseline; gap: 1.6vw; white-space: nowrap; }

@@ -161,3 +161,14 @@ test('nome por tela: a tela com nome próprio usa o dela; vazio volta ao nome ge
   assert.equal((await pedir('PUT', '/api/admin/config', { nome_totem: 'x'.repeat(81) })).status, 200, 'nome longo é cortado em 80, como o geral');
   assert.equal((await servidor.pedir('GET', '/api/config')).corpo.nomes.totem.length, 80);
 });
+
+test('"Sem nome": a tela marcada não mostra nome; as outras seguem normais', async () => {
+  await pedir('PUT', '/api/admin/config', { nome_clinica: 'Clínica Vida Plena', nome_totem: '', nomes_ocultos: 'tv,impressao' });
+  const { nomes } = (await servidor.pedir('GET', '/api/config')).corpo;
+  assert.equal(nomes.tv, '');
+  assert.equal(nomes.impressao, '');
+  assert.equal(nomes.totem, 'Clínica Vida Plena');
+  assert.equal((await pedir('PUT', '/api/admin/config', { nomes_ocultos: 'tv,cozinha' })).status, 400);
+  await pedir('PUT', '/api/admin/config', { nomes_ocultos: '' });
+  assert.equal((await servidor.pedir('GET', '/api/config')).corpo.nomes.tv, 'Clínica Vida Plena');
+});

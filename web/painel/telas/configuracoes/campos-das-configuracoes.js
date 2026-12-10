@@ -35,15 +35,36 @@ function opcoesDeHora(atual) {
 /** @param {string} nome @param {string} rotulo @param {string} valor @returns {string} */
 const caixaDeMarcar = (nome, rotulo, valor) => `<label class="linha-check"><input type="checkbox" name="${nome}" ${valor === '1' ? 'checked' : ''}> ${rotulo}</label>`;
 
+/** @param {string} tela @param {string} rotulo @param {ConfiguracoesSalvas} salvas @returns {string} */
+function campoDoNomeDaTela(tela, rotulo, salvas) {
+  const semNome = (salvas.nomes_ocultos ?? '').split(',').includes(tela);
+  return `
+          <div class="nome-da-tela">
+            <label>${rotulo} <input name="nome_${tela}" maxlength="80" value="${escaparHtml(salvas[`nome_${tela}`] ?? '')}" placeholder="${escaparHtml(salvas.nome_clinica)}" ${semNome ? 'disabled' : ''}></label>
+            <label class="linha-check"><input type="checkbox" name="sem_nome_${tela}" data-sem-nome="${tela}" ${semNome ? 'checked' : ''}> Sem nome</label>
+          </div>`;
+}
+
+/** As telas marcadas "Sem nome", como o servidor guarda (separadas por vírgula). @param {HTMLFormElement} formulario @returns {string} */
+export const lerNomesOcultos = (formulario) => [...formulario.querySelectorAll('[data-sem-nome]:checked')]
+  .map((caixa) => /** @type {HTMLElement} */ (caixa).dataset.semNome).join(',');
+
+/** "Sem nome" desativa o campo daquela tela. @param {HTMLFormElement} formulario @returns {void} */
+export function ligarNomesDasTelas(formulario) {
+  formulario.querySelectorAll('[data-sem-nome]').forEach((caixa) => caixa.addEventListener('change', () => {
+    const campo = /** @type {HTMLInputElement} */ (formulario.elements.namedItem(`nome_${/** @type {HTMLElement} */ (caixa).dataset.semNome}`));
+    campo.disabled = /** @type {HTMLInputElement} */ (caixa).checked;
+  }));
+}
+
 /** @param {ConfiguracoesSalvas} salvas @returns {string} */
 export function secoesDaClinicaTvETotem(salvas) {
   return `
       <fieldset>
         <legend>Clínica</legend>
         <label>Nome da clínica <input name="nome_clinica" required maxlength="80" value="${escaparHtml(salvas.nome_clinica)}"></label>
-        <span class="rotulo-campo">Nome em cada tela <span class="dica">Opcional. Vazio, a tela usa o nome da clínica.</span></span>
-        <div class="nomes-das-telas">${NOMES_DAS_TELAS.map(([tela, rotulo]) => `
-          <label>${rotulo} <input name="nome_${tela}" maxlength="80" value="${escaparHtml(salvas[`nome_${tela}`] ?? '')}" placeholder="${escaparHtml(salvas.nome_clinica)}"></label>`).join('')}
+        <span class="rotulo-campo">Nome em cada tela <span class="dica">Opcional. Vazio, a tela usa o nome da clínica; "Sem nome" não mostra nenhum.</span></span>
+        <div class="nomes-das-telas">${NOMES_DAS_TELAS.map(([tela, rotulo]) => campoDoNomeDaTela(tela, rotulo, salvas)).join('')}
         </div>
       </fieldset>
       <fieldset>

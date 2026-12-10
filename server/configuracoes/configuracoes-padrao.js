@@ -16,6 +16,8 @@ const CONFIGURACOES_PADRAO = {
   nome_totem: '',
   nome_inicio: '',
   nome_impressao: '',
+  // telas que não mostram nome nenhum ("Sem nome"), separadas por vírgula: ex. "tv,impressao"
+  nomes_ocultos: '',
   tv_nome_formato: 'abreviado',
   tv_voz: '1',
   totem_mensagem: 'Toque na opção desejada para retirar sua senha',
