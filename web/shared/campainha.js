@@ -1,4 +1,4 @@
-/** Três notas descendentes (sol, mi, dó): toca antes de cada anúncio. */
+/** Três notas descendentes (sol, mi, dó): toca antes de cada anúncio da TV e no celular, quando é a vez do paciente. */
 const NOTAS = [[784, 0], [659, 0.35], [523, 0.7]];
 const DURACAO_MS = 1500;
 

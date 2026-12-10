@@ -39,18 +39,31 @@ test('o totem mostra o QR junto com a senha e o imprime no papel', async () => {
   await totem.close();
 });
 
-test('a página do celular acompanha a senha e destaca quando é a vez do paciente', async () => {
+test('a página do celular acompanha a senha e, com o aviso ligado, vibra e destaca a cada chamada (inclusive a rechamada)', async () => {
   const celular = await tela.contexto.newPage();
+  // conta as vibrações: o navegador do teste não vibra
+  await celular.addInitScript(() => {
+    Object.defineProperty(navigator, 'vibrate', { value: () => { window.vibracoes = (window.vibracoes ?? 0) + 1; return true; } });
+  });
   await celular.setViewportSize({ width: 390, height: 780 });
   // o QR leva ao IP do servidor na rede; no teste, o mesmo caminho no endereço local
   await celular.goto(`${tela.servidor.base}/fila/${new URL(enderecoDoQr).search}`);
   await celular.waitForSelector('#titulo:text-is("Aguarde ser chamado")');
   const codigo = await celular.textContent('#codigo');
+  // o navegador só deixa tocar e vibrar depois de um toque na página
+  await celular.click('#ativar-aviso');
+  await celular.waitForSelector('#ativar-aviso', { state: 'hidden' });
   const [guiche] = (await tela.servidor.pedir('GET', '/api/locais', { token })).corpo;
-  await tela.servidor.pedir('POST', '/api/senhas/proxima', { token, corpo: { local_id: guiche.id } });
+  const chamada = (await tela.servidor.pedir('POST', '/api/senhas/proxima', { token, corpo: { local_id: guiche.id } })).corpo;
   await celular.waitForSelector('#cartao.sua-vez #titulo:text-is("Sua vez!")');
   assert.equal(await celular.textContent('#codigo'), codigo);
   assert.equal(await celular.textContent('#detalhe'), `Dirija-se ao ${guiche.nome}`);
+  await celular.waitForFunction(() => window.vibracoes === 2, null, { timeout: 5000 }).catch(() => {});
+  const depoisDaChamada = await celular.evaluate(() => window.vibracoes);
+  assert.equal(depoisDaChamada, 2, 'uma vibração de teste ao ativar e outra na chamada');
+  await tela.servidor.pedir('POST', `/api/senhas/${chamada.id}/chamar`, { token, corpo: { local_id: guiche.id } });
+  await celular.waitForFunction(() => window.vibracoes === 3, null, { timeout: 5000 });
+  assert.equal(await celular.getAttribute('#cartao', 'data-avisos'), '2', 'a rechamada também avisa');
   await celular.goto(`${tela.servidor.base}/fila/?s=token-que-nao-existe`);
   await celular.waitForSelector('#cartao.invalida');
   await celular.close();

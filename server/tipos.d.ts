@@ -222,6 +222,8 @@ export interface SituacaoParaOCelular {
   a_frente: number;
   local: string | null;
   espera_media_min: number;
+  /** quantas vezes a senha atual foi chamada (a rechamada aumenta) */
+  chamadas: number;
 }
 
 /** Um logo guardado: hash curto do conteúdo e formato reconhecido (png, jpeg, webp ou svg). */

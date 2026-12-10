@@ -1,7 +1,7 @@
 /** @import { ChamadaNaTv, SomDaTv } from './regras-da-tv.js' */
-/** @import { Campainha } from './campainha.js' */
+/** @import { Campainha } from '../shared/campainha.js' */
 /** @import { VozDaTv } from './voz-da-tv.js' */
-import { esperar } from './campainha.js';
+import { esperar } from '../shared/campainha.js';
 import { blocoDaChamada, compactarSeNaoCouber } from './chamadas-na-tela.js';
 import { textoDoAnuncio } from './regras-da-tv.js';
 

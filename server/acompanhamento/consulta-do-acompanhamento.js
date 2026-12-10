@@ -4,9 +4,10 @@ const { dataLocal } = require('../comum/data-hora-local');
 const { ErroHttp } = require('../comum/erro-http');
 
 /** @typedef {{ id: number, codigo: string, fila: string, prioridade: number, status: StatusDaSenha, data: string, consultorio_id: number | null,
- *   local_nome: string | null, consultorio_nome: string | null }} SenhaAcompanhada */
+ *   vezes_chamada: number, local_nome: string | null, consultorio_nome: string | null }} SenhaAcompanhada */
 
-const SENHA_COM_LOCAIS = `SELECT s.id, s.codigo, s.fila, s.prioridade, s.status, s.data, s.consultorio_id, l.nome AS local_nome, c.nome AS consultorio_nome
+const SENHA_COM_LOCAIS = `SELECT s.id, s.codigo, s.fila, s.prioridade, s.status, s.data, s.consultorio_id, s.vezes_chamada,
+    l.nome AS local_nome, c.nome AS consultorio_nome
   FROM senhas s LEFT JOIN locais l ON l.id = s.local_id LEFT JOIN locais c ON c.id = s.consultorio_id`;
 /** Um encaminhamento leva a outro no máximo algumas vezes; o limite evita laço num banco adulterado. */
 const ENCAMINHAMENTOS_SEGUIDOS = 5;
@@ -38,6 +39,8 @@ class ConsultaDoAcompanhamento {
       a_frente: atual.status === 'aguardando' ? this.contarAFrente(atual) : 0,
       local: encaminhada ? atual.consultorio_nome : atual.local_nome,
       espera_media_min: this.esperaMediaDeHoje(atual.fila),
+      // cada rechamada aumenta: o celular avisa de novo
+      chamadas: atual.vezes_chamada,
     };
   }
 

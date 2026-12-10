@@ -4,13 +4,16 @@
 import { chamarApi } from '../shared/cliente-da-api.js';
 import { registrarErroNoConsole } from '../shared/erros-no-console.js';
 import { aplicarMarcaDaClinica } from '../shared/marca-da-clinica.js';
-import { textosDaSituacao } from './regras-da-fila.js';
+import { AvisoNoCelular } from './aviso-no-celular.js';
+import { chaveDoAviso, textosDaSituacao } from './regras-da-fila.js';
 
 const CONSULTAR_SEMPRE_MS = 20_000;
 const AGRUPAR_MUDANCAS_MS = 400;
 const token = (new URLSearchParams(location.search).get('s') ?? '').slice(0, 40);
-/** @type {string | null} */
-let situacaoAnterior = null;
+const aviso = new AvisoNoCelular();
+/** A chamada já avisada: consultar de novo a mesma chamada não avisa outra vez. @type {string | null} */
+let ultimaChamadaAvisada = null;
+let avisosDados = 0;
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let consultaAgendada;
 
@@ -25,8 +28,22 @@ function mostrarSenha(senha) {
   elemento('detalhe').textContent = detalhe;
   elemento('cartao').classList.toggle('sua-vez', destaque);
   document.title = destaque ? `Sua vez! ${senha.codigo}` : `Senha ${senha.codigo}`;
-  if (destaque && situacaoAnterior !== 'chamada') navigator.vibrate?.([400, 200, 400, 200, 400]);
-  situacaoAnterior = senha.situacao;
+  elemento('ativar-aviso').hidden = aviso.ligado || ['concluida', 'cancelada'].includes(senha.situacao);
+  const chave = chaveDoAviso(senha);
+  if (chave && chave !== ultimaChamadaAvisada) chamarAtencao();
+  ultimaChamadaAvisada = chave;
+}
+
+/** Primeira chamada ou rechamada: toca, vibra e anima o cartão de novo. @returns {void} */
+function chamarAtencao() {
+  const cartao = elemento('cartao');
+  cartao.classList.remove('nova-chamada');
+  // ler offsetWidth reinicia a animação mesmo com a classe recém-tirada
+  void cartao.offsetWidth;
+  cartao.classList.add('nova-chamada');
+  avisosDados += 1;
+  cartao.dataset.avisos = String(avisosDados);
+  aviso.avisar();
 }
 
 /** Senha de outro dia ou QR lido pela metade: explica e para de consultar. @param {string} mensagem @returns {void} */
@@ -36,6 +53,7 @@ function mostrarInvalida(mensagem) {
   elemento('titulo').textContent = 'Senha não encontrada';
   elemento('detalhe').textContent = mensagem;
   elemento('rodape').textContent = 'Acompanhe a chamada na TV da clínica.';
+  elemento('ativar-aviso').hidden = true;
 }
 
 /** @returns {Promise<boolean>} se vale continuar consultando */
@@ -72,8 +90,19 @@ async function mostrarMarcaDaClinica() {
   }
 }
 
+/** @returns {void} */
+function ligarBotaoDoAviso() {
+  const botao = elemento('ativar-aviso');
+  botao.addEventListener('click', () => {
+    aviso.ligar();
+    botao.hidden = true;
+    elemento('rodape').textContent = 'Aviso ligado: o celular toca e vibra quando for a sua vez. Deixe esta página aberta, com a tela ligada.';
+  });
+}
+
 /** @returns {Promise<void>} */
 async function iniciar() {
+  ligarBotaoDoAviso();
   mostrarMarcaDaClinica();
   if (!token) {
     mostrarInvalida('Leia de novo o QR code impresso na sua senha.');

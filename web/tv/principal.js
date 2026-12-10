@@ -7,7 +7,7 @@ import { aplicarMarcaDaClinica } from '../shared/marca-da-clinica.js';
 import { aplicarModo } from '../shared/modo-claro-escuro.js';
 import '../shared/pwa.js';
 import { AvisosNaTv } from './avisos-na-tv.js';
-import { Campainha } from './campainha.js';
+import { Campainha } from '../shared/campainha.js';
 import { ChamadasNaTela } from './chamadas-na-tela.js';
 import { FilaDeAnuncios } from './fila-de-anuncios.js';
 import { anunciaNestaTv, chamadasEmOrdem, dataNaTv, lerOpcoesDaTv, mensagemDoRodape } from './regras-da-tv.js';

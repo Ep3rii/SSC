@@ -69,11 +69,16 @@ test('a página do celular acompanha a senha: aguardando, chamada, encaminhada a
   situacao = (await acompanhar(meuToken)).corpo;
   assert.equal(situacao.situacao, 'chamada');
   assert.equal(situacao.local, 'Guichê 2');
+  assert.equal(situacao.chamadas, 1);
   assert.equal(primeira.codigo === situacao.codigo, false);
 
-  // encaminhada: a página segue a senha do consultório, sem mostrar o nome do paciente
+  // rechamada: o número de chamadas sobe, e a página avisa de novo
   const { corpo: senhaDaRecepcao } = await pedir('GET', `/api/senhas?fila=recepcao&status=chamada`);
   const origem = senhaDaRecepcao.find(({ codigo }) => codigo === minha.codigo);
+  await pedir('POST', `/api/senhas/${origem.id}/chamar`, { local_id: locais['Guichê 2'] });
+  assert.equal((await acompanhar(meuToken)).corpo.chamadas, 2);
+
+  // encaminhada: a página segue a senha do consultório, sem mostrar o nome do paciente
   const encaminhada = (await pedir('POST', '/api/senhas', {
     fila: 'consultorio', paciente: 'Maria da Silva', consultorio_id: locais['Consultório 1'], senha_origem_id: origem.id,
   })).corpo;

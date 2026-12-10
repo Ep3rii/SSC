@@ -2,8 +2,15 @@
 
 /**
  * @typedef {{ codigo: string, situacao: 'aguardando' | 'chamada' | 'encaminhada' | 'em_atendimento' | 'concluida' | 'ausente' | 'cancelada',
- *   a_frente: number, local: string | null, espera_media_min: number }} SituacaoDaSenha
+ *   a_frente: number, local: string | null, espera_media_min: number, chamadas: number }} SituacaoDaSenha
  */
+
+/**
+ * Cada chamada nova tem a sua chave: a primeira, cada rechamada e a chamada no consultório depois do encaminhamento.
+ * A página avisa (som, vibração e destaque) quando a chave muda.
+ * @param {SituacaoDaSenha} senha @returns {string | null} null quando não é a vez do paciente
+ */
+export const chaveDoAviso = ({ situacao, codigo, chamadas }) => (situacao === 'chamada' ? `${codigo}-${chamadas}` : null);
 
 /** @param {number} pessoas @returns {string} */
 const pessoasNaFrente = (pessoas) => (pessoas === 0 ? 'Você é o próximo!' : `${pessoas} ${pessoas === 1 ? 'pessoa' : 'pessoas'} na sua frente`);

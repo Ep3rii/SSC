@@ -16,7 +16,11 @@ body { min-height: 100vh; display: flex; flex-direction: column; align-items: ce
 .cartao-da-senha.sua-vez { background: var(--verde); }
 .cartao-da-senha.sua-vez :is(.rotulo, .codigo, .situacao, .detalhe) { color: #fff; }
 .cartao-da-senha.sua-vez .situacao { font-size: 2rem; }
-@media (prefers-reduced-motion: no-preference) { .cartao-da-senha.sua-vez { animation: chamar 1s ease-in-out 3; } }
-@keyframes chamar { 50% { transform: scale(1.03); } }
+/* a cada chamada (e rechamada) o cartão pulsa e pisca; quem prefere menos movimento vê só o piscar da cor */
+.cartao-da-senha.nova-chamada { animation: piscar 0.6s ease-in-out 6; }
+@media (prefers-reduced-motion: no-preference) { .cartao-da-senha.nova-chamada { animation: chamar 0.6s ease-in-out 6; } }
+@keyframes chamar { 50% { transform: scale(1.05); filter: brightness(1.25); } }
+@keyframes piscar { 50% { filter: brightness(1.25); } }
+.ativar-aviso { width: min(100%, 26rem); padding: 1rem; font-size: 1.05rem; }
 .cartao-da-senha.invalida .codigo { font-size: 2.6rem; color: var(--cinza); }
 .rodape-da-fila { max-width: 26rem; color: var(--cinza); font-size: .85rem; text-align: center; }
