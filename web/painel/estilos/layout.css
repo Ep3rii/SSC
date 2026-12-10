@@ -30,6 +30,19 @@
 .marca span { display: block; font-size: .72rem; color: var(--cinza); max-width: 11rem; overflow: hidden; text-overflow: ellipsis; }
 
 .menu { flex: 1; display: flex; flex-direction: column; gap: .3rem; padding: .6rem 1.25rem; overflow-y: auto; overflow-x: hidden; }
+/* sem barra de rolagem: uma sombra na borda mostra que há mais itens acima ou abaixo. As duas faixas da cor do
+   fundo rolam junto com os itens (local) e cobrem a sombra (fixa) quando se chega ao início ou ao fim */
+.menu {
+  scrollbar-width: none;
+  background:
+    linear-gradient(var(--superficie) 40%, transparent) center top / 100% 2.2rem no-repeat local,
+    linear-gradient(transparent, var(--superficie) 60%) center bottom / 100% 2.2rem no-repeat local,
+    linear-gradient(var(--borda), var(--borda)) center top / 100% 1px no-repeat scroll,
+    linear-gradient(var(--borda), var(--borda)) center bottom / 100% 1px no-repeat scroll,
+    linear-gradient(color-mix(in srgb, black 22%, transparent), transparent) center top / 100% 1rem no-repeat scroll,
+    linear-gradient(transparent, color-mix(in srgb, black 22%, transparent)) center bottom / 100% 1rem no-repeat scroll;
+}
+.menu::-webkit-scrollbar { display: none; }
 .menu button {
   display: flex;
   align-items: center;
