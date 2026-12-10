@@ -66,3 +66,10 @@ test('atalhos de período dos relatórios: hoje, últimos dias, este mês e mês
   assert.deepEqual(periodoDoAtalho('mes-passado', dia9), { de: '2026-11-01', ate: '2026-11-30' });
   assert.deepEqual(periodoDoAtalho('mes-passado', new Date(2026, 0, 15)), { de: '2025-12-01', ate: '2025-12-31' });
 });
+
+test('novidades da versão: Markdown simples vira HTML seguro (títulos, listas, negrito; nada de HTML de fora)', async () => {
+  const { novidadesEmHtml } = await importarDoPainel('sessao/novidades-da-versao.js');
+  const html = novidadesEmHtml('## SSC 2.14.0\n\n### Rede\n- **Novo:** item <script>alert(1)</script>\n- outro\n\nTexto `código` final.');
+  assert.equal(html, '<h3>SSC 2.14.0</h3><h4>Rede</h4><ul><li><strong>Novo:</strong> item &lt;script&gt;alert(1)&lt;/script&gt;</li><li>outro</li></ul>'
+    + '<p>Texto <code>código</code> final.</p>');
+});

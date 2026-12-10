@@ -42,6 +42,7 @@ Sistema de senhas para clínicas e consultórios, com **três telas** servidas p
 - **Agenda por profissional**, com check-in que gera a senha do consultório.
 - **Relatórios por período** (hoje, 7 ou 30 dias, mês, ou datas livres até 1 ano): espera e atendimento médios por dia, tipo de senha, profissional e consultório, com exportação em planilha do Excel (uma aba por tabela), dados em CSV para importar em outro sistema (uma linha por senha, sem nome de paciente) e impressão ou PDF.
 - **Backups pelo painel:** fazer na hora, baixar, enviar e restaurar, com cópia de segurança antes de cada restauração.
+- **Aviso de versão nova:** o administrador vê no painel quando sai uma atualização, com as novidades e o instalador certo para o servidor (a consulta ao GitHub é anônima e pode ser desligada).
 - **Aparência da clínica:** logo, nome e paleta de três cores (primária, secundária e terciária), escolhidos na instalação ou depois no painel. A página inicial, o painel, a TV e o totem seguem a marca da clínica, com o SSC só numa assinatura discreta.
 - **Qualquer tela:** painel de 1280×600 a 2K, TV deitada ou em pé, totem de tablets pequenos a monitores 4K.
 - **Seguro por padrão:** HTTPS automático, senhas fortes, bloqueio por inatividade, perfis de acesso e auditoria com verificação de integridade.

@@ -30,7 +30,7 @@ As senhas do totem (recepção) **não têm nome** de paciente.
 - **Somente no computador servidor da clínica:**
   - Windows: `C:\SSC\dados`;
   - Linux: `/var/lib/ssc`.
-- Nenhum dado é enviado ao fornecedor ou à internet.
+- Nenhum dado é enviado ao fornecedor ou à internet. A única conexão de saída é opcional: duas vezes por dia o servidor consulta no GitHub qual é a última versão publicada do SSC (um pedido anônimo, sem dados da clínica nem de pacientes; o GitHub só vê o endereço de internet da clínica). Ela pode ser desligada em *Configurações › Atualizações*.
 - Os backups automáticos ficam em `dados/backups`. A clínica deve copiá-los para um lugar seguro, com acesso restrito.
 
 ## 4. Recursos de privacidade

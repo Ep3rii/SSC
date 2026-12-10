@@ -15,6 +15,7 @@ import { fecharJanela, iniciarJanelaModal } from './nucleo/janela-modal.js';
 import { atualizarAoVivo, iniciarRedesenhoAdiado, registrarTelas, renderizar, telaAberta } from './nucleo/renderizacao.js';
 import { conectarTempoReal } from './nucleo/tempo-real.js';
 import { configurarTratamentoDeErros, executarComTratamento } from './nucleo/tratamento-de-erros.js';
+import { registrarAcoesDoAvisoDeAtualizacao } from './sessao/aviso-de-atualizacao.js';
 import { mostrarAvisoDeRede } from './sessao/aviso-de-rede.js';
 import { configurarEntrada, encerrarSessao, entrarNoPainel, mostrarNomeDaClinica, sairDoPainel } from './sessao/entrada-no-painel.js';
 import { bloquearTela, definirLimite, iniciarControleDeInatividade, telaBloqueada } from './sessao/inatividade.js';
@@ -57,7 +58,8 @@ function registrarAcoesGerais() {
     }),
   });
   [registrarAcoesDoAtendimento, registrarAcoesDaAgenda, registrarAcoesDeEmissao, registrarAcoesDosRelatorios, registrarAcoesDeLocais,
-    registrarAcoesDeProfissionais, registrarAcoesDeTiposDeSenha, registrarAcoesDeUsuarios, registrarAcoesDaAuditoria].forEach((registrar) => registrar());
+    registrarAcoesDeProfissionais, registrarAcoesDeTiposDeSenha, registrarAcoesDeUsuarios, registrarAcoesDaAuditoria, registrarAcoesDoAvisoDeAtualizacao,
+  ].forEach((registrar) => registrar());
 }
 
 /** @param {string | undefined} fila @returns {void} */

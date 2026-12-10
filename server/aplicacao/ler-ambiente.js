@@ -36,6 +36,19 @@ function lerRedeDoServidor(variaveis, sistema) {
   };
 }
 
+/** Onde o SSC confere se saiu versão nova (as versões publicadas do repositório). */
+const ULTIMA_VERSAO_PUBLICADA = 'https://api.github.com/repos/Ep3rii/SSC/releases/latest';
+
+/**
+ * SSC_URL_DE_ATUALIZACAO troca o endereço (os testes usam um servidor local); "desligado" desliga de vez.
+ * @param {NodeJS.ProcessEnv} variaveis
+ * @returns {string | null}
+ */
+function lerEnderecoDeAtualizacao(variaveis) {
+  const endereco = variaveis.SSC_URL_DE_ATUALIZACAO ?? ULTIMA_VERSAO_PUBLICADA;
+  return endereco && endereco !== 'desligado' ? endereco : null;
+}
+
 /** @param {NodeJS.ProcessEnv} variaveis @param {NodeJS.Platform} [sistema] @returns {Ambiente} */
 function lerAmbiente(variaveis, sistema = process.platform) {
   const pastaDeDados = variaveis.SSC_DATA_DIR || path.join(RAIZ_DO_PROJETO, 'data');
@@ -53,6 +66,7 @@ function lerAmbiente(variaveis, sistema = process.platform) {
     portasDedicadas: TELAS_COM_PORTA_DEDICADA.map(([variavel, tela]) => ({ tela, porta: Number(variaveis[variavel]) })).filter(({ porta }) => porta),
     versao,
     ...lerRedeDoServidor(variaveis, sistema),
+    enderecoDeAtualizacao: lerEnderecoDeAtualizacao(variaveis),
   };
 }
 

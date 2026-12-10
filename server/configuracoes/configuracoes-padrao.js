@@ -23,7 +23,10 @@ const CONFIGURACOES_PADRAO = {
   cor_principal: '',
   cor_destaque: '',
   cor_terciaria: '',
-  // mantidas por LogoDaClinica; nunca vindas do formulário de configurações
+  // consulta à última versão publicada (GitHub), uma vez a cada 12 horas; '0' desliga
+  verificar_atualizacoes: '1',
+  // mantidas pelo próprio SSC; nunca vindas do formulário de configurações
+  atualizacao_dispensada: '',
   logo_versao: '',
   logo_formato: '',
 };

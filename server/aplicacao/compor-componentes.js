@@ -17,6 +17,8 @@ const { HttpsDaClinica } = require('../certificados/https-da-clinica');
 const { RepositorioDeConfiguracoes } = require('../configuracoes/repositorio-de-configuracoes');
 const { RepositorioDeLocais } = require('../locais/repositorio-de-locais');
 const { abrirBancoEm } = require('../banco/abrir-banco');
+const { criarConsultaAoGitHub } = require('../atualizacoes/ultima-versao-no-github');
+const { VerificadorDeAtualizacao } = require('../atualizacoes/verificador-de-atualizacao');
 const { BackupDiario } = require('../manutencao/backup-diario');
 const { ListaDeBackups } = require('../manutencao/lista-de-backups');
 const { RestauracaoDeBackup } = require('../manutencao/restauracao-de-backup');
@@ -83,6 +85,10 @@ function comporComponentes(base) {
     servicoDeLogin: new ServicoDeLogin({ limiteDeTentativas, usuarios }),
     tiposDeSenha: new RepositorioDeTiposDeSenha({ banco }),
     vigiaDoIp: new VigiaDoIp({ configuracoes, listarIps: listarIpsDaMaquina, descobrirIpDaRota }),
+    verificadorDeAtualizacao: new VerificadorDeAtualizacao({
+      buscarUltimaVersao: ambiente.enderecoDeAtualizacao ? criarConsultaAoGitHub(ambiente.enderecoDeAtualizacao, fetch) : null,
+      versaoAtual: ambiente.versao, configuracoes, relogio, logger, plataforma: process.platform, arquitetura: process.arch,
+    }),
     gerenteDoIp: new GerenteDoIp({
       script: scriptDeRedeDoAmbiente(ambiente), descobrirIp: descobrirIpDaRota, relogio, logger, auditoria, notificador,
       estadoFixado: { existe: () => fs.existsSync(path.join(ambiente.pastaDeDados, 'rede.json')) },

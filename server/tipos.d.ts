@@ -139,6 +139,10 @@ export interface Configuracoes {
   cor_destaque: string;
   /** vazia nas instalações de antes das três cores: vale a terciária da paleta padrão */
   cor_terciaria: string;
+  /** '1' consulta a última versão publicada a cada 12 horas; '0' não consulta */
+  verificar_atualizacoes: string;
+  /** versão escondida com "Agora não" no aviso de atualização */
+  atualizacao_dispensada: string;
   /** hash curto do logo da clínica; vazio = sem logo */
   logo_versao: string;
   logo_formato: string;
@@ -244,6 +248,35 @@ export interface SenhaParaExportar {
   atendente: string | null;
 }
 
+/** A versão mais recente publicada (GitHub Releases). */
+export interface UltimaVersaoPublicada {
+  /** sem o "v": 2.14.0 */
+  versao: string;
+  /** página da versão, com as notas */
+  pagina: string;
+  publicadaEm: string | null;
+  /** notas da versão (Markdown) */
+  novidades: string;
+  arquivos: { nome: string; endereco: string }[];
+}
+
+/** O que o painel mostra sobre atualizações (só administrador). */
+export interface SituacaoDaAtualizacao {
+  atual: string;
+  /** a consulta está ligada (Configurações) e há para onde consultar */
+  ligado: boolean;
+  /** ISO 8601 da última consulta */
+  verificadoEm: string | null;
+  erro: string | null;
+  /** versão escondida com "Agora não" */
+  dispensada: string | null;
+  disponivel: {
+    versao: string; pagina: string; publicadaEm: string | null; novidades: string;
+    /** o instalador do sistema deste servidor (Windows, Linux x64 ou arm64) */
+    instalador: { nome: string; endereco: string } | null;
+  } | null;
+}
+
 /** Um arquivo da pasta de backups, como o painel o mostra. */
 export interface ItemDeBackup {
   nome: string;
@@ -323,6 +356,8 @@ export interface Ambiente {
   redeSimulada: boolean;
   /** Windows PowerShell 5.1 de 64 bits, que roda o rede.ps1 */
   powershell: string;
+  /** onde consultar a última versão publicada; null = nunca consulta */
+  enderecoDeAtualizacao: string | null;
 }
 
 declare global {

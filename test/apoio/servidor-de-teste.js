@@ -27,7 +27,9 @@ class ServidorDeTeste {
       cwd: RAIZ_DO_PROJETO,
       env: {
         ...process.env, SSC_DATA_DIR: this.pasta, PORT: String(this.porta), HOST: '127.0.0.1',
-        SSC_HTTPS: 'auto', SSC_PORTA_HTTPS: String(this.portaHttps), SSC_SENHA_INICIAL: SENHA_INICIAL, ...this.variaveis,
+        SSC_HTTPS: 'auto', SSC_PORTA_HTTPS: String(this.portaHttps), SSC_SENHA_INICIAL: SENHA_INICIAL,
+        // testes nunca consultam o GitHub; o de atualização aponta para um servidor local
+        SSC_URL_DE_ATUALIZACAO: 'desligado', ...this.variaveis,
       },
     });
     this.processo.stdout.on('data', (trecho) => { this.saida += trecho; });

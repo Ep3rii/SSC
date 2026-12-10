@@ -155,3 +155,16 @@ export interface RelatorioDoPeriodo {
   porProfissional: { profissional: string; agendados: number; atendidos: number; faltas: number; cancelados: number; espera_media_min: MinutosDoRelatorio }[];
   porConsultorio: { local: string; emitidas: number; chamadas: number; espera_media_min: MinutosDoRelatorio; atendimento_medio_min: MinutosDoRelatorio }[];
 }
+
+/** Aviso de versão nova (GET /api/admin/atualizacao). Mesmo formato de SituacaoDaAtualizacao em server/tipos.d.ts. */
+export interface SituacaoDaAtualizacao {
+  atual: string;
+  ligado: boolean;
+  verificadoEm: string | null;
+  erro: string | null;
+  dispensada: string | null;
+  disponivel: {
+    versao: string; pagina: string; publicadaEm: string | null; novidades: string;
+    instalador: { nome: string; endereco: string } | null;
+  } | null;
+}

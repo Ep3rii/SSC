@@ -128,7 +128,7 @@ Com o HTTPS confiável, o painel, a TV e o totem podem ser **instalados como apl
 - [ ] Definir o **prazo de retenção** em *Configurações › Privacidade*.
 - [ ] Bloquear a tela dos computadores do painel quando ficarem sem uso.
 - [ ] Consultar a **Auditoria** periodicamente (tentativas de login que falharam e bloqueios).
-- [ ] Instalar as **atualizações** do SSC quando forem disponibilizadas.
+- [ ] Instalar as **atualizações** do SSC quando forem disponibilizadas: o painel avisa o administrador quando sai uma versão nova (*Configurações › Atualizações*; a consulta ao GitHub pode ser desligada).
 
 ## 4. Restaurar um backup
 

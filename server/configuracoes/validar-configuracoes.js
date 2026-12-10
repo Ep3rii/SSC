@@ -12,12 +12,13 @@ const CAMPOS_COM_OPCOES = [
   { chave: 'inatividade_min', opcoes: INATIVIDADES_MIN, nome: 'Tempo de inatividade' },
   { chave: 'tv_nome_formato', opcoes: FORMATOS_DO_NOME_NA_TV, nome: 'Formato do nome na TV' },
   { chave: 'paleta', opcoes: PALETAS_ACEITAS, nome: 'Paleta de cores' },
+  { chave: 'verificar_atualizacoes', opcoes: ['0', '1'], nome: 'Verificar novas versões' },
 ];
 const CAMPOS_DE_COR = [
   { chave: 'cor_principal', nome: 'Cor primária' }, { chave: 'cor_destaque', nome: 'Cor secundária' }, { chave: 'cor_terciaria', nome: 'Cor terciária' },
 ];
-/** Só o envio do logo muda estas chaves. */
-const CHAVES_INTERNAS = ['logo_versao', 'logo_formato'];
+/** Só o envio do logo e o "Agora não" do aviso de versão mudam estas chaves. */
+const CHAVES_INTERNAS = ['logo_versao', 'logo_formato', 'atualizacao_dispensada'];
 
 /** As cores vão para uma folha de estilo: só #RRGGBB, nada que possa virar CSS. @param {CorpoDaRequisicao} corpo @returns {void} */
 function validarCores(corpo) {
