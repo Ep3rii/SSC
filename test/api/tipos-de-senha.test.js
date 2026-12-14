@@ -40,8 +40,23 @@ test('cadastrar um tipo: aparece no totem e numera as senhas com a própria letr
   assert.equal(naFila.tipo_nome, 'Exames');
 });
 
-test('recusa letra repetida, a letra C (consultório) e dados vazios', async () => {
-  for (const ruim of [{ nome: 'Outro', letra: 'N' }, { nome: 'Consultas', letra: 'C' }, { nome: 'Sem letra', letra: '1' }, { nome: ' ', letra: 'Z' }]) {
+test('prefixo de 2 letras: numeração própria, sem misturar com o de 1 letra que começa igual', async () => {
+  const pediatria = await pedir('POST', '/api/tipos-de-senha', { nome: 'Pediatria', letra: 'pd' });
+  assert.equal(pediatria.status, 200);
+  assert.equal(pediatria.corpo.letra, 'PD');
+  const comum = (await tiposNoTotem()).find(({ letra }) => letra === 'P');
+  const emitidas = [];
+  for (const tipo of [pediatria.corpo, comum, pediatria.corpo, comum]) emitidas.push((await pedir('POST', '/api/senhas', { fila: 'recepcao', tipo_id: tipo.id })).corpo);
+  assert.deepEqual(emitidas.map(({ codigo }) => codigo), ['PD001', 'P001', 'PD002', 'P002']);
+  // saem da fila: o teste seguinte conta só com as senhas dele
+  for (const { id } of emitidas) await pedir('POST', `/api/senhas/${id}/status`, { status: 'cancelada' });
+  await pedir('PUT', `/api/tipos-de-senha/${pediatria.corpo.id}`, { ...pediatria.corpo, ativo: false });
+});
+
+test('recusa prefixo repetido, o C (consultório), mais de 2 letras, números e dados vazios', async () => {
+  const ruins = [{ nome: 'Outro', letra: 'N' }, { nome: 'Consultas', letra: 'C' }, { nome: 'Sem letra', letra: '1' }, { nome: ' ', letra: 'Z' },
+    { nome: 'Longo', letra: 'ABC' }, { nome: 'Com número', letra: 'A1' }, { nome: 'Repetido', letra: 'pd' }];
+  for (const ruim of ruins) {
     const resposta = await pedir('POST', '/api/tipos-de-senha', ruim);
     assert.ok([400, 409].includes(resposta.status), `${JSON.stringify(ruim)} respondeu ${resposta.status}`);
   }

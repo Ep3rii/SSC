@@ -60,6 +60,8 @@ function mostrarQrDaSenha(acompanhar) {
 function mostrarResultado({ rotulo, codigo, tipo, classeDoTipo, informacao, cor }) {
   elementoDoTotem('#senha-rotulo').textContent = rotulo;
   elementoDoTotem('#senha-codigo').textContent = codigo;
+  // prefixo de 2 letras (MM001): o código diminui até caber na largura do totem
+  encaixarTexto(elementoDoTotem('#senha-codigo'), { menor: 32, somenteLargura: true });
   elementoDoTotem('#senha-tipo').textContent = tipo;
   elementoDoTotem('#senha-tipo').className = `tipo ${classeDoTipo}`;
   // a cor do texto acompanha o botão tocado (mesma lista de cores legíveis)

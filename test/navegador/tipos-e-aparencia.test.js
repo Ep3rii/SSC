@@ -119,3 +119,24 @@ test('logo da clínica substitui o do SSC, que fica só na assinatura discreta',
   await pagina.setViewportSize({ width: 1366, height: 768 });
   assert.deepEqual(tela.errosDaPagina, []);
 });
+
+test('prefixo de 2 letras: o campo aceita, a tabela mostra EI001 e o totem emite a senha', async () => {
+  const { pagina } = tela;
+  await tela.irPara('Tipos de senha');
+  await pagina.click('[data-acao="editarTipoDeSenha"]:has-text("Novo tipo")');
+  await pagina.fill('#modal [name=nome]', 'Exames de imagem');
+  await pagina.fill('#modal [name=letra]', 'eix');
+  assert.equal(await pagina.inputValue('#modal [name=letra]'), 'ei', 'o campo para em 2 letras');
+  await pagina.click('#modal-ok');
+  await pagina.waitForSelector('.tabela td:has-text("EI001")');
+  await totem.waitForSelector('.opcao[data-letra="EI"]');
+  // o totem aceita uma senha a cada 1,5 s por aparelho
+  await totem.waitForTimeout(1600);
+  // totem estreito: o código de 5 caracteres diminui até caber, sem sair da tela
+  await totem.setViewportSize({ width: 480, height: 900 });
+  await totem.click('.opcao[data-letra="EI"]');
+  await totem.waitForSelector('#senha-codigo:text-is("EI001")');
+  const cabe = await totem.$eval('#senha-codigo', (codigo) => codigo.scrollWidth <= codigo.clientWidth + 1);
+  assert.ok(cabe, 'o código da senha transborda a largura do totem');
+  assert.deepEqual(tela.errosDaPagina, []);
+});

@@ -67,9 +67,12 @@ class RepositorioDeSenhas {
     return this.exigirPorId(idInserido);
   }
 
-  /** A numeração recomeça todo dia. @param {string} prefixo @returns {string} ex.: N001 */
+  /**
+   * A numeração recomeça todo dia. O prefixo seguido de número (GLOB "P[0-9]*"): as senhas PD001 não contam para P.
+   * @param {string} prefixo @returns {string} ex.: N001, PD001
+   */
   proximoCodigo(prefixo) {
-    const emitidas = this.banco.contar('SELECT COUNT(*) AS total FROM senhas WHERE data = ? AND substr(codigo, 1, 1) = ?', this.hoje(), prefixo);
+    const emitidas = this.banco.contar('SELECT COUNT(*) AS total FROM senhas WHERE data = ? AND codigo GLOB ?', this.hoje(), `${prefixo}[0-9]*`);
     return `${prefixo}${String(emitidas + 1).padStart(3, '0')}`;
   }
 

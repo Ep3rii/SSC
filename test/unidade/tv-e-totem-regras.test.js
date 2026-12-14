@@ -12,6 +12,8 @@ test('TV: opções da URL, ordem das chamadas e texto falado', async () => {
   assert.deepEqual(chamadasEmOrdem(filas, null).map(({ id }) => id), [2, 1, 3]);
   assert.deepEqual(chamadasEmOrdem(filas, 'recepcao').map(({ id }) => id), [1]);
   assert.equal(codigoFalado('N012'), 'N, 12');
+  // prefixo de 2 letras: a voz soletra as duas, sem ler como palavra
+  assert.equal(codigoFalado('PD007'), 'P D, 7');
   assert.equal(textoDoAnuncio({ fila: 'consultorio', primeiro_nome: 'Maria', codigo: 'C003', local: 'Consultório 2' }), 'Maria, senha C, 3, Consultório 2.');
   assert.equal(textoDoAnuncio({ fila: 'recepcao', primeiro_nome: null, codigo: 'P001', local: null }), 'Senha P, 1.');
   assert.equal(dataNaTv(new Date(2026, 11, 4)), 'sex, 04 dez');

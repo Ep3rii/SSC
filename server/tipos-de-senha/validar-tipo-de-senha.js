@@ -7,11 +7,14 @@ const { CORES_DOS_TIPOS } = require('./cores-dos-tipos');
 const LETRA_DO_CONSULTORIO = 'C';
 const ORDEM_MAXIMA = 99;
 
-/** @param {unknown} valor @returns {string} */
+/**
+ * O prefixo do código: 1 ou 2 letras (E001, EX001). Só letras: com um número, "A1" + "001" viraria "A1001".
+ * @param {unknown} valor @returns {string}
+ */
 function exigirLetra(valor) {
   const letra = String(valor ?? '').trim().toUpperCase();
-  if (!/^[A-Z]$/.test(letra)) throw new ErroHttp(400, `Letra inválida: recebido "${String(valor ?? '')}", esperada uma letra de A a Z.`);
-  if (letra === LETRA_DO_CONSULTORIO) throw new ErroHttp(400, 'A letra C é das senhas de consultório: escolha outra.');
+  if (!/^[A-Z]{1,2}$/.test(letra)) throw new ErroHttp(400, `Prefixo inválido: recebido "${String(valor ?? '').slice(0, 10)}", esperadas 1 ou 2 letras de A a Z (ex.: E ou EX).`);
+  if (letra === LETRA_DO_CONSULTORIO) throw new ErroHttp(400, 'O prefixo C é das senhas de consultório: escolha outro.');
   return letra;
 }
 

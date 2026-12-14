@@ -36,7 +36,7 @@
 
 ### Atendimento
 
-- **Tipos de senha** cadastrados pela clínica (Normal, Preferencial, Exames…), cada um com a sua letra e a sua ordem no totem; preferenciais são chamados primeiro.
+- **Tipos de senha** cadastrados pela clínica (Normal, Preferencial, Exames…), cada um com o seu prefixo de 1 ou 2 letras (E001, EX001) e a sua ordem no totem; preferenciais são chamados primeiro.
 - **TV com voz** em português, campainha e nome do paciente abreviado ("Maria S."), como pede a LGPD. Entre as chamadas, a TV mostra os **avisos e as campanhas** da clínica.
 - **Várias TVs:** cada uma mostra e anuncia só as chamadas dos seus guichês e consultórios (uma no térreo e outra no 2º andar, por exemplo).
 - **Acompanhar pelo celular (opcional):** a senha impressa traz um QR code, e o paciente vê quantas pessoas estão na frente, sem nome de paciente na tela.
@@ -169,7 +169,7 @@ Entre no painel com esse usuário e senha. O sistema **obriga** a criar uma senh
 
 1. **Configurações**: nome da clínica, **aparência** (logo e nome de cada tela, paleta de cores, modo da TV e do totem e **perfis de aparência**), como o nome do paciente aparece na TV, os horários da agenda, os **backups** (fazer na hora, baixar, enviar e restaurar) e a **rede** (IP do servidor; no Windows, manter o IP fixo).
 2. **Guichês e consultórios**: cadastre os guichês e consultórios com os nomes que devem aparecer na TV. A instalação começa sem nenhum.
-3. **Tipos de senha**: os botões do totem. Já vêm **Atendimento Normal** (N) e **Preferencial** (P); acrescente outros, como Exames (E) ou Retorno (R), cada um com a sua letra e, se quiser, a sua cor no totem (de uma lista de cores sempre legíveis).
+3. **Tipos de senha**: os botões do totem. Já vêm **Atendimento Normal** (N) e **Preferencial** (P); acrescente outros, como Exames (E), Retorno (R) ou Pediatria (PD), cada um com o seu prefixo de 1 ou 2 letras e, se quiser, a sua cor no totem (de uma lista de cores sempre legíveis).
 4. **Profissionais**: cadastre médicos, dentistas e outros profissionais, cada um com o seu consultório. Isso é necessário para a agenda.
 5. **Usuários**: crie um login para cada pessoa da equipe. Cada um cria a própria senha no primeiro acesso.
 6. **Configurações › Privacidade**: escolha por quanto tempo guardar os nomes dos pacientes (padrão: 1 ano).
@@ -232,7 +232,7 @@ Defina a impressora térmica (58 ou 80 mm) como **impressora padrão**. A impres
 
 - O **totem** emite só senhas da **recepção** (paciente → atendente).
 - Senhas para **consultório** saem só do **painel**: check-in de agendamento, encaminhamento a partir do guichê ou emissão avulsa.
-- Cada **tipo de senha** tem a sua letra (N001, P001, E001…). Os tipos marcados como **preferenciais** são chamados antes dos comuns; dentro de cada grupo, vale a ordem de chegada. A numeração recomeça todo dia.
+- Cada **tipo de senha** tem o seu prefixo de 1 ou 2 letras (N001, P001, PD001…). O C é das senhas de consultório. Os tipos marcados como **preferenciais** são chamados antes dos comuns; dentro de cada grupo, vale a ordem de chegada. A numeração recomeça todo dia.
 - A **TV** mostra a chamada atual em destaque e as últimas chamadas ao lado.
 
 ### Agenda

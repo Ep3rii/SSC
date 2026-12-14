@@ -1,5 +1,6 @@
 /** @import { ChamadaNaTv } from './regras-da-tv.js' */
 import { estiloDaCorDoTipo } from '../shared/cor-do-tipo.js';
+import { encaixarTexto } from '../shared/encaixar-texto.js';
 import { escaparHtml } from '../shared/escapar-html.js';
 import { logoOuSimboloDoSsc } from '../shared/marca-da-clinica.js';
 import { classeDoTipo } from './regras-da-tv.js';
@@ -17,10 +18,15 @@ export function blocoDaChamada(chamada) {
     ${chamada.profissional ? `<div class="profissional">${escaparHtml(chamada.profissional)}</div>` : ''}`;
 }
 
-/** Local ou nome muito longo: usa a versão compacta, que cabe sem cortar. @param {HTMLElement} cartao @returns {void} */
+/**
+ * Local ou nome muito longo: usa a versão compacta, que cabe sem cortar. O código com prefixo de 2 letras (MM001)
+ * diminui até caber na largura, o que importa na TV em pé.
+ * @param {HTMLElement} cartao @returns {void}
+ */
 export function compactarSeNaoCouber(cartao) {
   cartao.classList.remove('compacta');
   if (cartao.scrollHeight > cartao.clientHeight + 2) cartao.classList.add('compacta');
+  encaixarTexto(cartao.querySelector('.codigo'), { menor: 24, somenteLargura: true });
 }
 
 /** No histórico, tira os cartões que não cabem na altura da TV. @param {HTMLElement} lista @returns {void} */

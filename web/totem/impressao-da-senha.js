@@ -27,7 +27,7 @@ export function imprimirSenha(senha, nomeDaClinica) {
   elementoDoTotem('#impressao').innerHTML = `
     <div class="i-clinica">${escaparHtml(nomeDaClinica)}</div>
     <div class="i-rotulo">SUA SENHA</div>
-    <div class="i-codigo">${escaparHtml(senha.codigo)}</div>
+    <div class="i-codigo${senha.codigo.length > 4 ? ' longo' : ''}">${escaparHtml(senha.codigo)}</div>
     <div class="i-tipo">${escaparHtml(tipoDoAtendimento(senha))}</div>
     <div class="i-frente">${pessoasAFrente(senha.a_frente)}</div>
     ${qrImpresso(senha.acompanhar)}

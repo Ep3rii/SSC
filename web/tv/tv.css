@@ -46,7 +46,7 @@ body { display: flex; flex-direction: column; }
   background: var(--superficie);
 }
 .chamada-atual .rotulo { font-size: calc(3.6 * var(--u)); font-weight: 700; letter-spacing: .35em; margin-right: -.35em; color: var(--texto-forte); opacity: .7; }
-.chamada-atual .codigo { font-size: calc(31 * var(--u)); font-weight: 700; line-height: .95; color: var(--texto-forte); letter-spacing: .01em; }
+.chamada-atual .codigo { font-size: calc(31 * var(--u)); font-weight: 700; line-height: .95; color: var(--texto-forte); letter-spacing: .01em; white-space: nowrap; max-width: 100%; }
 .chamada-atual .paciente { max-width: 90%; margin-top: calc(1 * var(--u)); font-size: calc(6 * var(--u)); font-weight: 500; line-height: 1.15; color: var(--texto-forte); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chamada-atual .traco { width: 7.3vw; height: calc(.75 * var(--u)); margin: calc(4.2 * var(--u)) 0 calc(3.4 * var(--u)); border-radius: calc(1 * var(--u)); background: var(--verde); }
 .chamada-atual .local { padding: 0 3vw; font-size: calc(8.4 * var(--u)); font-weight: 700; line-height: 1.1; color: var(--verde); text-wrap: balance; }
@@ -122,7 +122,7 @@ body { display: flex; flex-direction: column; }
   animation: entrar .35s ease-out;
 }
 .destaque .rotulo { font-size: calc(4.2 * var(--u)); font-weight: 500; letter-spacing: .35em; margin-right: -.35em; color: var(--aqua); }
-.destaque .codigo { font-size: calc(34 * var(--u)); font-weight: 700; line-height: .95; color: #fff; }
+.destaque .codigo { font-size: calc(34 * var(--u)); font-weight: 700; line-height: .95; color: #fff; white-space: nowrap; max-width: 100%; }
 .destaque .paciente { max-width: 92vw; margin-top: calc(1 * var(--u)); font-size: calc(8 * var(--u)); font-weight: 700; line-height: 1.1; color: #fff; padding: 0 4vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .destaque .traco { width: 8vw; height: calc(.8 * var(--u)); margin: calc(4 * var(--u)) 0 calc(3 * var(--u)); border-radius: calc(1 * var(--u)); background: var(--aqua); }
 .destaque .local { padding: 0 4vw; font-size: calc(10 * var(--u)); font-weight: 700; line-height: 1.1; color: var(--aqua); text-wrap: balance; }

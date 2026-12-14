@@ -61,8 +61,14 @@ export function chamadasEmOrdem(chamadas, filaUnica) {
     .sort((primeira, segunda) => (segunda.chamada_em || '').localeCompare(primeira.chamada_em || '') || segunda.id - primeira.id);
 }
 
-/** "N012" vira "N, 12": a voz não soletra os zeros. @param {string} codigo @returns {string} */
-export const codigoFalado = (codigo) => `${codigo[0]}, ${Number.parseInt(codigo.slice(1), 10)}`;
+/**
+ * "N012" vira "N, 12" e "PD007" vira "P D, 7": a voz não soletra os zeros e não lê o prefixo como palavra.
+ * @param {string} codigo @returns {string}
+ */
+export function codigoFalado(codigo) {
+  const [, prefixo = codigo, numero = ''] = /^([A-Z]+)(\d+)$/.exec(codigo) ?? [];
+  return numero ? `${prefixo.split('').join(' ')}, ${Number.parseInt(numero, 10)}` : codigo;
+}
 
 /** No consultório a voz diz só o primeiro nome do paciente. @param {ChamadaNaTv} chamada @returns {string} */
 export function textoDoAnuncio({ fila, primeiro_nome: primeiroNome, codigo, local }) {

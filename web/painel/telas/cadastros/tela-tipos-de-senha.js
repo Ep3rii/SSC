@@ -29,7 +29,7 @@ function linhaDoTipo(tipo) {
   const marcador = tipo.preferencial ? 'preferencial' : 'normal';
   return `
           <tr>
-            <td data-rotulo="Letra" class="codigo"><span class="senha-com-tipo"><i class="ponto ${marcador}"${estiloDaCorDoTipo(tipo.cor)}></i>${escaparHtml(tipo.letra)}</span><div class="dica">${escaparHtml(tipo.letra)}001, ${escaparHtml(tipo.letra)}002…</div></td>
+            <td data-rotulo="Prefixo" class="codigo"><span class="senha-com-tipo"><i class="ponto ${marcador}"${estiloDaCorDoTipo(tipo.cor)}></i>${escaparHtml(tipo.letra)}</span><div class="dica">${escaparHtml(tipo.letra)}001, ${escaparHtml(tipo.letra)}002…</div></td>
             <td data-rotulo="Nome no totem"><strong>${escaparHtml(tipo.nome)}</strong>${tipo.descricao ? `<div class="dica">${escaparHtml(tipo.descricao)}</div>` : ''}</td>
             <td data-rotulo="Fila">${tipo.preferencial ? 'Preferencial' : 'Comum'}</td>
             <td data-rotulo="Ordem">${tipo.ordem ?? ''}</td>
@@ -48,11 +48,11 @@ export async function desenharTiposDeSenha() {
     </div>
     <div class="cartao">
       <table class="tabela em-cartoes">
-        <thead><tr><th>Letra</th><th>Nome no totem</th><th>Fila</th><th>Ordem</th><th>Situação</th><th></th></tr></thead>
+        <thead><tr><th>Prefixo</th><th>Nome no totem</th><th>Fila</th><th>Ordem</th><th>Situação</th><th></th></tr></thead>
         <tbody>${estadoDoPainel.tiposDeSenha.map(linhaDoTipo).join('')}
         </tbody>
       </table>
-      <p class="dica nota-rodape">A letra C é das senhas de consultório. Para tirar um tipo do totem, desmarque "Ativo"; inativo, ele pode ser excluído (sem senhas) ou arquivado (com senhas).</p>
+      <p class="dica nota-rodape">O prefixo C é das senhas de consultório. Para tirar um tipo do totem, desmarque "Ativo"; inativo, ele pode ser excluído (sem senhas) ou arquivado (com senhas).</p>
       ${secaoDeArquivados('tipos-de-senha')}
     </div>`;
 }
@@ -73,7 +73,7 @@ function abrirCadastroDeTipo(existente) {
       <label>Descrição (texto menor do botão, opcional)
         <input name="descricao" maxlength="120" value="${escaparHtml(tipo.descricao)}" placeholder="Ex.: Coleta e entrega de resultados"></label>
       <div class="linha-campos">
-        <label>Letra do código <input name="letra" required maxlength="1" pattern="[A-Za-z]" value="${escaparHtml(tipo.letra)}" class="campo-letra"><span class="dica">Ex.: E → senhas E001, E002…</span></label>
+        <label>Prefixo do código <input name="letra" required maxlength="2" pattern="[A-Za-z]{1,2}" title="1 ou 2 letras" value="${escaparHtml(tipo.letra)}" class="campo-letra"><span class="dica">1 ou 2 letras. Ex.: E → E001; EX → EX001</span></label>
         <label>Ordem no totem <input name="ordem" type="number" min="1" max="99" value="${tipo.ordem}">
           <span class="dica">Posição do botão (1 = o primeiro). Se já houver um tipo nela, os outros andam uma casa.</span></label>
       </div>
