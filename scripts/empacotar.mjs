@@ -1,7 +1,8 @@
 // Gera os pacotes de instalação do SSC em dist/:
-//   - SSC-Instalador-Windows.exe : instalador único para Windows (Node.js embutido, serviço do Windows, desinstalador)
-//   - SSC-Linux-x64.run   : instalador offline único para Linux x64    (sudo sh SSC-Linux-x64.run)
-//   - SSC-Linux-arm64.run : instalador offline único para Linux arm64
+//   - SSC-Instalador-Windows-<versão>-<edição>.exe : instalador único para Windows (Node.js embutido, serviço, desinstalador)
+//   - SSC-Linux-x64-<versão>-<edição>.run   : instalador offline único para Linux x64 (sudo sh <arquivo>)
+//   - SSC-Linux-arm64-<versão>-<edição>.run : instalador offline único para Linux arm64
+//   Edições (scripts/empacotamento/edicoes.mjs): AT, com atualização pelo painel; MN, manual.
 //   - ssc-app.tar.gz      : aplicação com dependências (vai dentro dos .run)
 // Nenhum pacote depende do GitHub: podem ser entregues ao cliente por e-mail, link ou pen drive.
 // Uso: npm run empacotar   — requer Node.js 22.13+, npm, tar e o Docker (para compilar o instalador do Windows com o NSIS)

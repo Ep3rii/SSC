@@ -14,8 +14,17 @@ RequestExecutionLevel admin
 !ifndef VERSAO
   !define VERSAO "0.0.0"
 !endif
+; AT: com atualização em um clique pelo painel; MN: manual, o servidor nunca procura versões novas
+!ifndef EDICAO
+  !define EDICAO "AT"
+!endif
 !ifndef SAIDA
-  !define SAIDA "SSC-Instalador-Windows.exe"
+  !define SAIDA "SSC-Instalador-Windows-${VERSAO}-${EDICAO}.exe"
+!endif
+!if "${EDICAO}" == "MN"
+  !define TEXTO_DA_EDICAO "Edição MN (manual): o SSC não procura versões novas. Para atualizar, rode o instalador da versão nova; os dados são mantidos."
+!else
+  !define TEXTO_DA_EDICAO "Edição AT: o painel avisa quando sai uma versão nova e atualiza com um clique."
 !endif
 ; assinatura digital (Authenticode) do instalador e do desinstalador, quando o empacotador recebe a chave
 !ifdef ASSINAR
@@ -25,10 +34,10 @@ RequestExecutionLevel admin
 !define CHAVE_DESINSTALAR "Software\Microsoft\Windows\CurrentVersion\Uninstall\SSC"
 
 Name "SSC - Sistema de Senhas"
-Caption "Instalação do SSC ${VERSAO}"
+Caption "Instalação do SSC ${VERSAO} ${EDICAO}"
 OutFile "${SAIDA}"
 InstallDir "C:\SSC"
-BrandingText "SSC ${VERSAO}"
+BrandingText "SSC ${VERSAO} ${EDICAO}"
 Icon "ssc.ico"
 UninstallIcon "ssc.ico"
 ShowInstDetails show
@@ -36,7 +45,7 @@ ShowUninstDetails show
 
 VIProductVersion "${VERSAO}.0"
 VIAddVersionKey /LANG=1046 "ProductName" "SSC - Sistema de Senhas de Consultórios/Clínicas"
-VIAddVersionKey /LANG=1046 "FileDescription" "Instalador do SSC"
+VIAddVersionKey /LANG=1046 "FileDescription" "Instalador do SSC (edição ${EDICAO})"
 VIAddVersionKey /LANG=1046 "FileVersion" "${VERSAO}"
 VIAddVersionKey /LANG=1046 "ProductVersion" "${VERSAO}"
 VIAddVersionKey /LANG=1046 "LegalCopyright" "© 2026 Euzébio Pereira da Silva Filho. Todos os direitos reservados."
@@ -60,8 +69,8 @@ Var CampoFixar
 !define MUI_WELCOMEFINISHPAGE_BITMAP "lateral.bmp"
 !define MUI_UNWELCOMEFINISHPAGE_BITMAP "lateral.bmp"
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TITLE "Instalação do SSC ${VERSAO}"
-!define MUI_WELCOMEPAGE_TEXT "Este assistente instala o SSC - Sistema de Senhas de Consultórios/Clínicas neste computador, que será o servidor da clínica.$\r$\n$\r$\nO SSC é instalado em C:\SSC e passa a funcionar como um serviço do Windows: inicia sozinho junto com o computador, mesmo sem ninguém logado.$\r$\n$\r$\nSe o SSC já estiver instalado, ele será atualizado e os dados serão mantidos (a não ser que você escolha a instalação limpa)."
+!define MUI_WELCOMEPAGE_TITLE "Instalação do SSC ${VERSAO} ${EDICAO}"
+!define MUI_WELCOMEPAGE_TEXT "Este assistente instala o SSC - Sistema de Senhas de Consultórios/Clínicas neste computador, que será o servidor da clínica.$\r$\n$\r$\nO SSC é instalado em C:\SSC e passa a funcionar como um serviço do Windows: inicia sozinho junto com o computador, mesmo sem ninguém logado.$\r$\n$\r$\nSe o SSC já estiver instalado, ele será atualizado e os dados serão mantidos (a não ser que você escolha a instalação limpa).$\r$\n$\r$\n${TEXTO_DA_EDICAO}"
 !define MUI_LICENSEPAGE_TEXT_TOP "Leia os Termos de Licença de Uso. Para instalar, é preciso aceitá-los."
 !define MUI_LICENSEPAGE_BUTTON "Aceito"
 !define MUI_FINISHPAGE_TITLE "SSC instalado e em funcionamento"
@@ -264,6 +273,13 @@ Section "SSC" SecPrincipal
   StrCpy $2 "na página de aceite da instalação"
   IfSilent 0 +2
     StrCpy $2 "na instalação silenciosa (/S), sem a página de aceite"
+  ; "Atualizar agora" no painel (edição AT): o servidor passa quem pediu em /ATUALIZACAO=
+  ${GetParameters} $3
+  ClearErrors
+  ${GetOptions} $3 "/ATUALIZACAO=" $4
+  ${IfNot} ${Errors}
+    StrCpy $2 "no Atualizar agora do painel, pedido por $4"
+  ${EndIf}
   nsExec::ExecToLog '"$INSTDIR\node\node.exe" "$INSTDIR\app\server\instalacao\registrar-aceite-dos-termos.js" --pasta-de-dados "$INSTDIR\dados" --usuario "$1" --forma "$2"'
   Pop $0
 
@@ -319,10 +335,15 @@ Section "SSC" SecPrincipal
   CreateShortcut "$SMPROGRAMS\SSC\Leia-me.lnk" "$INSTDIR\LEIA-ME.txt"
   CreateShortcut "$SMPROGRAMS\SSC\Desinstalar o SSC.lnk" "$INSTDIR\Desinstalar SSC.exe"
 
+  ; a tarefa agendada que o "Atualizar agora" criou para rodar este instalador (só existe nesse caso)
+  nsExec::Exec 'schtasks /Delete /TN "SSC-Atualizacao" /F'
+  Pop $0
+
   DetailPrint "Registrando em Aplicativos instalados…"
   WriteUninstaller "$INSTDIR\Desinstalar SSC.exe"
   WriteRegStr HKLM "${CHAVE_DESINSTALAR}" "DisplayName" "SSC - Sistema de Senhas"
-  WriteRegStr HKLM "${CHAVE_DESINSTALAR}" "DisplayVersion" "${VERSAO}"
+  WriteRegStr HKLM "${CHAVE_DESINSTALAR}" "DisplayVersion" "${VERSAO} ${EDICAO}"
+  WriteRegStr HKLM "${CHAVE_DO_SSC}" "Edicao" "${EDICAO}"
   WriteRegStr HKLM "${CHAVE_DESINSTALAR}" "Publisher" "Euzébio Pereira da Silva Filho"
   WriteRegStr HKLM "${CHAVE_DESINSTALAR}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKLM "${CHAVE_DESINSTALAR}" "DisplayIcon" "$INSTDIR\ssc.ico"

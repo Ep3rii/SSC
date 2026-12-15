@@ -69,7 +69,7 @@ function criarRotasDoSobre({ ambiente, controleDeAcesso }) {
   });
 
   rotas.get('/api/sobre', controleDeAcesso.exigirPerfil(), (requisicao, resposta) => {
-    resposta.json({ versao: ambiente.versao, sistema: NOME_DO_SISTEMA[ambiente.sistema] ?? ambiente.sistema, titular: TITULAR });
+    resposta.json({ versao: ambiente.versao, edicao: ambiente.edicao, sistema: NOME_DO_SISTEMA[ambiente.sistema] ?? ambiente.sistema, titular: TITULAR });
   });
 
   return rotas;

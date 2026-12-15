@@ -25,6 +25,8 @@ const { RepositorioDeLocais } = require('../locais/repositorio-de-locais');
 const { abrirBancoEm } = require('../banco/abrir-banco');
 const { criarConsultaAoGitHub } = require('../atualizacoes/ultima-versao-no-github');
 const { VerificadorDeAtualizacao } = require('../atualizacoes/verificador-de-atualizacao');
+const { InstaladorDeAtualizacao } = require('../atualizacoes/instalador-de-atualizacao');
+const { criarInicioDoInstaladorNoWindows, criarInicioSimulado } = require('../atualizacoes/iniciar-instalador-no-windows');
 const { BackupDiario } = require('../manutencao/backup-diario');
 const { ListaDeBackups } = require('../manutencao/lista-de-backups');
 const { RestauracaoDeBackup } = require('../manutencao/restauracao-de-backup');
@@ -94,6 +96,24 @@ function componentesDaAgenda(banco, agendamentos, profissionais) {
 /** @typedef {ReturnType<typeof comporComponentes>} Componentes */
 
 /**
+ * Aviso de versão nova e "Atualizar agora" (edição AT); o instalador baixado fica em dados/atualizacao.
+ * @param {Ambiente} ambiente @param {RepositorioDeConfiguracoes} configuracoes @param {Relogio} relogio @param {Logger} logger
+ */
+function componentesDeAtualizacao(ambiente, configuracoes, relogio, logger) {
+  const pasta = path.join(ambiente.pastaDeDados, 'atualizacao');
+  return {
+    verificadorDeAtualizacao: new VerificadorDeAtualizacao({
+      buscarUltimaVersao: ambiente.enderecoDeAtualizacao ? criarConsultaAoGitHub(ambiente.enderecoDeAtualizacao, fetch) : null,
+      versaoAtual: ambiente.versao, configuracoes, relogio, logger, plataforma: process.platform, arquitetura: process.arch, edicao: ambiente.edicao,
+    }),
+    instaladorDeAtualizacao: new InstaladorDeAtualizacao({
+      pasta, origemPermitida: ambiente.origemDosInstaladores, plataforma: process.platform, logger, buscar: fetch,
+      iniciarInstalador: ambiente.atualizacaoSimulada ? criarInicioSimulado(pasta) : criarInicioDoInstaladorNoWindows(executarProcesso),
+    }),
+  };
+}
+
+/**
  * Único lugar onde as classes são instanciadas e ligadas umas às outras.
  * @param {Base} base
  */
@@ -137,10 +157,7 @@ function comporComponentes(base) {
     ...componentesDasTelasPublicas(base),
     ...componentesDaAgenda(banco, agendamentos, profissionais),
     vigiaDoIp: new VigiaDoIp({ configuracoes, listarIps: listarIpsDaMaquina, descobrirIpDaRota }),
-    verificadorDeAtualizacao: new VerificadorDeAtualizacao({
-      buscarUltimaVersao: ambiente.enderecoDeAtualizacao ? criarConsultaAoGitHub(ambiente.enderecoDeAtualizacao, fetch) : null,
-      versaoAtual: ambiente.versao, configuracoes, relogio, logger, plataforma: process.platform, arquitetura: process.arch,
-    }),
+    ...componentesDeAtualizacao(ambiente, configuracoes, relogio, logger),
     gerenteDoIp: new GerenteDoIp({
       script: scriptDeRedeDoAmbiente(ambiente), descobrirIp: descobrirIpDaRota, relogio, logger, auditoria, notificador,
       estadoFixado: { existe: () => fs.existsSync(path.join(ambiente.pastaDeDados, 'rede.json')) },

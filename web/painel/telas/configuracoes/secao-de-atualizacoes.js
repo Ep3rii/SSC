@@ -6,6 +6,10 @@ import { escaparHtml } from '../../../shared/escapar-html.js';
 import { dataBrasileira, dataIsoLocal, horaMinutoLocal } from '../../../shared/formatos-de-data.js';
 import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
 import { abrirNovidades, mostrarAvisoDeAtualizacao } from '../../sessao/aviso-de-atualizacao.js';
+import { pedirAtualizacao, rotuloDoAtualizar } from '../../sessao/atualizar-agora.js';
+
+/** @type {SituacaoDaAtualizacao | null} */
+let situacaoNaSecao = null;
 
 /** @returns {string} a seção vazia; o conteúdo chega por carregarSecaoDeAtualizacoes */
 export const secaoDeAtualizacoes = () => `
@@ -21,28 +25,39 @@ export const secaoDeAtualizacoes = () => `
 const quando = (iso) => `${dataBrasileira(dataIsoLocal(new Date(iso)))} às ${horaMinutoLocal(new Date(iso))}`;
 
 /** @param {SituacaoDaAtualizacao} situacao @returns {string} */
-function textoDaSituacao({ disponivel, verificadoEm, erro, ligado }) {
+function textoDaSituacao(situacao) {
+  const { disponivel, verificadoEm, erro, ligado } = situacao;
   if (disponivel) {
+    const rotulo = rotuloDoAtualizar(situacao);
     return `<p class="resultado-da-rede ok"><strong>Versão ${escaparHtml(disponivel.versao)} disponível.</strong>
-      <button type="button" class="btn pequeno link" data-atualizacao="novidades">Ver novidades e como atualizar</button></p>`;
+      ${rotulo ? `<button type="button" class="btn pequeno" data-atualizacao="agora">${rotulo}</button>` : ''}
+      <button type="button" class="btn pequeno link" data-atualizacao="novidades">Ver novidades</button></p>`;
   }
   if (erro) return `<p class="dica">Não foi possível consultar a última versão${verificadoEm ? ` (${quando(verificadoEm)})` : ''}: ${escaparHtml(erro)}. Sem internet no servidor, isso é esperado.</p>`;
   if (verificadoEm) return `<p class="situacao-da-rede">Este servidor está na versão mais recente (consultado em ${quando(verificadoEm)}).</p>`;
   return `<p class="dica">${ligado ? 'Ainda não consultado desde que o servidor iniciou.' : 'Consulta desligada.'}</p>`;
 }
 
+/** Edição MN: nada de consulta nem de opção; só como atualizar à mão. */
+const TEXTO_DA_EDICAO_MANUAL = `<p class="dica">Edição MN (manual): este servidor não procura versões novas. Para atualizar, rode no servidor
+      o instalador da versão nova, por cima do SSC instalado; os dados são mantidos.</p>`;
+
 /** @param {SituacaoDaAtualizacao} situacao @returns {string} */
-const conteudoDasAtualizacoes = (situacao) => `
-      <p>Versão em uso: <strong>${escaparHtml(situacao.atual)}</strong></p>
+const conteudoDasAtualizacoes = (situacao) => (situacao.edicao === 'MN' ? `
+      <p>Versão em uso: <strong>${escaparHtml(situacao.atual)} MN</strong></p>
+      ${TEXTO_DA_EDICAO_MANUAL}` : `
+      <p>Versão em uso: <strong>${escaparHtml(situacao.atual)} AT</strong></p>
       ${textoDaSituacao(situacao)}
       <label class="linha-check"><input type="checkbox" id="verificar-atualizacoes" ${situacao.ligado ? 'checked' : ''}>
         Verificar novas versões automaticamente</label>
-      <p class="dica">Duas vezes por dia o servidor consulta a última versão publicada no GitHub. Nenhum dado da clínica é enviado; o GitHub só vê o endereço de internet da clínica.</p>`;
+      <p class="dica">Duas vezes por dia o servidor consulta a última versão publicada no GitHub. Nenhum dado da clínica é enviado; o GitHub só vê o endereço de internet da clínica.</p>`);
 
 /** @param {SituacaoDaAtualizacao} situacao @returns {void} */
 function desenhar(situacao) {
+  situacaoNaSecao = situacao;
   const conteudo = document.querySelector('#secao-atualizacoes .conteudo-das-atualizacoes');
   if (conteudo) conteudo.innerHTML = conteudoDasAtualizacoes(situacao);
+  document.querySelector('#secao-atualizacoes [data-atualizacao="verificar"]')?.classList.toggle('oculto', situacao.edicao === 'MN');
   mostrarAvisoDeAtualizacao(situacao);
 }
 
@@ -55,6 +70,7 @@ export function ligarSecaoDeAtualizacoes() {
   secao?.addEventListener('click', (evento) => {
     const acao = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (evento.target).closest('[data-atualizacao]'))?.dataset.atualizacao;
     if (acao === 'novidades') abrirNovidades();
+    if (acao === 'agora') pedirAtualizacao(situacaoNaSecao);
     if (acao === 'verificar') {
       executarComTratamento(async () => {
         /** @type {SituacaoDaAtualizacao} */

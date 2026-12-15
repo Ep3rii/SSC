@@ -133,7 +133,7 @@
         <div><dt>Auditoria</dt><dd>Quem entrou, quem mudou o quê e quando, com verificação de que o registro não foi alterado.</dd></div>
         <div><dt>LGPD</dt><dd>Os nomes dos pacientes são apagados depois do prazo que a clínica definir (o padrão é 1 ano). Os relatórios continuam valendo.</dd></div>
         <div><dt>Qualquer tela</dt><dd>Painel de 1280×600 a 2K, TV deitada ou em pé, totem de tablets a monitores 4K. Também instala como aplicativo.</dd></div>
-        <div><dt>Atualizações</dt><dd>O painel avisa quando sai uma versão nova. Atualizar é rodar o instalador; os dados ficam.</dd></div>
+        <div><dt>Atualizações</dt><dd>Na edição AT, o painel avisa a versão nova e atualiza com um clique. Na edição MN, nada é procurado na internet, e atualizar é rodar o instalador novo. Os dados ficam.</dd></div>
       </dl>
     </section>
 
@@ -149,13 +149,13 @@
           <caption>Instaladores</caption>
           <thead><tr><th scope="col">Sistema</th><th scope="col">Arquivo</th><th scope="col">Como instalar</th></tr></thead>
           <tbody>
-            <tr><td>Windows 10 ou 11 (64 bits)</td><td><code>SSC-Instalador-Windows.exe</code></td><td>Dois cliques e Avançar</td></tr>
-            <tr><td>Linux, PC comum (64 bits)</td><td><code>SSC-Linux-x64.run</code></td><td><code>sudo sh SSC-Linux-x64.run</code></td></tr>
-            <tr><td>Linux ARM, como o Raspberry Pi 4 ou 5</td><td><code>SSC-Linux-arm64.run</code></td><td><code>sudo sh SSC-Linux-arm64.run</code></td></tr>
+            <tr><td>Windows 10 ou 11 (64 bits)</td><td><code>SSC-Instalador-Windows-&lt;versão&gt;-AT.exe</code></td><td>Dois cliques e Avançar</td></tr>
+            <tr><td>Linux, PC comum (64 bits)</td><td><code>SSC-Linux-x64-&lt;versão&gt;-AT.run</code></td><td><code>sudo sh</code> e o nome do arquivo</td></tr>
+            <tr><td>Linux ARM, como o Raspberry Pi 4 ou 5</td><td><code>SSC-Linux-arm64-&lt;versão&gt;-AT.run</code></td><td><code>sudo sh</code> e o nome do arquivo</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="nota">Detalhes de rede, portas, HTTPS e IP fixo estão no <a href="https://github.com/Ep3rii/SSC#instalação">guia de instalação</a>.</p>
+      <p class="nota">Cada versão sai em duas edições. A <strong>AT</strong> avisa as versões novas e atualiza com um clique no painel; a <strong>MN</strong> (manual) nunca procura versões novas, e a atualização é rodar o instalador da versão nova. Detalhes de rede, portas, HTTPS e IP fixo estão no <a href="https://github.com/Ep3rii/SSC#instalação">guia de instalação</a>.</p>
     </section>
 
     <section class="secao licenca">

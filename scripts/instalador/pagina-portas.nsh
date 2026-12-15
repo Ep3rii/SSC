@@ -138,7 +138,7 @@ Function ConferirPortasSemPerguntar
   ${EndIf}
 FunctionEnd
 
-; Grava as portas na configuração do serviço (ssc-servico.xml traz @PORTA@ e @PORTA_HTTPS@) e no registro.
+; Grava as portas e a edição na configuração do serviço (ssc-servico.xml traz @PORTA@, @PORTA_HTTPS@ e @EDICAO@) e no registro.
 Function AplicarPortas
   FileOpen $0 "$INSTDIR\ssc-servico.xml" r
   FileOpen $1 "$INSTDIR\ssc-servico.xml.novo" w
@@ -149,6 +149,7 @@ Function AplicarPortas
     ${EndIf}
     ${WordReplace} $2 "@PORTA_HTTPS@" $PortaHttps "+" $2
     ${WordReplace} $2 "@PORTA@" $Porta "+" $2
+    ${WordReplace} $2 "@EDICAO@" "${EDICAO}" "+" $2
     FileWrite $1 $2
   ${Loop}
   FileClose $0

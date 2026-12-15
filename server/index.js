@@ -26,6 +26,8 @@ const componentes = comporComponentes({
   relogio,
 });
 
+// o instalador da atualização anterior (se houve) já foi usado
+componentes.instaladorDeAtualizacao.limparSobras();
 prepararDadosIniciais(componentes);
 aplicarPersonalizacaoDaInstalacao(componentes);
 componentes.auditoria.registrar({ acao: 'servidor_iniciado', detalhe: `versão ${ambiente.versao}` });

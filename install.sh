@@ -2,8 +2,8 @@
 # SSC — Sistema de Senhas de Consultórios/Clínicas
 # Instalador para Linux (Debian, Ubuntu, Mint, Fedora, RHEL e derivados; x64 ou arm64).
 #
-# Normalmente ele vem DENTRO do pacote offline SSC-Linux-<arq>.run (gerado por "npm run empacotar"):
-#   sudo sh SSC-Linux-x64.run
+# Normalmente ele vem DENTRO do pacote offline SSC-Linux-<arq>-<versão>-<edição>.run (gerado por "npm run empacotar"):
+#   sudo sh SSC-Linux-x64-2.27.0-AT.run
 # Nesse modo nada é baixado da internet: o Node.js e o SSC já vêm no pacote.
 #
 # Sem pacote (só se o repositório estiver acessível pela internet), ele baixa tudo:
@@ -23,13 +23,15 @@
 # Opções (variáveis de ambiente, todas opcionais):
 #   SSC_PORTA=3000        porta das telas (HTTP); sem ela, o instalador pergunta (padrão 3000, ou a de antes numa atualização)
 #   SSC_PORTA_HTTPS=3443  porta do endereço seguro (HTTPS); porta ocupada por outro programa: usa a próxima livre
-#   SSC_VERSAO=v2.26.0    versão a baixar no modo pela internet (padrão: a mais recente)
+#   SSC_VERSAO=v2.27.0    versão a baixar no modo pela internet (padrão: a mais recente)
 #   SSC_NODE=24           linha LTS do Node.js no modo pela internet
 #   SSC_NOME_CLINICA="Clínica Sol"  SSC_LOGO=/caminho/logo.png  SSC_PALETA=vinho (ou 1 a 8)
 #   SSC_COR_PRINCIPAL=#123456 SSC_COR_DESTAQUE=#0A7D6B SSC_COR_TERCIARIA=#1F5FD6   cores da paleta "personalizada"
 #   SSC_ACEITAR_TERMOS=1  declara que leu e aceita os Termos de Licença de Uso (obrigatória sem terminal ou com SSC_SEM_PERGUNTAS)
 #   SSC_INSTALACAO_LIMPA=1  começa do zero: guarda os dados atuais numa pasta ao lado e cria dados novos
 #                         (sem ela, o instalador pergunta, com "não" como padrão; sem terminal, mantém os dados)
+#   SSC_EDICAO=AT         edição: AT (padrão; o painel avisa e prepara as versões novas) ou MN (manual, nunca procura
+#                         versões novas). Os instaladores .run já trazem a edição no nome (ex.: SSC-Linux-x64-2.27.0-MN.run)
 #   SSC_SEM_PERGUNTAS=1   instala sem perguntar nada (usa só as variáveis acima)
 set -euo pipefail
 
@@ -43,6 +45,7 @@ readonly NODE_BIN="$PREFIXO/node/bin/node"
 readonly SERVIDOR="$PREFIXO/app/server/index.js"
 readonly ESPERA_DO_SERVIDOR_S=30
 readonly REGISTRO_DO_ACEITE="$DADOS/termos-aceitos.txt"
+readonly EDICAO="${SSC_EDICAO:-AT}"
 readonly TERMOS_NA_INTERNET="https://github.com/$REPOSITORIO/blob/main/TERMOS-DE-LICENCA.md"
 
 readonly AZUL=$'\033[1;36m' VERDE=$'\033[1;32m' VERMELHO=$'\033[1;31m' AMARELO=$'\033[1;33m' NEGRITO=$'\033[1m' NORMAL=$'\033[0m'
@@ -92,6 +95,7 @@ validar_ambiente() {
   detectar_arquitetura
   if [ -n "${SSC_PORTA:-}" ]; then exigir_porta SSC_PORTA "$SSC_PORTA"; fi
   if [ -n "${SSC_PORTA_HTTPS:-}" ]; then exigir_porta SSC_PORTA_HTTPS "$SSC_PORTA_HTTPS"; fi
+  case "$EDICAO" in AT | MN) ;; *) falhar "SSC_EDICAO=$EDICAO inválida: use AT (com atualização) ou MN (manual)." ;; esac
   if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then TEM_SYSTEMD=1; fi
 }
 
@@ -394,6 +398,7 @@ Environment=PORT=$PORTA
 Environment=SSC_DATA_DIR=$DADOS
 Environment=SSC_HTTPS=auto
 Environment=SSC_PORTA_HTTPS=$PORTA_HTTPS
+Environment=SSC_EDICAO=$EDICAO
 ExecStart=$NODE_BIN --disable-warning=ExperimentalWarning $SERVIDOR
 Restart=always
 RestartSec=3
@@ -435,7 +440,7 @@ em_segundo_plano() {
 # Sem systemd (ex.: contêiner): inicia agora em segundo plano, com arquivos visíveis só para o serviço.
 iniciar_sem_systemd() {
   umask 077
-  local ambiente="PORT=$PORTA SSC_DATA_DIR=$DADOS SSC_HTTPS=auto SSC_PORTA_HTTPS=$PORTA_HTTPS"
+  local ambiente="PORT=$PORTA SSC_DATA_DIR=$DADOS SSC_HTTPS=auto SSC_PORTA_HTTPS=$PORTA_HTTPS SSC_EDICAO=$EDICAO"
   if command -v runuser >/dev/null 2>&1; then
     # shellcheck disable=SC2086 # $ambiente são várias atribuições VAR=valor, sem espaços nos valores
     em_segundo_plano runuser -u ssc -- env $ambiente "$NODE_BIN" --disable-warning=ExperimentalWarning "$SERVIDOR" >>"$DADOS/servidor.log" 2>&1 </dev/null
@@ -525,7 +530,7 @@ mostrar_resumo() {
   ip="$(hostname -I 2>/dev/null | awk '{print $1}')" || ip=""
   ip="${ip:-IP-DESTE-COMPUTADOR}"
   echo
-  sucesso "SSC $VERSAO no ar!"
+  sucesso "SSC $VERSAO $EDICAO no ar!"
   echo
   mostrar_primeiro_acesso
   echo
@@ -539,7 +544,11 @@ mostrar_resumo() {
   echo "   Dados:   $DADOS   (backup automático diário em $DADOS/backups; copie para fora deste computador)"
   echo "   Licença: Termos de Licença de Uso $VERSAO_DOS_TERMOS aceitos ($PREFIXO/app/TERMOS-DE-LICENCA.md; registro em $REGISTRO_DO_ACEITE)"
   if [ "$TEM_SYSTEMD" = 1 ]; then echo "   Serviço: sudo systemctl status ssc  |  logs: journalctl -u ssc -f"; fi
-  echo "   Atualizar: rode o instalador da versão nova (os dados são mantidos)."
+  if [ "$EDICAO" = MN ]; then
+    echo "   Atualizar: edição MN (manual): rode o instalador da versão nova (os dados são mantidos)."
+  else
+    echo "   Atualizar: edição AT: o painel avisa a versão nova e a baixa para o servidor (Configurações › Atualizações)."
+  fi
   echo "   Remover:   sudo sh $PREFIXO/desinstalar.sh"
   echo
 }

@@ -1,0 +1,102 @@
+// "Atualizar agora" (edição AT): confirma a senha, acompanha o download e a instalação e, no Windows, recarrega
+// o painel quando o servidor volta na versão nova. No Linux, mostra o comando para rodar como root.
+/** @import { SituacaoDaAtualizacao } from '../tipos-do-painel' */
+import { mostrarAviso } from '../../shared/avisos-na-tela.js';
+import { chamarApi } from '../../shared/cliente-da-api.js';
+import { copiarTexto } from '../../shared/copiar-texto.js';
+import { escaparHtml } from '../../shared/escapar-html.js';
+import { abrirJanela } from '../nucleo/janela-modal.js';
+import { executarComTratamento } from '../nucleo/tratamento-de-erros.js';
+
+const INTERVALO_MS = 2000;
+/** O instalador leva cerca de 1 minuto; depois disso, algo deu errado e o administrador precisa saber. */
+const PRAZO_DA_VOLTA_MS = 5 * 60_000;
+
+/** @param {number} ms @returns {Promise<void>} */
+const esperar = (ms) => new Promise((pronto) => { setTimeout(pronto, ms); });
+
+/**
+ * O texto do botão, ou null quando este servidor não atualiza pelo painel (edição MN ou versão sem instalador).
+ * @param {SituacaoDaAtualizacao | null | undefined} situacao @returns {string | null}
+ */
+export function rotuloDoAtualizar(situacao) {
+  const instalador = situacao?.edicao === 'AT' ? situacao.disponivel?.instalador : null;
+  if (!instalador) return null;
+  return instalador.nome.endsWith('.run') ? 'Baixar no servidor' : 'Atualizar agora';
+}
+
+/** Cortina sobre o painel enquanto o servidor baixa e instala. @param {string | null} texto null esconde @returns {void} */
+function mostrarCortina(texto) {
+  document.getElementById('cortina-de-atualizacao')?.remove();
+  if (!texto) return;
+  document.body.insertAdjacentHTML('beforeend', `<div id="cortina-de-atualizacao" class="cortina-de-atualizacao" role="status" aria-live="polite">
+    <div class="cartao"><span class="girando" aria-hidden="true"></span><p>${escaparHtml(texto)}</p></div></div>`);
+}
+
+/** @param {string} versaoAnterior @returns {Promise<void>} recarrega o painel quando o servidor responde com outra versão */
+async function esperarAVersaoNova(versaoAnterior) {
+  const limite = Date.now() + PRAZO_DA_VOLTA_MS;
+  while (Date.now() < limite) {
+    await esperar(INTERVALO_MS * 2);
+    const sobre = /** @type {{ versao: string } | null} */ (await chamarApi('/sobre').catch(() => null));
+    if (sobre && sobre.versao !== versaoAnterior) {
+      location.reload();
+      return;
+    }
+  }
+  mostrarCortina(null);
+  mostrarAviso('A atualização está demorando mais que o esperado. Confira o servidor e os registros em C:\\SSC\\dados\\logs.', 'erro');
+}
+
+/** @param {string} comando @returns {void} */
+function mostrarComandoDoLinux(comando) {
+  abrirJanela({
+    titulo: 'Instalador baixado no servidor',
+    ok: 'Copiar comando',
+    corpo: `<p>No servidor (Linux), rode como administrador:</p>
+      <p><code class="comando-de-atualizacao">${escaparHtml(comando)}</code></p>
+      <p class="dica">O instalador atualiza o SSC e mantém os dados. Depois, recarregue esta página.</p>`,
+    aoConfirmar: async () => {
+      mostrarAviso(await copiarTexto(comando) ? 'Comando copiado.' : 'Não foi possível copiar: selecione o comando e copie.', 'ok');
+    },
+  });
+}
+
+/** @param {SituacaoDaAtualizacao & { instalacao: NonNullable<SituacaoDaAtualizacao['instalacao']> }} situacao @returns {void} */
+function acompanhar(situacao) {
+  const { etapa, erro, comando } = situacao.instalacao;
+  if (etapa === 'baixando') {
+    mostrarCortina('Baixando e conferindo a versão nova…');
+    setTimeout(() => executarComTratamento(async () => acompanhar(await chamarApi('/admin/atualizacao'))), INTERVALO_MS);
+    return;
+  }
+  if (etapa === 'instalando') {
+    mostrarCortina('Instalando a versão nova. O SSC volta em cerca de 1 minuto; a TV e o totem voltam sozinhos.');
+    void esperarAVersaoNova(situacao.atual);
+    return;
+  }
+  mostrarCortina(null);
+  if (etapa === 'pronta' && comando) mostrarComandoDoLinux(comando);
+  if (etapa === 'erro') mostrarAviso(`Não foi possível atualizar: ${erro ?? 'motivo desconhecido'}`, 'erro');
+}
+
+/** @param {SituacaoDaAtualizacao | null | undefined} situacao @returns {void} */
+export function pedirAtualizacao(situacao) {
+  const disponivel = situacao?.disponivel;
+  const rotulo = rotuloDoAtualizar(situacao);
+  if (!disponivel || !rotulo) return;
+  const linux = rotulo === 'Baixar no servidor';
+  const termos = `https://github.com/Ep3rii/SSC/blob/v${encodeURIComponent(disponivel.versao)}/TERMOS-DE-LICENCA.md`;
+  abrirJanela({
+    titulo: `Atualizar para o SSC ${disponivel.versao}`,
+    ok: rotulo,
+    corpo: `<p>${linux
+      ? 'O servidor baixa o instalador da versão nova e confere se é o publicado. Depois, é só rodar no servidor o comando que aparecer (no Linux, instalar exige administrador).'
+      : 'O servidor baixa o instalador da versão nova, confere se é o publicado e instala. O SSC fica fora do ar por cerca de 1 minuto.'}</p>
+      <p class="dica">Os dados são mantidos. Ao atualizar, você aceita os <a href="${termos}" target="_blank" rel="noopener noreferrer">Termos de Licença de Uso</a> da versão nova.</p>
+      <label>Confirme a sua senha de administrador <input name="senha" type="password" required autocomplete="current-password"></label>`,
+    aoConfirmar: async ({ senha }) => {
+      acompanhar(await chamarApi('/admin/atualizacao/instalar', { metodo: 'POST', corpo: { senha } }));
+    },
+  });
+}

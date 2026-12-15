@@ -20,7 +20,7 @@
 | Servidor | [NOME DO COMPUTADOR], [WINDOWS / LINUX], IP [ENDEREÇO] |
 | Endereço do painel | [http://IP:PORTA/painel] |
 | Dispositivos configurados | [QUANTIDADE] computadores, [QUANTIDADE] TVs, [QUANTIDADE] totens |
-| Instalador entregue | [SSC-Instalador-Windows.exe / SSC-Linux-x64.run], guardado em [PEN DRIVE / PASTA] |
+| Instalador entregue | [SSC-Instalador-Windows-<versão>-<AT ou MN>.exe / SSC-Linux-x64-<versão>-<AT ou MN>.run], guardado em [PEN DRIVE / PASTA] |
 | Manutenção e suporte | [Contrato de Manutenção e Suporte, plano ESSENCIAL / COMPLETO, a partir de DATA] ou [não contratado] |
 
 ## 2. O que foi conferido com o Licenciado

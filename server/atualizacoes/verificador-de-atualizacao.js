@@ -1,9 +1,18 @@
-/** @import { Logger, Relogio, SituacaoDaAtualizacao, UltimaVersaoPublicada } from '../tipos' */
+/** @import { EdicaoDoSsc, Logger, Relogio, SituacaoDaAtualizacao, UltimaVersaoPublicada } from '../tipos' */
 /** @import { RepositorioDeConfiguracoes } from '../configuracoes/repositorio-de-configuracoes' */
 const { versaoEhMaisNova } = require('./comparar-versoes');
 
-/** O instalador de cada sistema, como sai em cada versão publicada (scripts/empacotar.mjs). */
-const INSTALADOR_DO_SISTEMA = { win32: 'SSC-Instalador-Windows.exe', 'linux-x64': 'SSC-Linux-x64.run', 'linux-arm64': 'SSC-Linux-arm64.run' };
+/**
+ * O instalador deste sistema e desta edição, como sai em cada versão publicada (scripts/empacotar.mjs):
+ * a edição AT baixa a AT, para continuar com atualização.
+ * @param {string} versao @param {EdicaoDoSsc} edicao @param {string} plataforma @param {string} arquitetura
+ * @returns {string | null} ex.: SSC-Instalador-Windows-2.27.0-AT.exe; null num sistema sem instalador
+ */
+function nomeDoInstalador(versao, edicao, plataforma, arquitetura) {
+  if (plataforma === 'win32') return `SSC-Instalador-Windows-${versao}-${edicao}.exe`;
+  if (plataforma === 'linux' && ['x64', 'arm64'].includes(arquitetura)) return `SSC-Linux-${arquitetura}-${versao}-${edicao}.run`;
+  return null;
+}
 
 /**
  * Avisa o administrador quando sai uma versão nova. Sem internet (comum em clínicas), só guarda o motivo:
@@ -13,15 +22,17 @@ class VerificadorDeAtualizacao {
   /**
    * @param {{ buscarUltimaVersao: (() => Promise<UltimaVersaoPublicada>) | null, versaoAtual: string,
    *   configuracoes: Pick<RepositorioDeConfiguracoes, 'lerValor' | 'salvarValor'>, relogio: Relogio, logger: Logger,
-   *   plataforma: string, arquitetura: string }} dependencias
+   *   plataforma: string, arquitetura: string, edicao: EdicaoDoSsc }} dependencias
    */
-  constructor({ buscarUltimaVersao, versaoAtual, configuracoes, relogio, logger, plataforma, arquitetura }) {
+  constructor({ buscarUltimaVersao, versaoAtual, configuracoes, relogio, logger, plataforma, arquitetura, edicao }) {
     this.buscarUltimaVersao = buscarUltimaVersao;
     this.versaoAtual = versaoAtual;
     this.configuracoes = configuracoes;
     this.relogio = relogio;
     this.logger = logger;
-    this.nomeDoInstalador = INSTALADOR_DO_SISTEMA[/** @type {keyof typeof INSTALADOR_DO_SISTEMA} */ (plataforma === 'win32' ? plataforma : `${plataforma}-${arquitetura}`)] ?? null;
+    this.edicao = edicao;
+    this.plataforma = plataforma;
+    this.arquitetura = arquitetura;
     /** @type {UltimaVersaoPublicada | null} */
     this.ultima = null;
     /** @type {string | null} */
@@ -53,9 +64,11 @@ class VerificadorDeAtualizacao {
   situacao() {
     const ultima = this.ultima;
     const nova = ultima && versaoEhMaisNova(ultima.versao, this.versaoAtual) ? ultima : null;
-    const instalador = nova?.arquivos.find(({ nome }) => nome === this.nomeDoInstalador) ?? null;
+    const nome = nova && nomeDoInstalador(nova.versao, this.edicao, this.plataforma, this.arquitetura);
+    const instalador = nova?.arquivos.find((arquivo) => arquivo.nome === nome) ?? null;
     return {
       atual: this.versaoAtual,
+      edicao: this.edicao,
       ligado: this.ligado(),
       verificadoEm: this.verificadoEm,
       erro: this.erro,
@@ -70,4 +83,4 @@ class VerificadorDeAtualizacao {
   }
 }
 
-module.exports = { VerificadorDeAtualizacao };
+module.exports = { VerificadorDeAtualizacao, nomeDoInstalador };

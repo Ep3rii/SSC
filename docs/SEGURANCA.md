@@ -92,7 +92,7 @@ Veja [PRIVACIDADE-LGPD.md](PRIVACIDADE-LGPD.md): anonimização automática por 
 | | Windows | Linux |
 |---|---|---|
 | Node.js | Embutido, versão LTS, SHA-256 conferido ao gerar o pacote | Embutido no `.run`, SHA-256 conferido |
-| Instalador | `SSC-Instalador-Windows.exe` (NSIS), com desinstalador em *Aplicativos instalados* | `SSC-Linux-<arq>.run`, com `/opt/ssc/desinstalar.sh` |
+| Instalador | `SSC-Instalador-Windows-<versão>-<edição>.exe` (NSIS), com desinstalador em *Aplicativos instalados* | `SSC-Linux-<arq>-<versão>-<edição>.run`, com `/opt/ssc/desinstalar.sh` |
 | Execução | Serviço do Windows **SSC** (WinSW 2.12.0, SHA-256 fixado no empacotador) como LocalSystem, início automático e reinício em caso de falha | Usuário de sistema `ssc`, sem login |
 | Pasta de dados | `C:\SSC\dados`: só SYSTEM e Administradores (herança removida) | `/var/lib/ssc`: dono `ssc`, permissão `700`, arquivos `600` |
 | Isolamento | — | `NoNewPrivileges`, `ProtectSystem=strict` (só a pasta de dados é gravável), `ProtectHome`, `PrivateTmp`, `PrivateDevices`, `UMask=0077` e famílias de rede restritas |

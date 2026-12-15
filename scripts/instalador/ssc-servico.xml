@@ -11,6 +11,8 @@
   <env name="PORT" value="@PORTA@"/>
   <env name="SSC_PORTA_HTTPS" value="@PORTA_HTTPS@"/>
   <env name="SSC_HTTPS" value="auto"/>
+  <!-- edição do instalador: AT (atualiza pelo painel) ou MN (manual, nunca procura versões novas) -->
+  <env name="SSC_EDICAO" value="@EDICAO@"/>
   <env name="NODE_ENV" value="production"/>
   <startmode>Automatic</startmode>
   <onfailure action="restart" delay="5 sec"/>

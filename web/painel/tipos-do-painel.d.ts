@@ -318,12 +318,16 @@ export interface RelatorioDoPeriodo {
 /** Aviso de versão nova (GET /api/admin/atualizacao). Mesmo formato de SituacaoDaAtualizacao em server/tipos.d.ts. */
 export interface SituacaoDaAtualizacao {
   atual: string;
+  /** AT: atualiza pelo painel; MN: manual, nunca procura versões novas */
+  edicao: 'AT' | 'MN';
   ligado: boolean;
   verificadoEm: string | null;
   erro: string | null;
   dispensada: string | null;
   disponivel: {
     versao: string; pagina: string; publicadaEm: string | null; novidades: string;
-    instalador: { nome: string; endereco: string } | null;
+    instalador: { nome: string; endereco: string; tamanho: number | null; sha256: string | null } | null;
   } | null;
+  /** "Atualizar agora": baixando, instalando (Windows), pronta (Linux, com o comando) ou erro */
+  instalacao?: { etapa: 'parada' | 'baixando' | 'instalando' | 'pronta' | 'erro'; versao: string | null; erro: string | null; comando: string | null };
 }

@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { executarTar } from './comandos-externos.mjs';
+import { EDICOES, nomeDoInstaladorWindows } from './edicoes.mjs';
 
 /** @typedef {import('./tipos-do-empacotamento.mjs').ContextoDoEmpacotamento} ContextoDoEmpacotamento */
 /** @typedef {import('./tipos-do-empacotamento.mjs').AssinaturaPreparada} AssinaturaPreparada */
@@ -30,10 +31,11 @@ export function garantirImagemDoEmpacotador(pastaDoInstalador, registrar) {
   return imagem;
 }
 
-/** @param {string} versao @param {boolean} assinar @returns {string} */
+/** As duas edições numa execução só; os instaladores saem num tar pelo stdout. @param {string} versao @param {boolean} assinar @returns {string} */
 function comandoNoContainer(versao, assinar) {
   const assinarServico = assinar ? 'sh assinar.sh payload/ssc-servico.exe && ' : '';
-  return `tar -xf - && ${assinarServico}makensis -V2 -DVERSAO=${versao} ${assinar ? '-DASSINAR ' : ''}-DSAIDA=/tmp/saida.exe ssc.nsi >&2 && cat /tmp/saida.exe`;
+  const compilar = EDICOES.map((edicao) => `makensis -V2 -DVERSAO=${versao} -DEDICAO=${edicao} ${assinar ? '-DASSINAR ' : ''}-DSAIDA=/tmp/saida/${nomeDoInstaladorWindows(versao, edicao)} ssc.nsi >&2`);
+  return `tar -xf - && ${assinarServico}mkdir -p /tmp/saida && ${compilar.join(' && ')} && tar -cf - -C /tmp/saida .`;
 }
 
 /**
@@ -42,10 +44,10 @@ function comandoNoContainer(versao, assinar) {
  * @returns {void}
  */
 export function compilarInstaladorWindows({ dist, temp, versao, registrar }, { pastaDeCompilacao, imagem, assinatura }) {
-  registrar('compilando_instalador', { arquivo: 'SSC-Instalador-Windows.exe', ferramenta: 'NSIS no Docker' });
+  registrar('compilando_instalador', { arquivos: EDICOES.map((edicao) => nomeDoInstaladorWindows(versao, edicao)).join(', '), ferramenta: 'NSIS no Docker' });
   const entrada = path.join(temp, 'instalador-entrada.tar');
   executarTar(['-cf', entrada, '-C', pastaDeCompilacao, '.'], temp);
-  const saida = path.join(dist, 'SSC-Instalador-Windows.exe');
+  const saida = path.join(temp, 'instaladores-windows.tar');
   const descritor = fs.openSync(saida, 'w');
   try {
     execFileSync('docker', ['run', '-i', '--rm', ...assinatura.argumentosDoDocker, imagem, 'sh', '-c', comandoNoContainer(versao, assinatura.ligada)],
@@ -55,6 +57,11 @@ export function compilarInstaladorWindows({ dist, temp, versao, registrar }, { p
     fs.rmSync(path.join(pastaDeCompilacao, 'assinatura'), { recursive: true, force: true });
     fs.rmSync(entrada, { force: true });
   }
-  const tamanho = fs.statSync(saida).size;
-  if (tamanho < TAMANHO_MINIMO_DO_INSTALADOR) throw new Error(`o instalador gerado está incompleto: ${tamanho} bytes, esperado ao menos ${TAMANHO_MINIMO_DO_INSTALADOR}`);
+  executarTar(['-xf', saida, '-C', dist], temp);
+  fs.rmSync(saida, { force: true });
+  for (const edicao of EDICOES) {
+    const nome = nomeDoInstaladorWindows(versao, edicao);
+    const tamanho = fs.existsSync(path.join(dist, nome)) ? fs.statSync(path.join(dist, nome)).size : 0;
+    if (tamanho < TAMANHO_MINIMO_DO_INSTALADOR) throw new Error(`o instalador ${nome} está incompleto: ${tamanho} bytes, esperado ao menos ${TAMANHO_MINIMO_DO_INSTALADOR}`);
+  }
 }

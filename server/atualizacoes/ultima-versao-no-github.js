@@ -1,13 +1,21 @@
-/** @import { UltimaVersaoPublicada } from '../tipos' */
+/** @import { ArquivoDaVersao, UltimaVersaoPublicada } from '../tipos' */
 
 /** Uma consulta sem login: o GitHub permite 60 por hora por IP, e o SSC faz uma a cada 12 horas. */
 const TEMPO_LIMITE_MS = 10_000;
 /** As notas vão para o painel: o bastante para a lista de novidades, sem textos gigantes. */
 const TAMANHO_MAXIMO_DAS_NOVIDADES = 4000;
 
+/** @typedef {{ name?: string, browser_download_url?: string, size?: number, digest?: string | null }} AnexoDoGitHub */
+
+/** @param {AnexoDoGitHub} anexo @returns {ArquivoDaVersao} */
+const arquivoDoAnexo = ({ name, browser_download_url: endereco, size, digest }) => ({
+  nome: String(name), endereco: String(endereco), tamanho: Number.isInteger(size) ? Number(size) : null,
+  // o GitHub informa "sha256:<hex>" nos anexos; sem ele, a conferência fica só pelo tamanho
+  sha256: /^sha256:([0-9a-f]+)$/i.exec(String(digest ?? ''))?.[1].toLowerCase() ?? null,
+});
+
 /**
- * @param {{ tag_name?: string, html_url?: string, published_at?: string, body?: string,
- *   assets?: { name?: string, browser_download_url?: string }[] }} release resposta de /releases/latest
+ * @param {{ tag_name?: string, html_url?: string, published_at?: string, body?: string, assets?: AnexoDoGitHub[] }} release resposta de /releases/latest
  * @returns {UltimaVersaoPublicada}
  */
 function lerUltimaVersaoDoGitHub(release) {
@@ -17,8 +25,7 @@ function lerUltimaVersaoDoGitHub(release) {
     pagina: release.html_url,
     publicadaEm: release.published_at ?? null,
     novidades: String(release.body ?? '').slice(0, TAMANHO_MAXIMO_DAS_NOVIDADES),
-    arquivos: (release.assets ?? []).filter(({ name, browser_download_url: endereco }) => name && endereco)
-      .map(({ name, browser_download_url: endereco }) => ({ nome: String(name), endereco: String(endereco) })),
+    arquivos: (release.assets ?? []).filter(({ name, browser_download_url: endereco }) => name && endereco).map(arquivoDoAnexo),
   };
 }
 

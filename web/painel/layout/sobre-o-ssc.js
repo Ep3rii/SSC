@@ -10,11 +10,14 @@ const DOCUMENTOS = [
   ['Componentes de terceiros', '/sobre/terceiros'],
 ];
 
-/** @param {{ versao: string, sistema: string, titular: string }} sobre @returns {string} */
-const corpoDoSobre = ({ versao, sistema, titular }) => `
+const NOME_DA_EDICAO = { AT: 'com atualização pelo painel', MN: 'manual, sem procurar versões novas' };
+
+/** @param {{ versao: string, edicao: 'AT' | 'MN', sistema: string, titular: string }} sobre @returns {string} */
+const corpoDoSobre = ({ versao, edicao, sistema, titular }) => `
       <div class="sobre-o-ssc">
         <img src="/shared/marca/ssc-logo-horizontal-subtitulo-cor.svg" alt="SSC — Sistema de Senhas de Consultórios/Clínicas" class="logo-do-sobre">
-        <p><strong>Versão ${escaparHtml(versao)}</strong> · servidor ${escaparHtml(sistema)}</p>
+        <p><strong>Versão ${escaparHtml(versao)} ${escaparHtml(edicao)}</strong> · servidor ${escaparHtml(sistema)}</p>
+        <p class="dica">Edição ${escaparHtml(edicao)}: ${NOME_DA_EDICAO[edicao] ?? ''}.</p>
         <p>© 2026 ${escaparHtml(titular)}. Todos os direitos reservados.</p>
         <p class="dica">Licença de uso perpétua, por unidade. Manutenção e suporte em contrato à parte.</p>
         <ul class="documentos-do-sobre">
@@ -24,6 +27,6 @@ const corpoDoSobre = ({ versao, sistema, titular }) => `
 
 /** @returns {Promise<void>} */
 export async function abrirSobreOSsc() {
-  const sobre = /** @type {{ versao: string, sistema: string, titular: string }} */ (await chamarApi('/sobre'));
+  const sobre = /** @type {{ versao: string, edicao: 'AT' | 'MN', sistema: string, titular: string }} */ (await chamarApi('/sobre'));
   abrirJanela({ titulo: 'Sobre o SSC', corpo: corpoDoSobre(sobre), ok: 'Fechar', semCancelar: true, aoConfirmar: async () => {} });
 }

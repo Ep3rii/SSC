@@ -1,4 +1,4 @@
-/** @import { Ambiente } from '../tipos' */
+/** @import { Ambiente, EdicaoDoSsc } from '../tipos' */
 const fs = require('node:fs');
 const path = require('node:path');
 const { version: versao } = require('../../package.json');
@@ -38,15 +38,42 @@ function lerRedeDoServidor(variaveis, sistema) {
 
 /** Onde o SSC confere se saiu versão nova (as versões publicadas do repositório). */
 const ULTIMA_VERSAO_PUBLICADA = 'https://api.github.com/repos/Ep3rii/SSC/releases/latest';
+/** De onde o "Atualizar agora" aceita baixar instaladores. */
+const ORIGEM_DOS_INSTALADORES = 'https://github.com/Ep3rii/SSC/releases/download/';
+
+/**
+ * A edição vem do instalador (SSC_EDICAO no serviço): MN é a manual; sem a variável (npm start), vale a AT.
+ * @param {NodeJS.ProcessEnv} variaveis @returns {EdicaoDoSsc}
+ */
+const lerEdicao = (variaveis) => (variaveis.SSC_EDICAO === 'MN' ? 'MN' : 'AT');
 
 /**
  * SSC_URL_DE_ATUALIZACAO troca o endereço (os testes usam um servidor local); "desligado" desliga de vez.
+ * A edição MN nunca consulta a internet.
  * @param {NodeJS.ProcessEnv} variaveis
  * @returns {string | null}
  */
 function lerEnderecoDeAtualizacao(variaveis) {
+  if (lerEdicao(variaveis) === 'MN') return null;
   const endereco = variaveis.SSC_URL_DE_ATUALIZACAO ?? ULTIMA_VERSAO_PUBLICADA;
   return endereco && endereco !== 'desligado' ? endereco : null;
+}
+
+/**
+ * Edição e atualizações. Com SSC_URL_DE_ATUALIZACAO (testes), os instaladores vêm do mesmo servidor local;
+ * SSC_ATUALIZACAO_SIMULADA=1 baixa e confere de verdade, mas não instala (testes automáticos).
+ * @param {NodeJS.ProcessEnv} variaveis
+ * @returns {Pick<Ambiente, 'edicao' | 'enderecoDeAtualizacao' | 'origemDosInstaladores' | 'atualizacaoSimulada'>}
+ */
+function lerAtualizacoes(variaveis) {
+  const endereco = lerEnderecoDeAtualizacao(variaveis);
+  const local = variaveis.SSC_URL_DE_ATUALIZACAO && endereco ? `${new URL(endereco).origin}/` : null;
+  return {
+    edicao: lerEdicao(variaveis),
+    enderecoDeAtualizacao: endereco,
+    origemDosInstaladores: local ?? ORIGEM_DOS_INSTALADORES,
+    atualizacaoSimulada: variaveis.SSC_ATUALIZACAO_SIMULADA === '1',
+  };
 }
 
 /** @param {NodeJS.ProcessEnv} variaveis @param {NodeJS.Platform} [sistema] @returns {Ambiente} */
@@ -68,7 +95,7 @@ function lerAmbiente(variaveis, sistema = process.platform) {
     sistema,
     pastaDoAplicativo: RAIZ_DO_PROJETO,
     ...lerRedeDoServidor(variaveis, sistema),
-    enderecoDeAtualizacao: lerEnderecoDeAtualizacao(variaveis),
+    ...lerAtualizacoes(variaveis),
   };
 }
 

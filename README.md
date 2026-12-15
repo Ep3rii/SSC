@@ -75,7 +75,7 @@
 - **Instalador offline** para Windows e Linux, que já traz tudo, atualiza sem perder os dados e tem a opção de **instalação limpa** (desmarcada por padrão).
 - **Backups** automáticos diários, com cópia para um pen drive ou uma pasta da rede, e restauração pelo painel.
 - **Cadastros:** inativos sem histórico podem ser excluídos; os com histórico são arquivados, e os relatórios continuam completos.
-- **Aviso de versão nova** no painel do administrador (a consulta ao GitHub é anônima e pode ser desligada).
+- **Duas edições:** **AT** avisa a versão nova e atualiza com um clique no painel (o servidor baixa, confere e instala); **MN** (manual) nunca procura versões novas, e a atualização é rodar o instalador da versão nova. As duas mantêm os dados.
 - **Seguro por padrão:** HTTPS automático, senhas fortes, bloqueio por inatividade, perfis de acesso e auditoria com verificação de integridade.
 
 ## As três telas
@@ -98,15 +98,24 @@ Instale o SSC em **um computador da clínica**, que funciona como servidor. Use 
 
 Baixe o instalador na **[página da versão mais recente](https://github.com/Ep3rii/SSC/releases/latest)**. Os instaladores são **offline**: já trazem o Node.js e o SSC e não precisam de internet para instalar. Também podem ser levados à clínica num pen drive.
 
-| Sistema | Pacote | Como instalar |
+Cada versão sai em **duas edições**, com a sigla no nome do arquivo:
+
+| Edição | Atualizações |
+|---|---|
+| **AT** | O painel avisa a versão nova e o administrador clica em **Atualizar agora**: o servidor baixa o instalador da mesma edição, confere com o publicado (tamanho e SHA-256) e instala, ficando fora do ar por cerca de 1 minuto. No Linux, o painel baixa o instalador para o servidor e mostra o comando, porque instalar exige `sudo`. |
+| **MN** | Manual: o servidor nunca procura versões novas. Para atualizar, rode o instalador da versão nova por cima do SSC instalado. |
+
+As duas mantêm os dados ao atualizar, e trocar de edição é só instalar a outra.
+
+| Sistema | Pacote (ex.: versão 2.27.0, edição AT) | Como instalar |
 |---|---|---|
-| **Windows 10 ou 11** (64 bits) | `SSC-Instalador-Windows.exe` | Dois cliques e **Avançar** |
-| **Linux** (PC comum, 64 bits) | `SSC-Linux-x64.run` | `sudo sh SSC-Linux-x64.run` |
-| **Linux** (ARM, ex.: Raspberry Pi 4/5 com sistema 64 bits) | `SSC-Linux-arm64.run` | `sudo sh SSC-Linux-arm64.run` |
+| **Windows 10 ou 11** (64 bits) | `SSC-Instalador-Windows-2.27.0-AT.exe` | Dois cliques e **Avançar** |
+| **Linux** (PC comum, 64 bits) | `SSC-Linux-x64-2.27.0-AT.run` | `sudo sh SSC-Linux-x64-2.27.0-AT.run` |
+| **Linux** (ARM, ex.: Raspberry Pi 4/5 com sistema 64 bits) | `SSC-Linux-arm64-2.27.0-AT.run` | `sudo sh SSC-Linux-arm64-2.27.0-AT.run` |
 
 ### Windows: um único instalador
 
-Dê dois cliques em **`SSC-Instalador-Windows.exe`**, aceite o pedido de administrador e os Termos de Licença, e clique em **Instalar**. O instalador:
+Dê dois cliques no **`SSC-Instalador-Windows-<versão>-<edição>.exe`**, aceite o pedido de administrador e os Termos de Licença, e clique em **Instalar**. O instalador:
 
 - copia o SSC para `C:\SSC` (o Node.js já vem junto);
 - registra o **serviço do Windows "SSC"**, que inicia sozinho com o computador, mesmo sem ninguém logado, e reinicia em caso de falha;
@@ -139,7 +148,7 @@ netsh advfirewall firewall add rule name="SSC - outra rede" dir=in action=allow 
 Copie o arquivo `.run` para o computador e, na pasta dele, rode:
 
 ```bash
-sudo sh SSC-Linux-x64.run
+sudo sh SSC-Linux-x64-2.27.0-AT.run
 ```
 
 O instalador coloca o Node.js só para o SSC (em `/opt/ssc`, sem mexer no resto do sistema), cria o serviço **`ssc`** (inicia junto com o computador e reinicia sozinho em caso de falha), guarda os dados em `/var/lib/ssc`, libera as portas no firewall (`ufw` ou `firewalld`, se estiverem ativos) e mostra no final os endereços e o **usuário e a senha inicial do administrador**.
@@ -149,12 +158,12 @@ Antes de instalar, o terminal pede o **aceite dos Termos de Licença de Uso** (c
 Durante a instalação, o terminal também pergunta o **nome da clínica**, o **arquivo do logo** e a **paleta de cores**; na Personalizada, também as cores primária, secundária e terciária (Enter pula; numa atualização, mantém o que já estava). Para instalar sem perguntas, use variáveis:
 
 ```bash
-sudo SSC_SEM_PERGUNTAS=1 SSC_ACEITAR_TERMOS=1 SSC_NOME_CLINICA="Clínica Sol" SSC_LOGO=/home/ana/logo.png SSC_PALETA=vinho sh SSC-Linux-x64.run
+sudo SSC_SEM_PERGUNTAS=1 SSC_ACEITAR_TERMOS=1 SSC_NOME_CLINICA="Clínica Sol" SSC_LOGO=/home/ana/logo.png SSC_PALETA=vinho sh SSC-Linux-x64-2.27.0-AT.run
 ```
 
 Paletas: `ssc` (padrão), `oceano`, `verde`, `vinho`, `grafite`, `violeta`, `terracota` ou `personalizada` (com `SSC_COR_PRINCIPAL`, `SSC_COR_DESTAQUE` e `SSC_COR_TERCIARIA` no formato `#RRGGBB`: primária, secundária e terciária).
 
-O terminal também pergunta as **portas** (Enter mantém 3000 e 3443, ou as de antes numa atualização). Se outro programa usar uma delas, sugere a próxima livre; sem perguntas, assume a próxima livre sozinho. Para escolher por variável: `sudo SSC_PORTA=8080 SSC_PORTA_HTTPS=8443 sh SSC-Linux-x64.run`
+O terminal também pergunta as **portas** (Enter mantém 3000 e 3443, ou as de antes numa atualização). Se outro programa usar uma delas, sugere a próxima livre; sem perguntas, assume a próxima livre sozinho. Para escolher por variável: `sudo SSC_PORTA=8080 SSC_PORTA_HTTPS=8443 sh SSC-Linux-x64-2.27.0-AT.run`
 
 **Instalação limpa** (para começar do zero num computador que já tem o SSC): no Windows, marque a opção "Instalação limpa" (vem desmarcada); no Linux, responda "s" à pergunta (o padrão é não) ou use `SSC_INSTALACAO_LIMPA=1`. Os dados atuais não são apagados: ficam guardados em `C:\SSC\dados-antes-da-instalacao-limpa-AAAAMMDD-HHMMSS` ou `/var/lib/ssc-antes-da-instalacao-limpa-AAAAMMDD-HHMMSS`, e o SSC começa com uma senha nova de administrador.
 
@@ -312,8 +321,8 @@ O log (uma linha JSON por evento) mostra os endereços da rede local e o arquivo
 
 **Gerar os instaladores**: `npm run empacotar` (precisa do **Docker** em execução). O comando baixa o Node.js LTS oficial e o WinSW 2.12.0 (ambos conferidos pelo SHA-256) e cria em `dist/`:
 
-- `SSC-Instalador-Windows.exe`: instalador único do Windows (NSIS), com o Node.js embutido, o serviço do Windows e o desinstalador. É compilado dentro do Docker (imagem `ssc-empacotador`, criada sozinha a partir de `scripts/instalador/Dockerfile`);
-- `SSC-Linux-x64.run` e `SSC-Linux-arm64.run`: instaladores offline do Linux (script `install.sh` + Node.js + SSC num arquivo só);
+- `SSC-Instalador-Windows-<versão>-AT.exe` e `…-MN.exe`: instalador único do Windows (NSIS), um por edição, com o Node.js embutido, o serviço do Windows e o desinstalador. É compilado dentro do Docker (imagem `ssc-empacotador`, criada sozinha a partir de `scripts/instalador/Dockerfile`);
+- `SSC-Linux-x64-<versão>-<edição>.run` e `SSC-Linux-arm64-<versão>-<edição>.run`: instaladores offline do Linux (script `install.sh` + Node.js + SSC num arquivo só), um por edição;
 - `ssc-app.tar.gz`: a aplicação com as dependências, que já vai dentro dos `.run`.
 
 **Assinatura digital do instalador do Windows** (evita o aviso "Editor desconhecido"): o `npm run empacotar` assina o instalador, o desinstalador e o serviço (Authenticode SHA-256 com carimbo de tempo, pelo [jsign](https://github.com/ebourg/jsign) dentro do Docker) quando recebe a chave por variáveis de ambiente:

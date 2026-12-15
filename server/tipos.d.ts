@@ -499,12 +499,36 @@ export interface UltimaVersaoPublicada {
   publicadaEm: string | null;
   /** notas da versão (Markdown) */
   novidades: string;
-  arquivos: { nome: string; endereco: string }[];
+  arquivos: ArquivoDaVersao[];
 }
+
+/** Um instalador anexado à versão publicada. tamanho e sha256 vêm do GitHub, para conferir o download. */
+export interface ArquivoDaVersao {
+  nome: string;
+  endereco: string;
+  tamanho: number | null;
+  /** SHA-256 em hexadecimal, quando o GitHub informa */
+  sha256: string | null;
+}
+
+/**
+ * "Atualizar agora" (edição AT): baixando → instalando (Windows) ou pronta (Linux: o painel mostra o comando).
+ * comando: o que rodar como root no Linux.
+ */
+export interface SituacaoDaInstalacao {
+  etapa: 'parada' | 'baixando' | 'instalando' | 'pronta' | 'erro';
+  versao: string | null;
+  erro: string | null;
+  comando: string | null;
+}
+
+/** AT: com atualização em um clique; MN: manual, nunca consulta versões novas. */
+export type EdicaoDoSsc = 'AT' | 'MN';
 
 /** O que o painel mostra sobre atualizações (só administrador). */
 export interface SituacaoDaAtualizacao {
   atual: string;
+  edicao: EdicaoDoSsc;
   /** a consulta está ligada (Configurações) e há para onde consultar */
   ligado: boolean;
   /** ISO 8601 da última consulta */
@@ -515,7 +539,7 @@ export interface SituacaoDaAtualizacao {
   disponivel: {
     versao: string; pagina: string; publicadaEm: string | null; novidades: string;
     /** o instalador do sistema deste servidor (Windows, Linux x64 ou arm64) */
-    instalador: { nome: string; endereco: string } | null;
+    instalador: ArquivoDaVersao | null;
   } | null;
 }
 
@@ -609,7 +633,12 @@ export interface Ambiente {
   /** Windows PowerShell 5.1 de 64 bits, que roda o rede.ps1 */
   powershell: string;
   /** onde consultar a última versão publicada; null = nunca consulta */
+  edicao: EdicaoDoSsc;
   enderecoDeAtualizacao: string | null;
+  /** começo do endereço de onde o "Atualizar agora" aceita baixar */
+  origemDosInstaladores: string;
+  /** testes: baixa e confere, mas não instala */
+  atualizacaoSimulada: boolean;
 }
 
 declare global {

@@ -9,19 +9,30 @@ import { usuarioTemPerfil } from '../nucleo/estado-do-painel.js';
 import { abrirJanela } from '../nucleo/janela-modal.js';
 import { executarComTratamento } from '../nucleo/tratamento-de-erros.js';
 import { novidadesEmHtml } from './novidades-da-versao.js';
+import { pedirAtualizacao, rotuloDoAtualizar } from './atualizar-agora.js';
 
 /** @type {SituacaoDaAtualizacao | null} */
 let ultimaSituacao = null;
 
-/** @param {NonNullable<SituacaoDaAtualizacao['disponivel']>} disponivel @returns {string} link seguro para fora do painel */
-const botaoDeBaixar = ({ instalador, pagina }) => `<a class="btn pequeno" href="${escaparHtml(instalador?.endereco ?? pagina)}" target="_blank" rel="noopener noreferrer">${instalador ? 'Baixar instalador' : 'Abrir página da versão'}</a>`;
+/**
+ * Edição AT: o botão que atualiza pelo painel; sem instalador para este servidor, o link da página da versão.
+ * @param {SituacaoDaAtualizacao} situacao @returns {string}
+ */
+function botaoDeAtualizar(situacao) {
+  const rotulo = rotuloDoAtualizar(situacao);
+  if (rotulo) return `<button type="button" class="btn pequeno" data-acao="atualizacaoAgora">${rotulo}</button>`;
+  return `<a class="btn pequeno" href="${escaparHtml(situacao.disponivel?.pagina ?? '')}" target="_blank" rel="noopener noreferrer">Abrir página da versão</a>`;
+}
 
-/** @param {NonNullable<SituacaoDaAtualizacao['disponivel']>} disponivel @returns {string} o passo a passo do sistema deste servidor */
-function comoAtualizar({ instalador }) {
-  const nome = escaparHtml(instalador?.nome ?? '');
-  const passo = nome.endsWith('.run')
-    ? `no servidor (Linux), baixe o <code>${nome}</code> e rode <code>sudo sh ${nome}</code>`
-    : 'no computador servidor (Windows), baixe o instalador e rode por cima do SSC instalado';
+/** @type {Record<string, string>} o passo a passo, pelo botão que este servidor tem */
+const PASSO_DA_ATUALIZACAO = {
+  'Atualizar agora': 'clique em <strong>Atualizar agora</strong>: o servidor baixa, confere e instala a versão nova, e fica fora do ar por cerca de 1 minuto',
+  'Baixar no servidor': 'clique em <strong>Baixar no servidor</strong> e rode no servidor (Linux) o comando que aparecer',
+};
+
+/** @param {SituacaoDaAtualizacao} situacao @returns {string} */
+function comoAtualizar(situacao) {
+  const passo = PASSO_DA_ATUALIZACAO[rotuloDoAtualizar(situacao) ?? ''] ?? 'baixe o instalador na página da versão e rode no servidor, por cima do SSC instalado';
   return `<p><strong>Como atualizar:</strong> ${passo}. Os dados são mantidos; por garantia, faça antes um backup em Configurações › Backups.</p>`;
 }
 
@@ -37,7 +48,7 @@ export async function mostrarAvisoDeAtualizacao(situacao) {
   faixa.innerHTML = `<p><strong>SSC ${escaparHtml(disponivel.versao)} disponível.</strong> Este servidor usa a ${escaparHtml(ultimaSituacao.atual)}.</p>
     <div class="acoes-da-faixa">
       <button class="btn pequeno secundario" data-acao="atualizacaoNovidades">Ver novidades</button>
-      ${botaoDeBaixar(disponivel)}
+      ${botaoDeAtualizar(ultimaSituacao)}
       <button class="btn pequeno link" data-acao="atualizacaoAgoraNao">Agora não</button>
     </div>`;
 }
@@ -50,7 +61,8 @@ export function esconderAvisoDeAtualizacao() {
 /** @returns {void} */
 export function abrirNovidades() {
   const disponivel = ultimaSituacao?.disponivel;
-  if (!disponivel) return;
+  if (!disponivel || !ultimaSituacao) return;
+  const situacao = ultimaSituacao;
   const publicada = disponivel.publicadaEm ? ` · publicada em ${dataBrasileira(disponivel.publicadaEm.slice(0, 10))}` : '';
   abrirJanela({
     titulo: `Novidades do SSC ${disponivel.versao}`,
@@ -59,8 +71,8 @@ export function abrirNovidades() {
     corpo: `
       <p class="dica">Você usa a ${escaparHtml(ultimaSituacao?.atual ?? '')}${publicada}.</p>
       <div class="novidades-da-versao">${novidadesEmHtml(disponivel.novidades)}</div>
-      ${comoAtualizar(disponivel)}
-      <p>${botaoDeBaixar(disponivel)} <a class="btn pequeno secundario" href="${escaparHtml(disponivel.pagina)}" target="_blank" rel="noopener noreferrer">Página da versão</a></p>`,
+      ${comoAtualizar(situacao)}
+      <p>${botaoDeAtualizar(situacao)} <a class="btn pequeno secundario" href="${escaparHtml(disponivel.pagina)}" target="_blank" rel="noopener noreferrer">Página da versão</a></p>`,
     aoConfirmar: async () => {},
   });
 }
@@ -69,6 +81,7 @@ export function abrirNovidades() {
 export function registrarAcoesDoAvisoDeAtualizacao() {
   registrarAcoes({
     atualizacaoNovidades: () => abrirNovidades(),
+    atualizacaoAgora: () => pedirAtualizacao(ultimaSituacao),
     atualizacaoAgoraNao: () => executarComTratamento(async () => {
       const versao = ultimaSituacao?.disponivel?.versao;
       if (!versao) return;

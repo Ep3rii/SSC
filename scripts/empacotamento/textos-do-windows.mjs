@@ -49,7 +49,9 @@ SERVIÇO
   Registros: C:\\SSC\\dados\\logs
 
 ATUALIZAR
-  Rode o instalador da versão nova. Os dados são mantidos.
+  Edição AT: o painel avisa a versão nova; clique em "Atualizar agora" (Configurações ›
+  Atualizações). Edição MN (manual): rode o instalador da versão nova.
+  Nas duas, os dados são mantidos. A edição está no nome do instalador (…-AT.exe ou …-MN.exe).
   Para começar do zero, marque "Instalação limpa" (vem desmarcada): os dados atuais
   ficam guardados em C:\\SSC\\dados-antes-da-instalacao-limpa-(data e hora).
 
