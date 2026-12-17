@@ -11,12 +11,13 @@ import { lerAparencia, ligarSecaoDaAparencia, secaoDaAparencia } from './secao-d
 import { ligarSecaoDaRede, secaoDaRede } from './secao-da-rede.js';
 import { ligarSecaoDeBackups, secaoDeBackups } from './secao-de-backups.js';
 import { ligarSecaoDeAtualizacoes, secaoDeAtualizacoes } from './secao-de-atualizacoes.js';
+import { ligarSecaoDasImpressoras, secaoDasImpressoras } from './secao-das-impressoras.js';
 import { ligarSecaoDePerfisDeAparencia, secaoDePerfisDeAparencia } from './secao-de-perfis-de-aparencia.js';
 import { ligarVozesDaTv } from './vozes-da-tv.js';
 
 const CAMPOS_DE_VALOR = [
   'nome_clinica', 'nome_painel', 'nome_tv', 'nome_totem', 'nome_inicio', 'nome_impressao', 'nome_celular',
-  'tv_nome_formato', 'tv_voz_velocidade', 'tv_voz_nome', 'tv_tema', 'totem_tema', 'totem_mensagem', 'endereco_celular', 'wifi_paciente', 'agenda_inicio', 'agenda_fim', 'agenda_intervalo', 'retencao_dias', 'inatividade_min',
+  'tv_nome_formato', 'tv_voz_velocidade', 'tv_voz_nome', 'tv_tema', 'totem_tema', 'totem_modo_impressao', 'totem_mensagem', 'endereco_celular', 'wifi_paciente', 'agenda_inicio', 'agenda_fim', 'agenda_intervalo', 'retencao_dias', 'inatividade_min',
 ];
 const CAIXAS_DE_MARCAR = ['tv_voz', 'totem_impressao', 'totem_qr'];
 
@@ -63,6 +64,7 @@ export async function desenharConfiguracoes() {
       <div class="rodape-form"><button class="btn" type="submit">Salvar configurações</button></div>
     </form>
     ${secaoDePerfisDeAparencia()}
+    ${secaoDasImpressoras()}
     ${secaoDeBackups()}
     ${secaoDaRede()}
     ${secaoDeAtualizacoes()}`;
@@ -75,6 +77,7 @@ export async function desenharConfiguracoes() {
   ligarSecaoDePerfisDeAparencia(() => gravarFormulario(formulario));
   // fora do formulário: a rede muda na hora, com a senha confirmada, e não pelo "Salvar configurações"
   ligarSecaoDaRede();
+  ligarSecaoDasImpressoras();
   ligarSecaoDeBackups();
   ligarSecaoDeAtualizacoes();
 }

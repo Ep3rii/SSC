@@ -76,6 +76,18 @@ function lerAtualizacoes(variaveis) {
   };
 }
 
+/**
+ * Testes: SSC_BUSCA_DE_IMPRESSORAS="127.0.0.1:9101,127.0.0.1:9102" troca os endereços que "Procurar na rede" tenta.
+ * @param {NodeJS.ProcessEnv} variaveis @returns {{ endereco: string, porta: number }[] | null}
+ */
+function lerBuscaDeImpressoras(variaveis) {
+  if (!variaveis.SSC_BUSCA_DE_IMPRESSORAS) return null;
+  return variaveis.SSC_BUSCA_DE_IMPRESSORAS.split(',').map((item) => {
+    const [endereco, porta] = item.trim().split(':');
+    return { endereco, porta: Number(porta) || 9100 };
+  });
+}
+
 /** @param {NodeJS.ProcessEnv} variaveis @param {NodeJS.Platform} [sistema] @returns {Ambiente} */
 function lerAmbiente(variaveis, sistema = process.platform) {
   const pastaDeDados = variaveis.SSC_DATA_DIR || path.join(RAIZ_DO_PROJETO, 'data');
@@ -96,6 +108,7 @@ function lerAmbiente(variaveis, sistema = process.platform) {
     pastaDoAplicativo: RAIZ_DO_PROJETO,
     ...lerRedeDoServidor(variaveis, sistema),
     ...lerAtualizacoes(variaveis),
+    buscaDeImpressoras: lerBuscaDeImpressoras(variaveis),
   };
 }
 

@@ -1,24 +1,20 @@
 /** @import { Router as TipoRouter } from 'express' */
 /** @import { Componentes } from '../aplicacao/compor-componentes' */
-/** @import { Configuracoes, Fila } from '../tipos' */
+/** @import { Fila } from '../tipos' */
 const { Router } = require('express');
-const { corpoDaRequisicao } = require('../comum/campos-da-requisicao');
+const { corpoDaRequisicao, inteiroOuNulo } = require('../comum/campos-da-requisicao');
 const { ErroHttp } = require('../comum/erro-http');
-const { TELAS_COM_LOGO } = require('../aparencia/logo-da-clinica');
+const { nomesDasTelas } = require('../aparencia/nomes-das-telas');
 const { linkDeAcompanhamento } = require('../acompanhamento/link-de-acompanhamento');
 const { chamadaParaTv } = require('../senhas/chamada-para-tv');
 const { tipoParaOTotem, tipoPedidoParaARecepcao } = require('../tipos-de-senha/tipo-pedido-para-a-recepcao');
 
+/** O mesmo texto do totem: o nome do tipo, ou Normal/Preferencial. @param {{ tipo_nome?: string | null, prioridade: number }} senha @returns {string} */
+const nomeDoAtendimento = ({ tipo_nome: nome, prioridade }) => nome || (prioridade ? 'Atendimento Preferencial' : 'Atendimento Normal');
+
 /** Evita senhas repetidas por toque duplo no totem. */
 const INTERVALO_DO_TOTEM_MS = 1500;
 
-/** @param {Configuracoes} salvas @returns {Record<string, string>} */
-function nomesDasTelas(salvas) {
-  const ocultos = salvas.nomes_ocultos.split(',');
-  return Object.fromEntries(TELAS_COM_LOGO.map((tela) => [
-    tela, ocultos.includes(tela) ? '' : salvas[/** @type {keyof Configuracoes} */ (`nome_${tela}`)]?.trim() || salvas.nome_clinica,
-  ]));
-}
 
 /** @param {Componentes} componentes @returns {TipoRouter} */
 function criarRotaDeConfiguracaoPublica({ configuracoes, httpsDaClinica, ambiente, logoDaClinica, primeiroAcesso, tiposDeSenha }) {
@@ -33,6 +29,7 @@ function criarRotaDeConfiguracaoPublica({ configuracoes, httpsDaClinica, ambient
       tv_intervalo_avisos: Number(salvas.tv_intervalo_avisos) || 20,
       totem_mensagem: salvas.totem_mensagem,
       totem_impressao: salvas.totem_impressao === '1',
+      totem_modo_impressao: salvas.totem_modo_impressao === 'rede' ? 'rede' : 'navegador',
       tv_tema: salvas.tv_tema === 'escuro' ? 'escuro' : 'claro',
       totem_tema: salvas.totem_tema === 'escuro' ? 'escuro' : 'claro',
       agenda_inicio: salvas.agenda_inicio,
@@ -53,7 +50,7 @@ function criarRotaDeConfiguracaoPublica({ configuracoes, httpsDaClinica, ambient
 }
 
 /** @param {Componentes} componentes @returns {TipoRouter} */
-function criarRotasDaTvEDoTotem({ ambiente, configuracoes, descobrirIpDoServidor, relogio, senhas, servicoDeSenhas, tiposDeSenha, tvs }) {
+function criarRotasDaTvEDoTotem({ ambiente, configuracoes, descobrirIpDoServidor, impressaoDaSenha, relogio, senhas, servicoDeSenhas, tiposDeSenha, tvs }) {
   const rotas = Router();
   /** @type {Map<string, number>} */
   const ultimaEmissaoPorIp = new Map();
@@ -78,14 +75,22 @@ function criarRotasDaTvEDoTotem({ ambiente, configuracoes, descobrirIpDoServidor
     const agora = relogio().getTime();
     if (agora - (ultimaEmissaoPorIp.get(ip) ?? 0) < INTERVALO_DO_TOTEM_MS) throw new ErroHttp(429, 'Aguarde um instante.');
     ultimaEmissaoPorIp.set(ip, agora);
-    const tipo = tipoPedidoParaARecepcao(corpoDaRequisicao(requisicao), tiposDeSenha);
-    const senha = servicoDeSenhas.emitir({ fila: 'recepcao', origem: 'totem', tipo });
+    const corpo = corpoDaRequisicao(requisicao);
+    const senha = servicoDeSenhas.emitir({ fila: 'recepcao', origem: 'totem', tipo: tipoPedidoParaARecepcao(corpo, tiposDeSenha) });
     const salvas = configuracoes.ler();
     const ipDoServidor = salvas.totem_qr === '1' && !salvas.endereco_celular ? await descobrirIpDoServidor() : null;
+    const acompanhar = linkDeAcompanhamento(senha, salvas, { ip: ipDoServidor, porta: ambiente.porta });
+    const aFrente = senhas.contarAFrente(senha);
+    // impressora de rede: o servidor imprime antes de responder, e o totem mostra o motivo se não deu
+    const impressao = salvas.totem_impressao === '1' && salvas.totem_modo_impressao === 'rede'
+      ? await impressaoDaSenha.imprimirDoTotem({
+        codigo: senha.codigo, tipo: nomeDoAtendimento(senha), aFrente,
+        linkDoCelular: acompanhar?.endereco ?? null, impressoraId: inteiroOuNulo(corpo.impressora),
+      })
+      : null;
     resposta.json({
       codigo: senha.codigo, prioridade: senha.prioridade, tipo_nome: senha.tipo_nome, tipo_cor: senha.tipo_cor,
-      criada_em: senha.criada_em, a_frente: senhas.contarAFrente(senha),
-      acompanhar: linkDeAcompanhamento(senha, salvas, { ip: ipDoServidor, porta: ambiente.porta }),
+      criada_em: senha.criada_em, a_frente: aFrente, acompanhar, impressao,
     });
   });
 

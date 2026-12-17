@@ -70,6 +70,11 @@ html, body { height: 100%; overflow: hidden; user-select: none; -webkit-user-sel
 .resultado.erro .rotulo { color: var(--perigo-na-tela); letter-spacing: .12em; margin-right: -.12em; }
 .resultado.erro .senha:empty { display: none; }
 .resultado .info { font-size: clamp(1.1rem, 2.2vh, 2.4rem); color: var(--cinza); }
+/* impressora de rede sem resposta ou sem papel: o motivo, em destaque, sem esconder a senha */
+.resultado .aviso-impressao {
+  max-width: 40rem; padding: .6em 1em; border-radius: 1rem; background: var(--alerta-claro); color: var(--alerta-na-tela, var(--alerta));
+  font-size: clamp(1rem, 2vh, 1.8rem); font-weight: 600; text-align: center;
+}
 /* QR para acompanhar pelo celular, ao lado da explicação */
 .qr-da-senha {
   display: flex; align-items: center; gap: 2vw; max-width: 90%; padding: 1.4vh 2vw; border: 1px solid var(--borda); border-radius: clamp(14px, 1.4vh, 26px);

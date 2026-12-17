@@ -2,11 +2,12 @@
 const CATEGORIAS_DE_AUDITORIA = {
   acesso: ['login', 'logout', 'login_falhou', 'login_bloqueado', 'senha_trocada', 'sessao_bloqueada', 'sessao_expirada'],
   usuarios: ['usuario_criado', 'usuario_alterado'],
-  cadastros: ['local_criado', 'local_alterado', 'tv_criada', 'tv_alterada', 'aviso_criado', 'aviso_alterado', 'aviso_excluido', 'profissional_criado', 'profissional_alterado', 'tipo_de_senha_criado', 'tipo_de_senha_alterado'],
+  cadastros: ['local_criado', 'local_alterado', 'tv_criada', 'tv_alterada', 'aviso_criado', 'aviso_alterado', 'aviso_excluido', 'impressora_criada', 'impressora_alterada', 'impressora_excluida', 'profissional_criado', 'profissional_alterado', 'tipo_de_senha_criado', 'tipo_de_senha_alterado'],
   configuracoes: [
     'config_alterada', 'logo_alterado', 'personalizacao_da_instalacao', 'perfil_de_aparencia',
     'ip_fixado', 'ip_fixar_falhou', 'ip_automatico', 'ip_automatico_falhou', 'ip_senha_incorreta',
     'backup_manual', 'backup_enviado', 'backup_baixado', 'backup_restaurado', 'backup_senha_incorreta',
+    'atualizacao_iniciada', 'atualizacao_senha_incorreta',
   ],
   atendimento: ['senha_emitida', 'senha_chamada', 'senha_status', 'senha_encaminhada', 'senhas_encerradas'],
   agenda: ['agendamento_criado', 'agendamento_alterado', 'agendamento_status', 'agendamento_checkin'],

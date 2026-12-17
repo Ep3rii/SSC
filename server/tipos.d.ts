@@ -240,6 +240,8 @@ export interface Configuracoes {
   tv_voz_nome: string;
   totem_mensagem: string;
   totem_impressao: string;
+  /** quem imprime a senha do totem: o navegador dele ou o servidor, na térmica de rede */
+  totem_modo_impressao: string;
   /** 'claro' ou 'escuro' */
   tv_tema: string;
   totem_tema: string;
@@ -532,6 +534,28 @@ export interface SituacaoDaInstalacao {
   comando: string | null;
 }
 
+/** Térmica de rede do totem (Configurações › Impressoras do totem). */
+export interface ImpressoraDoTotem {
+  id: number;
+  nome: string;
+  /** IP ou nome na rede local */
+  endereco: string;
+  porta: number;
+  /** papel de 58 ou 80 mm */
+  largura: 58 | 80;
+  padrao: number;
+  /** a última impressão: ok, pouco_papel, sem_resposta ou erro */
+  ultima_situacao: string | null;
+  ultimo_erro: string | null;
+  ultima_em: string | null;
+}
+export type DadosDaImpressora = Pick<ImpressoraDoTotem, 'nome' | 'endereco' | 'porta' | 'largura'> & { padrao: boolean };
+/** O que o totem recebe junto com a senha quando o servidor imprime (null quando quem imprime é o navegador). */
+export interface ResultadoDaImpressao {
+  ok: boolean;
+  erro: string | null;
+}
+
 /** AT: com atualização em um clique; MN: manual, nunca consulta versões novas. */
 export type EdicaoDoSsc = 'AT' | 'MN';
 
@@ -649,6 +673,8 @@ export interface Ambiente {
   origemDosInstaladores: string;
   /** testes: baixa e confere, mas não instala */
   atualizacaoSimulada: boolean;
+  /** testes: os endereços que "Procurar na rede" tenta, no lugar da rede local do servidor */
+  buscaDeImpressoras: { endereco: string; porta: number }[] | null;
 }
 
 declare global {

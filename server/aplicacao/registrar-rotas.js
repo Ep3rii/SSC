@@ -29,6 +29,7 @@ const { criarRotasDeDiasSemAtendimento } = require('../dias-sem-atendimento/rota
 const { criarRotasDaListaDeEspera } = require('../lista-de-espera/rotas-da-lista-de-espera');
 const { criarRotasDeRemocao } = require('../cadastros/rotas-de-remocao');
 const { criarRotasDeUsuarios } = require('../usuarios/rotas-de-usuarios');
+const { criarRotasDeImpressoras } = require('../impressoras/rotas-de-impressoras');
 const { aplicarCabecalhosDeSeguranca } = require('./cabecalhos-de-seguranca');
 const { RAIZ_DO_PROJETO } = require('./ler-ambiente');
 const { responderErros, responderRotaInexistente } = require('./responder-erros');
@@ -39,7 +40,7 @@ const CRIADORES_DE_ROTAS = [
   criarRotasDeAuditoria, criarRotasDeRede, criarRotasDeTiposDeSenha, criarRotasDeAparencia, criarRotasDeBackup,
   criarRotasDeAtualizacao, criarRotasDePerfisDeAparencia, criarRotasDoSobre, criarRotasDeTvs,
   criarRotasDeAvisosDaTv, criarRotasDeAcompanhamento, criarRotasDeSeries, criarRotasDeBloqueios, criarRotasDeDiasSemAtendimento,
-  criarRotasDaListaDeEspera, criarRotasDeRemocao,
+  criarRotasDaListaDeEspera, criarRotasDeRemocao, criarRotasDeImpressoras,
 ];
 
 /** @param {Express} aplicacaoWeb @param {Componentes} componentes @returns {void} */

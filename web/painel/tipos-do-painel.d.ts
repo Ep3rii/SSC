@@ -340,3 +340,24 @@ export interface SituacaoDaAtualizacao {
   /** "Atualizar agora": baixando, instalando (Windows), pronta (Linux, com o comando) ou erro */
   instalacao?: { etapa: 'parada' | 'baixando' | 'instalando' | 'pronta' | 'erro'; versao: string | null; erro: string | null; comando: string | null };
 }
+
+/** Configurações › Impressoras do totem (GET /api/admin/impressoras). Mesmo formato de ImpressoraDoTotem em server/tipos.d.ts. */
+export interface ImpressoraDoTotem {
+  id: number;
+  nome: string;
+  endereco: string;
+  porta: number;
+  largura: 58 | 80;
+  padrao: number;
+  ultima_situacao: string | null;
+  ultimo_erro: string | null;
+  ultima_em: string | null;
+}
+
+/** "Procurar na rede" (POST /api/admin/impressoras/procurar). */
+export interface ImpressoraEncontrada {
+  endereco: string;
+  porta: number;
+  modelo: string | null;
+  cadastrada: boolean;
+}

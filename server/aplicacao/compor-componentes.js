@@ -26,6 +26,9 @@ const { abrirBancoEm } = require('../banco/abrir-banco');
 const { criarConsultaAoGitHub } = require('../atualizacoes/ultima-versao-no-github');
 const { VerificadorDeAtualizacao } = require('../atualizacoes/verificador-de-atualizacao');
 const { InstaladorDeAtualizacao } = require('../atualizacoes/instalador-de-atualizacao');
+const { ImpressaoDaSenha } = require('../impressoras/impressao-da-senha');
+const { ImpressoraDeRede } = require('../impressoras/impressora-de-rede');
+const { RepositorioDeImpressoras } = require('../impressoras/repositorio-de-impressoras');
 const { criarInicioDoInstaladorNoWindows, criarInicioSimulado } = require('../atualizacoes/iniciar-instalador-no-windows');
 const { BackupDiario } = require('../manutencao/backup-diario');
 const { ListaDeBackups } = require('../manutencao/lista-de-backups');
@@ -96,6 +99,17 @@ function componentesDaAgenda(banco, agendamentos, profissionais) {
 /** @typedef {ReturnType<typeof comporComponentes>} Componentes */
 
 /**
+ * Térmicas de rede do totem: o servidor imprime a senha direto (Configurações › Impressoras do totem).
+ * @param {BancoDeDados} banco @param {RepositorioDeConfiguracoes} configuracoes @param {Relogio} relogio @param {Logger} logger
+ */
+function componentesDasImpressoras(banco, configuracoes, relogio, logger) {
+  const impressoras = new RepositorioDeImpressoras({ banco });
+  const impressoraDeRede = new ImpressoraDeRede();
+  const impressaoDaSenha = new ImpressaoDaSenha({ impressoras, impressora: impressoraDeRede, configuracoes, relogio, logger });
+  return { impressoras, impressoraDeRede, impressaoDaSenha };
+}
+
+/**
  * Aviso de versão nova e "Atualizar agora" (edição AT); o instalador baixado fica em dados/atualizacao.
  * @param {Ambiente} ambiente @param {RepositorioDeConfiguracoes} configuracoes @param {Relogio} relogio @param {Logger} logger
  */
@@ -158,6 +172,7 @@ function comporComponentes(base) {
     ...componentesDaAgenda(banco, agendamentos, profissionais),
     vigiaDoIp: new VigiaDoIp({ configuracoes, listarIps: listarIpsDaMaquina, descobrirIpDaRota }),
     ...componentesDeAtualizacao(ambiente, configuracoes, relogio, logger),
+    ...componentesDasImpressoras(banco, configuracoes, relogio, logger),
     gerenteDoIp: new GerenteDoIp({
       script: scriptDeRedeDoAmbiente(ambiente), descobrirIp: descobrirIpDaRota, relogio, logger, auditoria, notificador,
       estadoFixado: { existe: () => fs.existsSync(path.join(ambiente.pastaDeDados, 'rede.json')) },

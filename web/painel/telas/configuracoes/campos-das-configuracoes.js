@@ -26,6 +26,9 @@ const NOMES_DAS_TELAS = [['painel', 'Painel'], ['tv', 'TV'], ['totem', 'Totem'],
  * @typedef {{ id: string, nome: string, principal: string, destaque: string, terciaria: string }} PaletaPronta
  */
 
+/** Configurações › Totem: a janela de impressão (ou o modo quiosque) do totem, ou o servidor na térmica de rede. */
+const QUEM_IMPRIME = [['navegador', 'O navegador do totem (janela de impressão ou modo quiosque)'], ['rede', 'O servidor, na impressora de rede (sem janela)']];
+
 /** @param {(string | number)[][]} opcoes [valor, texto] @param {string | number} atual @returns {string} */
 const opcoes = (opcoes, atual) => opcoes.map(([valor, texto]) => `<option value="${valor}" ${String(valor) === String(atual) ? 'selected' : ''}>${texto}</option>`).join('');
 
@@ -99,6 +102,9 @@ export function secoesDaClinicaTvETotem(salvas) {
         <legend>Totem</legend>
         <label>Mensagem abaixo de "Bem-vindo(a)!" <input name="totem_mensagem" maxlength="120" value="${escaparHtml(salvas.totem_mensagem)}" placeholder="Escolha o tipo de atendimento"></label>
         ${caixaDeMarcar('totem_impressao', 'Imprimir senha no totem', salvas.totem_impressao)}
+        <label>Quem imprime a senha
+          <select name="totem_modo_impressao">${opcoes(QUEM_IMPRIME, salvas.totem_modo_impressao || 'navegador')}</select>
+        </label>
         <label>Modo do totem <select name="totem_tema">${opcoes(MODOS_DA_TELA, salvas.totem_tema)}</select></label>
         ${camposDoQrDaSenha(salvas)}
       </fieldset>`;

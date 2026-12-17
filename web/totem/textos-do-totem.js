@@ -17,3 +17,23 @@ export const tituloDoRodape = (comImpressao) => (comImpressao ? 'Retire sua senh
  * @param {boolean} comImpressao @param {boolean} [comQr] @returns {number} segundos
  */
 export const segundosNaTelaDaSenha = (comImpressao, comQr = false) => Math.max(comImpressao ? 12 : 20, comQr ? 15 : 0);
+
+/**
+ * Totem que usa uma impressora de rede própria: o endereço dele traz ?impressora=<id> (o atalho do modo quiosque já
+ * vem assim). Sem o parâmetro, o servidor usa a impressora padrão.
+ * @param {string} busca location.search @returns {number | null}
+ */
+export function impressoraDoEndereco(busca) {
+  const id = Number(new URLSearchParams(busca).get('impressora'));
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+/**
+ * Quando o servidor tentou imprimir e não deu, a senha continua na tela, com o motivo.
+ * @param {{ ok: boolean, erro: string | null } | null | undefined} impressao @returns {string} vazio quando não há o que avisar
+ */
+export function avisoDaImpressao(impressao) {
+  if (!impressao || impressao.ok) return '';
+  const motivo = (impressao.erro ?? 'a impressora não respondeu').replace(/\.$/, '');
+  return `A senha não foi impressa (${motivo.charAt(0).toLowerCase()}${motivo.slice(1)}). Guarde o número e avise a recepção.`;
+}

@@ -1,0 +1,94 @@
+const assert = require('node:assert/strict');
+const net = require('node:net');
+const { after, before, test } = require('node:test');
+const { PainelNoNavegador } = require('./apoio/painel-no-navegador');
+
+/** Térmica de rede de mentira: responde ao papel (byte `papel.valor`) e ao modelo, e guarda o que recebe. */
+async function impressoraFalsa() {
+  /** @type {Buffer[]} */
+  const recebido = [];
+  const papel = { valor: 0x12 };
+  const servidor = net.createServer((conexao) => conexao.on('data', (trecho) => {
+    recebido.push(trecho);
+    if (trecho.includes(Buffer.from([0x10, 0x04, 0x04]))) conexao.write(Buffer.from([papel.valor]));
+    if (trecho.includes(Buffer.from([0x1d, 0x49, 0x43]))) conexao.write(Buffer.concat([Buffer.from('_TM-T20'), Buffer.from([0])]));
+  }));
+  await new Promise((pronto) => { servidor.listen(0, '127.0.0.1', () => pronto(undefined)); });
+  return {
+    porta: /** @type {net.AddressInfo} */ (servidor.address()).port, papel,
+    recebeu: (/** @type {string} */ texto) => Buffer.concat(recebido).includes(Buffer.from(texto, 'latin1')),
+    fechar: () => new Promise((pronto) => { servidor.close(pronto); }),
+  };
+}
+
+/** @type {Awaited<ReturnType<typeof impressoraFalsa>>} */
+let impressora;
+/** @type {PainelNoNavegador} */
+let tela;
+
+before(async () => {
+  impressora = await impressoraFalsa();
+  tela = new PainelNoNavegador(4345, { variaveis: { SSC_BUSCA_DE_IMPRESSORAS: `127.0.0.1:${impressora.porta}` } });
+  await tela.iniciar();
+  await tela.entrarComoAdmin();
+  await tela.irPara('Configurações');
+});
+after(async () => {
+  await tela.parar();
+  await impressora.fechar();
+});
+
+test('procurar na rede acha a térmica com o modelo; "Adicionar" já preenche o endereço', async () => {
+  const { pagina } = tela;
+  await pagina.click('[data-impressora="procurar"]');
+  await pagina.locator('.impressoras-encontradas li:has-text("TM-T20")').waitFor();
+  await pagina.click('.impressoras-encontradas [data-encontrada="0"]');
+  assert.equal(await pagina.inputValue('#modal-corpo [name=endereco]'), '127.0.0.1');
+  assert.equal(await pagina.inputValue('#modal-corpo [name=porta]'), String(impressora.porta));
+  await pagina.fill('#modal-corpo [name=nome]', 'Totem da entrada');
+  await pagina.click('#modal-ok');
+  await tela.esperarAviso('Impressora salva');
+  await pagina.locator('#secao-impressoras td:has-text("Totem da entrada")').waitFor();
+  assert.match(await pagina.textContent('#secao-impressoras') ?? '', /Padrão/);
+});
+
+test('imprimir teste: chega à impressora e a situação aparece na lista', async () => {
+  const { pagina } = tela;
+  await pagina.click('[data-impressora="teste"]');
+  await tela.esperarAviso('Teste enviado');
+  assert.ok(impressora.recebeu('TESTE'));
+  await pagina.locator('#secao-impressoras .selo:has-text("Imprimindo")').waitFor();
+});
+
+test('totem com "O servidor, na impressora de rede": imprime sem janela; sem papel, a senha fica na tela com o aviso', async () => {
+  const { pagina } = tela;
+  await pagina.selectOption('#form-config [name=totem_modo_impressao]', 'rede');
+  await pagina.click('#form-config button[type=submit]');
+  await tela.esperarAviso('Configurações salvas.');
+  const totem = await tela.contexto.newPage();
+  await totem.addInitScript(() => { window.impressoes = 0; window.print = () => { window.impressoes += 1; }; });
+  await totem.goto(`${tela.servidor.base}/totem/`);
+  await totem.click('.opcao >> nth=0');
+  // o servidor imprime antes de responder: quando a tela da senha aparece, a térmica já recebeu
+  await totem.waitForSelector('#resultado:not(.oculto)');
+  const codigo = await totem.locator('#senha-codigo').textContent();
+  for (let tentativa = 0; tentativa < 20 && !impressora.recebeu(codigo ?? 'x'); tentativa += 1) await totem.waitForTimeout(100);
+  assert.ok(impressora.recebeu(codigo ?? 'x'), 'o servidor mandou a senha para a térmica');
+  assert.equal(await totem.evaluate(() => window.impressoes), 0, 'sem a janela de impressão do navegador');
+  assert.equal(await totem.isVisible('#senha-aviso-impressao'), false);
+
+  impressora.papel.valor = 0x72;
+  await totem.click('#voltar');
+  await totem.waitForTimeout(1600);
+  await totem.click('.opcao >> nth=0');
+  await totem.locator('#senha-aviso-impressao:has-text("sem papel")').waitFor();
+  await totem.close();
+  assert.deepEqual(tela.errosDaPagina, []);
+});
+
+test('modo quiosque: baixa o atalho do Windows', async () => {
+  const { pagina } = tela;
+  const download = pagina.waitForEvent('download');
+  await pagina.click('[data-impressora="atalho"][data-sistema="windows"]');
+  assert.equal((await download).suggestedFilename(), 'SSC-Totem.bat');
+});

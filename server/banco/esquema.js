@@ -130,6 +130,20 @@ CREATE TABLE IF NOT EXISTS avisos_da_tv (
   ordem      INTEGER NOT NULL DEFAULT 0
 );
 
+-- térmicas de rede do totem (v2.29): o servidor imprime a senha direto, na porta 9100; a padrão serve os totens
+-- que não escolhem outra (?impressora=<id>). A última situação mostra à recepção se a impressora parou.
+CREATE TABLE IF NOT EXISTS impressoras (
+  id              INTEGER PRIMARY KEY,
+  nome            TEXT NOT NULL,
+  endereco        TEXT NOT NULL,
+  porta           INTEGER NOT NULL DEFAULT 9100,
+  largura         INTEGER NOT NULL DEFAULT 80 CHECK (largura IN (58, 80)),
+  padrao          INTEGER NOT NULL DEFAULT 0,
+  ultima_situacao TEXT,
+  ultimo_erro     TEXT,
+  ultima_em       TEXT
+);
+
 -- feriados e recessos: a agenda não oferece horários e o servidor recusa consultas; todo_ano repete o dia e o mês
 CREATE TABLE IF NOT EXISTS dias_sem_atendimento (
   id         INTEGER PRIMARY KEY,

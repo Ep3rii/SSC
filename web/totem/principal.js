@@ -11,20 +11,22 @@ import { imprimirSenha } from './impressao-da-senha.js';
 import { svgSeguro } from './qr-da-senha.js';
 import { desenharOpcoesDoTotem, pedidoDoBotao } from './opcoes-do-totem.js';
 import { elementoDoTotem, TelaDoTotem } from './tela-do-totem.js';
-import { pessoasAFrente, segundosNaTelaDaSenha, tipoDoAtendimento, tituloDoRodape } from './textos-do-totem.js';
+import { avisoDaImpressao, impressoraDoEndereco, pessoasAFrente, segundosNaTelaDaSenha, tipoDoAtendimento, tituloDoRodape } from './textos-do-totem.js';
 
 const SEGUNDOS_NA_TELA_DE_ERRO = 6;
 /** Espera a tela da senha aparecer antes de abrir a impressão. */
 const ATRASO_DA_IMPRESSAO_MS = 100;
 
 const tela = new TelaDoTotem();
-const configuracao = { nomeDaClinica: 'SSC', comImpressao: true, carregada: false };
+/** pelaRede: quem imprime é o servidor, na térmica de rede; o totem não abre a janela de impressão. */
+const configuracao = { nomeDaClinica: 'SSC', comImpressao: true, pelaRede: false, carregada: false };
+const IMPRESSORA_DESTE_TOTEM = impressoraDoEndereco(location.search);
 
 /** @returns {Promise<void>} */
 async function carregarConfiguracao() {
   try {
     /**
-     * @type {{ nome_clinica: string, totem_mensagem: string, totem_impressao: boolean, totem_tema: string,
+     * @type {{ nome_clinica: string, totem_mensagem: string, totem_impressao: boolean, totem_modo_impressao?: string, totem_tema: string,
      *   logo_da_clinica: string | null, nomes?: Record<string, string>, tipos_de_senha: [] }}
      */
     const publica = await chamarApi('/config');
@@ -35,7 +37,9 @@ async function carregarConfiguracao() {
     if (!tela.ocupada()) desenharOpcoesDoTotem(publica.tipos_de_senha);
     else tela.aoVoltarAoInicio(() => desenharOpcoesDoTotem(publica.tipos_de_senha));
     // a senha impressa pode ter um nome próprio (ex.: a razão social)
-    Object.assign(configuracao, { nomeDaClinica: publica.nomes?.impressao ?? publica.nome_clinica, comImpressao: publica.totem_impressao });
+    Object.assign(configuracao, {
+      nomeDaClinica: publica.nomes?.impressao ?? publica.nome_clinica, comImpressao: publica.totem_impressao, pelaRede: publica.totem_modo_impressao === 'rede',
+    });
     elementoDoTotem('#nome-clinica').textContent = publica.nomes?.totem ?? publica.nome_clinica;
     encaixarTexto(elementoDoTotem('#nome-clinica'));
     elementoDoTotem('#mensagem').textContent = publica.totem_mensagem || 'Escolha o tipo de atendimento';
@@ -85,16 +89,20 @@ async function emitirSenha(botao) {
   try {
     /**
      * @type {{ codigo: string, prioridade: number, tipo_nome: string | null, tipo_cor: string | null, a_frente: number,
-     *   acompanhar?: AcompanhamentoDaSenha | null }}
+     *   acompanhar?: AcompanhamentoDaSenha | null, impressao?: { ok: boolean, erro: string | null } | null }}
      */
-    const senha = await chamarApi('/totem/senha', { metodo: 'POST', corpo: pedidoDoBotao(botao) });
+    const senha = await chamarApi('/totem/senha', { metodo: 'POST', corpo: { ...pedidoDoBotao(botao), impressora: IMPRESSORA_DESTE_TOTEM } });
     mostrarResultado({
       rotulo: 'SUA SENHA', codigo: senha.codigo, tipo: tipoDoAtendimento(senha),
       classeDoTipo: senha.prioridade ? 'preferencial' : 'normal', informacao: pessoasAFrente(senha.a_frente), cor: senha.tipo_cor,
     });
     mostrarQrDaSenha(senha.acompanhar);
-    if (configuracao.comImpressao) setTimeout(() => imprimirSenha(senha, configuracao.nomeDaClinica), ATRASO_DA_IMPRESSAO_MS);
-    tela.voltarEm(segundosNaTelaDaSenha(configuracao.comImpressao, Boolean(senha.acompanhar)));
+    const aviso = avisoDaImpressao(senha.impressao);
+    elementoDoTotem('#senha-aviso-impressao').textContent = aviso;
+    elementoDoTotem('#senha-aviso-impressao').classList.toggle('oculto', !aviso);
+    if (configuracao.comImpressao && !configuracao.pelaRede) setTimeout(() => imprimirSenha(senha, configuracao.nomeDaClinica), ATRASO_DA_IMPRESSAO_MS);
+    // sem a senha impressa, o paciente precisa de mais tempo para guardar o número
+    tela.voltarEm(segundosNaTelaDaSenha(configuracao.comImpressao && !aviso, Boolean(senha.acompanhar)));
   } catch (erro) {
     mostrarErro(erro);
   }

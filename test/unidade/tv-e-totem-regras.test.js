@@ -71,6 +71,18 @@ test('programação na TV: intervalo escolhido, horários pelo relógio da TV e 
   assert.deepEqual(rodada.map(({ id }) => id), [1, 2, 3, 2, 3, 2], 'as repetições vêm depois de cada passada, não grudadas');
 });
 
+test('totem com impressora de rede: a impressora vem do endereço; a falha vira um aviso para a recepção', async () => {
+  const { impressoraDoEndereco, avisoDaImpressao } = await import('../../web/totem/textos-do-totem.js');
+  assert.equal(impressoraDoEndereco('?impressora=3'), 3);
+  assert.equal(impressoraDoEndereco('?tema=escuro&impressora=12'), 12);
+  assert.equal(impressoraDoEndereco(''), null);
+  assert.equal(impressoraDoEndereco('?impressora=abc'), null);
+  assert.equal(avisoDaImpressao(null), '', 'pelo navegador: nada a avisar');
+  assert.equal(avisoDaImpressao({ ok: true, erro: null }), '');
+  assert.equal(avisoDaImpressao({ ok: false, erro: 'A impressora 10.0.0.5 está sem papel.' }),
+    'A senha não foi impressa (a impressora 10.0.0.5 está sem papel). Guarde o número e avise a recepção.');
+});
+
 test('voz da TV: a escolhida pelo nome, se a TV tiver; senão a automática (Google ou Microsoft em pt-BR)', async () => {
   const { escolherVozDaTv } = await import('../../web/tv/regras-da-voz.js');
   const vozes = [

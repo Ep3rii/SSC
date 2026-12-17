@@ -40,6 +40,7 @@
 - **TV com voz** em português, campainha e nome do paciente abreviado ("Maria S."), como pede a LGPD. Entre as chamadas, a TV mostra os **avisos e as campanhas** da clínica: textos, imagens e **vídeos** (MP4 ou WebM, sem som), com **programação** por dias da semana, horários, TVs e frequência na rodada, numa lista de reprodução que se reordena arrastando.
 - **Várias TVs:** cada uma mostra e anuncia só as chamadas dos seus guichês e consultórios (uma no térreo e outra no 2º andar, por exemplo).
 - **Acompanhar pelo celular (opcional):** a senha impressa traz um QR code, e o paciente vê quantas pessoas estão na frente, sem nome de paciente na tela.
+- **Senha impressa sem janela:** o servidor imprime direto na térmica de rede, achada sozinha na rede, com aviso de falta de papel; ou o atalho do modo quiosque imprime na impressora do computador do totem.
 
 ### Agenda
 
@@ -210,11 +211,12 @@ Para usar **duas TVs**, uma para cada fila:
 - `/tv?fila=recepcao`: só as senhas do totem e dos guichês;
 - `/tv?fila=consultorio`: só as senhas dos consultórios.
 
-**Totem** (impressão direta, sem a janela de impressão):
-```
-chrome.exe --kiosk --kiosk-printing "http://IP:3000/totem"
-```
-Defina a impressora térmica (58 ou 80 mm) como **impressora padrão**. A impressão pode ser desligada em *Configurações*.
+**Totem: impressão sem a janela de impressão.** Em *Configurações › Totem*, o campo *Quem imprime a senha* tem dois caminhos:
+
+- **O servidor, na impressora de rede**: com uma térmica de rede (cabo ou Wi-Fi, porta 9100), o próprio servidor imprime a senha, em qualquer totem, inclusive tablet. Em *Configurações › Impressoras do totem*, **Procurar na rede** acha as térmicas da rede local e mostra o modelo; **Imprimir teste** confere. A primeira cadastrada é a padrão; um totem pode usar outra pelo endereço `/totem/?impressora=<número>`. Antes de imprimir, o SSC pergunta pelo papel: sem papel, o totem mostra a senha com o aviso, e a situação aparece na lista.
+- **O navegador do totem**, com a impressora ligada no computador do totem: em *Configurações › Impressoras do totem*, baixe o **atalho do modo quiosque** (Windows ou Linux). Ele abre o totem em tela cheia e imprime direto na **impressora padrão** do sistema (deixe a térmica de 58 ou 80 mm como padrão). É o mesmo que abrir `chrome.exe --kiosk --kiosk-printing "http://IP:3000/totem"`.
+
+A impressão pode ser desligada em *Configurações*.
 
 **App instalável (PWA)**: abra `http://IP:3000/certificado` em cada aparelho, instale o certificado da clínica seguindo o passo a passo da página e use o endereço `https://IP:3443/…`. No Chrome ou no Edge aparece a opção de **instalar** (no painel, botão **Instalar app** no topo). A TV e o totem instalados abrem em tela cheia.
 
