@@ -72,6 +72,7 @@ test('Linux: lista pelo CUPS (a padrão marcada, as desativadas como desligadas)
   assert.ok(argumentos?.some((argumento) => /^media=Custom\.58x\d+mm$/.test(argumento)), String(argumentos));
   assert.ok(pdf?.toString('latin1').startsWith('%PDF'));
   assert.match((await linux.imprimir('Escritorio', SENHA, 'Senha SSC N001')).erro ?? '', /desligada/);
+  assert.match((await linux.imprimir('Outra', SENHA, 'Senha SSC N001')).erro ?? '', /"Outra" não está instalada/);
 });
 
 test('o programa imprime cada senha que o servidor manda e devolve o resultado', async () => {

@@ -19,10 +19,15 @@ class ImpressorasDoLinux {
 
   /** @returns {Promise<ImpressoraDoComputador[]>} */
   async listar() {
-    const nomes = (await this.executar('lpstat', ['-e'])).split('\n').map((linha) => linha.trim()).filter(Boolean);
+    const nomes = await this.nomes();
     const padrao = /:\s*(\S+)\s*$/.exec(await this.executar('lpstat', ['-d']).catch(() => ''))?.[1];
     const desativadas = await this.desativadas();
     return nomes.map((nome) => ({ nome, padrao: nome === padrao, situacao: desativadas.has(nome) ? 'desligada' : 'pronta' }));
+  }
+
+  /** @returns {Promise<string[]>} as filas do CUPS */
+  async nomes() {
+    return (await this.executar('lpstat', ['-e'])).split('\n').map((linha) => linha.trim()).filter(Boolean);
   }
 
   /** "printer X disabled since...": o CUPS desativa a fila quando a impressora some ou falha. @returns {Promise<Set<string>>} */
@@ -33,6 +38,7 @@ class ImpressorasDoLinux {
 
   /** @param {string} impressora @param {SenhaDesenhada} senha @param {string} documento @returns {Promise<ResultadoDoPrograma>} */
   async imprimir(impressora, senha, documento) {
+    if (!(await this.nomes()).includes(impressora)) return { ok: false, erro: textoDoMotivo('nao_encontrada', impressora) };
     if ((await this.desativadas()).has(impressora)) return { ok: false, erro: textoDoMotivo('desligada', impressora) };
     const { pdf, alturaMm } = pdfDaSenha(senha);
     const media = `media=Custom.${senha.largura}x${Math.ceil(alturaMm)}mm`;
