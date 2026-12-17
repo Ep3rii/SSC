@@ -12,7 +12,10 @@ import { baixarConferido, baixarTexto } from './comandos-externos.mjs';
 export async function criarBaixadorDoNode({ temp, linhaDoNode, registrar }) {
   const base = `https://nodejs.org/dist/latest-v${linhaDoNode}.x`;
   const linhasDasSomas = (await baixarTexto(`${base}/SHASUMS256.txt`)).split('\n').map((linha) => linha.trim());
-  return async (sufixo) => {
+  /** @type {Map<string, Promise<import('./tipos-do-empacotamento.mjs').NodeBaixado>>} o servidor e o programa de impressão usam o mesmo arquivo */
+  const baixados = new Map();
+  /** @param {string} sufixo */
+  const baixar = async (sufixo) => {
     const linha = linhasDasSomas.find((texto) => /node-v[\d.]+-/.test(texto) && texto.endsWith(`-${sufixo}`));
     if (!linha) throw new Error(`Node.js ${linhaDoNode} sem o arquivo "-${sufixo}" em ${base}/SHASUMS256.txt`);
     const [shaEsperado, arquivo] = linha.split(/\s+/);
@@ -20,5 +23,9 @@ export async function criarBaixadorDoNode({ temp, linhaDoNode, registrar }) {
     const destino = path.join(temp, arquivo);
     await baixarConferido(`${base}/${arquivo}`, destino, shaEsperado);
     return { arquivo, destino };
+  };
+  return (sufixo) => {
+    if (!baixados.has(sufixo)) baixados.set(sufixo, baixar(sufixo));
+    return /** @type {Promise<import('./tipos-do-empacotamento.mjs').NodeBaixado>} */ (baixados.get(sufixo));
   };
 }

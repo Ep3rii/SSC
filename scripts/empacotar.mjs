@@ -4,6 +4,8 @@
 //   - SSC-Linux-arm64-<versão>-<edição>.run : instalador offline único para Linux arm64
 //   Edições (scripts/empacotamento/edicoes.mjs): AT, com atualização pelo painel; MN, manual.
 //   - ssc-app.tar.gz      : aplicação com dependências (vai dentro dos .run)
+//   - SSC-Impressao-do-Totem-Windows-<versão>.exe e SSC-Impressao-do-Totem-Linux-<arq>-<versão>.run: o programa de
+//     impressão do computador do totem (programa-de-impressao/)
 // Nenhum pacote depende do GitHub: podem ser entregues ao cliente por e-mail, link ou pen drive.
 // Uso: npm run empacotar   — requer Node.js 22.13+, npm, tar e o Docker (para compilar o instalador do Windows com o NSIS)
 import fs from 'node:fs';
@@ -13,6 +15,7 @@ import { dockerDisponivel } from './empacotamento/comandos-externos.mjs';
 import { ARQUITETURAS_DO_LINUX, gerarInstaladorLinux } from './empacotamento/instalador-linux.mjs';
 import { gerarInstaladorWindows } from './empacotamento/instalador-windows.mjs';
 import { criarBaixadorDoNode } from './empacotamento/node-oficial.mjs';
+import { gerarProgramaLinux, gerarProgramaWindows } from './empacotamento/programa-de-impressao.mjs';
 import { criarRegistroDoEmpacotamento } from './empacotamento/registro-do-empacotamento.mjs';
 
 /** @typedef {import('./empacotamento/tipos-do-empacotamento.mjs').ContextoDoEmpacotamento} ContextoDoEmpacotamento */
@@ -37,8 +40,11 @@ const contexto = criarContexto();
 fs.rmSync(contexto.dist, { recursive: true, force: true });
 gerarAplicacaoDeProducao(contexto);
 const baixarNode = await criarBaixadorDoNode(contexto);
-for (const arquitetura of ARQUITETURAS_DO_LINUX) await gerarInstaladorLinux(contexto, arquitetura, baixarNode);
-if (dockerDisponivel()) await gerarInstaladorWindows(contexto, baixarNode);
+for (const arquitetura of ARQUITETURAS_DO_LINUX) {
+  await gerarInstaladorLinux(contexto, arquitetura, baixarNode);
+  await gerarProgramaLinux(contexto, arquitetura, baixarNode);
+}
+if (dockerDisponivel()) gerarProgramaWindows(contexto, await gerarInstaladorWindows(contexto, baixarNode));
 else contexto.registrar('instalador_windows_pulado', { motivo: 'Docker indisponível; inicie o Docker e rode de novo' });
 fs.rmSync(contexto.temp, { recursive: true, force: true });
 listarPacotesProntos(contexto);

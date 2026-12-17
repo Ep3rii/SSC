@@ -19,7 +19,7 @@ const WINSW = {
  * O zip oficial do Node é aberto aqui; só o node.exe e a licença vão para a carga.
  * @param {ContextoDoEmpacotamento} contexto @param {BaixarNode} baixarNode @returns {Promise<string>}
  */
-async function prepararNodeDoWindows({ temp }, baixarNode) {
+export async function prepararNodeDoWindows({ temp }, baixarNode) {
   const { arquivo, destino } = await baixarNode('win-x64.zip');
   const pastaDoZip = path.join(temp, 'node-win');
   fs.mkdirSync(pastaDoZip, { recursive: true });
@@ -28,7 +28,7 @@ async function prepararNodeDoWindows({ temp }, baixarNode) {
 }
 
 /** @param {ContextoDoEmpacotamento} contexto @returns {Promise<string>} */
-async function baixarWinsw({ temp, registrar }) {
+export async function baixarWinsw({ temp, registrar }) {
   const destino = path.join(temp, 'WinSW-x64.exe');
   registrar('baixando_winsw', { versao: '2.12.0' });
   await baixarConferido(WINSW.url, destino, WINSW.sha256);
@@ -62,7 +62,10 @@ function copiarArquivosDoNsis(raiz, pastaDeCompilacao, pastaDoInstalador) {
   fs.writeFileSync(path.join(pastaDeCompilacao, 'termos.txt'), termosEmTextoSimples(fs.readFileSync(path.join(raiz, 'TERMOS-DE-LICENCA.md'), 'utf8')));
 }
 
-/** @param {ContextoDoEmpacotamento} contexto @param {BaixarNode} baixarNode @returns {Promise<void>} */
+/**
+ * @param {ContextoDoEmpacotamento} contexto @param {BaixarNode} baixarNode
+ * @returns {Promise<{ pastaDoNode: string, winsw: string, imagem: string }>} o que o instalador do programa de impressão reaproveita
+ */
 export async function gerarInstaladorWindows(contexto, baixarNode) {
   const { raiz, temp, registrar } = contexto;
   const pastaDoInstalador = path.join(raiz, 'scripts', 'instalador');
@@ -74,4 +77,5 @@ export async function gerarInstaladorWindows(contexto, baixarNode) {
   const imagem = garantirImagemDoEmpacotador(pastaDoInstalador, registrar);
   const assinatura = prepararAssinatura({ pastaDeCompilacao, pastaDoInstalador, ambiente: process.env, registrar });
   compilarInstaladorWindows(contexto, { pastaDeCompilacao, imagem, assinatura });
+  return { pastaDoNode, winsw, imagem };
 }

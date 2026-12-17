@@ -1,0 +1,23 @@
+<!-- SSC Impressão do Totem - serviço do Windows (WinSW). %BASE% = pasta de instalação (C:\SSC-Impressao). -->
+<service>
+  <id>SSC-Impressao</id>
+  <name>SSC - Impressão do Totem</name>
+  <description>Imprime as senhas do totem do SSC na impressora deste computador, sem janela de impressão.</description>
+  <executable>%BASE%\node\node.exe</executable>
+  <arguments>"%BASE%\programa\principal.js"</arguments>
+  <workingdirectory>%BASE%</workingdirectory>
+  <!-- o id e o segredo deste computador ficam aqui: só o sistema e os administradores leem esta pasta -->
+  <env name="SSC_IMPRESSAO_DADOS" value="%BASE%\dados"/>
+  <env name="NODE_ENV" value="production"/>
+  <startmode>Automatic</startmode>
+  <onfailure action="restart" delay="5 sec"/>
+  <onfailure action="restart" delay="15 sec"/>
+  <onfailure action="restart" delay="60 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <stoptimeout>10 sec</stoptimeout>
+  <logpath>%BASE%\dados\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>2048</sizeThreshold>
+    <keepFiles>4</keepFiles>
+  </log>
+</service>

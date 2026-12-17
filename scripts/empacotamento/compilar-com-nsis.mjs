@@ -31,26 +31,44 @@ export function garantirImagemDoEmpacotador(pastaDoInstalador, registrar) {
   return imagem;
 }
 
-/** As duas edições numa execução só; os instaladores saem num tar pelo stdout. @param {string} versao @param {boolean} assinar @returns {string} */
-function comandoNoContainer(versao, assinar) {
-  const assinarServico = assinar ? 'sh assinar.sh payload/ssc-servico.exe && ' : '';
-  const compilar = EDICOES.map((edicao) => `makensis -V2 -DVERSAO=${versao} -DEDICAO=${edicao} ${assinar ? '-DASSINAR ' : ''}-DSAIDA=/tmp/saida/${nomeDoInstaladorWindows(versao, edicao)} ssc.nsi >&2`);
-  return `tar -xf - && ${assinarServico}mkdir -p /tmp/saida && ${compilar.join(' && ')} && tar -cf - -C /tmp/saida .`;
+/** @typedef {{ script: string, saida: string, definicoes: string[] }} CompilacaoDoNsis */
+
+/**
+ * Todas as compilações numa execução só; os instaladores saem num tar pelo stdout.
+ * @param {string} versao @param {CompilacaoDoNsis[]} compilacoes @param {string[]} assinarAntes executáveis da carga a assinar
+ * @param {boolean} assinar @returns {string}
+ */
+function comandoNoContainer(versao, compilacoes, assinarAntes, assinar) {
+  const assinarCarga = assinar ? assinarAntes.map((arquivo) => `sh assinar.sh ${arquivo} && `).join('') : '';
+  const compilar = compilacoes.map(({ script, saida, definicoes }) => ['makensis -V2', `-DVERSAO=${versao}`, ...definicoes.map((definicao) => `-D${definicao}`),
+    assinar ? '-DASSINAR' : '', `-DSAIDA=/tmp/saida/${saida}`, script, '>&2'].filter(Boolean).join(' '));
+  return `tar -xf - && ${assinarCarga}mkdir -p /tmp/saida && ${compilar.join(' && ')} && tar -cf - -C /tmp/saida .`;
 }
 
 /**
+ * As duas edições do instalador do SSC.
  * @param {ContextoDoEmpacotamento} contexto
  * @param {{ pastaDeCompilacao: string, imagem: string, assinatura: AssinaturaPreparada }} opcoes
  * @returns {void}
  */
-export function compilarInstaladorWindows({ dist, temp, versao, registrar }, { pastaDeCompilacao, imagem, assinatura }) {
-  registrar('compilando_instalador', { arquivos: EDICOES.map((edicao) => nomeDoInstaladorWindows(versao, edicao)).join(', '), ferramenta: 'NSIS no Docker' });
+export function compilarInstaladorWindows(contexto, opcoes) {
+  const compilacoes = EDICOES.map((edicao) => ({ script: 'ssc.nsi', saida: nomeDoInstaladorWindows(contexto.versao, edicao), definicoes: [`EDICAO=${edicao}`] }));
+  compilarComNsis(contexto, { ...opcoes, compilacoes, assinarAntes: ['payload/ssc-servico.exe'] });
+}
+
+/**
+ * @param {ContextoDoEmpacotamento} contexto
+ * @param {{ pastaDeCompilacao: string, imagem: string, assinatura: AssinaturaPreparada, compilacoes: CompilacaoDoNsis[], assinarAntes: string[] }} opcoes
+ * @returns {void}
+ */
+export function compilarComNsis({ dist, temp, versao, registrar }, { pastaDeCompilacao, imagem, assinatura, compilacoes, assinarAntes }) {
+  registrar('compilando_instalador', { arquivos: compilacoes.map(({ saida }) => saida).join(', '), ferramenta: 'NSIS no Docker' });
   const entrada = path.join(temp, 'instalador-entrada.tar');
   executarTar(['-cf', entrada, '-C', pastaDeCompilacao, '.'], temp);
   const saida = path.join(temp, 'instaladores-windows.tar');
   const descritor = fs.openSync(saida, 'w');
   try {
-    execFileSync('docker', ['run', '-i', '--rm', ...assinatura.argumentosDoDocker, imagem, 'sh', '-c', comandoNoContainer(versao, assinatura.ligada)],
+    execFileSync('docker', ['run', '-i', '--rm', ...assinatura.argumentosDoDocker, imagem, 'sh', '-c', comandoNoContainer(versao, compilacoes, assinarAntes, assinatura.ligada)],
       { input: fs.readFileSync(entrada), stdio: ['pipe', descritor, 'inherit'], maxBuffer: 1 << 30 });
   } finally {
     fs.closeSync(descritor);
@@ -59,8 +77,7 @@ export function compilarInstaladorWindows({ dist, temp, versao, registrar }, { p
   }
   executarTar(['-xf', saida, '-C', dist], temp);
   fs.rmSync(saida, { force: true });
-  for (const edicao of EDICOES) {
-    const nome = nomeDoInstaladorWindows(versao, edicao);
+  for (const { saida: nome } of compilacoes) {
     const tamanho = fs.existsSync(path.join(dist, nome)) ? fs.statSync(path.join(dist, nome)).size : 0;
     if (tamanho < TAMANHO_MINIMO_DO_INSTALADOR) throw new Error(`o instalador ${nome} está incompleto: ${tamanho} bytes, esperado ao menos ${TAMANHO_MINIMO_DO_INSTALADOR}`);
   }
