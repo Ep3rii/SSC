@@ -11,7 +11,7 @@ import { imprimirSenha } from './impressao-da-senha.js';
 import { svgSeguro } from './qr-da-senha.js';
 import { desenharOpcoesDoTotem, pedidoDoBotao } from './opcoes-do-totem.js';
 import { elementoDoTotem, TelaDoTotem } from './tela-do-totem.js';
-import { avisoDaImpressao, impressoraDoEndereco, pessoasAFrente, segundosNaTelaDaSenha, tipoDoAtendimento, tituloDoRodape } from './textos-do-totem.js';
+import { avisoDaImpressao, impressoraDoEndereco, pessoasAFrente, segundosNaTelaDaSenha, tipoDoAtendimento, tituloDoRodape, totemNoApp } from './textos-do-totem.js';
 
 const SEGUNDOS_NA_TELA_DE_ERRO = 6;
 /** Espera a tela da senha aparecer antes de abrir a impressão. */
@@ -21,6 +21,10 @@ const tela = new TelaDoTotem();
 /** pelaRede: quem imprime é o servidor, na térmica de rede; o totem não abre a janela de impressão. */
 const configuracao = { nomeDaClinica: 'SSC', comImpressao: true, pelaRede: false, carregada: false };
 const IMPRESSORA_DESTE_TOTEM = impressoraDoEndereco(location.search);
+const NO_APP = totemNoApp(location.search);
+
+/** No app do tablet, é sempre o servidor quem imprime. @param {string | undefined} modo totem_modo_impressao @returns {boolean} */
+const servidorImprime = (modo) => NO_APP || modo === 'rede';
 
 /** @returns {Promise<void>} */
 async function carregarConfiguracao() {
@@ -38,7 +42,8 @@ async function carregarConfiguracao() {
     else tela.aoVoltarAoInicio(() => desenharOpcoesDoTotem(publica.tipos_de_senha));
     // a senha impressa pode ter um nome próprio (ex.: a razão social)
     Object.assign(configuracao, {
-      nomeDaClinica: publica.nomes?.impressao ?? publica.nome_clinica, comImpressao: publica.totem_impressao, pelaRede: publica.totem_modo_impressao === 'rede',
+      nomeDaClinica: publica.nomes?.impressao ?? publica.nome_clinica, comImpressao: publica.totem_impressao,
+      pelaRede: servidorImprime(publica.totem_modo_impressao),
     });
     // a largura da senha impressa acompanha o papel (totem.css: .papel-58)
     document.body.classList.toggle('papel-58', publica.totem_papel === '58');
@@ -93,7 +98,7 @@ async function emitirSenha(botao) {
      * @type {{ codigo: string, prioridade: number, tipo_nome: string | null, tipo_cor: string | null, a_frente: number,
      *   acompanhar?: AcompanhamentoDaSenha | null, impressao?: { ok: boolean, erro: string | null } | null }}
      */
-    const senha = await chamarApi('/totem/senha', { metodo: 'POST', corpo: { ...pedidoDoBotao(botao), impressora: IMPRESSORA_DESTE_TOTEM } });
+    const senha = await chamarApi('/totem/senha', { metodo: 'POST', corpo: { ...pedidoDoBotao(botao), impressora: IMPRESSORA_DESTE_TOTEM, pelo_app: NO_APP } });
     mostrarResultado({
       rotulo: 'SUA SENHA', codigo: senha.codigo, tipo: tipoDoAtendimento(senha),
       classeDoTipo: senha.prioridade ? 'preferencial' : 'normal', informacao: pessoasAFrente(senha.a_frente), cor: senha.tipo_cor,

@@ -89,6 +89,17 @@ test('o tablet Android aparece como Android e recebe na conexão a impressora de
   const criada = (await pedir('POST', '/api/admin/impressoras', { nome: 'Tablet', programa_id: listado.id, impressora_local: 'Bluetooth · MPT-II (8F:3A)', largura: 58 })).corpo;
   const conectado = await tablet.conectar({ computador: 'Tablet da entrada', sistema: 'android', impressoras: [{ nome: 'Bluetooth · MPT-II (8F:3A)', padrao: true }] });
   assert.deepEqual(conectado.corpo, { aprovado: true, impressoras: [{ id: criada.id, nome: 'Tablet', padrao: false }] });
+  // no app, o navegador não imprime sem janela: com o modo "navegador", o servidor imprime pelo tablet mesmo assim
+  await pedir('PUT', '/api/admin/config', { totem_modo_impressao: 'navegador' });
+  await esperar(1600);
+  const trabalho = atenderUmTrabalho(tablet, { ok: true, situacao: 'ok' });
+  await esperar(100);
+  const pedida = (await servidor.pedir('POST', '/api/totem/senha', { corpo: { impressora: criada.id, pelo_app: true } })).corpo;
+  assert.deepEqual(pedida.impressao, { ok: true, erro: null });
+  assert.equal((await trabalho).impressora, 'Bluetooth · MPT-II (8F:3A)');
+  await esperar(1600);
+  assert.equal((await servidor.pedir('POST', '/api/totem/senha', { corpo: { impressora: criada.id } })).corpo.impressao, null, 'fora do app, o navegador imprime');
+  await pedir('PUT', '/api/admin/config', { totem_modo_impressao: 'rede' });
   await pedir('DELETE', `/api/admin/programas-de-impressao/${listado.id}`);
 });
 

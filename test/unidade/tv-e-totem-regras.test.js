@@ -77,6 +77,9 @@ test('totem com impressora de rede: a impressora vem do endereço; a falha vira 
   assert.equal(impressoraDoEndereco('?tema=escuro&impressora=12'), 12);
   assert.equal(impressoraDoEndereco(''), null);
   assert.equal(impressoraDoEndereco('?impressora=abc'), null);
+  const { totemNoApp } = await import('../../web/totem/textos-do-totem.js');
+  assert.equal(totemNoApp('?app=android&impressora=4'), true, 'o app SSC Totem abre o totem com ?app=android');
+  assert.equal(totemNoApp('?impressora=4'), false);
   assert.equal(avisoDaImpressao(null), '', 'pelo navegador: nada a avisar');
   assert.equal(avisoDaImpressao({ ok: true, erro: null }), '');
   assert.equal(avisoDaImpressao({ ok: false, erro: 'A impressora 10.0.0.5 está sem papel.' }),

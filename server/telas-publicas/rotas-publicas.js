@@ -28,6 +28,14 @@ function impressaoNoTotem(salvas) {
   };
 }
 
+/**
+ * O servidor imprime a senha do totem: no modo "Pelo SSC", ou sempre que o totem é o do app SSC Totem do tablet
+ * (lá o navegador não imprime sem janela).
+ * @param {Configuracoes} salvas @param {Record<string, unknown>} corpo o pedido da senha
+ * @returns {boolean}
+ */
+const servidorImprimeASenha = (salvas, corpo) => salvas.totem_impressao === '1' && (salvas.totem_modo_impressao === 'rede' || corpo.pelo_app === true);
+
 /** @param {Componentes} componentes @returns {TipoRouter} */
 function criarRotaDeConfiguracaoPublica({ configuracoes, httpsDaClinica, ambiente, logoDaClinica, primeiroAcesso, tiposDeSenha }) {
   return Router().get('/api/config', (requisicao, resposta) => {
@@ -92,8 +100,9 @@ function criarRotasDaTvEDoTotem({ ambiente, configuracoes, descobrirIpDoServidor
     const ipDoServidor = salvas.totem_qr === '1' && !salvas.endereco_celular ? await descobrirIpDoServidor() : null;
     const acompanhar = linkDeAcompanhamento(senha, salvas, { ip: ipDoServidor, porta: ambiente.porta });
     const aFrente = senhas.contarAFrente(senha);
-    // impressora de rede: o servidor imprime antes de responder, e o totem mostra o motivo se não deu
-    const impressao = salvas.totem_impressao === '1' && salvas.totem_modo_impressao === 'rede'
+    // impressora de rede, do computador ou do tablet (o app SSC Totem sempre pede): o servidor imprime antes de
+    // responder, e o totem mostra o motivo se não deu
+    const impressao = servidorImprimeASenha(salvas, corpo)
       ? await impressaoDaSenha.imprimirDoTotem({
         codigo: senha.codigo, tipo: nomeDoAtendimento(senha), aFrente,
         linkDoCelular: acompanhar?.endereco ?? null, impressoraId: inteiroOuNulo(corpo.impressora),

@@ -85,12 +85,6 @@ class AppDoTotem : Application() {
   }
 
   companion object {
-    /** O endereço do totem no servidor, com a impressora deste tablet quando o painel já escolheu uma. */
-    fun enderecoDoTotem(estado: EstadoDaLigacao): String? {
-      val servidor = estado.servidor ?: return null
-      return "$servidor/totem/" + (estado.impressoraDoTotem?.let { "?impressora=$it" } ?: "")
-    }
-
     fun normalizarServidor(digitado: String) = EnderecosDaBusca.normalizar(digitado)
   }
 }

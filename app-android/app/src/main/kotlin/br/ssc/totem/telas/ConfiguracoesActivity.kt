@@ -110,7 +110,7 @@ class ConfiguracoesActivity : Activity() {
     tela.addView(elementos.botao("Abrir as configurações do Android") { startActivity(Intent(Settings.ACTION_SETTINGS)) })
   }
 
-  private fun atualizarImpressoras() = listaDeImpressoras.preencher(impressoras, app.impressoras.listar())
+  private fun atualizarImpressoras() = listaDeImpressoras.preencher(impressoras, app.impressoras.listar(), app.impressoras.diagnostico())
 
   private fun imprimirTeste(impressora: ImpressoraDoAparelho) {
     app.impressoras.pedirPermissaoUsb(impressora)

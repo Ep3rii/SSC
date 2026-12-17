@@ -1,5 +1,6 @@
 package br.ssc.totem.telas
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
@@ -19,6 +20,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import br.ssc.totem.AppDoTotem
+import br.ssc.totem.servidor.EnderecoDoTotem
 import br.ssc.totem.servidor.EstadoDaLigacao
 import br.ssc.totem.servidor.FaseDaLigacao
 
@@ -52,6 +54,10 @@ class TotemActivity : Activity() {
       onBackInvokedDispatcher.registerOnBackInvokedCallback(0) {}
     }
     app.aoMudarALigacao(aoMudar)
+    // sem a permissão, as impressoras Bluetooth pareadas nem aparecem na lista que vai ao painel
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !app.impressoras.podeUsarBluetooth()) {
+      requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), PEDIDO_DO_BLUETOOTH)
+    }
   }
 
   override fun onResume() {
@@ -113,7 +119,7 @@ class TotemActivity : Activity() {
   }
 
   private fun mostrar(estado: EstadoDaLigacao) {
-    val endereco = AppDoTotem.enderecoDoTotem(estado)
+    val endereco = EnderecoDoTotem.para(estado)
     if (endereco == null) {
       mostrarAviso(textoDaFase(estado), true)
       return
@@ -139,5 +145,6 @@ class TotemActivity : Activity() {
 
   private companion object {
     const val NOVA_TENTATIVA_MS = 10_000L
+    const val PEDIDO_DO_BLUETOOTH = 1
   }
 }

@@ -29,6 +29,13 @@ export function impressoraDoEndereco(busca) {
 }
 
 /**
+ * O totem aberto pelo app SSC Totem do tablet Android (?app=android): lá o navegador não imprime sem janela, então
+ * o servidor imprime a senha pela impressora do tablet, qualquer que seja o modo escolhido em Configurações.
+ * @param {string} busca location.search @returns {boolean}
+ */
+export const totemNoApp = (busca) => new URLSearchParams(busca).get('app') === 'android';
+
+/**
  * Quando o servidor tentou imprimir e não deu, a senha continua na tela, com o motivo.
  * @param {{ ok: boolean, erro: string | null } | null | undefined} impressao @returns {string} vazio quando não há o que avisar
  */

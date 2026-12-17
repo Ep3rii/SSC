@@ -46,13 +46,33 @@ class ImpressorasDoAparelho(private val contexto: Context, private val impressor
   fun podeUsarBluetooth(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
     contexto.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
 
-  /** Pareados que podem ser impressora: os de imagem e os sem categoria (várias térmicas não informam a categoria). */
+  /**
+   * O que impede uma impressora de aparecer, para as configurações do app mostrarem: Bluetooth desligado ou sem
+   * permissão, nada no USB ou um aparelho USB que não é impressora.
+   */
+  @SuppressLint("MissingPermission") // conferida em podeUsarBluetooth()
+  fun diagnostico(): List<String> {
+    val adaptador = bluetooth
+    val doBluetooth = when {
+      adaptador == null -> "Bluetooth: este tablet não tem."
+      !podeUsarBluetooth() -> "Bluetooth: sem permissão. Permita \"Dispositivos próximos\" para o SSC Totem nas configurações do Android."
+      !adaptador.isEnabled -> "Bluetooth: desligado no tablet."
+      else -> "Bluetooth: ${adaptador.bondedDevices.size} pareado(s); ${doBluetooth().size} pode(m) ser impressora. Pareie a impressora nas configurações do Android."
+    }
+    val aparelhosUsb = usb?.deviceList?.values.orEmpty()
+    val doUsb = if (aparelhosUsb.isEmpty()) "USB: nada conectado (use um cabo OTG)." else "USB: ${aparelhosUsb.size} aparelho(s), ${doUsb().size} impressora(s)."
+    return listOf(doBluetooth, doUsb)
+  }
+
+  /**
+   * Pareados que podem ser impressora: tudo, menos o que com certeza não é (fones, celulares, computadores, relógios,
+   * teclados e mouses). Muitas térmicas não informam a categoria, ou informam uma qualquer.
+   */
   @SuppressLint("MissingPermission") // conferida em podeUsarBluetooth()
   private fun doBluetooth(): List<ImpressoraDoAparelho> {
     val adaptador = bluetooth ?: return emptyList()
     if (!podeUsarBluetooth() || !adaptador.isEnabled) return emptyList()
-    val categorias = setOf(BluetoothClass.Device.Major.IMAGING, BluetoothClass.Device.Major.UNCATEGORIZED, BluetoothClass.Device.Major.MISC)
-    return adaptador.bondedDevices.filter { it.bluetoothClass == null || it.bluetoothClass.majorDeviceClass in categorias }.map {
+    return adaptador.bondedDevices.filter { (it.bluetoothClass?.majorDeviceClass ?: BluetoothClass.Device.Major.UNCATEGORIZED) !in NAO_SAO_IMPRESSORAS }.map {
       // o fim do endereço separa duas impressoras do mesmo modelo
       val nome = "${TipoDeLigacao.BLUETOOTH.rotulo} · ${it.name ?: "Impressora"} (${it.address.takeLast(5)})"
       ImpressoraDoAparelho("bt:${it.address}", nome, TipoDeLigacao.BLUETOOTH, it.address)
@@ -78,5 +98,9 @@ class ImpressorasDoAparelho(private val contexto: Context, private val impressor
   companion object {
     const val PORTA_RAW = 9100
     const val PERMISSAO_USB = "br.ssc.totem.PERMISSAO_USB"
+    private val NAO_SAO_IMPRESSORAS = setOf(
+      BluetoothClass.Device.Major.AUDIO_VIDEO, BluetoothClass.Device.Major.PHONE, BluetoothClass.Device.Major.COMPUTER,
+      BluetoothClass.Device.Major.WEARABLE, BluetoothClass.Device.Major.HEALTH, BluetoothClass.Device.Major.TOY,
+    )
   }
 }

@@ -13,13 +13,14 @@ class ListaDeImpressoras(
   private val aoTestar: (ImpressoraDoAparelho) -> Unit,
   private val aoRemover: (ImpressoraDoAparelho) -> Unit,
 ) {
-  fun preencher(lista: LinearLayout, impressoras: List<ImpressoraDoAparelho>) {
+  /** [diagnostico]: por que uma impressora pode não aparecer (Bluetooth desligado, nada no USB...). */
+  fun preencher(lista: LinearLayout, impressoras: List<ImpressoraDoAparelho>, diagnostico: List<String>) {
     lista.removeAllViews()
     if (impressoras.isEmpty()) {
       lista.addView(elementos.dica("Nenhuma impressora. Pareie a impressora Bluetooth nas configurações do Android, ligue a USB no tablet ou cadastre uma de rede abaixo."))
-      return
     }
     impressoras.forEach { lista.addView(linha(it)) }
+    diagnostico.forEach { lista.addView(elementos.dica(it)) }
   }
 
   private fun linha(impressora: ImpressoraDoAparelho) = elementos.coluna(4).apply {
