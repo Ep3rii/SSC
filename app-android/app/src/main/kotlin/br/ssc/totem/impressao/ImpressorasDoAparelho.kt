@@ -101,6 +101,8 @@ class ImpressorasDoAparelho(private val contexto: Context, private val impressor
     private val NAO_SAO_IMPRESSORAS = setOf(
       BluetoothClass.Device.Major.AUDIO_VIDEO, BluetoothClass.Device.Major.PHONE, BluetoothClass.Device.Major.COMPUTER,
       BluetoothClass.Device.Major.WEARABLE, BluetoothClass.Device.Major.HEALTH, BluetoothClass.Device.Major.TOY,
+      // teclados, mouses e leitores de código: periféricos de entrada, nunca impressoras
+      BluetoothClass.Device.Major.PERIPHERAL,
     )
   }
 }
