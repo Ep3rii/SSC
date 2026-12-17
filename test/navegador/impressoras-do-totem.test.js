@@ -120,6 +120,13 @@ test('uma escolha só para a impressão: "Não imprimir" desliga; "navegador" co
   const pelaJanela = await senhaNoTotem();
   await pelaJanela.waitForFunction(() => window.impressoes === 1);
   assert.equal(await pelaJanela.evaluate(() => document.body.classList.contains('papel-58')), true);
+  // a folha tem o tamanho exato da senha: no modo quiosque não há como reduzir a escala, e a folha padrão do driver a dividia
+  const folha = await pelaJanela.evaluate(() => document.getElementById('folha-da-senha')?.textContent ?? '');
+  const [, largura, altura] = folha.match(/size: (\d+)mm (\d+(?:\.\d+)?)mm/) ?? [];
+  assert.equal(largura, '58');
+  assert.ok(Number(altura) > 40 && Number(altura) < 200, folha);
+  const pdf = await pelaJanela.pdf({ preferCSSPageSize: true });
+  assert.equal(pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g)?.length, 1, 'a senha inteira em uma página');
   await pelaJanela.close();
   assert.deepEqual(tela.errosDaPagina, []);
 });

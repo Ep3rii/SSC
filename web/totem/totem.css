@@ -102,34 +102,50 @@ html, body { height: 100%; overflow: hidden; user-select: none; -webkit-user-sel
 
 .impressao { display: none; }
 
-/* senha impressa: 80 mm, só preto (impressora térmica). Sem "size" no @page: "80mm auto" é inválido e era ignorado, e um
-   tamanho fixo cortaria o rolo contínuo; o tamanho do papel fica com o driver, e a largura do conteúdo com .papel-58. */
+/* Senha impressa: 80 mm, só preto (impressora térmica). O layout vale também na tela, escondido, para que
+   impressao-da-senha.js meça a altura e peça ao navegador uma folha do tamanho exato (@page em #folha-da-senha):
+   no modo quiosque não há como reduzir a escala, e a folha padrão do driver dividia a senha em várias páginas. */
+.impressao {
+  width: 72mm;
+  margin: 0 auto;
+  padding: 5mm 3mm 6mm;
+  text-align: center;
+  color: #000;
+  background: #fff;
+  font-family: var(--fonte);
+}
+.impressao.medindo { display: block; position: absolute; left: -400mm; top: 0; visibility: hidden; }
+.impressao .i-logo { height: 18mm; margin: -3mm 0 -2mm; }
+.impressao .i-clinica { font-size: 10pt; font-weight: 500; }
+.impressao .i-rotulo { margin-top: 5mm; font-size: 10pt; font-weight: 700; letter-spacing: .3em; }
+.impressao .i-codigo { font-size: 50pt; font-weight: 700; line-height: 1.05; }
+/* prefixo de 2 letras (MM001): menor, para caber nos 66 mm úteis do papel de 80 mm */
+.impressao .i-codigo.longo { font-size: 42pt; }
+.impressao .i-tipo { font-size: 11pt; font-weight: 700; }
+.impressao .i-frente { font-size: 9.5pt; font-weight: 500; margin-top: .5mm; }
+.impressao .i-corte { margin: 4mm 0 3mm; border-top: 1px dashed #000; }
+.impressao .i-qr { width: 28mm; margin: 4mm auto 1mm; }
+.impressao .i-qr svg { display: block; width: 100%; height: auto; }
+.impressao .i-qr-texto { font-size: 9pt; font-weight: 500; }
+.impressao .i-rodape { font-size: 9.5pt; font-weight: 500; }
+.impressao .i-data { margin-top: 1.5mm; font-size: 9.5pt; font-weight: 500; }
+/* impressora térmica: o logo colorido da clínica sai em tons de cinza */
+.com-logo-da-clinica .impressao .i-logo { height: 14mm; max-width: 60mm; margin: 0 auto 1mm; filter: grayscale(1) contrast(1.2); }
+/* papel de 58 mm: 48 mm úteis, letras proporcionalmente menores */
+.papel-58 .impressao { width: 48mm; padding: 3mm 2mm 5mm; }
+.papel-58 .impressao .i-logo, .papel-58.com-logo-da-clinica .impressao .i-logo { height: 11mm; max-width: 44mm; }
+.papel-58 .impressao .i-clinica, .papel-58 .impressao .i-rotulo { font-size: 8.5pt; }
+.papel-58 .impressao .i-rotulo { margin-top: 3mm; }
+.papel-58 .impressao .i-codigo { font-size: 36pt; }
+.papel-58 .impressao .i-codigo.longo { font-size: 29pt; }
+.papel-58 .impressao .i-tipo { font-size: 9.5pt; }
+.papel-58 .impressao .i-frente, .papel-58 .impressao .i-rodape, .papel-58 .impressao .i-data, .papel-58 .impressao .i-qr-texto { font-size: 8pt; }
+.papel-58 .impressao .i-qr { width: 24mm; }
 @media print {
   @page { margin: 0; }
-  html, body { height: auto; overflow: visible; background: var(--superficie); }
+  html, body { height: auto; overflow: visible; background: #fff; }
   .tela { display: none; }
-  .impressao {
-    display: block;
-    width: 72mm;
-    padding: 5mm 3mm 6mm;
-    text-align: center;
-    color: #000;
-    font-family: var(--fonte);
-  }
-  .impressao .i-logo { height: 18mm; margin: -3mm 0 -2mm; }
-  .impressao .i-clinica { font-size: 10pt; font-weight: 500; }
-  .impressao .i-rotulo { margin-top: 5mm; font-size: 10pt; font-weight: 700; letter-spacing: .3em; }
-  .impressao .i-codigo { font-size: 50pt; font-weight: 700; line-height: 1.05; }
-  /* prefixo de 2 letras (MM001): menor, para caber nos 66 mm úteis do papel de 80 mm */
-  .impressao .i-codigo.longo { font-size: 42pt; }
-  .impressao .i-tipo { font-size: 11pt; font-weight: 700; }
-  .impressao .i-frente { font-size: 9.5pt; font-weight: 500; margin-top: .5mm; }
-  .impressao .i-corte { margin: 4mm 0 3mm; border-top: 1px dashed #000; }
-  .impressao .i-qr { width: 28mm; margin: 4mm auto 1mm; }
-  .impressao .i-qr svg { display: block; width: 100%; height: auto; }
-  .impressao .i-qr-texto { font-size: 9pt; font-weight: 500; }
-  .impressao .i-rodape { font-size: 9.5pt; font-weight: 500; }
-  .impressao .i-data { margin-top: 1.5mm; font-size: 9.5pt; font-weight: 500; }
+  .impressao { display: block; }
 }
 
 /* mais de três tipos de senha: duas colunas, botões mais baixos */
@@ -141,19 +157,6 @@ html, body { height: 100%; overflow: hidden; user-select: none; -webkit-user-sel
 /* logo da clínica no topo, no lugar do SSC (sem a margem que compensa o SVG do SSC) */
 .com-logo-da-clinica .topo .logo { margin-left: 0; max-width: 34vw; }
 .rodape .assinatura-ssc { margin-left: auto; align-self: flex-end; font-size: clamp(.8rem, 1.2vh, 1.4rem); }
-@media print {
-  /* impressora térmica: o logo colorido da clínica sai em tons de cinza */
-  .com-logo-da-clinica .impressao .i-logo { height: 14mm; max-width: 60mm; margin: 0 auto 1mm; filter: grayscale(1) contrast(1.2); }
-  /* papel de 58 mm: 48 mm úteis, letras proporcionalmente menores */
-  .papel-58 .impressao { width: 48mm; padding: 3mm 2mm 5mm; }
-  .papel-58 .impressao .i-logo, .papel-58.com-logo-da-clinica .impressao .i-logo { height: 11mm; max-width: 44mm; }
-  .papel-58 .impressao .i-clinica, .papel-58 .impressao .i-rotulo { font-size: 8.5pt; }
-  .papel-58 .impressao .i-rotulo { margin-top: 3mm; }
-  .papel-58 .impressao .i-codigo { font-size: 36pt; }
-  .papel-58 .impressao .i-codigo.longo { font-size: 29pt; }
-  .papel-58 .impressao .i-tipo { font-size: 9.5pt; }
-  .papel-58 .impressao .i-frente, .papel-58 .impressao .i-rodape, .papel-58 .impressao .i-data, .papel-58 .impressao .i-qr-texto { font-size: 8pt; }
-  .papel-58 .impressao .i-qr { width: 24mm; }
 }
 
 /* nome da clínica ao lado do logo, como na TV */

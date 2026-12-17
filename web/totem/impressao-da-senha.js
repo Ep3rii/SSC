@@ -15,13 +15,40 @@ function qrImpresso(acompanhar) {
     ${acompanhar?.wifi ? `<div class="i-qr-texto">Wi-Fi: ${escaparHtml(acompanhar.wifi)}</div>` : ''}`;
 }
 
+/** Milímetros por pixel CSS (1 px = 1/96 polegada). */
+const MM_POR_PIXEL = 25.4 / 96;
+/** Folga no fim da folha, para o arredondamento da medida não empurrar a última linha para outra página. */
+const FOLGA_MM = 2;
+
+/**
+ * Pede ao navegador uma folha do tamanho exato da senha. Sem isso ele usa a folha padrão do driver, que pode ser menor
+ * (etiqueta) ou maior (A4), e no modo quiosque não há janela para ajustar a escala.
+ * @returns {Promise<void>}
+ */
+async function ajustarFolhaDaSenha() {
+  const senha = /** @type {HTMLElement} */ (document.querySelector('.impressao'));
+  await Promise.all([...senha.querySelectorAll('img')].map((imagem) => imagem.decode().catch(() => undefined)));
+  senha.classList.add('medindo');
+  const { height } = senha.getBoundingClientRect();
+  senha.classList.remove('medindo');
+  const largura = document.body.classList.contains('papel-58') ? 58 : 80;
+  const altura = Math.ceil(height * MM_POR_PIXEL) + FOLGA_MM;
+  let folha = document.getElementById('folha-da-senha');
+  if (!folha) {
+    folha = document.createElement('style');
+    folha.id = 'folha-da-senha';
+    document.head.append(folha);
+  }
+  folha.textContent = `@page { size: ${largura}mm ${altura}mm; margin: 0; }`;
+}
+
 /**
  * Comprovante para impressora térmica de 80 mm, só em preto (o logo já está carregado no HTML).
  * @param {{ codigo: string, prioridade: number, tipo_nome?: string | null, a_frente: number, acompanhar?: AcompanhamentoDaSenha | null }} senha
  * @param {string} nomeDaClinica
- * @returns {void}
+ * @returns {Promise<void>}
  */
-export function imprimirSenha(senha, nomeDaClinica) {
+export async function imprimirSenha(senha, nomeDaClinica) {
   const agora = new Date();
   const quando = `${agora.toLocaleDateString('pt-BR')} · ${agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
   elementoDoTotem('#impressao').innerHTML = `
@@ -34,5 +61,6 @@ export function imprimirSenha(senha, nomeDaClinica) {
     <div class="i-corte"></div>
     <div class="i-rodape">Acompanhe a chamada na TV.</div>
     <div class="i-data">${quando}</div>`;
+  await ajustarFolhaDaSenha();
   window.print();
 }
