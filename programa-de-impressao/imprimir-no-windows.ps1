@@ -1,10 +1,11 @@
 # SSC - imprime uma senha pelo driver da impressora, sem janela, numa folha do tamanho exato da senha.
-# Recebe o caminho de um JSON { impressora, documento, senha, arquivo? } e responde uma linha JSON:
+# Recebe o caminho de um JSON { impressora, documento, senha, arquivo?, linguagem? } e responde uma linha JSON:
 # { ok, situacao } ou { ok: false, motivo, detalhe }. Os textos para a pessoa ficam no programa (Node), nao aqui.
 param([Parameter(Mandatory = $true)][string]$Pedido)
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 . (Join-Path $PSScriptRoot 'situacao-da-impressora.ps1')
+. (Join-Path $PSScriptRoot 'impressao-direta-na-zebra.ps1')
 Add-Type -AssemblyName System.Drawing
 
 $MM_POR_CENTESIMO_DE_POLEGADA = 0.254
@@ -102,27 +103,21 @@ function Wait-Trabalho($Nome, $Documento) {
   return 'demorou'
 }
 
-try {
-  $dados = [IO.File]::ReadAllText($Pedido, [Text.Encoding]::UTF8) | ConvertFrom-Json
-  $senha = $dados.senha
-  $nome = [string]$dados.impressora
-  $antes = Get-SituacaoDaImpressora (Get-Impressora $nome)
-  if (@('nao_encontrada', 'desligada', 'sem_papel', 'com_erro') -contains $antes) { Send-Resposta @{ ok = $false; motivo = $antes } }
-
-  $altura = Measure-AlturaDaSenha
-  $documento = New-Object Drawing.Printing.PrintDocument
-  $documento.PrinterSettings.PrinterName = $nome
-  $documento.DocumentName = [string]$dados.documento
-  $documento.PrintController = New-Object Drawing.Printing.StandardPrintController
-  $papel = New-Object Drawing.Printing.PaperSize('SSC', [int][Math]::Round([double]$senha.largura / $MM_POR_CENTESIMO_DE_POLEGADA), [int][Math]::Ceiling($altura / $MM_POR_CENTESIMO_DE_POLEGADA))
-  $documento.DefaultPageSettings.PaperSize = $papel
-  $documento.DefaultPageSettings.Landscape = $false
-  $documento.DefaultPageSettings.Margins = New-Object Drawing.Printing.Margins(0, 0, 0, 0)
-  if ($dados.arquivo) {
-    $documento.PrinterSettings.PrintToFile = $true
-    $documento.PrinterSettings.PrintFileName = [string]$dados.arquivo
+# Pelo driver da impressora: uma folha do tamanho exato da senha (termicas de cupom e impressoras comuns).
+function Send-SenhaPeloDriver([string]$Nome, [string]$Documento, [double]$Altura, [string]$Arquivo) {
+  $impressao = New-Object Drawing.Printing.PrintDocument
+  $impressao.PrinterSettings.PrinterName = $Nome
+  $impressao.DocumentName = $Documento
+  $impressao.PrintController = New-Object Drawing.Printing.StandardPrintController
+  $papel = New-Object Drawing.Printing.PaperSize('SSC', [int][Math]::Round([double]$senha.largura / $MM_POR_CENTESIMO_DE_POLEGADA), [int][Math]::Ceiling($Altura / $MM_POR_CENTESIMO_DE_POLEGADA))
+  $impressao.DefaultPageSettings.PaperSize = $papel
+  $impressao.DefaultPageSettings.Landscape = $false
+  $impressao.DefaultPageSettings.Margins = New-Object Drawing.Printing.Margins(0, 0, 0, 0)
+  if ($Arquivo) {
+    $impressao.PrinterSettings.PrintToFile = $true
+    $impressao.PrinterSettings.PrintFileName = $Arquivo
   }
-  $documento.add_PrintPage({
+  $impressao.add_PrintPage({
     param($origem, $evento)
     $grafico = $evento.Graphics
     $grafico.PageUnit = [Drawing.GraphicsUnit]::Millimeter
@@ -132,9 +127,30 @@ try {
     [void](Invoke-Senha $grafico $true)
     $evento.HasMorePages = $false
   })
-  $documento.Print()
+  $impressao.Print()
+}
 
-  $fim = Wait-Trabalho $nome $documento.DocumentName
+try {
+  $dados = [IO.File]::ReadAllText($Pedido, [Text.Encoding]::UTF8) | ConvertFrom-Json
+  $senha = $dados.senha
+  $nome = [string]$dados.impressora
+  $documento = [string]$dados.documento
+  $impressora = Get-Impressora $nome
+  $antes = Get-SituacaoDaImpressora $impressora
+  if (@('nao_encontrada', 'desligada', 'sem_papel', 'com_erro') -contains $antes) { Send-Resposta @{ ok = $false; motivo = $antes } }
+
+  $altura = Measure-AlturaDaSenha
+  # nos testes, "linguagem" forca o caminho da Zebra numa impressora qualquer
+  $zebra = if ($dados.linguagem) { [string]$dados.linguagem } else { Get-LinguagemDaZebra ([string]$impressora.DriverName) }
+  if ($zebra) {
+    Send-SenhaParaAZebra $nome $documento $zebra $altura ([string]$dados.arquivo)
+    # gravada em arquivo, nao passou pela fila: nao ha trabalho para esperar
+    if ($dados.arquivo) { Send-Resposta @{ ok = $true; situacao = 'ok'; alturaMm = [Math]::Round($altura, 1) } }
+  } else {
+    Send-SenhaPeloDriver $nome $documento $altura ([string]$dados.arquivo)
+  }
+
+  $fim = Wait-Trabalho $nome $documento
   if ($fim -ne 'impresso') { Send-Resposta @{ ok = $false; motivo = $fim } }
   $depois = Get-SituacaoDaImpressora (Get-Impressora $nome)
   Send-Resposta @{ ok = $true; situacao = $(if ($depois -eq 'pouco_papel') { 'pouco_papel' } else { 'ok' }); alturaMm = [Math]::Round($altura, 1) }

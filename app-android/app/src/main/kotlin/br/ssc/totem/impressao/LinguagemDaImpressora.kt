@@ -26,10 +26,13 @@ enum class LinguagemDaImpressora(val nome: String) {
   companion object {
     const val PONTOS_POR_MM = 8
     private val EPL_PELO_NOME = Regex("""(tlp|lp)\s*-?\s*28\d\d""", RegexOption.IGNORE_CASE)
+    /** As 28xx "-Z" e as que dizem ZPL no nome falam ZPL (a mesma regra do programa do computador). */
+    private val ZPL_NAS_28XX = Regex("""ZPL|28\d\d\s*-?\s*Z\b""", RegexOption.IGNORE_CASE)
     private val ZPL_PELO_NOME = Regex("""\b(zd|zt|gk|gc|gx|zq|qln|zt)\d{2,4}""", RegexOption.IGNORE_CASE)
 
     /** O palpite pelo nome; o administrador troca no app se a senha sair errada. */
     fun provavel(nomeDaImpressora: String): LinguagemDaImpressora = when {
+      ZPL_NAS_28XX.containsMatchIn(nomeDaImpressora) -> ZPL
       EPL_PELO_NOME.containsMatchIn(nomeDaImpressora) -> EPL
       ZPL_PELO_NOME.containsMatchIn(nomeDaImpressora) -> ZPL
       else -> ESC_POS

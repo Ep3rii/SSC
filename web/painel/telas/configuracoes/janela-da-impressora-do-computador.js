@@ -21,7 +21,8 @@ function opcoesDeImpressora(programa, escolhida) {
 /** O tablet desenha a senha como imagem; o computador, pelo driver. @param {ProgramaDeImpressao} programa @returns {string} */
 const comoSaiASenha = ({ sistema }) => (sistema === 'android'
   ? 'A senha sai como imagem, sem janela, na linguagem da impressora escolhida no app do tablet (ESC/POS, EPL ou ZPL). Confira com o teste do app.'
-  : 'A senha sai pelo driver da impressora, no tamanho exato do papel, sem janela. Serve para térmicas, impressoras de etiqueta e comuns.');
+  : 'A senha sai pelo driver da impressora, no tamanho exato do papel, sem janela. Serve para térmicas, impressoras de etiqueta e comuns; '
+    + 'no Windows, as Zebra recebem a senha direto, em papel contínuo.');
 
 /** @param {ProgramaDeImpressao} programa @param {Partial<ImpressoraDoTotem>} impressora @returns {string} */
 const camposDaImpressoraDoComputador = (programa, impressora) => `

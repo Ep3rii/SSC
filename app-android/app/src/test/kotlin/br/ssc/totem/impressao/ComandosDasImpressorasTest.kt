@@ -71,6 +71,8 @@ class ComandosDasImpressorasTest {
     assertEquals(LinguagemDaImpressora.EPL, LinguagemDaImpressora.provavel("Zebra TLP2844"))
     assertEquals(LinguagemDaImpressora.EPL, LinguagemDaImpressora.provavel("LP 2824 Plus"))
     assertEquals(LinguagemDaImpressora.ZPL, LinguagemDaImpressora.provavel("ZD220"))
+    assertEquals("as -Z e as que dizem ZPL falam ZPL", LinguagemDaImpressora.ZPL, LinguagemDaImpressora.provavel("Zebra TLP 2844-Z"))
+    assertEquals(LinguagemDaImpressora.ZPL, LinguagemDaImpressora.provavel("LP 2824 Plus (ZPL)"))
     assertEquals(LinguagemDaImpressora.ZPL, LinguagemDaImpressora.provavel("Zebra GK420d"))
     assertEquals(LinguagemDaImpressora.ESC_POS, LinguagemDaImpressora.provavel("MPT-II"))
     assertEquals(LinguagemDaImpressora.ESC_POS, LinguagemDaImpressora.provavel("Elgin i9"))
