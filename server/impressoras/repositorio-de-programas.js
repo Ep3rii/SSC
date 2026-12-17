@@ -7,6 +7,8 @@ const { ErroHttp } = require('../comum/erro-http');
 const CONECTADO_ATE_MS = 60_000;
 /** Um computador com mais impressoras que isso é engano: a lista vai para o painel. */
 const MAXIMO_DE_IMPRESSORAS = 30;
+/** O programa do computador (Windows ou Linux) e o app SSC Totem dos tablets Android. */
+const SISTEMAS = ['windows', 'linux', 'android'];
 const ID_DO_PROGRAMA = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /**
@@ -43,7 +45,7 @@ class RepositorioDeProgramas {
    */
   apresentar({ id, segredo }, { computador, sistema, versao, impressoras }) {
     const agora = this.relogio().toISOString();
-    const dados = [String(computador ?? '').slice(0, 63) || 'Computador sem nome', sistema === 'linux' ? 'linux' : 'windows',
+    const dados = [String(computador ?? '').slice(0, 63) || 'Computador sem nome', SISTEMAS.includes(String(sistema)) ? String(sistema) : 'windows',
       String(versao ?? '').slice(0, 20) || null, JSON.stringify(impressorasInformadas(impressoras))];
     if (this.buscar(id)) {
       this.autenticar({ id, segredo });

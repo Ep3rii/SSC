@@ -20,12 +20,12 @@ function credenciaisDoPrograma(requisicao) {
  * As rotas que o programa de impressão do totem chama: ele se apresenta, pede senhas e devolve o resultado.
  * @param {TipoRouter} rotas @param {Componentes} componentes @returns {void}
  */
-function rotasDoPrograma(rotas, { ambiente, programasDeImpressao, filaDosProgramas }) {
+function rotasDoPrograma(rotas, { ambiente, programasDeImpressao, filaDosProgramas, impressoras }) {
   rotas.get(`${API_DO_PROGRAMA}/ola`, (requisicao, resposta) => resposta.json({ ssc: true, versao: ambiente.versao }));
 
   rotas.post(`${API_DO_PROGRAMA}/conectar`, (requisicao, resposta) => {
     const programa = programasDeImpressao.apresentar(credenciaisDoPrograma(requisicao), corpoDaRequisicao(requisicao));
-    resposta.json({ aprovado: programa.aprovado });
+    resposta.json({ aprovado: programa.aprovado, impressoras: programa.aprovado ? impressoras.doPrograma(programa.id) : [] });
   });
 
   rotas.get(`${API_DO_PROGRAMA}/trabalho`, async (requisicao, resposta) => {

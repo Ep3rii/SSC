@@ -28,6 +28,7 @@ Código, comentários, commits e mensagens ao usuário em português do Brasil. 
 - Arquivo novo entra no `tsconfig` do seu papel.
 - No painel, os tipos ficam em `web/painel/tipos-do-painel.d.ts`, cada tela em `web/painel/telas/<tela>/` e a ligação entre as partes em `web/painel/principal.js`.
 - Testes: `test/api` (servidor real), `test/unidade` e `test/navegador` (painel real no Chrome instalado; outro canal com `SSC_NAVEGADOR=msedge`).
+- App Android (`app-android/`, Kotlin): a mesma política (um arquivo por classe, KDoc, pastas por domínio); antes de concluir, `npm run verificar:android` (testes da JVM e lint). Só `AppDoTotem` cria e liga as peças do app.
 - O `install.sh` e os scripts `.sh` usam funções com `principal`, e o ShellCheck os aprova.
 - Ao mudar o empacotamento, gere os pacotes antes e depois e compare o conteúdo deles.
 - Ao mudar um arquivo que a página "sem conexão" usa, inclua-o em `ARQUIVOS_ESSENCIAIS` de `web/sw.js` e troque `NOME_DO_CACHE`.

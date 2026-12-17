@@ -40,7 +40,7 @@
 - **TV com voz** em português, campainha e nome do paciente abreviado ("Maria S."), como pede a LGPD. Entre as chamadas, a TV mostra os **avisos e as campanhas** da clínica: textos, imagens e **vídeos** (MP4 ou WebM, sem som), com **programação** por dias da semana, horários, TVs e frequência na rodada, numa lista de reprodução que se reordena arrastando.
 - **Várias TVs:** cada uma mostra e anuncia só as chamadas dos seus guichês e consultórios (uma no térreo e outra no 2º andar, por exemplo).
 - **Acompanhar pelo celular (opcional):** a senha impressa traz um QR code, e o paciente vê quantas pessoas estão na frente, sem nome de paciente na tela.
-- **Senha impressa sem janela:** o servidor imprime direto na térmica de rede, achada sozinha na rede; ou o programa **SSC Impressão do Totem**, no computador do totem, imprime pelo driver de qualquer impressora (térmica, etiqueta ou comum), no tamanho exato do papel. Nos dois casos, com aviso de falta de papel.
+- **Senha impressa sem janela:** o servidor imprime direto na térmica de rede, achada sozinha na rede; ou o programa **SSC Impressão do Totem**, no computador do totem, imprime pelo driver de qualquer impressora (térmica, etiqueta ou comum), no tamanho exato do papel; ou o app **SSC Totem**, no tablet Android, imprime em térmicas e Zebra por Bluetooth, USB ou rede. Sempre com aviso quando a senha não sai.
 
 ### Agenda
 
@@ -215,6 +215,7 @@ Para usar **duas TVs**, uma para cada fila:
 
 - **Pelo SSC**, sem janela, de dois jeitos (dá para misturar):
   - **Impressora no computador do totem** (USB ou instalada no Windows/Linux): instale nele o **SSC Impressão do Totem** (`SSC-Impressao-do-Totem-Windows-<versão>.exe`, ou `sudo sh SSC-Impressao-do-Totem-Linux-<arq>-<versão>.run`, que usa o CUPS). O programa roda como serviço, acha o servidor do SSC na rede sozinho e aparece em *Configurações › Impressoras do totem › Computadores do totem*. Clique em **Aprovar** e escolha a impressora e o papel (58 ou 80 mm). A senha sai pelo driver da impressora, no tamanho exato, com acentos e QR; antes, o programa confere se a impressora está ligada e com papel, e uma senha que não sai é cancelada, para não imprimir depois. Se o servidor usar outra porta que não a 3000, defina `SSC_PORTAS_DO_SERVIDOR` (ou `SSC_SERVIDOR=http://IP:porta`) no serviço.
+  - **Tablet Android**: instale nele o app **SSC Totem** (`SSC-Totem-Android-<versão>.apk`; no Android, permita instalar apps de fora da Play Store). O app abre o totem em tela cheia, acha o servidor na rede sozinho (ou pelo endereço digitado) e aparece em *Computadores e tablets do totem*. Clique em **Aprovar** e escolha a impressora do tablet: Bluetooth pareada, USB (cabo OTG) ou de rede cadastrada no app. A senha sai como imagem, sem janela, em **ESC/POS** (térmicas de cupom), **EPL** (Zebra TLP/LP 2844) ou **ZPL** (Zebra ZD, GK, GC); o app deduz a linguagem pelo nome, e o **Imprimir teste** das configurações do app confere. As configurações do app abrem com **5 toques seguidos no canto de cima, à esquerda**. Para o tablet virar um totem: escolha o SSC Totem como **app de início** do Android (abre sozinho ao ligar) e use **Fixar o totem na tela**.
   - **Térmica de rede** (cabo ou Wi-Fi, porta 9100): o próprio servidor imprime a senha, em qualquer totem, inclusive tablet. Em *Configurações › Impressoras do totem*, **Procurar na rede** acha as térmicas da rede local e mostra o modelo; **Imprimir teste** confere. A primeira cadastrada é a padrão; um totem pode usar outra pelo endereço `/totem/?impressora=<número>`. Antes de imprimir, o SSC pergunta pelo papel: sem papel, o totem mostra a senha com o aviso, e a situação aparece na lista.
 - **Pelo navegador do totem**, com a impressora ligada no computador do totem: em *Configurações › Impressoras do totem*, baixe o **atalho do modo quiosque** (Windows ou Linux). Ele abre o totem em tela cheia e imprime direto na **impressora padrão** do sistema (deixe a térmica de 58 ou 80 mm como padrão, com o papel do driver nessa largura, em pé). É o mesmo que abrir `chrome.exe --kiosk --kiosk-printing "http://IP:3000/totem"`.
 
@@ -330,7 +331,10 @@ O log (uma linha JSON por evento) mostra os endereços da rede local e o arquivo
 - `SSC-Instalador-Windows-<versão>-AT.exe` e `…-MN.exe`: instalador único do Windows (NSIS), um por edição, com o Node.js embutido, o serviço do Windows e o desinstalador. É compilado dentro do Docker (imagem `ssc-empacotador`, criada sozinha a partir de `scripts/instalador/Dockerfile`);
 - `SSC-Linux-x64-<versão>-<edição>.run` e `SSC-Linux-arm64-<versão>-<edição>.run`: instaladores offline do Linux (script `install.sh` + Node.js + SSC num arquivo só), um por edição;
 - `ssc-app.tar.gz`: a aplicação com as dependências, que já vai dentro dos `.run`;
-- `SSC-Impressao-do-Totem-Windows-<versão>.exe` e `SSC-Impressao-do-Totem-Linux-<arq>-<versão>.run`: o programa de impressão do computador do totem (`programa-de-impressao/`), com o Node.js embutido.
+- `SSC-Impressao-do-Totem-Windows-<versão>.exe` e `SSC-Impressao-do-Totem-Linux-<arq>-<versão>.run`: o programa de impressão do computador do totem (`programa-de-impressao/`), com o Node.js embutido;
+- `SSC-Totem-Android-<versão>.apk`: o app do totem para tablets Android (`app-android/`, Kotlin, sem bibliotecas além do Android).
+
+**App Android**: precisa do SDK do Android (`ANDROID_HOME`, ou o da instalação padrão do Android Studio) e da **chave do app**, que assina todas as versões: com outra chave, o Android não instala por cima e cada tablet precisa ser reinstalado e aprovado de novo. A chave fica fora do repositório, em `~/.ssc/android/ssc-totem.jks`, com a senha em `senha.txt` na mesma pasta (ou nas variáveis `SSC_ANDROID_KEYSTORE` e `SSC_ANDROID_SENHA`). **Guarde uma cópia das duas em lugar seguro.** Sem o SDK ou sem a chave, o `.apk` não é gerado e os outros pacotes saem normalmente. Os testes e o lint do app: `npm run verificar:android`.
 
 **Assinatura digital do instalador do Windows** (evita o aviso "Editor desconhecido"): o `npm run empacotar` assina o instalador, o desinstalador e o serviço (Authenticode SHA-256 com carimbo de tempo, pelo [jsign](https://github.com/ebourg/jsign) dentro do Docker) quando recebe a chave por variáveis de ambiente:
 
@@ -365,6 +369,8 @@ server/
   manutencao/     backups (diário, manual e restauração), anonimização (LGPD) e limpeza
   comum/          datas, validação de campos, erros e log estruturado
   tipos.d.ts      tipos do servidor
+programa-de-impressao/  o programa "SSC Impressão do Totem" do computador do totem (Windows e Linux)
+app-android/      o app "SSC Totem" para tablets Android (Kotlin): totem em tela cheia e impressão Bluetooth, USB e rede
 test/             testes de API (api/), de unidade (unidade/) e do painel no navegador (navegador/)
 web/
   painel/         tela do PC: principal.js liga as partes

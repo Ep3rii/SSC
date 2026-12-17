@@ -6,11 +6,13 @@
 //   - ssc-app.tar.gz      : aplicação com dependências (vai dentro dos .run)
 //   - SSC-Impressao-do-Totem-Windows-<versão>.exe e SSC-Impressao-do-Totem-Linux-<arq>-<versão>.run: o programa de
 //     impressão do computador do totem (programa-de-impressao/)
+//   - SSC-Totem-Android-<versão>.apk: o app do totem para tablets Android (app-android/); precisa do SDK do Android
 // Nenhum pacote depende do GitHub: podem ser entregues ao cliente por e-mail, link ou pen drive.
 // Uso: npm run empacotar   — requer Node.js 22.13+, npm, tar e o Docker (para compilar o instalador do Windows com o NSIS)
 import fs from 'node:fs';
 import path from 'node:path';
 import { gerarAplicacaoDeProducao } from './empacotamento/aplicacao-de-producao.mjs';
+import { gerarAppAndroid } from './empacotamento/app-android.mjs';
 import { dockerDisponivel } from './empacotamento/comandos-externos.mjs';
 import { ARQUITETURAS_DO_LINUX, gerarInstaladorLinux } from './empacotamento/instalador-linux.mjs';
 import { gerarInstaladorWindows } from './empacotamento/instalador-windows.mjs';
@@ -46,5 +48,6 @@ for (const arquitetura of ARQUITETURAS_DO_LINUX) {
 }
 if (dockerDisponivel()) gerarProgramaWindows(contexto, await gerarInstaladorWindows(contexto, baixarNode));
 else contexto.registrar('instalador_windows_pulado', { motivo: 'Docker indisponível; inicie o Docker e rode de novo' });
+gerarAppAndroid(contexto);
 fs.rmSync(contexto.temp, { recursive: true, force: true });
 listarPacotesProntos(contexto);

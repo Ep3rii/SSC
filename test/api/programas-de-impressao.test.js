@@ -79,6 +79,19 @@ test('aprovado e com a impressora cadastrada: a senha do totem chega desenhada a
   assert.equal(salva.ultima_situacao, 'ok');
 });
 
+test('o tablet Android aparece como Android e recebe na conexão a impressora dele, para o totem do app abrir com ?impressora=', async () => {
+  const tablet = programaFalso({ id: '6f1c2b1e-2222-4a5b-9c3d-000000000002', segredo: 'c'.repeat(64) });
+  const primeira = await tablet.conectar({ computador: 'Tablet da entrada', sistema: 'android', impressoras: [{ nome: 'Bluetooth · MPT-II (8F:3A)', padrao: true }] });
+  assert.deepEqual(primeira.corpo, { aprovado: false, impressoras: [] });
+  const listado = (await pedir('GET', '/api/admin/programas-de-impressao')).corpo.find(({ computador }) => computador === 'Tablet da entrada');
+  assert.equal(listado.sistema, 'android');
+  await pedir('POST', `/api/admin/programas-de-impressao/${listado.id}/aprovar`);
+  const criada = (await pedir('POST', '/api/admin/impressoras', { nome: 'Tablet', programa_id: listado.id, impressora_local: 'Bluetooth · MPT-II (8F:3A)', largura: 58 })).corpo;
+  const conectado = await tablet.conectar({ computador: 'Tablet da entrada', sistema: 'android', impressoras: [{ nome: 'Bluetooth · MPT-II (8F:3A)', padrao: true }] });
+  assert.deepEqual(conectado.corpo, { aprovado: true, impressoras: [{ id: criada.id, nome: 'Tablet', padrao: false }] });
+  await pedir('DELETE', `/api/admin/programas-de-impressao/${listado.id}`);
+});
+
 test('sem papel: o motivo do programa aparece no totem e na lista', async () => {
   const programa = programaFalso();
   const trabalho = atenderUmTrabalho(programa, { ok: false, erro: 'A impressora está sem papel.' });

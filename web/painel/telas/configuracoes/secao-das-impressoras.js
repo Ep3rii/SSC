@@ -28,11 +28,12 @@ export const secaoDasImpressoras = () => `
         </div>
       </div>
       <p class="dica">O SSC imprime a senha sem janela de impressão em dois casos: numa térmica de rede (cabo ou Wi-Fi), em qualquer totem,
-        inclusive tablet; ou numa impressora ligada no computador do totem (USB), pelo programa "SSC Impressão do Totem" instalado nele.
+        inclusive tablet; numa impressora ligada no computador do totem (USB), pelo programa "SSC Impressão do Totem" instalado nele; ou
+        numa impressora Bluetooth, USB ou de rede do tablet Android, pelo app "SSC Totem".
         Escolha "Pelo SSC" no campo "Impressão da senha", acima, em Totem.</p>
       <div class="conteudo-das-impressoras"><p class="dica">Lendo as impressoras…</p></div>
       <div class="bloco-dos-computadores">
-        <h3>Computadores do totem</h3>
+        <h3>Computadores e tablets do totem</h3>
         <div class="lista-dos-computadores"></div>
       </div>
       <div class="modo-quiosque">
@@ -91,7 +92,7 @@ async function carregarImpressoras() {
   conteudo.innerHTML = impressorasNaTela.length
     ? `<table class="tabela"><thead><tr><th>Impressora</th><th>Situação</th><th></th></tr></thead><tbody>${impressorasNaTela.map(linhaDaImpressora).join('')}</tbody></table>`
     : `<p class="dica">Nenhuma impressora. Para uma térmica de rede, use "Procurar na rede" com ela ligada e no mesmo roteador do servidor.
-      Para uma impressora no computador do totem, aprove o computador abaixo.</p>`;
+      Para uma impressora no computador ou no tablet do totem, aprove-o abaixo.</p>`;
 }
 
 /** @param {ImpressoraEncontrada[]} encontradas @returns {string} */

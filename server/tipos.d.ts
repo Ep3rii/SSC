@@ -566,7 +566,7 @@ export interface ImpressoraDoComputador {
 export interface ProgramaDeImpressao {
   id: string;
   computador: string;
-  /** windows ou linux */
+  /** windows, linux ou android (o app SSC Totem) */
   sistema: string;
   versao: string | null;
   impressoras: ImpressoraDoComputador[];

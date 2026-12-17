@@ -17,6 +17,16 @@ class RepositorioDeImpressoras {
     return this.banco.buscarTodos('SELECT * FROM impressoras ORDER BY padrao DESC, nome, id');
   }
 
+  /**
+   * As do SSC ligadas a um computador ou tablet do totem: o app Android abre o totem com a dele (?impressora=<id>).
+   * @param {string} programaId @returns {{ id: number, nome: string, padrao: boolean }[]}
+   */
+  doPrograma(programaId) {
+    /** @type {{ id: number, nome: string, padrao: number }[]} */
+    const linhas = this.banco.buscarTodos('SELECT id, nome, padrao FROM impressoras WHERE programa_id = ? ORDER BY id', programaId);
+    return linhas.map(({ id, nome, padrao }) => ({ id, nome, padrao: padrao === 1 }));
+  }
+
   /** @param {number | null} id @returns {ImpressoraDoTotem} */
   exigirPorId(id) {
     /** @type {ImpressoraDoTotem | undefined} */

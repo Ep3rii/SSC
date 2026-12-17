@@ -1,0 +1,6 @@
+# gerados pelo Gradle e pelo SDK local
+/.gradle
+/.kotlin
+/build
+/app/build
+/local.properties

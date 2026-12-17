@@ -14,7 +14,8 @@
     "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=4 \"test/**/*.test.js\"",
     "lint": "eslint .",
     "tipos": "tsc && tsc -p tsconfig.web.json && tsc -p tsconfig.sw.json && tsc -p tsconfig.scripts.json && tsc -p tsconfig.programa.json",
-    "verificar": "npm run lint && npm run tipos && npm test"
+    "verificar": "npm run lint && npm run tipos && npm test",
+    "verificar:android": "node scripts/verificar-android.mjs"
   },
   "engines": {
     "node": ">=22.13"

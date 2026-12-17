@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+  <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+  <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
+  <!-- tablets sem Bluetooth ou sem USB host também servem: imprimem pela rede -->
+  <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+  <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+
+  <!-- o servidor do SSC fica na rede da clínica, em http -->
+  <application
+    android:name=".AppDoTotem"
+    android:allowBackup="false"
+    android:dataExtractionRules="@xml/sem_backup"
+    android:icon="@mipmap/ic_launcher"
+    android:label="@string/nome_do_app"
+    android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar"
+    android:usesCleartextTraffic="true">
+
+    <activity
+      android:name=".telas.TotemActivity"
+      android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard"
+      android:exported="true"
+      android:launchMode="singleTask">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <!-- pode ser o app de início: abre ao ligar o tablet, e o botão Início volta para o totem -->
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.HOME" />
+        <category android:name="android.intent.category.DEFAULT" />
+      </intent-filter>
+      <intent-filter>
+        <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
+      </intent-filter>
+      <meta-data
+        android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
+        android:resource="@xml/impressoras_usb" />
+    </activity>
+
+    <activity
+      android:name=".telas.ConfiguracoesActivity"
+      android:exported="false"
+      android:label="Configurações do SSC Totem"
+      android:windowSoftInputMode="adjustResize" />
+  </application>
+</manifest>

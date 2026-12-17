@@ -2,3 +2,5 @@
 *.png binary
 *.ico binary
 *.bmp binary
+# o cmd do Windows se perde em .bat com quebra de linha LF
+*.bat text eol=crlf

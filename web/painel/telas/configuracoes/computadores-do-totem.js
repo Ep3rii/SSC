@@ -1,5 +1,5 @@
-// Configurações › Impressoras do totem: os computadores do totem com o programa "SSC Impressão do Totem". Cada um
-// aparece sozinho depois de instalado e só recebe senhas depois de aprovado aqui.
+// Configurações › Impressoras do totem: os computadores do totem com o programa "SSC Impressão do Totem" e os tablets
+// com o app "SSC Totem". Cada um aparece sozinho depois de instalado e só recebe senhas depois de aprovado aqui.
 /** @import { ProgramaDeImpressao } from '../../tipos-do-painel' */
 import { chamarApi } from '../../../shared/cliente-da-api.js';
 import { mostrarAviso } from '../../../shared/avisos-na-tela.js';
@@ -7,6 +7,12 @@ import { escaparHtml } from '../../../shared/escapar-html.js';
 import { comPlural } from '../../../shared/plural.js';
 import { abrirJanela } from '../../nucleo/janela-modal.js';
 import { abrirImpressoraDoComputador } from './janela-da-impressora-do-computador.js';
+
+/** @type {Record<string, string>} */
+const NOMES_DOS_SISTEMAS = { windows: 'Windows', linux: 'Linux', android: 'Android' };
+
+/** O tablet mostra a versão do app; o computador, a do programa. @param {ProgramaDeImpressao} programa @returns {string} */
+const versaoDoPrograma = ({ sistema, versao }) => (versao ? ` · ${sistema === 'android' ? 'app' : 'programa'} ${escaparHtml(versao)}` : '');
 
 /** @param {ProgramaDeImpressao} programa @returns {string} */
 function seloDoComputador(programa) {
@@ -17,7 +23,7 @@ function seloDoComputador(programa) {
 /** @param {ProgramaDeImpressao} programa @returns {string} */
 const itemDoComputador = (programa) => `
         <li><span><strong>${escaparHtml(programa.computador)}</strong> ${seloDoComputador(programa)}
-          <span class="dica">${programa.sistema === 'linux' ? 'Linux' : 'Windows'} · ${comPlural(programa.impressoras.length, 'impressora', 'impressoras')}${programa.versao ? ` · programa ${escaparHtml(programa.versao)}` : ''}</span></span>
+          <span class="dica">${NOMES_DOS_SISTEMAS[programa.sistema] ?? 'Windows'} · ${comPlural(programa.impressoras.length, 'impressora', 'impressoras')}${versaoDoPrograma(programa)}</span></span>
           <span class="acoes">
             ${programa.aprovado
               ? `<button type="button" class="btn pequeno secundario" data-computador="adicionar" data-id="${programa.id}">Adicionar impressora</button>`
@@ -28,8 +34,8 @@ const itemDoComputador = (programa) => `
 /** @param {ProgramaDeImpressao[]} programas @returns {string} */
 export function listaDosComputadores(programas) {
   if (!programas.length) {
-    return `<p class="dica">Nenhum computador ainda. Instale o programa "SSC Impressão do Totem" no computador do totem: ele acha este servidor
-      sozinho e aparece aqui em alguns segundos.</p>`;
+    return `<p class="dica">Nenhum ainda. Instale o programa "SSC Impressão do Totem" no computador do totem, ou o app "SSC Totem" no tablet:
+      eles acham este servidor sozinhos e aparecem aqui em alguns segundos.</p>`;
   }
   return `<ul class="computadores-do-totem">${programas.map(itemDoComputador).join('')}</ul>`;
 }

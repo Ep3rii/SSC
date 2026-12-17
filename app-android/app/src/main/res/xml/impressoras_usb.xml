@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Impressoras USB (classe 7): ao ligar uma no tablet, o Android oferece abrir o SSC Totem e lembra a permissão. -->
+<resources>
+  <usb-device class="7" />
+</resources>

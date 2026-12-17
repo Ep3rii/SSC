@@ -1,0 +1,38 @@
+package br.ssc.totem.impressao
+
+/**
+ * Como a impressora entende a senha. As térmicas de cupom falam ESC/POS; as Zebra, EPL (as antigas) ou ZPL. Todas
+ * imprimem a 203 dpi (8 pontos por mm), e a senha vai sempre como imagem, para sair igual em qualquer uma.
+ */
+enum class LinguagemDaImpressora(val nome: String) {
+  ESC_POS("ESC/POS (térmica de cupom)") {
+    // a cabeça térmica imprime 48 mm no papel de 58 e 72 mm no de 80; as margens já são do papel
+    override fun pontosDeLargura(larguraDoPapelMm: Int) = if (larguraDoPapelMm == 58) 384 else 576
+    override fun margemLateralMm(margemDaSenhaMm: Double) = 0.0
+    override fun comandos(imagem: ImagemMonocromatica) = ComandosEscPos.daImagem(imagem)
+  },
+  EPL("EPL (Zebra TLP/LP 2844 e 2824)") {
+    override fun comandos(imagem: ImagemMonocromatica) = ComandosEpl.daImagem(imagem)
+  },
+  ZPL("ZPL (Zebra ZD, GK, GC, ZT)") {
+    override fun comandos(imagem: ImagemMonocromatica) = ComandosZpl.daImagem(imagem)
+  };
+
+  /** Nas de etiqueta, a imagem ocupa o papel inteiro, e a margem da senha fica dentro dela. */
+  open fun pontosDeLargura(larguraDoPapelMm: Int): Int = larguraDoPapelMm * PONTOS_POR_MM
+  open fun margemLateralMm(margemDaSenhaMm: Double): Double = margemDaSenhaMm
+  abstract fun comandos(imagem: ImagemMonocromatica): ByteArray
+
+  companion object {
+    const val PONTOS_POR_MM = 8
+    private val EPL_PELO_NOME = Regex("""(tlp|lp)\s*-?\s*28\d\d""", RegexOption.IGNORE_CASE)
+    private val ZPL_PELO_NOME = Regex("""\b(zd|zt|gk|gc|gx|zq|qln|zt)\d{2,4}""", RegexOption.IGNORE_CASE)
+
+    /** O palpite pelo nome; o administrador troca no app se a senha sair errada. */
+    fun provavel(nomeDaImpressora: String): LinguagemDaImpressora = when {
+      EPL_PELO_NOME.containsMatchIn(nomeDaImpressora) -> EPL
+      ZPL_PELO_NOME.containsMatchIn(nomeDaImpressora) -> ZPL
+      else -> ESC_POS
+    }
+  }
+}

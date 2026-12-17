@@ -46,3 +46,21 @@ test('excluir o computador tira também a impressora dele', async () => {
   await pagina.locator('#secao-impressoras td:has-text("TOTEM-ENTRADA")').waitFor({ state: 'detached' });
   assert.equal(await pagina.locator('.computadores-do-totem li').count(), 0);
 });
+
+test('o tablet com o app SSC Totem aparece como Android, e a janela da impressora fala do tablet', async () => {
+  const { pagina } = tela;
+  const tablet = { id: '6f1c2b1e-4444-4a5b-9c3d-000000000004', segredo: 'e'.repeat(64) };
+  await tela.servidor.pedir('POST', '/api/programa-de-impressao/conectar', {
+    cabecalhos: { Authorization: `Programa ${tablet.id}:${tablet.segredo}` },
+    corpo: { computador: 'Tablet da entrada', sistema: 'android', versao: '2.31.0', impressoras: [{ nome: 'Bluetooth · MPT-II (8F:3A)', padrao: true, situacao: 'pronta' }] },
+  });
+  await tela.irPara('Configurações');
+  const item = pagina.locator('.computadores-do-totem li:has-text("Tablet da entrada")');
+  await item.waitFor();
+  assert.match(await item.textContent() ?? '', /Android · 1 impressora · app 2\.31\.0/);
+  await item.locator('[data-computador="aprovar"]').click();
+  await pagina.locator('#modal-titulo:has-text("Impressora do tablet do totem")').waitFor();
+  assert.match(await pagina.textContent('#modal-corpo') ?? '', /Tablet .*Tablet da entrada.*linguagem/s);
+  await pagina.click('#modal-form [data-acao="fecharModal"]');
+  assert.deepEqual(tela.errosDaPagina, []);
+});

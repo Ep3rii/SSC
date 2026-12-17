@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A identidade do tablet (id e segredo) não vai para a nuvem nem para outro aparelho: cada tablet é aprovado no painel. -->
+<data-extraction-rules>
+  <cloud-backup>
+    <exclude domain="sharedpref" path="." />
+  </cloud-backup>
+  <device-transfer>
+    <exclude domain="sharedpref" path="." />
+  </device-transfer>
+</data-extraction-rules>

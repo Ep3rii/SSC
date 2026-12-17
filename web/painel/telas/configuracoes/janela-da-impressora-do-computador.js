@@ -18,9 +18,14 @@ function opcoesDeImpressora(programa, escolhida) {
   }).join('');
 }
 
+/** O tablet desenha a senha como imagem; o computador, pelo driver. @param {ProgramaDeImpressao} programa @returns {string} */
+const comoSaiASenha = ({ sistema }) => (sistema === 'android'
+  ? 'A senha sai como imagem, sem janela, na linguagem da impressora escolhida no app do tablet (ESC/POS, EPL ou ZPL). Confira com o teste do app.'
+  : 'A senha sai pelo driver da impressora, no tamanho exato do papel, sem janela. Serve para térmicas, impressoras de etiqueta e comuns.');
+
 /** @param {ProgramaDeImpressao} programa @param {Partial<ImpressoraDoTotem>} impressora @returns {string} */
 const camposDaImpressoraDoComputador = (programa, impressora) => `
-      <p>Computador <strong>${escaparHtml(programa.computador)}</strong></p>
+      <p>${programa.sistema === 'android' ? 'Tablet' : 'Computador'} <strong>${escaparHtml(programa.computador)}</strong></p>
       <label>Impressora <select name="impressora_local" required>${opcoesDeImpressora(programa, impressora.impressora_local ?? null)}</select></label>
       <label>Nome no SSC <input name="nome" required maxlength="40" value="${escaparHtml(impressora.nome ?? programa.computador)}"></label>
       <label>Largura do papel
@@ -30,7 +35,7 @@ const camposDaImpressoraDoComputador = (programa, impressora) => `
         </select>
       </label>
       <label class="linha-check"><input type="checkbox" name="padrao" ${impressora.padrao ? 'checked' : ''}> Impressora padrão (a dos totens que não escolhem outra)</label>
-      <p class="dica">A senha sai pelo driver da impressora, no tamanho exato do papel, sem janela. Serve para térmicas, impressoras de etiqueta e comuns.</p>`;
+      <p class="dica">${comoSaiASenha(programa)}</p>`;
 
 /**
  * @param {ProgramaDeImpressao} programa @param {Partial<ImpressoraDoTotem>} impressora vazia para uma nova
@@ -42,7 +47,7 @@ export function abrirImpressoraDoComputador(programa, impressora, aoSalvar) {
     return;
   }
   abrirJanela({
-    titulo: impressora.id ? 'Editar impressora' : 'Impressora do computador do totem',
+    titulo: impressora.id ? 'Editar impressora' : `Impressora do ${programa.sistema === 'android' ? 'tablet' : 'computador'} do totem`,
     corpo: camposDaImpressoraDoComputador(programa, impressora),
     aoConfirmar: async (/** @type {DadosDoFormulario} */ dados) => {
       const corpo = {
