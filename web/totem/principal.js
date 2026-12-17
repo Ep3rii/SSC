@@ -26,7 +26,7 @@ const IMPRESSORA_DESTE_TOTEM = impressoraDoEndereco(location.search);
 async function carregarConfiguracao() {
   try {
     /**
-     * @type {{ nome_clinica: string, totem_mensagem: string, totem_impressao: boolean, totem_modo_impressao?: string, totem_tema: string,
+     * @type {{ nome_clinica: string, totem_mensagem: string, totem_impressao: boolean, totem_modo_impressao?: string, totem_papel?: string, totem_tema: string,
      *   logo_da_clinica: string | null, nomes?: Record<string, string>, tipos_de_senha: [] }}
      */
     const publica = await chamarApi('/config');
@@ -40,6 +40,8 @@ async function carregarConfiguracao() {
     Object.assign(configuracao, {
       nomeDaClinica: publica.nomes?.impressao ?? publica.nome_clinica, comImpressao: publica.totem_impressao, pelaRede: publica.totem_modo_impressao === 'rede',
     });
+    // a largura da senha impressa acompanha o papel (totem.css: .papel-58)
+    document.body.classList.toggle('papel-58', publica.totem_papel === '58');
     elementoDoTotem('#nome-clinica').textContent = publica.nomes?.totem ?? publica.nome_clinica;
     encaixarTexto(elementoDoTotem('#nome-clinica'));
     elementoDoTotem('#mensagem').textContent = publica.totem_mensagem || 'Escolha o tipo de atendimento';

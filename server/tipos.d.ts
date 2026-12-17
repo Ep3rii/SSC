@@ -242,6 +242,7 @@ export interface Configuracoes {
   totem_impressao: string;
   /** quem imprime a senha do totem: o navegador dele ou o servidor, na térmica de rede */
   totem_modo_impressao: string;
+  totem_papel: string;
   /** 'claro' ou 'escuro' */
   tv_tema: string;
   totem_tema: string;

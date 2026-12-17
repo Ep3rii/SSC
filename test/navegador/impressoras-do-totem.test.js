@@ -62,7 +62,7 @@ test('imprimir teste: chega à impressora e a situação aparece na lista', asyn
 
 test('totem com "O servidor, na impressora de rede": imprime sem janela; sem papel, a senha fica na tela com o aviso', async () => {
   const { pagina } = tela;
-  await pagina.selectOption('#form-config [name=totem_modo_impressao]', 'rede');
+  await pagina.selectOption('#form-config [name=impressao_da_senha]', 'rede');
   await pagina.click('#form-config button[type=submit]');
   await tela.esperarAviso('Configurações salvas.');
   const totem = await tela.contexto.newPage();
@@ -83,6 +83,44 @@ test('totem com "O servidor, na impressora de rede": imprime sem janela; sem pap
   await totem.click('.opcao >> nth=0');
   await totem.locator('#senha-aviso-impressao:has-text("sem papel")').waitFor();
   await totem.close();
+  assert.deepEqual(tela.errosDaPagina, []);
+});
+
+/** Abre o totem contando as janelas de impressão (window.impressoes) e tira a primeira senha. */
+async function senhaNoTotem() {
+  const totem = await tela.contexto.newPage();
+  await totem.addInitScript(() => { window.impressoes = 0; window.print = () => { window.impressoes += 1; }; });
+  await totem.goto(`${tela.servidor.base}/totem/`);
+  // o servidor recusa duas senhas do mesmo IP em menos de 1,5 s (toque duplo)
+  await totem.waitForTimeout(1600);
+  await totem.click('.opcao >> nth=0');
+  await totem.waitForSelector('#resultado:not(.oculto)');
+  return totem;
+}
+
+/** @param {string} impressao @param {string} papel */
+async function salvarImpressao(impressao, papel) {
+  await tela.pagina.selectOption('#form-config [name=impressao_da_senha]', impressao);
+  await tela.pagina.selectOption('#form-config [name=totem_papel]', papel);
+  await tela.pagina.click('#form-config button[type=submit]');
+  await tela.esperarAviso('Configurações salvas.');
+}
+
+test('uma escolha só para a impressão: "Não imprimir" desliga; "navegador" com papel de 58 mm imprime na largura certa', async () => {
+  await salvarImpressao('desligada', '80');
+  const config = (await tela.servidor.pedir('GET', '/api/config')).corpo;
+  assert.equal(config.totem_impressao, false);
+  const desligada = await senhaNoTotem();
+  await desligada.waitForTimeout(500);
+  assert.equal(await desligada.evaluate(() => window.impressoes), 0, 'com a impressão desligada, nenhuma janela');
+  await desligada.close();
+
+  await salvarImpressao('navegador', '58');
+  assert.equal(await tela.pagina.inputValue('#form-config [name=impressao_da_senha]'), 'navegador');
+  const pelaJanela = await senhaNoTotem();
+  await pelaJanela.waitForFunction(() => window.impressoes === 1);
+  assert.equal(await pelaJanela.evaluate(() => document.body.classList.contains('papel-58')), true);
+  await pelaJanela.close();
   assert.deepEqual(tela.errosDaPagina, []);
 });
 

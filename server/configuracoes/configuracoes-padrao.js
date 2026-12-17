@@ -33,6 +33,8 @@ const CONFIGURACOES_PADRAO = {
   totem_impressao: '1',
   // navegador: a janela de impressão do totem (ou o modo quiosque); rede: o servidor imprime na térmica de rede
   totem_modo_impressao: 'navegador',
+  // largura do papel da senha impressa pelo navegador (58 ou 80 mm): o driver da impressora não informa ao navegador
+  totem_papel: '80',
   // QR na senha do totem para acompanhar a fila pelo celular: desligado, porque a rede de visitantes costuma isolar os celulares
   totem_qr: '0',
   endereco_celular: '',

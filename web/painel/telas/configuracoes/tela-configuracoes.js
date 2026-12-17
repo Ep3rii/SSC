@@ -6,7 +6,7 @@ import { areaDeConteudo, elemento } from '../../nucleo/elementos-da-pagina.js';
 import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
 import { renderizar } from '../../nucleo/renderizacao.js';
 import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
-import { lerNomesOcultos, ligarNomesDasTelas, secaoDaAgenda, secaoDePrivacidadeESeguranca, secoesDaClinicaTvETotem } from './campos-das-configuracoes.js';
+import { lerImpressaoDaSenha, lerNomesOcultos, ligarNomesDasTelas, secaoDaAgenda, secaoDePrivacidadeESeguranca, secoesDaClinicaTvETotem } from './campos-das-configuracoes.js';
 import { lerAparencia, ligarSecaoDaAparencia, secaoDaAparencia } from './secao-da-aparencia.js';
 import { ligarSecaoDaRede, secaoDaRede } from './secao-da-rede.js';
 import { ligarSecaoDeBackups, secaoDeBackups } from './secao-de-backups.js';
@@ -17,9 +17,9 @@ import { ligarVozesDaTv } from './vozes-da-tv.js';
 
 const CAMPOS_DE_VALOR = [
   'nome_clinica', 'nome_painel', 'nome_tv', 'nome_totem', 'nome_inicio', 'nome_impressao', 'nome_celular',
-  'tv_nome_formato', 'tv_voz_velocidade', 'tv_voz_nome', 'tv_tema', 'totem_tema', 'totem_modo_impressao', 'totem_mensagem', 'endereco_celular', 'wifi_paciente', 'agenda_inicio', 'agenda_fim', 'agenda_intervalo', 'retencao_dias', 'inatividade_min',
+  'tv_nome_formato', 'tv_voz_velocidade', 'tv_voz_nome', 'tv_tema', 'totem_tema', 'totem_papel', 'totem_mensagem', 'endereco_celular', 'wifi_paciente', 'agenda_inicio', 'agenda_fim', 'agenda_intervalo', 'retencao_dias', 'inatividade_min',
 ];
-const CAIXAS_DE_MARCAR = ['tv_voz', 'totem_impressao', 'totem_qr'];
+const CAIXAS_DE_MARCAR = ['tv_voz', 'totem_qr'];
 
 /** O servidor guarda as caixas de marcar como '1' e '0'. @param {HTMLFormElement} formulario @returns {Record<string, string>} */
 function lerConfiguracoes(formulario) {
@@ -28,6 +28,7 @@ function lerConfiguracoes(formulario) {
   return Object.fromEntries([
     ...CAMPOS_DE_VALOR.map((nome) => [nome, campo(nome).value]),
     ...CAIXAS_DE_MARCAR.map((nome) => [nome, campo(nome).checked ? '1' : '0']),
+    ...Object.entries(lerImpressaoDaSenha(formulario)),
     ...Object.entries(lerAparencia(formulario)),
     ['nomes_ocultos', lerNomesOcultos(formulario)],
   ]);

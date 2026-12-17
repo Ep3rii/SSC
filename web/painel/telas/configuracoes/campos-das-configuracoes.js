@@ -26,8 +26,30 @@ const NOMES_DAS_TELAS = [['painel', 'Painel'], ['tv', 'TV'], ['totem', 'Totem'],
  * @typedef {{ id: string, nome: string, principal: string, destaque: string, terciaria: string }} PaletaPronta
  */
 
-/** Configurações › Totem: a janela de impressão (ou o modo quiosque) do totem, ou o servidor na térmica de rede. */
-const QUEM_IMPRIME = [['navegador', 'O navegador do totem (janela de impressão ou modo quiosque)'], ['rede', 'O servidor, na impressora de rede (sem janela)']];
+/**
+ * Configurações › Totem: uma escolha só para ligar a impressão e dizer quem imprime. Antes eram uma caixa de marcar e uma lista
+ * separadas, e a caixa desmarcada deixava qualquer escolha da lista sem efeito, sem que ninguém percebesse.
+ */
+const IMPRESSAO_DA_SENHA = [
+  ['desligada', 'Não imprimir (a senha só aparece na tela)'],
+  ['navegador', 'Pelo navegador do totem: impressora ligada no totem (USB) ou instalada nele'],
+  ['rede', 'Pelo servidor, na impressora de rede (sem janela)'],
+];
+const LARGURAS_DO_PAPEL = [['80', '80 mm'], ['58', '58 mm']];
+
+/** @param {ConfiguracoesSalvas} salvas @returns {string} */
+const escolhaDaImpressao = (salvas) => (salvas.totem_impressao === '0' ? 'desligada' : salvas.totem_modo_impressao || 'navegador');
+
+/**
+ * Converte a escolha única nas duas chaves que o servidor guarda. "Não imprimir" mantém o modo salvo, para que ligar de novo
+ * volte ao que era.
+ * @param {HTMLFormElement} formulario @returns {{ totem_impressao: string, totem_modo_impressao: string }}
+ */
+export function lerImpressaoDaSenha(formulario) {
+  const lista = /** @type {HTMLSelectElement} */ (formulario.elements.namedItem('impressao_da_senha'));
+  if (lista.value === 'desligada') return { totem_impressao: '0', totem_modo_impressao: lista.dataset.modoSalvo || 'navegador' };
+  return { totem_impressao: '1', totem_modo_impressao: lista.value };
+}
 
 /** @param {(string | number)[][]} opcoes [valor, texto] @param {string | number} atual @returns {string} */
 const opcoes = (opcoes, atual) => opcoes.map(([valor, texto]) => `<option value="${valor}" ${String(valor) === String(atual) ? 'selected' : ''}>${texto}</option>`).join('');
@@ -101,10 +123,11 @@ export function secoesDaClinicaTvETotem(salvas) {
       <fieldset>
         <legend>Totem</legend>
         <label>Mensagem abaixo de "Bem-vindo(a)!" <input name="totem_mensagem" maxlength="120" value="${escaparHtml(salvas.totem_mensagem)}" placeholder="Escolha o tipo de atendimento"></label>
-        ${caixaDeMarcar('totem_impressao', 'Imprimir senha no totem', salvas.totem_impressao)}
-        <label>Quem imprime a senha
-          <select name="totem_modo_impressao">${opcoes(QUEM_IMPRIME, salvas.totem_modo_impressao || 'navegador')}</select>
+        <label>Impressão da senha
+          <select name="impressao_da_senha" data-modo-salvo="${escaparHtml(salvas.totem_modo_impressao || 'navegador')}">${opcoes(IMPRESSAO_DA_SENHA, escolhaDaImpressao(salvas))}</select>
         </label>
+        <label>Largura do papel <select name="totem_papel">${opcoes(LARGURAS_DO_PAPEL, salvas.totem_papel || '80')}</select></label>
+        <p class="dica">A largura vale para a impressão pelo navegador. No Windows, a mesma largura precisa estar no tamanho do papel do driver da impressora.</p>
         <label>Modo do totem <select name="totem_tema">${opcoes(MODOS_DA_TELA, salvas.totem_tema)}</select></label>
         ${camposDoQrDaSenha(salvas)}
       </fieldset>`;

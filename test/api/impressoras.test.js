@@ -129,3 +129,12 @@ test('só o administrador mexe nas impressoras', async () => {
   assert.equal((await pedir('GET', '/api/admin/impressoras', undefined, gerente)).status, 403);
   assert.equal((await pedir('DELETE', `/api/admin/impressoras/${segunda}`)).status, 200);
 });
+
+test('largura do papel do totem: 58 ou 80 mm, e o totem recebe a escolha', async () => {
+  assert.equal((await servidor.pedir('GET', '/api/config')).corpo.totem_papel, '80');
+  assert.equal((await pedir('PUT', '/api/admin/config', { totem_papel: '58' })).status, 200);
+  assert.equal((await servidor.pedir('GET', '/api/config')).corpo.totem_papel, '58');
+  const invalida = await pedir('PUT', '/api/admin/config', { totem_papel: '110' });
+  assert.equal(invalida.status, 400);
+  assert.match(invalida.corpo.erro, /papel/i);
+});

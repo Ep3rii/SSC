@@ -21,6 +21,7 @@ const CAMPOS_COM_OPCOES = [
   { chave: 'totem_tema', opcoes: ['claro', 'escuro'], nome: 'Modo do totem' },
   { chave: 'totem_qr', opcoes: ['0', '1'], nome: 'QR para acompanhar pelo celular' },
   { chave: 'totem_modo_impressao', opcoes: ['navegador', 'rede'], nome: 'Quem imprime a senha do totem' },
+  { chave: 'totem_papel', opcoes: ['58', '80'], nome: 'Largura do papel do totem' },
 ];
 const CAMPOS_DE_COR = [
   { chave: 'cor_principal', nome: 'Cor primária' }, { chave: 'cor_destaque', nome: 'Cor secundária' }, { chave: 'cor_terciaria', nome: 'Cor terciária' },

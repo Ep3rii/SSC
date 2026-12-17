@@ -1,6 +1,6 @@
 /** @import { Router as TipoRouter } from 'express' */
 /** @import { Componentes } from '../aplicacao/compor-componentes' */
-/** @import { Fila } from '../tipos' */
+/** @import { Configuracoes, Fila } from '../tipos' */
 const { Router } = require('express');
 const { corpoDaRequisicao, inteiroOuNulo } = require('../comum/campos-da-requisicao');
 const { ErroHttp } = require('../comum/erro-http');
@@ -15,6 +15,18 @@ const nomeDoAtendimento = ({ tipo_nome: nome, prioridade }) => nome || (priorida
 /** Evita senhas repetidas por toque duplo no totem. */
 const INTERVALO_DO_TOTEM_MS = 1500;
 
+/**
+ * Como o totem imprime a senha: ligada ou não, quem imprime e a largura do papel.
+ * @param {Configuracoes} salvas
+ * @returns {{ totem_impressao: boolean, totem_modo_impressao: string, totem_papel: string }}
+ */
+function impressaoNoTotem(salvas) {
+  return {
+    totem_impressao: salvas.totem_impressao === '1',
+    totem_modo_impressao: salvas.totem_modo_impressao === 'rede' ? 'rede' : 'navegador',
+    totem_papel: salvas.totem_papel === '58' ? '58' : '80',
+  };
+}
 
 /** @param {Componentes} componentes @returns {TipoRouter} */
 function criarRotaDeConfiguracaoPublica({ configuracoes, httpsDaClinica, ambiente, logoDaClinica, primeiroAcesso, tiposDeSenha }) {
@@ -28,8 +40,7 @@ function criarRotaDeConfiguracaoPublica({ configuracoes, httpsDaClinica, ambient
       tv_voz_nome: salvas.tv_voz_nome ?? '',
       tv_intervalo_avisos: Number(salvas.tv_intervalo_avisos) || 20,
       totem_mensagem: salvas.totem_mensagem,
-      totem_impressao: salvas.totem_impressao === '1',
-      totem_modo_impressao: salvas.totem_modo_impressao === 'rede' ? 'rede' : 'navegador',
+      ...impressaoNoTotem(salvas),
       tv_tema: salvas.tv_tema === 'escuro' ? 'escuro' : 'claro',
       totem_tema: salvas.totem_tema === 'escuro' ? 'escuro' : 'claro',
       agenda_inicio: salvas.agenda_inicio,
