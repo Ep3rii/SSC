@@ -234,6 +234,8 @@ export interface Configuracoes {
   tv_voz: string;
   /** '0.75' a '1.3' */
   tv_voz_velocidade: string;
+  /** segundos sem chamada antes de os avisos voltarem à TV (5 a 300) */
+  tv_intervalo_avisos: string;
   /** nome da voz do sistema; vazio = automática */
   tv_voz_nome: string;
   totem_mensagem: string;
@@ -298,22 +300,30 @@ export interface ConfiguracaoDaTv {
 /** Aviso das TVs (TVs › Avisos). tvs null = todas; inicio e fim AAAA-MM-DD, opcionais. */
 export interface AvisoDaTv {
   id: number;
-  tipo: 'texto' | 'imagem';
+  tipo: 'texto' | 'imagem' | 'video';
   titulo: string | null;
   mensagem: string | null;
   /** arquivo em midia-da-tv (hash.formato) */
   imagem: string | null;
-  /** segundos na tela, de 5 a 60 */
+  /** vídeo em midia-da-tv (hash.mp4 ou hash.webm), tocado sem som */
+  video: string | null;
+  /** segundos na tela: de 5 a 60; vídeo, o tempo dele, até 300 */
   duracao: number;
   inicio: string | null;
   fim: string | null;
   tvs: number[] | null;
+  /** dias da semana (0 = domingo); null = todos */
+  dias: number[] | null;
+  /** intervalos [início, fim] em HH:MM; null = o dia todo */
+  horarios: [string, string][] | null;
+  /** vezes por rodada, de 1 a 3 */
+  frequencia: number;
   ativo: number;
   ordem: number;
 }
 export type DadosDoAviso = Omit<AvisoDaTv, 'id' | 'ordem'>;
-/** O que a TV recebe de cada aviso. */
-export type AvisoNaTv = Pick<AvisoDaTv, 'id' | 'tipo' | 'titulo' | 'mensagem' | 'imagem' | 'duracao'>;
+/** O que a TV recebe de cada aviso: os dias já vêm filtrados; o horário a TV confere pelo relógio dela. */
+export type AvisoNaTv = Pick<AvisoDaTv, 'id' | 'tipo' | 'titulo' | 'mensagem' | 'imagem' | 'video' | 'duracao' | 'horarios' | 'frequencia'>;
 
 /** O que a página do celular (/fila) mostra de uma senha: nunca o nome do paciente. */
 export interface SituacaoParaOCelular {

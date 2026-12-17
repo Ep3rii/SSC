@@ -1,9 +1,10 @@
 /** @import { RequestHandler } from 'express' */
 
-// 'unsafe-inline' só em estilos, para atributos style (larguras de barras); nenhum script embutido é permitido
+// 'unsafe-inline' só em estilos, para atributos style (larguras de barras); nenhum script embutido é permitido.
+// media-src blob: o painel abre o vídeo escolhido, ainda no computador, para ler a duração antes de enviar.
 const POLITICA_DE_CONTEUDO = [
   "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data:", "font-src 'self'", "connect-src 'self'",
-  "media-src 'self'", "worker-src 'self'", "manifest-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
+  "media-src 'self' blob:", "worker-src 'self'", "manifest-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
 ].join('; ');
 
 const CABECALHOS_FIXOS = {

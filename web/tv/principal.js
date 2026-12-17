@@ -95,7 +95,7 @@ async function carregarConfiguracao() {
   try {
     /**
      * @type {{ nome_clinica: string, tv_voz: boolean, tv_voz_velocidade?: number, tv_voz_nome?: string, tv_tema: string,
-     *   logo_da_clinica: string | null, nomes?: Record<string, string> }}
+     *   tv_intervalo_avisos?: number, logo_da_clinica: string | null, nomes?: Record<string, string> }}
      */
     const publica = await chamarApi('/config');
     // na primeira carga as cores já vieram com a página; depois, só recarrega quando a configuração muda
@@ -105,6 +105,7 @@ async function carregarConfiguracao() {
     configuracao.vozLigada = publica.tv_voz;
     configuracao.vozVelocidade = Number(publica.tv_voz_velocidade) || 0.9;
     configuracao.vozNome = publica.tv_voz_nome ?? '';
+    avisos.definirIntervalo(Number(publica.tv_intervalo_avisos));
     elemento('#nome-clinica').textContent = publica.nomes?.tv ?? publica.nome_clinica;
     encaixarTexto(elemento('#nome-clinica'));
     mostrarRodape();

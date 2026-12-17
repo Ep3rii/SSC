@@ -37,7 +37,7 @@
 ### Atendimento
 
 - **Tipos de senha** cadastrados pela clínica (Normal, Preferencial, Exames…), cada um com o seu prefixo de 1 ou 2 letras (E001, EX001) e a sua ordem no totem; preferenciais são chamados primeiro.
-- **TV com voz** em português, campainha e nome do paciente abreviado ("Maria S."), como pede a LGPD. Entre as chamadas, a TV mostra os **avisos e as campanhas** da clínica.
+- **TV com voz** em português, campainha e nome do paciente abreviado ("Maria S."), como pede a LGPD. Entre as chamadas, a TV mostra os **avisos e as campanhas** da clínica: textos, imagens e **vídeos** (MP4 ou WebM, sem som), com **programação** por dias da semana, horários, TVs e frequência na rodada, numa lista de reprodução que se reordena arrastando.
 - **Várias TVs:** cada uma mostra e anuncia só as chamadas dos seus guichês e consultórios (uma no térreo e outra no 2º andar, por exemplo).
 - **Acompanhar pelo celular (opcional):** a senha impressa traz um QR code, e o paciente vê quantas pessoas estão na frente, sem nome de paciente na tela.
 

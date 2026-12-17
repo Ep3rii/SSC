@@ -25,6 +25,8 @@ const CONFIGURACOES_PADRAO = {
   tv_nome_formato: 'abreviado',
   tv_voz: '1',
   tv_voz_velocidade: '0.9',
+  // segundos sem chamada antes de os avisos voltarem à TV
+  tv_intervalo_avisos: '20',
   // nome da voz do sistema (ex.: "Microsoft Maria"); vazio ou ausente na TV = a automática
   tv_voz_nome: '',
   totem_mensagem: 'Toque na opção desejada para retirar sua senha',

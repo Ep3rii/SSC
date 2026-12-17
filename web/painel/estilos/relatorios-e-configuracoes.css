@@ -141,19 +141,48 @@
 /* TVs › Avisos: a lista com a miniatura de como cada aviso fica na TV */
 .secao-dos-avisos { display: flex; flex-direction: column; gap: .8rem; margin-top: 1.6rem; }
 .secao-dos-avisos h2 { font-size: 1.05rem; }
-.lista-de-avisos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .8rem; margin: 0; padding: 0; list-style: none; }
-.cartao-aviso { display: flex; flex-direction: column; gap: .6rem; min-width: 0; padding: .8rem; border: 1px solid var(--borda); border-radius: var(--raio-pequeno); background: var(--superficie); }
+/* lista de reprodução: um aviso por linha, na ordem da rodada, com alça para arrastar */
+.barra-dos-avisos { display: flex; flex-wrap: wrap; gap: .6rem 1.2rem; align-items: end; }
+.barra-dos-avisos label { min-width: 12rem; }
+/* miniatura pequena: o texto do aviso em poucas linhas, sem cortar no meio */
+.item-da-reproducao .previa-texto { padding: .3rem; gap: .1rem; }
+.item-da-reproducao .previa-texto strong, .item-da-reproducao .previa-texto span { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.item-da-reproducao .previa-texto strong { -webkit-line-clamp: 2; font-size: .72rem; }
+.item-da-reproducao .previa-texto span { -webkit-line-clamp: 2; font-size: .6rem; }
+.lista-de-reproducao { display: flex; flex-direction: column; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.item-da-reproducao {
+  display: grid; grid-template-columns: auto 9rem minmax(0, 1fr) auto; gap: .8rem; align-items: center; padding: .6rem .8rem;
+  border: 1px solid var(--borda); border-radius: var(--raio-pequeno); background: var(--superficie);
+}
+.item-da-reproducao.arrastando { opacity: .5; outline: 2px dashed var(--verde-texto); }
+.alca-de-arrastar { cursor: grab; color: var(--cinza); font-size: 1.2rem; line-height: 1; user-select: none; }
+.botao-da-previa { padding: 0; border: 0; background: none; cursor: pointer; border-radius: .5rem; }
+.item-da-reproducao .acoes { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: flex-end; }
+@media (max-width: 760px) {
+  .item-da-reproducao { grid-template-columns: auto 6rem minmax(0, 1fr); }
+  .item-da-reproducao .acoes { grid-column: 1 / -1; justify-content: flex-start; }
+}
 .previa-do-aviso {
   display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 9; overflow: hidden;
   border: 1px solid var(--borda); border-radius: .5rem; background: var(--fundo);
 }
-.previa-do-aviso img { width: 100%; height: 100%; object-fit: contain; }
+.previa-do-aviso img, .previa-do-aviso video { width: 100%; height: 100%; object-fit: contain; }
+/* prévia grande: como na TV, em 16:9 */
+.previa-na-tv { display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 9; overflow: hidden; border-radius: .6rem; background: #000; }
+.previa-na-tv img, .previa-na-tv video { width: 100%; height: 100%; object-fit: contain; }
+.previa-na-tv .previa-texto { width: 100%; height: 100%; justify-content: center; background: var(--superficie); }
+.previa-na-tv .previa-texto strong { font-size: clamp(1.2rem, 4vw, 2.2rem); }
+.previa-na-tv .previa-texto span { font-size: clamp(.9rem, 2.4vw, 1.3rem); }
+/* janela do aviso: dias da semana e horários */
+.escolha-de-dias { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
+.lista-de-horarios { display: flex; flex-direction: column; gap: .4rem; }
+.linha-do-horario { display: flex; flex-wrap: wrap; gap: .6rem; }
+.horarios-do-aviso:has([value="dia_todo"]:checked) .lista-de-horarios { display: none; }
 .previa-texto { display: flex; flex-direction: column; gap: .3rem; padding: .6rem; text-align: center; overflow-wrap: anywhere; }
 .previa-texto strong { color: var(--texto-forte); font-size: .95rem; line-height: 1.2; }
 .previa-texto span { color: var(--cinza); font-size: .75rem; line-height: 1.3; }
 .dados-do-aviso { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
 .dados-do-aviso strong { overflow-wrap: anywhere; }
-.cartao-aviso .acoes { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: auto; }
 .imagem-do-aviso { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; }
 .imagem-do-aviso .previa-do-aviso { width: min(100%, 22rem); }
 .periodo-do-aviso { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .6rem; }
@@ -320,3 +349,6 @@ label:has([name="totem_qr"]:not(:checked)) + .campos-do-qr { display: none; }
 @keyframes girar { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .cortina-de-atualizacao .girando { animation-duration: 3s; } }
 .comando-de-atualizacao { display: block; padding: .6rem .8rem; word-break: break-all; }
+
+/* selo "No ar hoje" da lista de reprodução dos avisos */
+.selo.no-ar { background: var(--verde-claro); color: var(--verde-texto-claro); }

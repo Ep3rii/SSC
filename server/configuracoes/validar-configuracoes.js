@@ -27,6 +27,8 @@ const CAMPOS_DE_COR = [
 /** Só o envio do logo, os perfis de aparência e o "Agora não" do aviso de versão mudam estas chaves. */
 const CHAVES_INTERNAS = [
   'logo_versao', 'logo_formato', 'logos_das_telas', 'atualizacao_dispensada', 'perfil_ativo',
+  // o gerente muda na tela dos avisos (TVs), que confere o valor
+  'tv_intervalo_avisos',
   // a cópia do backup tem rota própria, que confere a pasta antes de gravar
   'backup_destino', 'backup_destino_em', 'backup_copia_em', 'backup_copia_erro',
 ];

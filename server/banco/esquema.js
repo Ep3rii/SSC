@@ -111,17 +111,23 @@ CREATE TABLE IF NOT EXISTS tvs (
 
 -- avisos que as TVs mostram nos intervalos entre as chamadas (texto ou imagem); tvs = JSON com os ids, ou NULL para todas
 CREATE TABLE IF NOT EXISTS avisos_da_tv (
-  id        INTEGER PRIMARY KEY,
-  tipo      TEXT NOT NULL CHECK (tipo IN ('texto','imagem')),
-  titulo    TEXT,
-  mensagem  TEXT,
-  imagem    TEXT,
-  duracao   INTEGER NOT NULL DEFAULT 10,
-  inicio    TEXT,
-  fim       TEXT,
-  tvs       TEXT,
-  ativo     INTEGER NOT NULL DEFAULT 1,
-  ordem     INTEGER NOT NULL DEFAULT 0
+  id         INTEGER PRIMARY KEY,
+  tipo       TEXT NOT NULL CHECK (tipo IN ('texto','imagem','video')),
+  titulo     TEXT,
+  mensagem   TEXT,
+  imagem     TEXT,
+  video      TEXT,
+  duracao    INTEGER NOT NULL DEFAULT 10,
+  inicio     TEXT,
+  fim        TEXT,
+  tvs        TEXT,
+  -- programação (v2.28): dias da semana [0..6] e horários [["08:00","12:00"]] em JSON; NULL = todos / o dia todo
+  dias       TEXT,
+  horarios   TEXT,
+  -- quantas vezes o aviso aparece em cada rodada (1 a 3)
+  frequencia INTEGER NOT NULL DEFAULT 1,
+  ativo      INTEGER NOT NULL DEFAULT 1,
+  ordem      INTEGER NOT NULL DEFAULT 0
 );
 
 -- feriados e recessos: a agenda não oferece horários e o servidor recusa consultas; todo_ano repete o dia e o mês

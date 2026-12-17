@@ -8,7 +8,8 @@
  * @typedef {{ nome?: string, som?: SomDaTv, mostrar_avisos?: boolean, locais: number[] | null }} ConfiguracaoDaTv
  * @typedef {{ recepcao?: ChamadaNaTv[], consultorio?: ChamadaNaTv[], tela?: ConfiguracaoDaTv | null, tela_desconhecida?: boolean }} ChamadasDasFilas
  * @typedef {'manual' | 'auto' | 'off'} ModoDoSom
- * @typedef {{ id: number, tipo: 'texto' | 'imagem', titulo: string | null, mensagem: string | null, imagem: string | null, duracao: number }} AvisoNaTv
+ * @typedef {{ id: number, tipo: 'texto' | 'imagem' | 'video', titulo: string | null, mensagem: string | null, imagem: string | null,
+ *   video?: string | null, duracao: number, horarios?: [string, string][] | null, frequencia?: number }} AvisoNaTv
  */
 
 /** O mesmo formato que o servidor aceita no endereço de uma TV cadastrada. */

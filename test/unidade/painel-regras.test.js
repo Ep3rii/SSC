@@ -139,3 +139,21 @@ test('relatórios: o filtro de profissional não vale com a recepção, um guich
   assert.match(motivoSemProfissional({ ...filtros, local_id: '1' }, locais) ?? '', /guichê/);
   assert.match(motivoSemProfissional({ ...filtros, tipo_id: '3' }, locais) ?? '', /tipo de senha/);
 });
+
+test('TVs › programação dos avisos: resumo, avisos de cada TV e tempo da rodada de hoje', async () => {
+  const { resumoDaProgramacao, avisosDaTv, rodadaDeHoje, duracaoPorExtenso, textoDosDias } = await importarDoPainel('telas/tvs/regras-da-programacao.js');
+  assert.equal(resumoDaProgramacao({ dias: null, horarios: null, frequencia: 1 }), 'Todos os dias, o dia todo');
+  assert.equal(resumoDaProgramacao({ dias: [1, 2, 3, 4, 5], horarios: [['07:00', '12:00'], ['13:30', '17:00']], frequencia: 2 }),
+    'Seg a sex, 7h–12h e 13h30–17h · 2× por rodada');
+  assert.equal(textoDosDias([1, 3, 5]), 'Seg, Qua e Sex');
+  const base = { ativo: 1, inicio: null, fim: null, dias: null, horarios: null, frequencia: 1, duracao: 10 };
+  const avisos = [
+    { ...base, id: 1, tvs: null }, { ...base, id: 2, tvs: [7], frequencia: 3, duracao: 20 }, { ...base, id: 3, tvs: [8] },
+    { ...base, id: 4, tvs: null, ativo: 0 }, { ...base, id: 5, tvs: null, dias: [0] }, { ...base, id: 6, tvs: null, fim: '2026-12-01' },
+  ];
+  assert.deepEqual(avisosDaTv(avisos, 7).map(({ id }) => id), [1, 2, 4, 5, 6]);
+  // quinta-feira, 17/12/2026: na TV 7, o 1 (10 s) e o 2 (20 s, 3×) estão no ar
+  assert.deepEqual(rodadaDeHoje(avisosDaTv(avisos, 7), '2026-12-17', 4), { quantos: 2, segundos: 70 });
+  assert.equal(duracaoPorExtenso(70), '1 min 10 s');
+  assert.equal(duracaoPorExtenso(45), '45 s');
+});

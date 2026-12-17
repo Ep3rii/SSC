@@ -49,4 +49,4 @@ function intervalosDoDia(horario, data) {
 /** @param {string} data @returns {string} ex.: "às segundas-feiras" */
 const diaNoPlural = (data) => DIAS_NO_PLURAL[diaDaSemanaDoIso(data)];
 
-module.exports = { diaNoPlural, intervalosDoDia, validarHorario };
+module.exports = { diaNoPlural, intervalosDoDia, validarHorario, validarIntervalo };

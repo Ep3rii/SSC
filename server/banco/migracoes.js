@@ -1,4 +1,5 @@
 /** @import { BancoDeDados } from './banco-de-dados' */
+const { permitirVideoNosAvisos } = require('./migracao-dos-avisos');
 
 /** @param {BancoDeDados} banco @param {string} tabela @param {string} coluna @returns {boolean} */
 function temColuna(banco, tabela, coluna) {
@@ -45,6 +46,8 @@ function migrarBancoAntigo(banco) {
   criarColunaSeFaltar(banco, 'profissionais', 'horario', 'TEXT');
   // arquivado: inativo com histórico, fora das listas e dos filtros (v2.25)
   for (const tabela of ['profissionais', 'locais', 'tipos_de_senha', 'usuarios']) criarColunaSeFaltar(banco, tabela, 'arquivado', 'INTEGER NOT NULL DEFAULT 0');
+  // vídeo e programação nos avisos da TV (v2.28)
+  permitirVideoNosAvisos(banco);
   // só depois das colunas: os índices podem depender das que acabaram de ser criadas
   banco.executarScript(`
     CREATE INDEX IF NOT EXISTS idx_agendamentos_prof ON agendamentos (profissional_id, data);

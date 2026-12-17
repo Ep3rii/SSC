@@ -254,14 +254,23 @@ export interface TvCadastrada {
 /** TVs › Avisos (GET /api/avisos-da-tv). Mesmo formato de AvisoDaTv em server/tipos.d.ts. */
 export interface AvisoDaTv {
   id: number;
-  tipo: 'texto' | 'imagem';
+  tipo: 'texto' | 'imagem' | 'video';
   titulo: string | null;
   mensagem: string | null;
   imagem: string | null;
+  /** vídeo em midia-da-tv, tocado sem som */
+  video: string | null;
+  /** segundos na tela; vídeo, o tempo dele */
   duracao: number;
   inicio: string | null;
   fim: string | null;
   tvs: number[] | null;
+  /** dias da semana (0 = domingo); null = todos */
+  dias: number[] | null;
+  /** [início, fim] em HH:MM; null = o dia todo */
+  horarios: [string, string][] | null;
+  /** vezes por rodada (1 a 3) */
+  frequencia: number;
   ativo: number;
   ordem: number;
 }

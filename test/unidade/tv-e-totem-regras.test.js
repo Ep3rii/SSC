@@ -57,6 +57,20 @@ test('avisos na TV: só depois de 20 s sem chamada, e cada um pela sua duração
   assert.equal(avisoDoMomento(duracoes, 15_000 * 7 + 11_000), 1);
 });
 
+test('programação na TV: intervalo escolhido, horários pelo relógio da TV e frequência espalhada na rodada', async () => {
+  const { podeMostrarAvisos, noHorario, montarRodada } = await import('../../web/tv/regras-dos-avisos.js');
+  assert.equal(podeMostrarAvisos({ agora: 100_000, ultimaChamadaEm: 80_000, quantos: 2, intervaloMs: 45_000 }), false, 'intervalo de 45 s');
+  assert.equal(podeMostrarAvisos({ agora: 130_000, ultimaChamadaEm: 80_000, quantos: 2, intervaloMs: 45_000 }), true);
+  assert.equal(noHorario(null, '03:00'), true, 'sem horário: o dia todo');
+  const manhaETarde = /** @type {[string, string][]} */ ([['07:00', '12:00'], ['13:00', '17:00']]);
+  assert.equal(noHorario(manhaETarde, '07:00'), true);
+  assert.equal(noHorario(manhaETarde, '12:00'), false, 'o fim não entra');
+  assert.equal(noHorario(manhaETarde, '12:30'), false);
+  assert.equal(noHorario(manhaETarde, '16:59'), true);
+  const rodada = montarRodada([{ id: 1, frequencia: 1 }, { id: 2, frequencia: 3 }, { id: 3, frequencia: 2 }]);
+  assert.deepEqual(rodada.map(({ id }) => id), [1, 2, 3, 2, 3, 2], 'as repetições vêm depois de cada passada, não grudadas');
+});
+
 test('voz da TV: a escolhida pelo nome, se a TV tiver; senão a automática (Google ou Microsoft em pt-BR)', async () => {
   const { escolherVozDaTv } = await import('../../web/tv/regras-da-voz.js');
   const vozes = [

@@ -15,6 +15,14 @@ const enviarImagem = (conteudo, tipo = 'image/png') => fetch(`${servidor.base}/a
 const hoje = () => new Date().toLocaleDateString('sv-SE');
 /** @param {number} dias @returns {string} AAAA-MM-DD */
 const daquiA = (dias) => new Date(Date.now() + dias * 86_400_000).toLocaleDateString('sv-SE');
+/** Menor começo de MP4 que o servidor reconhece: o tamanho da caixa e "ftyp". */
+const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypmp42'), Buffer.alloc(64)]);
+/** @param {Buffer | string} conteudo */
+const enviarVideo = (conteudo) => fetch(`${servidor.base}/api/avisos-da-tv/video`, {
+  method: 'POST', headers: { 'Content-Type': 'video/mp4', Authorization: `Bearer ${token}` }, body: conteudo,
+});
+/** @param {number} dias @returns {number} dia da semana (0 = domingo) daqui a `dias` */
+const diaDaSemana = (dias) => new Date(Date.now() + dias * 86_400_000).getDay();
 const avisosDaTv = async (tela = '') => (await servidor.pedir('GET', `/api/tv/avisos${tela ? `?tela=${tela}` : ''}`)).corpo;
 let tvDoSegundoAndar = 0;
 
@@ -31,7 +39,10 @@ test('aviso de texto: cadastrado, ativo e no período, aparece em todas as TVs',
   assert.equal(criado.status, 200, JSON.stringify(criado.corpo));
   assert.equal(criado.corpo.ativo, 1);
   const [aviso] = await avisosDaTv();
-  assert.deepEqual(aviso, { id: criado.corpo.id, tipo: 'texto', titulo: 'Campanha de vacinação', mensagem: 'De 1º a 30 de abril.', imagem: null, duracao: 12 });
+  assert.deepEqual(aviso, {
+    id: criado.corpo.id, tipo: 'texto', titulo: 'Campanha de vacinação', mensagem: 'De 1º a 30 de abril.', imagem: null, video: null, duracao: 12,
+    horarios: null, frequencia: 1,
+  });
   assert.equal((await avisosDaTv('2-andar')).length, 1);
 });
 
@@ -95,4 +106,54 @@ test('só gerente e administrador mexem nos avisos; cada mudança fica na audito
   for (const acao of ['aviso_criado', 'aviso_alterado', 'aviso_excluido']) {
     assert.ok((await pedir('GET', `/api/admin/auditoria?acao=${acao}`)).corpo.itens.length > 0, acao);
   }
+});
+
+test('aviso de vídeo: MP4 conferido pelo conteúdo, servido com Range (a TV avança no vídeo) e até 5 minutos na tela', async () => {
+  assert.equal((await enviarVideo(Buffer.from('não é vídeo'))).status, 400);
+  const envio = await enviarVideo(MP4);
+  assert.equal(envio.status, 200);
+  const { video } = await envio.json();
+  assert.match(video, /^[0-9a-f]{12}\.mp4$/);
+  const trecho = await fetch(`${servidor.base}/midia-da-tv/${video}`, { headers: { Range: 'bytes=0-9' } });
+  assert.equal(trecho.status, 206);
+  assert.equal(trecho.headers.get('content-type'), 'video/mp4');
+  const criado = await pedir('POST', '/api/avisos-da-tv', { tipo: 'video', titulo: 'Vídeo da campanha', video, duracao: 95 });
+  assert.equal(criado.status, 200, JSON.stringify(criado.corpo));
+  assert.equal((await avisosDaTv()).find(({ id }) => id === criado.corpo.id)?.video, video);
+  assert.equal((await pedir('POST', '/api/avisos-da-tv', { tipo: 'video', titulo: 'Longo', video, duracao: 400 })).status, 400);
+  assert.equal((await pedir('POST', '/api/avisos-da-tv', { tipo: 'imagem', titulo: 'Vídeo como imagem', imagem: video })).status, 400);
+});
+
+test('programação: dias da semana filtram no servidor; horários e frequência vão para a TV', async () => {
+  const amanha = (await pedir('POST', '/api/avisos-da-tv', { tipo: 'texto', titulo: 'Só amanhã', dias: [diaDaSemana(1)] })).corpo;
+  const agora = (await pedir('POST', '/api/avisos-da-tv', {
+    tipo: 'texto', titulo: 'Manhãs de hoje', dias: [diaDaSemana(0)], horarios: [['13:00', '17:00'], ['07:00', '12:00']], frequencia: 2,
+  })).corpo;
+  assert.deepEqual(agora.dias, [diaDaSemana(0)]);
+  const naTv = await avisosDaTv();
+  assert.ok(!naTv.some(({ id }) => id === amanha.id), 'o dia da semana de amanhã não é hoje');
+  const manha = naTv.find(({ id }) => id === agora.id);
+  assert.deepEqual([manha?.horarios, manha?.frequencia], [[['07:00', '12:00'], ['13:00', '17:00']], 2]);
+  for (const ruim of [{ dias: [] }, { dias: [7] }, { horarios: [['12:00', '08:00']] }, { horarios: [['08:00', '12:00'], ['11:00', '13:00']] }, { frequencia: 4 }]) {
+    assert.equal((await pedir('POST', '/api/avisos-da-tv', { tipo: 'texto', titulo: 'X', ...ruim })).status, 400, JSON.stringify(ruim));
+  }
+});
+
+test('lista de reprodução: a ordem de uma parte da lista (a de uma TV) muda sem mexer nos outros avisos', async () => {
+  const antes = (await pedir('GET', '/api/avisos-da-tv')).corpo.map(({ id }) => id);
+  const [primeiro, , terceiro] = antes;
+  const resposta = await pedir('POST', '/api/avisos-da-tv/ordem', { ids: [terceiro, primeiro] });
+  assert.equal(resposta.status, 200);
+  const depois = resposta.corpo.map(({ id }) => id);
+  assert.deepEqual(depois, [terceiro, antes[1], primeiro, ...antes.slice(3)]);
+  assert.equal((await pedir('POST', '/api/avisos-da-tv/ordem', { ids: [99999] })).status, 400);
+});
+
+test('intervalo depois da chamada: gerente escolhe, a TV recebe em /api/config; fora de 5 a 300 s é recusado', async () => {
+  assert.equal((await servidor.pedir('GET', '/api/config')).corpo.tv_intervalo_avisos, 20, 'o padrão continua 20 s');
+  assert.equal((await pedir('PUT', '/api/avisos-da-tv/intervalo', { segundos: 45 })).status, 200);
+  assert.equal((await servidor.pedir('GET', '/api/config')).corpo.tv_intervalo_avisos, 45);
+  assert.equal((await pedir('PUT', '/api/avisos-da-tv/intervalo', { segundos: 2 })).status, 400);
+  await pedir('PUT', '/api/admin/config', { tv_intervalo_avisos: '99' });
+  assert.equal((await servidor.pedir('GET', '/api/config')).corpo.tv_intervalo_avisos, 45, 'só muda pela tela dos avisos, que confere o valor');
 });
