@@ -141,6 +141,8 @@ html, body { height: 100%; overflow: hidden; user-select: none; -webkit-user-sel
 .papel-58 .impressao .i-tipo { font-size: 9.5pt; }
 .papel-58 .impressao .i-frente, .papel-58 .impressao .i-rodape, .papel-58 .impressao .i-data, .papel-58 .impressao .i-qr-texto { font-size: 8pt; }
 .papel-58 .impressao .i-qr { width: 24mm; }
+/* "Acompanhe a chamada na TV." numa linha só nos 48 mm úteis */
+.papel-58 .impressao .i-rodape { font-size: 7.5pt; white-space: nowrap; }
 @media print {
   @page { margin: 0; }
   html, body { height: auto; overflow: visible; background: #fff; }

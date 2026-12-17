@@ -127,7 +127,7 @@ export function secoesDaClinicaTvETotem(salvas) {
           <select name="impressao_da_senha" data-modo-salvo="${escaparHtml(salvas.totem_modo_impressao || 'navegador')}">${opcoes(IMPRESSAO_DA_SENHA, escolhaDaImpressao(salvas))}</select>
         </label>
         <label>Largura do papel <select name="totem_papel">${opcoes(LARGURAS_DO_PAPEL, salvas.totem_papel || '80')}</select></label>
-        <p class="dica">A largura vale para a impressão pelo navegador. No Windows, a mesma largura precisa estar no tamanho do papel do driver da impressora.</p>
+        <p class="dica">A largura vale para a impressão pelo navegador. No modo quiosque, o navegador usa o papel padrão do driver: em Preferências de impressão da impressora, deixe o papel com essa largura, em pé (retrato).</p>
         <label>Modo do totem <select name="totem_tema">${opcoes(MODOS_DA_TELA, salvas.totem_tema)}</select></label>
         ${camposDoQrDaSenha(salvas)}
       </fieldset>`;
