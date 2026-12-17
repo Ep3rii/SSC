@@ -7,6 +7,7 @@ export const ROTULO_DA_ACAO = {
   tv_criada: 'Cadastrou TV', tv_alterada: 'Alterou TV',
   aviso_criado: 'Criou aviso da TV', aviso_alterado: 'Alterou aviso da TV', aviso_excluido: 'Excluiu aviso da TV',
   impressora_criada: 'Cadastrou impressora', impressora_alterada: 'Alterou impressora', impressora_excluida: 'Excluiu impressora',
+  programa_de_impressao_aprovado: 'Aprovou computador do totem', programa_de_impressao_excluido: 'Excluiu computador do totem',
   profissional_criado: 'Criou profissional', profissional_alterado: 'Alterou profissional',
   tipo_de_senha_criado: 'Criou tipo de senha', tipo_de_senha_alterado: 'Alterou tipo de senha',
   logo_alterado: 'Alterou o logo da clínica', personalizacao_da_instalacao: 'Aparência escolhida na instalação',

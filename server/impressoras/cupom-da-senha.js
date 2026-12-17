@@ -80,4 +80,4 @@ function cupomDaSenha({ clinica, codigo, tipo, aFrente, linkDoCelular, quando, l
   ]);
 }
 
-module.exports = { cupomDaSenha, textoNaImpressora };
+module.exports = { cupomDaSenha, dataEHora, pessoasAFrente, textoNaImpressora };

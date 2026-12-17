@@ -29,6 +29,8 @@ const { InstaladorDeAtualizacao } = require('../atualizacoes/instalador-de-atual
 const { ImpressaoDaSenha } = require('../impressoras/impressao-da-senha');
 const { ImpressoraDeRede } = require('../impressoras/impressora-de-rede');
 const { RepositorioDeImpressoras } = require('../impressoras/repositorio-de-impressoras');
+const { FilaDosProgramas } = require('../impressoras/fila-dos-programas');
+const { RepositorioDeProgramas } = require('../impressoras/repositorio-de-programas');
 const { criarInicioDoInstaladorNoWindows, criarInicioSimulado } = require('../atualizacoes/iniciar-instalador-no-windows');
 const { BackupDiario } = require('../manutencao/backup-diario');
 const { ListaDeBackups } = require('../manutencao/lista-de-backups');
@@ -105,8 +107,12 @@ function componentesDaAgenda(banco, agendamentos, profissionais) {
 function componentesDasImpressoras(banco, configuracoes, relogio, logger) {
   const impressoras = new RepositorioDeImpressoras({ banco });
   const impressoraDeRede = new ImpressoraDeRede();
-  const impressaoDaSenha = new ImpressaoDaSenha({ impressoras, impressora: impressoraDeRede, configuracoes, relogio, logger });
-  return { impressoras, impressoraDeRede, impressaoDaSenha };
+  const programasDeImpressao = new RepositorioDeProgramas({ banco, relogio });
+  const filaDosProgramas = new FilaDosProgramas();
+  const impressaoDaSenha = new ImpressaoDaSenha({
+    impressoras, impressora: impressoraDeRede, programas: programasDeImpressao, fila: filaDosProgramas, configuracoes, relogio, logger,
+  });
+  return { impressoras, impressoraDeRede, programasDeImpressao, filaDosProgramas, impressaoDaSenha };
 }
 
 /**

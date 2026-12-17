@@ -2,7 +2,10 @@
 /** @import { DadosDaImpressora, ImpressoraDoTotem } from '../tipos' */
 const { ErroHttp } = require('../comum/erro-http');
 
-/** As térmicas de rede do totem. Sempre há uma padrão quando há alguma: a primeira cadastrada, ou a escolhida. */
+/**
+ * As impressoras do totem: térmicas de rede e impressoras dos computadores do totem. Sempre há uma padrão quando há
+ * alguma: a primeira cadastrada, ou a escolhida.
+ */
 class RepositorioDeImpressoras {
   /** @param {{ banco: BancoDeDados }} dependencias */
   constructor({ banco }) {
@@ -33,17 +36,19 @@ class RepositorioDeImpressoras {
   }
 
   /** @param {DadosDaImpressora} dados @returns {ImpressoraDoTotem} */
-  criar({ nome, endereco, porta, largura, padrao }) {
+  criar({ nome, endereco, porta, largura, padrao, programa_id: programaId, impressora_local: impressoraLocal }) {
     const primeira = this.banco.contar('SELECT COUNT(*) AS total FROM impressoras') === 0;
-    const { idInserido } = this.banco.executar('INSERT INTO impressoras (nome, endereco, porta, largura) VALUES (?, ?, ?, ?)', nome, endereco, porta, largura);
+    const { idInserido } = this.banco.executar('INSERT INTO impressoras (nome, endereco, porta, largura, programa_id, impressora_local) VALUES (?, ?, ?, ?, ?, ?)',
+      nome, endereco, porta, largura, programaId, impressoraLocal);
     if (padrao || primeira) this.tornarPadrao(idInserido);
     return this.exigirPorId(idInserido);
   }
 
   /** @param {number | null} id @param {DadosDaImpressora} dados @returns {ImpressoraDoTotem} */
-  alterar(id, { nome, endereco, porta, largura, padrao }) {
+  alterar(id, { nome, endereco, porta, largura, padrao, programa_id: programaId, impressora_local: impressoraLocal }) {
     const existente = this.exigirPorId(id);
-    this.banco.executar('UPDATE impressoras SET nome = ?, endereco = ?, porta = ?, largura = ? WHERE id = ?', nome, endereco, porta, largura, existente.id);
+    this.banco.executar('UPDATE impressoras SET nome = ?, endereco = ?, porta = ?, largura = ?, programa_id = ?, impressora_local = ? WHERE id = ?',
+      nome, endereco, porta, largura, programaId, impressoraLocal, existente.id);
     if (padrao) this.tornarPadrao(existente.id);
     return this.exigirPorId(existente.id);
   }

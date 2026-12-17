@@ -2,7 +2,7 @@ const js = require('@eslint/js');
 const globals = require('globals');
 
 // Limites da política de Clean Code (CLAUDE.md).
-const PASTAS_REORGANIZADAS = ['server/**', 'test/**', 'web/painel/**', 'web/tv/**', 'web/totem/**', 'web/shared/*.js', 'web/certificado/*.js', 'web/sw.js', 'scripts/**', 'eslint.config.js'];
+const PASTAS_REORGANIZADAS = ['server/**', 'test/**', 'web/painel/**', 'web/tv/**', 'web/totem/**', 'web/shared/*.js', 'web/certificado/*.js', 'web/sw.js', 'scripts/**', 'programa-de-impressao/**', 'eslint.config.js'];
 const REGRAS_DA_POLITICA = {
   'max-lines': ['error', 300],
   'max-lines-per-function': ['error', { max: 50, skipComments: true }],
@@ -44,7 +44,7 @@ module.exports = [
     rules: REGRAS_DA_POLITICA,
   },
   {
-    files: ['server/**/*.js', 'test/**/*.js', 'eslint.config.js'],
+    files: ['server/**/*.js', 'test/**/*.js', 'programa-de-impressao/**/*.js', 'eslint.config.js'],
     languageOptions: { ecmaVersion: 2024, sourceType: 'commonjs', globals: globals.node },
     rules: REGRAS_DA_POLITICA,
   },

@@ -1,0 +1,68 @@
+// Configurações › Impressoras do totem: os computadores do totem com o programa "SSC Impressão do Totem". Cada um
+// aparece sozinho depois de instalado e só recebe senhas depois de aprovado aqui.
+/** @import { ProgramaDeImpressao } from '../../tipos-do-painel' */
+import { chamarApi } from '../../../shared/cliente-da-api.js';
+import { mostrarAviso } from '../../../shared/avisos-na-tela.js';
+import { escaparHtml } from '../../../shared/escapar-html.js';
+import { comPlural } from '../../../shared/plural.js';
+import { abrirJanela } from '../../nucleo/janela-modal.js';
+import { abrirImpressoraDoComputador } from './janela-da-impressora-do-computador.js';
+
+/** @param {ProgramaDeImpressao} programa @returns {string} */
+function seloDoComputador(programa) {
+  if (!programa.aprovado) return '<span class="selo ausente">Aguardando aprovação</span>';
+  return programa.conectado ? '<span class="selo no-ar">Conectado</span>' : '<span class="selo cancelado">Desconectado</span>';
+}
+
+/** @param {ProgramaDeImpressao} programa @returns {string} */
+const itemDoComputador = (programa) => `
+        <li><span><strong>${escaparHtml(programa.computador)}</strong> ${seloDoComputador(programa)}
+          <span class="dica">${programa.sistema === 'linux' ? 'Linux' : 'Windows'} · ${comPlural(programa.impressoras.length, 'impressora', 'impressoras')}${programa.versao ? ` · programa ${escaparHtml(programa.versao)}` : ''}</span></span>
+          <span class="acoes">
+            ${programa.aprovado
+              ? `<button type="button" class="btn pequeno secundario" data-computador="adicionar" data-id="${programa.id}">Adicionar impressora</button>`
+              : `<button type="button" class="btn pequeno" data-computador="aprovar" data-id="${programa.id}">Aprovar</button>`}
+            <button type="button" class="btn pequeno secundario" data-computador="excluir" data-id="${programa.id}">Excluir</button>
+          </span></li>`;
+
+/** @param {ProgramaDeImpressao[]} programas @returns {string} */
+export function listaDosComputadores(programas) {
+  if (!programas.length) {
+    return `<p class="dica">Nenhum computador ainda. Instale o programa "SSC Impressão do Totem" no computador do totem: ele acha este servidor
+      sozinho e aparece aqui em alguns segundos.</p>`;
+  }
+  return `<ul class="computadores-do-totem">${programas.map(itemDoComputador).join('')}</ul>`;
+}
+
+/** @param {ProgramaDeImpressao} programa @param {() => Promise<void>} recarregar @returns {void} */
+function confirmarExclusao(programa, recarregar) {
+  abrirJanela({
+    titulo: 'Excluir este computador?', ok: 'Excluir',
+    corpo: `<p>"${escaparHtml(programa.computador)}" e as impressoras dele saem da lista. Se o programa continuar instalado, o computador volta
+      a aparecer aguardando aprovação.</p>`,
+    aoConfirmar: async () => {
+      await chamarApi(`/admin/programas-de-impressao/${programa.id}`, { metodo: 'DELETE' });
+      mostrarAviso('Computador excluído.', 'ok');
+      await recarregar();
+    },
+  });
+}
+
+/**
+ * @param {HTMLElement} botao @param {ProgramaDeImpressao[]} programas @param {() => Promise<void>} recarregar
+ * @returns {Promise<void>}
+ */
+export async function acaoNoComputador(botao, programas, recarregar) {
+  const programa = programas.find(({ id }) => id === botao.dataset.id);
+  if (!programa) return;
+  const acao = botao.dataset.computador;
+  if (acao === 'excluir') {
+    confirmarExclusao(programa, recarregar);
+    return;
+  }
+  if (acao === 'aprovar') {
+    await chamarApi(`/admin/programas-de-impressao/${programa.id}/aprovar`, { metodo: 'POST' });
+    await recarregar();
+  }
+  abrirImpressoraDoComputador(programa, {}, recarregar);
+}

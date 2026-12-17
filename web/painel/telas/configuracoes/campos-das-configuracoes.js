@@ -33,7 +33,7 @@ const NOMES_DAS_TELAS = [['painel', 'Painel'], ['tv', 'TV'], ['totem', 'Totem'],
 const IMPRESSAO_DA_SENHA = [
   ['desligada', 'Não imprimir (a senha só aparece na tela)'],
   ['navegador', 'Pelo navegador do totem: impressora ligada no totem (USB) ou instalada nele'],
-  ['rede', 'Pelo servidor, na impressora de rede (sem janela)'],
+  ['rede', 'Pelo SSC, sem janela: térmica de rede ou impressora do computador do totem'],
 ];
 const LARGURAS_DO_PAPEL = [['80', '80 mm'], ['58', '58 mm']];
 

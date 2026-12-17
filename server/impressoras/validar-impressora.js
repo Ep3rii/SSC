@@ -1,4 +1,4 @@
-/** @import { CorpoDaRequisicao, DadosDaImpressora } from '../tipos' */
+/** @import { CorpoDaRequisicao, DadosDaImpressora, ImpressoraDoComputador } from '../tipos' */
 const { ErroHttp } = require('../comum/erro-http');
 const { exigirPreenchido, textoOuNulo } = require('../comum/campos-da-requisicao');
 const { PORTA_DAS_TERMICAS } = require('./procurar-impressoras');
@@ -22,15 +22,35 @@ function exigirLargura(valor) {
   throw new ErroHttp(400, `Largura do papel inválida: recebido "${String(valor).slice(0, 10)}", esperado 58 ou 80 (mm).`);
 }
 
-/** @param {CorpoDaRequisicao} corpo @returns {DadosDaImpressora} */
-function validarImpressora(corpo) {
+/**
+ * Impressora num computador do totem: o programa de impressão dele e o nome da impressora como o sistema a chama.
+ * @param {CorpoDaRequisicao} corpo @param {(id: string) => ImpressoraDoComputador[]} impressorasDoPrograma @returns {DadosDaImpressora}
+ */
+function validarImpressoraDoComputador(corpo, impressorasDoPrograma) {
+  const programaId = String(corpo.programa_id);
+  const impressoraLocal = String(corpo.impressora_local ?? '').trim();
+  if (!impressorasDoPrograma(programaId).some(({ nome }) => nome === impressoraLocal)) {
+    throw new ErroHttp(400, `Impressora "${impressoraLocal.slice(0, 60)}" não encontrada no computador do totem: escolha uma das impressoras instaladas nele.`);
+  }
+  return {
+    nome: exigirPreenchido(textoOuNulo(corpo.nome, 40), 'o nome da impressora'), endereco: '', porta: PORTA_DAS_TERMICAS,
+    largura: exigirLargura(corpo.largura), padrao: corpo.padrao === true, programa_id: programaId, impressora_local: impressoraLocal,
+  };
+}
+
+/**
+ * Térmica de rede (endereço e porta) ou impressora de um computador do totem (programa_id).
+ * @param {CorpoDaRequisicao} corpo @param {(id: string) => ImpressoraDoComputador[]} impressorasDoPrograma @returns {DadosDaImpressora}
+ */
+function validarImpressora(corpo, impressorasDoPrograma) {
+  if (corpo.programa_id) return validarImpressoraDoComputador(corpo, impressorasDoPrograma);
   const endereco = String(corpo.endereco ?? '').trim();
   if (!ENDERECO_NA_REDE.test(endereco)) {
     throw new ErroHttp(400, `Endereço da impressora inválido: recebido "${endereco.slice(0, 40)}", esperado o IP (ex.: 192.168.0.50) ou o nome na rede.`);
   }
   return {
     nome: exigirPreenchido(textoOuNulo(corpo.nome, 40), 'o nome da impressora'), endereco,
-    porta: exigirPorta(corpo.porta), largura: exigirLargura(corpo.largura), padrao: corpo.padrao === true,
+    porta: exigirPorta(corpo.porta), largura: exigirLargura(corpo.largura), padrao: corpo.padrao === true, programa_id: null, impressora_local: null,
   };
 }
 

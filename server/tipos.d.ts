@@ -549,12 +549,61 @@ export interface ImpressoraDoTotem {
   ultima_situacao: string | null;
   ultimo_erro: string | null;
   ultima_em: string | null;
+  /** impressora num computador do totem: o programa de impressão dele (nulo = térmica de rede) */
+  programa_id: string | null;
+  /** o nome da impressora no computador do totem, como o sistema a chama */
+  impressora_local: string | null;
 }
-export type DadosDaImpressora = Pick<ImpressoraDoTotem, 'nome' | 'endereco' | 'porta' | 'largura'> & { padrao: boolean };
+export type DadosDaImpressora = Pick<ImpressoraDoTotem, 'nome' | 'endereco' | 'porta' | 'largura' | 'programa_id' | 'impressora_local'> & { padrao: boolean };
+/** Uma impressora instalada no computador do totem, como o programa de impressão informa. */
+export interface ImpressoraDoComputador {
+  nome: string;
+  padrao: boolean;
+  /** pronta, desligada, sem_papel, pouco_papel, com_erro */
+  situacao: string;
+}
+/** O programa de impressão de um computador do totem, como o painel o vê (sem o segredo). */
+export interface ProgramaDeImpressao {
+  id: string;
+  computador: string;
+  /** windows ou linux */
+  sistema: string;
+  versao: string | null;
+  impressoras: ImpressoraDoComputador[];
+  aprovado: boolean;
+  /** conectado agora: esperando senhas ou visto há pouco */
+  conectado: boolean;
+  visto_em: string;
+}
+/** Uma senha a caminho do programa de impressão. */
+export interface TrabalhoDeImpressao {
+  id: string;
+  impressora: string;
+  senha: SenhaDesenhada;
+}
+/** O que o programa responde depois de imprimir (ou não). */
+export interface ResultadoDoPrograma {
+  ok: boolean;
+  erro?: string | null;
+  /** ok ou pouco_papel */
+  situacao?: string;
+}
 /** O que o totem recebe junto com a senha quando o servidor imprime (null quando quem imprime é o navegador). */
 export interface ResultadoDaImpressao {
   ok: boolean;
   erro: string | null;
+}
+
+/** Um trecho da senha desenhada: texto centralizado, o QR ou a linha tracejada de corte. */
+export type BlocoDaSenha =
+  | { tipo: 'texto'; texto: string; pt: number; negrito: boolean; antesMm: number; espacado?: boolean }
+  | { tipo: 'qr'; modulos: string[]; ladoMm: number; antesMm: number }
+  | { tipo: 'tracejado'; antesMm: number };
+/** A senha que o programa de impressão do totem desenha pelo driver: papel, margem e os trechos de cima para baixo. */
+export interface SenhaDesenhada {
+  largura: 58 | 80;
+  margemMm: number;
+  blocos: BlocoDaSenha[];
 }
 
 /** AT: com atualização em um clique; MN: manual, nunca consulta versões novas. */

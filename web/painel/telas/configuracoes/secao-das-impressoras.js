@@ -1,6 +1,6 @@
-// Configurações › Impressoras do totem: as térmicas de rede em que o servidor imprime a senha direto, a busca na
-// rede local, o teste, a situação da última impressão e os atalhos do modo quiosque para o computador do totem.
-/** @import { ImpressoraDoTotem, ImpressoraEncontrada } from '../../tipos-do-painel' */
+// Configurações › Impressoras do totem: as térmicas de rede e as impressoras dos computadores do totem (pelo programa
+// de impressão), a busca na rede local, o teste, a situação da última impressão e os atalhos do modo quiosque.
+/** @import { ImpressoraDoTotem, ImpressoraEncontrada, ProgramaDeImpressao } from '../../tipos-do-painel' */
 import { chamarApi } from '../../../shared/cliente-da-api.js';
 import { mostrarAviso } from '../../../shared/avisos-na-tela.js';
 import { escaparHtml } from '../../../shared/escapar-html.js';
@@ -8,10 +8,14 @@ import { dataBrasileira, dataIsoLocal, horaMinutoLocal } from '../../../shared/f
 import { baixarArquivoDaApi } from '../../nucleo/baixar-arquivo.js';
 import { abrirJanela } from '../../nucleo/janela-modal.js';
 import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
+import { acaoNoComputador, listaDosComputadores } from './computadores-do-totem.js';
 import { abrirCadastroDaImpressora } from './janela-da-impressora.js';
+import { abrirImpressoraDoComputador } from './janela-da-impressora-do-computador.js';
 
 /** @type {ImpressoraDoTotem[]} */
 let impressorasNaTela = [];
+/** @type {ProgramaDeImpressao[]} */
+let programasNaTela = [];
 
 /** @returns {string} a seção vazia; a lista chega por carregarImpressoras */
 export const secaoDasImpressoras = () => `
@@ -23,9 +27,14 @@ export const secaoDasImpressoras = () => `
           <button type="button" class="btn" data-impressora="nova">+ Adicionar</button>
         </div>
       </div>
-      <p class="dica">Com uma impressora térmica de rede (cabo ou Wi-Fi), o próprio servidor imprime a senha, sem janela de impressão,
-        em qualquer totem, inclusive tablet. Escolha "O servidor, na impressora de rede" no campo "Quem imprime a senha", acima, em Totem.</p>
+      <p class="dica">O SSC imprime a senha sem janela de impressão em dois casos: numa térmica de rede (cabo ou Wi-Fi), em qualquer totem,
+        inclusive tablet; ou numa impressora ligada no computador do totem (USB), pelo programa "SSC Impressão do Totem" instalado nele.
+        Escolha "Pelo SSC" no campo "Impressão da senha", acima, em Totem.</p>
       <div class="conteudo-das-impressoras"><p class="dica">Lendo as impressoras…</p></div>
+      <div class="bloco-dos-computadores">
+        <h3>Computadores do totem</h3>
+        <div class="lista-dos-computadores"></div>
+      </div>
       <div class="modo-quiosque">
         <h3>Modo quiosque (impressora ligada no computador do totem)</h3>
         <p class="dica">O atalho abre o totem em tela cheia e imprime direto na impressora padrão daquele computador, sem a janela de impressão.
@@ -49,11 +58,18 @@ function situacaoDaImpressora({ ultima_situacao: situacao, ultimo_erro: erro, ul
   return `<span class="selo ${situacao === 'ok' ? 'no-ar' : 'ausente'}">${NOME_DA_SITUACAO[situacao] ?? situacao}</span> <span class="dica">${quando}</span>`;
 }
 
+/** Onde fica: o IP da térmica de rede, ou o computador do totem e o nome da impressora nele. @param {ImpressoraDoTotem} impressora @returns {string} */
+function ondeFica(impressora) {
+  if (!impressora.programa_id) return `${escaparHtml(impressora.endereco)}:${impressora.porta}`;
+  const computador = programasNaTela.find(({ id }) => id === impressora.programa_id)?.computador ?? 'computador do totem';
+  return `${escaparHtml(computador)} · ${escaparHtml(impressora.impressora_local ?? '')}`;
+}
+
 /** @param {ImpressoraDoTotem} impressora @returns {string} */
 const linhaDaImpressora = (impressora) => `
           <tr>
             <td data-rotulo="Impressora"><strong>${escaparHtml(impressora.nome)}</strong>${impressora.padrao ? ' <span class="selo">Padrão</span>' : ''}
-              <div class="dica">${escaparHtml(impressora.endereco)}:${impressora.porta} · papel de ${impressora.largura} mm</div>
+              <div class="dica">${ondeFica(impressora)} · papel de ${impressora.largura} mm</div>
               ${impressora.padrao ? '' : `<div class="dica">Totem com esta impressora: <code>/totem/?impressora=${impressora.id}</code></div>`}</td>
             <td data-rotulo="Situação">${situacaoDaImpressora(impressora)}</td>
             <td><div class="acoes">
@@ -65,12 +81,17 @@ const linhaDaImpressora = (impressora) => `
 
 /** @returns {Promise<void>} */
 async function carregarImpressoras() {
-  impressorasNaTela = await chamarApi('/admin/impressoras');
+  const [impressoras, programas] = await Promise.all([chamarApi('/admin/impressoras'), chamarApi('/admin/programas-de-impressao')]);
+  impressorasNaTela = /** @type {ImpressoraDoTotem[]} */ (impressoras);
+  programasNaTela = /** @type {ProgramaDeImpressao[]} */ (programas);
   const conteudo = document.querySelector('#secao-impressoras .conteudo-das-impressoras');
-  if (!conteudo) return;
+  const computadores = document.querySelector('#secao-impressoras .lista-dos-computadores');
+  if (!conteudo || !computadores) return;
+  computadores.innerHTML = listaDosComputadores(programasNaTela);
   conteudo.innerHTML = impressorasNaTela.length
     ? `<table class="tabela"><thead><tr><th>Impressora</th><th>Situação</th><th></th></tr></thead><tbody>${impressorasNaTela.map(linhaDaImpressora).join('')}</tbody></table>`
-    : '<p class="dica">Nenhuma impressora de rede. Use "Procurar na rede" com a impressora ligada e no mesmo roteador do servidor.</p>';
+    : `<p class="dica">Nenhuma impressora. Para uma térmica de rede, use "Procurar na rede" com ela ligada e no mesmo roteador do servidor.
+      Para uma impressora no computador do totem, aprove o computador abaixo.</p>`;
 }
 
 /** @param {ImpressoraEncontrada[]} encontradas @returns {string} */
@@ -119,8 +140,16 @@ async function imprimirTeste(impressora) {
   await carregarImpressoras();
 }
 
+/** @param {ImpressoraDoTotem} impressora @returns {void} */
+function editarImpressora(impressora) {
+  const programa = programasNaTela.find(({ id }) => id === impressora.programa_id);
+  if (programa) abrirImpressoraDoComputador(programa, impressora, carregarImpressoras);
+  else abrirCadastroDaImpressora(impressora, carregarImpressoras);
+}
+
 /** @param {HTMLElement} botao @returns {Promise<void> | void} */
 function aoClicar(botao) {
+  if (botao.dataset.computador) return acaoNoComputador(botao, programasNaTela, carregarImpressoras);
   const { impressora: acao, id, sistema } = botao.dataset;
   if (acao === 'procurar') return procurarNaRede();
   if (acao === 'nova') return abrirCadastroDaImpressora({}, carregarImpressoras);
@@ -128,7 +157,7 @@ function aoClicar(botao) {
   const impressora = impressorasNaTela.find((existente) => existente.id === Number(id));
   if (!impressora) return undefined;
   if (acao === 'teste') return imprimirTeste(impressora);
-  if (acao === 'editar') return abrirCadastroDaImpressora(impressora, carregarImpressoras);
+  if (acao === 'editar') return editarImpressora(impressora);
   if (acao === 'excluir') confirmarExclusao(impressora);
   return undefined;
 }
@@ -136,7 +165,7 @@ function aoClicar(botao) {
 /** @returns {void} */
 export function ligarSecaoDasImpressoras() {
   document.getElementById('secao-impressoras')?.addEventListener('click', (evento) => {
-    const botao = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (evento.target).closest('[data-impressora]'));
+    const botao = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (evento.target).closest('[data-impressora], [data-computador]'));
     if (botao) executarComTratamento(async () => aoClicar(botao));
   });
   executarComTratamento(carregarImpressoras);

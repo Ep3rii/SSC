@@ -46,6 +46,9 @@ function migrarBancoAntigo(banco) {
   criarColunaSeFaltar(banco, 'profissionais', 'horario', 'TEXT');
   // arquivado: inativo com histórico, fora das listas e dos filtros (v2.25)
   for (const tabela of ['profissionais', 'locais', 'tipos_de_senha', 'usuarios']) criarColunaSeFaltar(banco, tabela, 'arquivado', 'INTEGER NOT NULL DEFAULT 0');
+  // impressora num computador do totem, pelo programa de impressão (v2.30)
+  criarColunaSeFaltar(banco, 'impressoras', 'programa_id', 'TEXT');
+  criarColunaSeFaltar(banco, 'impressoras', 'impressora_local', 'TEXT');
   // vídeo e programação nos avisos da TV (v2.28)
   permitirVideoNosAvisos(banco);
   // só depois das colunas: os índices podem depender das que acabaram de ser criadas

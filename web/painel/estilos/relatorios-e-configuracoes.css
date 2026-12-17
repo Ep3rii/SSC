@@ -356,9 +356,10 @@ label:has([name="totem_qr"]:not(:checked)) + .campos-do-qr { display: none; }
 /* Configurações › Impressoras do totem */
 .secao-impressoras { display: flex; flex-direction: column; gap: .8rem; }
 .secao-impressoras .acoes { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: flex-end; }
-.secao-impressoras .modo-quiosque { margin-top: .6rem; padding-top: 1rem; border-top: 1px solid var(--borda); display: flex; flex-direction: column; gap: .5rem; }
-.secao-impressoras .modo-quiosque h3 { font-size: 1rem; }
+.secao-impressoras .modo-quiosque, .secao-impressoras .bloco-dos-computadores {
+  margin-top: .6rem; padding-top: 1rem; border-top: 1px solid var(--borda); display: flex; flex-direction: column; gap: .5rem; }
+.secao-impressoras .modo-quiosque h3, .secao-impressoras .bloco-dos-computadores h3 { font-size: 1rem; }
 .secao-impressoras .modo-quiosque .acoes { justify-content: flex-start; }
-.impressoras-encontradas { display: flex; flex-direction: column; gap: .5rem; margin: 0; padding: 0; list-style: none; }
-.impressoras-encontradas li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem;
+.impressoras-encontradas, .computadores-do-totem { display: flex; flex-direction: column; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.impressoras-encontradas li, .computadores-do-totem li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem;
   padding: .6rem .8rem; border: 1px solid var(--borda); border-radius: var(--raio-pequeno); }

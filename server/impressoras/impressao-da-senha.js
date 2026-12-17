@@ -2,23 +2,31 @@
 /** @import { RepositorioDeConfiguracoes } from '../configuracoes/repositorio-de-configuracoes' */
 /** @import { RepositorioDeImpressoras } from './repositorio-de-impressoras' */
 /** @import { ImpressoraDeRede } from './impressora-de-rede' */
+/** @import { RepositorioDeProgramas } from './repositorio-de-programas' */
+/** @import { FilaDosProgramas } from './fila-dos-programas' */
+/** @import { DadosDoCupom } from './cupom-da-senha' */
 const { nomesDasTelas } = require('../aparencia/nomes-das-telas');
 const { cupomDaSenha } = require('./cupom-da-senha');
+const { senhaDesenhada } = require('./senha-desenhada');
 
-const SEM_IMPRESSORA = 'Nenhuma impressora de rede cadastrada: cadastre em Configurações › Impressoras do totem.';
+const SEM_IMPRESSORA = 'Nenhuma impressora cadastrada: cadastre em Configurações › Impressoras do totem.';
 
 /**
- * A senha do totem na térmica de rede, pelo servidor. Uma falha nunca impede a senha: o totem mostra o código
+ * A senha do totem pelo servidor: na térmica de rede, ou na impressora de um computador do totem, pelo programa de
+ * impressão instalado nele. Uma falha nunca impede a senha: o totem mostra o código
  * na tela, com o motivo, e a situação fica na impressora para a recepção ver.
  */
 class ImpressaoDaSenha {
   /**
    * @param {{ impressoras: RepositorioDeImpressoras, impressora: Pick<ImpressoraDeRede, 'imprimir'>,
+   *   programas: Pick<RepositorioDeProgramas, 'exigirPorId'>, fila: Pick<FilaDosProgramas, 'enviar'>,
    *   configuracoes: Pick<RepositorioDeConfiguracoes, 'ler'>, relogio: Relogio, logger: Pick<Logger, 'info'> }} dependencias
    */
-  constructor({ impressoras, impressora, configuracoes, relogio, logger }) {
+  constructor({ impressoras, impressora, programas, fila, configuracoes, relogio, logger }) {
     this.impressoras = impressoras;
     this.impressora = impressora;
+    this.programas = programas;
+    this.fila = fila;
     this.configuracoes = configuracoes;
     this.relogio = relogio;
     this.logger = logger;
@@ -46,9 +54,11 @@ class ImpressaoDaSenha {
    */
   async enviar(alvo, conteudo) {
     const quando = this.relogio();
-    const cupom = cupomDaSenha({ ...conteudo, clinica: nomesDasTelas(this.configuracoes.ler()).impressao ?? '', quando, largura: alvo.largura });
+    const dados = { ...conteudo, clinica: nomesDasTelas(this.configuracoes.ler()).impressao ?? '', quando, largura: alvo.largura };
     try {
-      const papel = await this.impressora.imprimir(alvo.endereco, alvo.porta, cupom);
+      const papel = alvo.programa_id
+        ? await this.imprimirPeloPrograma(alvo.programa_id, alvo, dados)
+        : await this.impressora.imprimir(alvo.endereco, alvo.porta, cupomDaSenha(dados));
       this.impressoras.registrarResultado(alvo.id, { situacao: papel === 'pouco_papel' ? 'pouco_papel' : 'ok', erro: null, em: quando.toISOString() });
       return { ok: true, erro: null };
     } catch (erro) {
@@ -57,6 +67,18 @@ class ImpressaoDaSenha {
       this.logger.info('impressao_falhou', { impressora: alvo.nome, motivo });
       return { ok: false, erro: motivo };
     }
+  }
+
+  /**
+   * Pelo programa de impressão do computador do totem, que desenha a senha pelo driver da impressora.
+   * @param {string} programaId @param {ImpressoraDoTotem} alvo @param {DadosDoCupom} dados
+   * @returns {Promise<string>} a situação do papel: ok ou pouco_papel
+   */
+  async imprimirPeloPrograma(programaId, alvo, dados) {
+    const { computador } = this.programas.exigirPorId(programaId);
+    const resultado = await this.fila.enviar(programaId, { impressora: alvo.impressora_local ?? '', senha: senhaDesenhada(dados), computador });
+    if (!resultado.ok) throw new Error(resultado.erro || `A impressora do computador ${computador} não imprimiu.`);
+    return resultado.situacao ?? 'ok';
   }
 }
 

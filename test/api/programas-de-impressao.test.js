@@ -1,0 +1,105 @@
+const assert = require('node:assert/strict');
+const { after, before, test } = require('node:test');
+const { ServidorDeTeste } = require('../apoio/servidor-de-teste');
+
+/** @type {ServidorDeTeste} */
+let servidor;
+let token = '';
+const pedir = (metodo, caminho, corpo, comToken = token) => servidor.pedir(metodo, caminho, { token: comToken, corpo });
+const esperar = (ms) => new Promise((pronto) => { setTimeout(pronto, ms); });
+
+const PROGRAMA = { id: '6f1c2b1e-1111-4a5b-9c3d-000000000001', segredo: 'a'.repeat(64) };
+const IMPRESSORAS = [{ nome: 'ZDesigner TLP 2844', padrao: true, situacao: 'pronta' }, { nome: 'Microsoft Print to PDF', padrao: false, situacao: 'pronta' }];
+
+/** O programa de impressão do totem, simulado: fala com o servidor pelas mesmas rotas do programa de verdade. */
+function programaFalso({ id, segredo } = PROGRAMA) {
+  const cabecalhos = { Authorization: `Programa ${id}:${segredo}` };
+  return {
+    conectar: (corpo = {}) => servidor.pedir('POST', '/api/programa-de-impressao/conectar',
+      { cabecalhos, corpo: { computador: 'TOTEM-ENTRADA', sistema: 'windows', versao: '2.30.0', impressoras: IMPRESSORAS, ...corpo } }),
+    proximoTrabalho: (espera = 3000) => servidor.pedir('GET', `/api/programa-de-impressao/trabalho?espera=${espera}`, { cabecalhos }),
+    responder: (trabalhoId, resultado) => servidor.pedir('POST', `/api/programa-de-impressao/trabalho/${trabalhoId}`, { cabecalhos, corpo: resultado }),
+  };
+}
+
+/** Atende o próximo trabalho com o resultado dado e devolve o que recebeu. */
+async function atenderUmTrabalho(programa, resultado) {
+  const { corpo } = await programa.proximoTrabalho();
+  if (corpo.trabalho) await programa.responder(corpo.trabalho.id, resultado);
+  return corpo.trabalho;
+}
+
+before(async () => {
+  servidor = new ServidorDeTeste(4169);
+  await servidor.iniciar();
+  token = await servidor.entrarComoAdmin();
+});
+after(() => servidor.parar());
+
+test('o programa se identifica como SSC na rede (para o programa achar o servidor sozinho)', async () => {
+  const { status, corpo } = await servidor.pedir('GET', '/api/programa-de-impressao/ola');
+  assert.equal(status, 200);
+  assert.equal(corpo.ssc, true);
+});
+
+test('programa novo fica aguardando aprovação no painel e não recebe senhas antes disso', async () => {
+  const programa = programaFalso();
+  const conectado = await programa.conectar();
+  assert.equal(conectado.status, 200, JSON.stringify(conectado.corpo));
+  assert.equal(conectado.corpo.aprovado, false);
+  const recusado = await programa.proximoTrabalho();
+  assert.equal(recusado.status, 403);
+  assert.match(recusado.corpo.erro, /aprova/i);
+  const [listado] = (await pedir('GET', '/api/admin/programas-de-impressao')).corpo;
+  assert.deepEqual([listado.computador, listado.aprovado, listado.impressoras.map(({ nome }) => nome)], ['TOTEM-ENTRADA', false, IMPRESSORAS.map(({ nome }) => nome)]);
+  assert.equal(listado.segredo_hash, undefined, 'o painel nunca recebe o segredo');
+});
+
+test('outro programa com o mesmo id e segredo diferente é recusado; quem não é administrador não aprova', async () => {
+  const impostor = programaFalso({ id: PROGRAMA.id, segredo: 'b'.repeat(64) });
+  assert.equal((await impostor.conectar()).status, 401);
+  assert.equal((await pedir('POST', `/api/admin/programas-de-impressao/${PROGRAMA.id}/aprovar`, undefined, '')).status, 401);
+});
+
+test('aprovado e com a impressora cadastrada: a senha do totem chega desenhada ao programa e o resultado volta ao totem', async () => {
+  assert.equal((await pedir('POST', `/api/admin/programas-de-impressao/${PROGRAMA.id}/aprovar`)).status, 200);
+  const criada = await pedir('POST', '/api/admin/impressoras', { nome: 'Totem da entrada', programa_id: PROGRAMA.id, impressora_local: 'ZDesigner TLP 2844', largura: 58 });
+  assert.equal(criada.status, 200, JSON.stringify(criada.corpo));
+  await pedir('PUT', '/api/admin/config', { totem_impressao: '1', totem_modo_impressao: 'rede' });
+  const programa = programaFalso();
+  const trabalho = atenderUmTrabalho(programa, { ok: true, situacao: 'ok' });
+  await esperar(100);
+  const senha = (await servidor.pedir('POST', '/api/totem/senha', { corpo: {} })).corpo;
+  assert.deepEqual(senha.impressao, { ok: true, erro: null });
+  const recebido = await trabalho;
+  assert.equal(recebido.impressora, 'ZDesigner TLP 2844');
+  assert.equal(recebido.senha.largura, 58);
+  assert.ok(recebido.senha.blocos.some((bloco) => bloco.texto === senha.codigo));
+  const salva = (await pedir('GET', '/api/admin/impressoras')).corpo[0];
+  assert.equal(salva.ultima_situacao, 'ok');
+});
+
+test('sem papel: o motivo do programa aparece no totem e na lista', async () => {
+  const programa = programaFalso();
+  const trabalho = atenderUmTrabalho(programa, { ok: false, erro: 'A impressora está sem papel.' });
+  await esperar(1600);
+  const senha = (await servidor.pedir('POST', '/api/totem/senha', { corpo: {} })).corpo;
+  await trabalho;
+  assert.deepEqual(senha.impressao, { ok: false, erro: 'A impressora está sem papel.' });
+  assert.match((await pedir('GET', '/api/admin/impressoras')).corpo[0].ultimo_erro, /sem papel/);
+});
+
+test('programa desligado: a senha sai na tela na hora, com o motivo, sem prender o totem', async () => {
+  await esperar(1600);
+  const inicio = Date.now();
+  const senha = (await servidor.pedir('POST', '/api/totem/senha', { corpo: {} })).corpo;
+  assert.equal(senha.impressao.ok, false);
+  assert.match(senha.impressao.erro, /TOTEM-ENTRADA/);
+  assert.ok(Date.now() - inicio < 8000, 'não espera o prazo inteiro do resultado');
+});
+
+test('excluir o programa remove as impressoras dele', async () => {
+  assert.equal((await pedir('DELETE', `/api/admin/programas-de-impressao/${PROGRAMA.id}`)).status, 200);
+  assert.deepEqual((await pedir('GET', '/api/admin/impressoras')).corpo, []);
+  assert.deepEqual((await pedir('GET', '/api/admin/programas-de-impressao')).corpo, []);
+});

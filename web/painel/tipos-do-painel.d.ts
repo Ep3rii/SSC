@@ -352,6 +352,29 @@ export interface ImpressoraDoTotem {
   ultima_situacao: string | null;
   ultimo_erro: string | null;
   ultima_em: string | null;
+  /** impressora num computador do totem (nulo = térmica de rede) */
+  programa_id: string | null;
+  impressora_local: string | null;
+}
+
+/** Uma impressora instalada no computador do totem. Mesmo formato de server/tipos.d.ts. */
+export interface ImpressoraDoComputador {
+  nome: string;
+  padrao: boolean;
+  /** pronta, desligada, sem_papel, pouco_papel, com_erro */
+  situacao: string;
+}
+
+/** Computador do totem com o programa de impressão (GET /api/admin/programas-de-impressao). */
+export interface ProgramaDeImpressao {
+  id: string;
+  computador: string;
+  sistema: string;
+  versao: string | null;
+  impressoras: ImpressoraDoComputador[];
+  aprovado: boolean;
+  conectado: boolean;
+  visto_em: string;
 }
 
 /** "Procurar na rede" (POST /api/admin/impressoras/procurar). */

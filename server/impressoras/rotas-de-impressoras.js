@@ -1,5 +1,6 @@
 /** @import { Router as TipoRouter } from 'express' */
 /** @import { Componentes } from '../aplicacao/compor-componentes' */
+/** @import { ImpressoraDoTotem } from '../tipos' */
 const express = require('express');
 const { corpoDaRequisicao, exigirOpcao, inteiroOuNulo } = require('../comum/campos-da-requisicao');
 const { listarIpsDaMaquina } = require('../rede/enderecos-do-servidor');
@@ -14,7 +15,11 @@ const API = '/api/admin/impressoras';
  * @param {Componentes} componentes @returns {TipoRouter}
  */
 function criarRotasDeImpressoras(componentes) {
-  const { ambiente, auditoria, controleDeAcesso, impressoras, impressoraDeRede, impressaoDaSenha } = componentes;
+  const { ambiente, auditoria, controleDeAcesso, impressoras, impressoraDeRede, impressaoDaSenha, programasDeImpressao } = componentes;
+  /** @param {string} id */
+  const impressorasDoPrograma = (id) => programasDeImpressao.exigirPorId(id).impressoras;
+  /** @param {ImpressoraDoTotem} impressora */
+  const descricao = (impressora) => (impressora.programa_id ? `${impressora.nome} (${impressora.impressora_local})` : `${impressora.nome} (${impressora.endereco}:${impressora.porta})`);
   const rotas = express.Router();
   const somenteAdmin = controleDeAcesso.exigirPerfil('admin');
 
@@ -35,14 +40,14 @@ function criarRotasDeImpressoras(componentes) {
   });
 
   rotas.post(API, somenteAdmin, (requisicao, resposta) => {
-    const impressora = impressoras.criar(validarImpressora(corpoDaRequisicao(requisicao)));
-    auditoria.registrarDaRequisicao(requisicao, 'impressora_criada', `${impressora.nome} (${impressora.endereco}:${impressora.porta})`);
+    const impressora = impressoras.criar(validarImpressora(corpoDaRequisicao(requisicao), impressorasDoPrograma));
+    auditoria.registrarDaRequisicao(requisicao, 'impressora_criada', descricao(impressora));
     resposta.json(impressora);
   });
 
   rotas.put(`${API}/:id`, somenteAdmin, (requisicao, resposta) => {
-    const impressora = impressoras.alterar(inteiroOuNulo(requisicao.params.id), validarImpressora(corpoDaRequisicao(requisicao)));
-    auditoria.registrarDaRequisicao(requisicao, 'impressora_alterada', `${impressora.nome} (${impressora.endereco}:${impressora.porta})`);
+    const impressora = impressoras.alterar(inteiroOuNulo(requisicao.params.id), validarImpressora(corpoDaRequisicao(requisicao), impressorasDoPrograma));
+    auditoria.registrarDaRequisicao(requisicao, 'impressora_alterada', descricao(impressora));
     resposta.json(impressora);
   });
 

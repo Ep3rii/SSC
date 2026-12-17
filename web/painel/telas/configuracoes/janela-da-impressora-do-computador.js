@@ -1,0 +1,56 @@
+// Configurações › Impressoras do totem: a impressora de um computador do totem, escolhida entre as que o programa de
+// impressão daquele computador informou. Aprovar um computador abre esta janela, para ele já sair imprimindo.
+/** @import { DadosDoFormulario, ImpressoraDoTotem, ProgramaDeImpressao } from '../../tipos-do-painel' */
+import { chamarApi } from '../../../shared/cliente-da-api.js';
+import { mostrarAviso } from '../../../shared/avisos-na-tela.js';
+import { escaparHtml } from '../../../shared/escapar-html.js';
+import { abrirJanela } from '../../nucleo/janela-modal.js';
+
+/** @type {Record<string, string>} */
+const SITUACAO_NA_LISTA = { desligada: 'desligada', sem_papel: 'sem papel', pouco_papel: 'papel acabando', com_erro: 'com erro' };
+
+/** @param {ProgramaDeImpressao} programa @param {string | null} escolhida @returns {string} */
+function opcoesDeImpressora(programa, escolhida) {
+  const atual = escolhida ?? programa.impressoras.find(({ padrao }) => padrao)?.nome ?? programa.impressoras[0]?.nome;
+  return programa.impressoras.map(({ nome, situacao }) => {
+    const detalhe = SITUACAO_NA_LISTA[situacao] ? ` (${SITUACAO_NA_LISTA[situacao]})` : '';
+    return `<option value="${escaparHtml(nome)}" ${nome === atual ? 'selected' : ''}>${escaparHtml(nome)}${detalhe}</option>`;
+  }).join('');
+}
+
+/** @param {ProgramaDeImpressao} programa @param {Partial<ImpressoraDoTotem>} impressora @returns {string} */
+const camposDaImpressoraDoComputador = (programa, impressora) => `
+      <p>Computador <strong>${escaparHtml(programa.computador)}</strong></p>
+      <label>Impressora <select name="impressora_local" required>${opcoesDeImpressora(programa, impressora.impressora_local ?? null)}</select></label>
+      <label>Nome no SSC <input name="nome" required maxlength="40" value="${escaparHtml(impressora.nome ?? programa.computador)}"></label>
+      <label>Largura do papel
+        <select name="largura">
+          <option value="80" ${impressora.largura === 58 ? '' : 'selected'}>80 mm</option>
+          <option value="58" ${impressora.largura === 58 ? 'selected' : ''}>58 mm</option>
+        </select>
+      </label>
+      <label class="linha-check"><input type="checkbox" name="padrao" ${impressora.padrao ? 'checked' : ''}> Impressora padrão (a dos totens que não escolhem outra)</label>
+      <p class="dica">A senha sai pelo driver da impressora, no tamanho exato do papel, sem janela. Serve para térmicas, impressoras de etiqueta e comuns.</p>`;
+
+/**
+ * @param {ProgramaDeImpressao} programa @param {Partial<ImpressoraDoTotem>} impressora vazia para uma nova
+ * @param {() => Promise<void>} aoSalvar @returns {void}
+ */
+export function abrirImpressoraDoComputador(programa, impressora, aoSalvar) {
+  if (!programa.impressoras.length) {
+    mostrarAviso(`O computador ${programa.computador} não informou nenhuma impressora instalada.`, 'erro');
+    return;
+  }
+  abrirJanela({
+    titulo: impressora.id ? 'Editar impressora' : 'Impressora do computador do totem',
+    corpo: camposDaImpressoraDoComputador(programa, impressora),
+    aoConfirmar: async (/** @type {DadosDoFormulario} */ dados) => {
+      const corpo = {
+        nome: dados.nome, programa_id: programa.id, impressora_local: dados.impressora_local, largura: Number(dados.largura), padrao: dados.padrao === true,
+      };
+      await chamarApi(impressora.id ? `/admin/impressoras/${impressora.id}` : '/admin/impressoras', { metodo: impressora.id ? 'PUT' : 'POST', corpo });
+      mostrarAviso('Impressora salva.', 'ok');
+      await aoSalvar();
+    },
+  });
+}

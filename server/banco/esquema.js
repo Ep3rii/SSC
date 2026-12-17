@@ -141,7 +141,23 @@ CREATE TABLE IF NOT EXISTS impressoras (
   padrao          INTEGER NOT NULL DEFAULT 0,
   ultima_situacao TEXT,
   ultimo_erro     TEXT,
-  ultima_em       TEXT
+  ultima_em       TEXT,
+  -- impressora num computador do totem: o programa de impressão dele imprime pelo driver (v2.30); nulo = térmica de rede
+  programa_id      TEXT,
+  impressora_local TEXT
+);
+
+-- programa de impressão instalado num computador do totem; só recebe senhas depois de aprovado no painel
+CREATE TABLE IF NOT EXISTS programas_de_impressao (
+  id            TEXT PRIMARY KEY,
+  segredo_hash  TEXT NOT NULL,
+  computador    TEXT NOT NULL,
+  sistema       TEXT NOT NULL,
+  versao        TEXT,
+  impressoras   TEXT NOT NULL DEFAULT '[]',
+  aprovado      INTEGER NOT NULL DEFAULT 0,
+  criado_em     TEXT NOT NULL,
+  visto_em      TEXT NOT NULL
 );
 
 -- feriados e recessos: a agenda não oferece horários e o servidor recusa consultas; todo_ano repete o dia e o mês
