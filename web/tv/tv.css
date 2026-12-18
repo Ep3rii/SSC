@@ -129,6 +129,18 @@ body { display: flex; flex-direction: column; }
 .destaque.compacta .codigo { font-size: calc(28 * var(--u)); }
 .destaque.compacta .local { font-size: calc(8 * var(--u)); }
 .destaque .profissional { margin-top: calc(1.6 * var(--u)); font-size: calc(4 * var(--u)); color: var(--texto-no-escuro); }
+/* a marca da clínica no alto da tela cheia; o destaque reserva a altura dela para a senha não ficar por baixo */
+.destaque { padding-block: calc(13 * var(--u)); }
+.marca-do-destaque { display: none; }
+.destaque:not(.oculto) + .marca-do-destaque {
+  position: fixed; top: calc(4.5 * var(--u)); left: 50%; z-index: 51; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 1.6vw; max-width: 84vw; animation: entrar .35s ease-out;
+}
+.marca-do-destaque .logo { height: calc(7 * var(--u)); max-width: 26vw; object-fit: contain; }
+/* o logo da clínica pode ser escuro: numa base branca, aparece sobre o fundo da chamada */
+.com-logo-da-clinica .marca-do-destaque .logo { padding: calc(.8 * var(--u)); border-radius: calc(1.2 * var(--u)); background: #fff; }
+.marca-do-destaque .clinica { font-size: calc(3.6 * var(--u)); font-weight: 500; line-height: 1.2; color: rgb(255 255 255 / .86);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .ativar-som {
   position: fixed;
@@ -218,7 +230,7 @@ body { display: flex; flex-direction: column; }
 .palco:has(> .chamada-atual.vazio) > .ultimas { display: none; }
 .chamada-atual.vazio .simbolo { height: calc(18 * var(--u)); }
 .chamada-atual.vazio .clinica-na-espera { max-width: 80vw; margin-bottom: calc(2 * var(--u)); font-size: calc(6.5 * var(--u)); font-weight: 700; line-height: 1.15; color: var(--texto-forte); text-wrap: balance; }
-@media (prefers-reduced-motion: reduce) { .chamada-atual.nova .codigo, .destaque { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .chamada-atual.nova .codigo, .destaque, .marca-do-destaque { animation: none !important; } }
 
 /* TV em pé (retrato): a chamada atual em cima e as últimas chamadas numa linha embaixo */
 @media (orientation: portrait) {

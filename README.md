@@ -252,7 +252,7 @@ A impressão pode ser desligada em *Configurações*.
 - Senhas para **consultório** saem só do **painel**: check-in de agendamento, encaminhamento a partir do guichê ou emissão avulsa.
 - Cada **tipo de senha** tem o seu prefixo de 1 ou 2 letras (N001, P001, PD001…). O C é das senhas de consultório. Os tipos marcados como **preferenciais** são chamados antes dos comuns; dentro de cada grupo, vale a ordem de chegada. A numeração recomeça todo dia.
 - A **TV** mostra a chamada atual em destaque e as últimas chamadas ao lado. Cada TV cadastrada em *Cadastros › TVs* escolhe o seu **estilo da tela**:
-  - **Padrão:** a chamada em tela cheia e, entre as chamadas, os avisos da clínica.
+  - **Padrão:** a chamada em tela cheia, com o logo e o nome da clínica no alto, e, entre as chamadas, os avisos da clínica.
   - **Painel de guichês:** um bloco fixo por guichê ou consultório, com a última senha de cada um. Na chamada, o bloco do local cresce até cobrir a tela. Boa para recepções com muitos guichês.
   - **Recepção serena:** os avisos ficam sempre na tela e uma faixa lateral mostra a chamada atual e as anteriores. Na chamada, um cartão aparece sobre os avisos e o vídeo pausa.
 

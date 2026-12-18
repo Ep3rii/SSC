@@ -37,10 +37,14 @@ test('chamada aparece em destaque e depois na tela, com o nome abreviado', async
   await pedir('POST', '/api/senhas', { paciente: 'Maria da Silva Souza', consultorio_id: locais.consultorio });
   await pedir('POST', '/api/senhas/proxima', { local_id: locais.consultorio });
   await pagina.waitForSelector('#destaque:not(.oculto) .codigo:text-is("C001")');
+  // a marca da clínica acompanha a tela cheia: o logo (o da clínica, quando houver) e o nome
+  assert.equal(await pagina.isVisible('.marca-do-destaque img[data-logo-da-clinica]'), true);
+  assert.equal(await pagina.textContent('.marca-do-destaque [data-nome-da-clinica]'), 'Clínica Teste');
   await pagina.waitForSelector('#atual .codigo:text-is("C001")');
   assert.equal(await pagina.textContent('#atual .paciente'), 'Maria S.');
   assert.equal(await pagina.textContent('#atual .local'), 'Consultório 1');
   await pagina.waitForSelector('#destaque.oculto', { state: 'attached', timeout: 20_000 });
+  assert.equal(await pagina.isVisible('.marca-do-destaque'), false, 'fora da chamada, a marca do destaque some');
 });
 
 test('a chamada anterior vai para o histórico', async () => {
