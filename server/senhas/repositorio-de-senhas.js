@@ -52,6 +52,16 @@ class RepositorioDeSenhas {
       ORDER BY s.chamada_em DESC, s.id DESC LIMIT ?`, this.hoje(), fila, ...(locaisIds ?? []), CHAMADAS_NA_TV);
   }
 
+  /**
+   * A última chamada de hoje num local, para o painel de guichês da TV.
+   * @param {number} localId @returns {Senha | undefined}
+   */
+  ultimaChamadaDoLocal(localId) {
+    return this.banco.buscarUm(`${CONSULTA_COM_NOMES}
+      WHERE s.data = ? AND s.local_id = ? AND s.chamada_em IS NOT NULL AND s.status <> 'cancelada'
+      ORDER BY s.chamada_em DESC, s.id DESC LIMIT 1`, this.hoje(), localId);
+  }
+
   /** @param {NovaSenha} nova @param {string} prefixo letra do tipo da senha, ou C no consultório @returns {Senha} */
   criar(nova, prefixo) {
     const { idInserido } = this.banco.executar(

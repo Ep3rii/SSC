@@ -8,7 +8,7 @@ import { classeDoTipo, etiquetasDaChamada, tempoDesdeAChamada } from './regras-d
 const CHAMADAS_NO_HISTORICO = 3;
 
 /** Preferencial e "chamando novamente", escritos: de longe, a cor de um detalhe não basta. @param {ChamadaNaTv} chamada @returns {string} */
-function etiquetas(chamada) {
+export function htmlDasEtiquetas(chamada) {
   const textos = etiquetasDaChamada(chamada);
   if (!textos.length) return '';
   return `<div class="etiquetas">${textos.map((texto) => `<span class="etiqueta ${texto === 'Preferencial' ? 'preferencial' : 'repetida'}">${escaparHtml(texto)}</span>`).join('')}</div>`;
@@ -17,7 +17,7 @@ function etiquetas(chamada) {
 /** @param {ChamadaNaTv} chamada @returns {string} senha, paciente, local e profissional */
 export function blocoDaChamada(chamada) {
   return `
-    ${etiquetas(chamada)}
+    ${htmlDasEtiquetas(chamada)}
     <div class="rotulo">SENHA</div>
     <div class="codigo">${escaparHtml(chamada.codigo)}</div>
     ${chamada.paciente ? `<div class="paciente">${escaparHtml(chamada.paciente)}</div>` : ''}

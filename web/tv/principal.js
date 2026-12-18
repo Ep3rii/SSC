@@ -1,6 +1,6 @@
 // TV: mostra e anuncia as chamadas da recepção (totem) e dos consultórios (painel).
 // Opções de URL em regras-da-tv.js (lerOpcoesDaTv).
-/** @import { ChamadaNaTv, ChamadasDasFilas, ConfiguracaoDaTv } from './regras-da-tv.js' */
+/** @import { ChamadaNaTv, ChamadasDasFilas, ConfiguracaoDaTv, EstiloDaTv } from './regras-da-tv.js' */
 import { encaixarTexto } from '../shared/encaixar-texto.js';
 import { chamarApi } from '../shared/cliente-da-api.js';
 import { registrarErroNoConsole } from '../shared/erros-no-console.js';
@@ -10,7 +10,10 @@ import '../shared/pwa.js';
 import { AvisosNaTv } from './avisos-na-tv.js';
 import { Campainha } from '../shared/campainha.js';
 import { ChamadasNaTela } from './chamadas-na-tela.js';
+import { DestaqueEmTelaCheia } from './destaque-em-tela-cheia.js';
+import { FaixaSerena } from './faixa-serena.js';
 import { FilaDeAnuncios } from './fila-de-anuncios.js';
+import { QuadroDeGuiches } from './quadro-de-guiches.js';
 import { anunciaNestaTv, chamadasEmOrdem, dataNaTv, lerOpcoesDaTv, mensagemDoRodape } from './regras-da-tv.js';
 import { VozDaTv } from './voz-da-tv.js';
 
@@ -24,7 +27,7 @@ const AGRUPAR_MUDANCAS_MS = 300;
 /** @param {string} seletor @returns {HTMLElement} */
 const elemento = (seletor) => /** @type {HTMLElement} */ (document.querySelector(seletor));
 
-const { filaUnica, modoDoSom, tela } = lerOpcoesDaTv(new URLSearchParams(location.search));
+const { filaUnica, modoDoSom, tela, estilo: estiloDoEndereco } = lerOpcoesDaTv(new URLSearchParams(location.search));
 const configuracao = { vozLigada: true, carregada: false, vozVelocidade: 0.9, vozNome: '' };
 /**
  * A TV cadastrada (?tela=), como o servidor a devolve em /api/tv; configuracao null = todas as chamadas.
@@ -36,7 +39,17 @@ const voz = new VozDaTv({
   muda: modoDoSom === 'off', vozLigada: () => configuracao.vozLigada,
   preferencias: () => ({ velocidade: configuracao.vozVelocidade, nome: configuracao.vozNome }),
 });
-const anuncios = new FilaDeAnuncios({ destaque: elemento('#destaque'), campainha, voz, somDaTv: () => estadoDaTela.configuracao?.som ?? 'padrao' });
+const quadro = new QuadroDeGuiches({ elemento: elemento('#quadro') });
+const faixa = new FaixaSerena({
+  agora: elemento('#faixa-agora'), anteriores: elemento('#faixa-anteriores'), palco: elemento('.palco'), cartao: elemento('#cartao-da-chamada'),
+});
+/** Como cada estilo mostra a chamada enquanto ela é anunciada. */
+const apresentacoes = { padrao: new DestaqueEmTelaCheia({ elemento: elemento('#destaque') }), guiches: quadro, serena: faixa };
+/** @type {EstiloDaTv} o do cadastro da TV (ou do endereço), como o servidor devolve */
+let estiloAtual = 'padrao';
+const anuncios = new FilaDeAnuncios({
+  apresentacao: () => apresentacoes[estiloAtual], campainha, voz, somDaTv: () => estadoDaTela.configuracao?.som ?? 'padrao',
+});
 const chamadasNaTela = new ChamadasNaTela({ atual: elemento('#atual'), historico: elemento('#historico') });
 const avisos = new AvisosNaTv({
   area: elemento('#aviso'),
@@ -51,22 +64,46 @@ let atualizacaoAgendada;
 /** @returns {void} */
 function mostrarRelogio() {
   const agora = new Date();
-  elemento('#data').textContent = dataNaTv(agora);
-  elemento('#hora').textContent = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  // no topo e na faixa da recepção serena
+  document.querySelectorAll('[data-relogio="data"]').forEach((data) => { data.textContent = dataNaTv(agora); });
+  const hora = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  document.querySelectorAll('[data-relogio="hora"]').forEach((campo) => { campo.textContent = hora; });
 }
 
 /** @returns {Promise<void>} */
 async function atualizarChamadas() {
   try {
     /** @type {ChamadasDasFilas} */
-    const chamadas = await chamarApi(`/tv${tela ? `?tela=${encodeURIComponent(tela)}` : ''}`);
+    const chamadas = await chamarApi(`/tv${consultaDaTv()}`);
     estadoDaTela.configuracao = chamadas.tela ?? null;
     estadoDaTela.desconhecida = Boolean(chamadas.tela_desconhecida);
-    chamadasNaTela.desenhar(chamadasEmOrdem(chamadas, filaUnica));
+    const emOrdem = chamadasEmOrdem(chamadas, filaUnica);
+    chamadasNaTela.desenhar(emOrdem);
+    aplicarEstilo(chamadas, emOrdem);
     mostrarRodape();
   } catch (erro) {
     registrarErroNoConsole('tv_atualizacao_falhou', erro);
   }
+}
+
+/** ?tela= (a TV cadastrada) e ?estilo= (o desenho, numa TV sem cadastro). @returns {string} */
+function consultaDaTv() {
+  const consulta = new URLSearchParams();
+  if (tela) consulta.set('tela', tela);
+  if (estiloDoEndereco) consulta.set('estilo', estiloDoEndereco);
+  return consulta.size ? `?${consulta}` : '';
+}
+
+/**
+ * O estilo vem com as chamadas: muda na hora quando o cadastro da TV muda.
+ * @param {ChamadasDasFilas} chamadas @param {ChamadaNaTv[]} emOrdem @returns {void}
+ */
+function aplicarEstilo(chamadas, emOrdem) {
+  estiloAtual = chamadas.estilo ?? 'padrao';
+  document.body.dataset.estilo = estiloAtual;
+  avisos.definirSempre(estiloAtual === 'serena');
+  if (estiloAtual === 'guiches') quadro.desenhar(chamadas.postos ?? []);
+  if (estiloAtual === 'serena') faixa.desenhar(emOrdem);
 }
 
 /** @returns {Promise<void>} */
@@ -107,6 +144,8 @@ async function carregarConfiguracao() {
     configuracao.vozNome = publica.tv_voz_nome ?? '';
     avisos.definirIntervalo(Number(publica.tv_intervalo_avisos));
     elemento('#nome-clinica').textContent = publica.nomes?.tv ?? publica.nome_clinica;
+    // a faixa e as boas-vindas da recepção serena
+    document.querySelectorAll('[data-nome-da-clinica]').forEach((nome) => { nome.textContent = publica.nomes?.tv ?? publica.nome_clinica; });
     encaixarTexto(elemento('#nome-clinica'));
     // a TV parada mostra o nome e o logo da clínica, que só chegam agora
     chamadasNaTela.desenhar(chamadasNaTela.ultimas);

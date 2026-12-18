@@ -13,7 +13,7 @@ import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
 import { abrirJanela } from '../../nucleo/janela-modal.js';
 import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
 import { situacaoDoCadastro } from '../cadastros/situacao-do-cadastro.js';
-import { abrirCadastroDaTv, SONS_DA_TV } from './janela-da-tv.js';
+import { abrirCadastroDaTv, ESTILOS_DA_TV, SONS_DA_TV } from './janela-da-tv.js';
 import { ligarSecaoDeAvisos, secaoDeAvisos } from './secao-de-avisos.js';
 
 /** A última lista recebida: a janela de edição parte dela. @type {TvCadastrada[]} */
@@ -34,6 +34,7 @@ const linhaDaTv = (tv) => `
             <td data-rotulo="Nome"><strong>${escaparHtml(tv.nome)}</strong></td>
             <td data-rotulo="Endereço"><code class="endereco-da-tv">/tv/?tela=${escaparHtml(tv.endereco)}</code></td>
             <td data-rotulo="Locais">${escaparHtml(nomesDosLocais(tv.locais))}</td>
+            <td data-rotulo="Estilo">${ESTILOS_DA_TV.find(([valor]) => valor === tv.estilo)?.[1] ?? 'Padrão'}</td>
             <td data-rotulo="Som">${SONS_DA_TV.find(([valor]) => valor === tv.som)?.[1].split(' (')[0] ?? ''}</td>
             <td data-rotulo="Situação">${situacaoDoCadastro(tv.ativa)}</td>
             <td class="celula-acoes"><div class="acoes">
@@ -52,7 +53,7 @@ function tabelaDasTvs() {
   }
   return `
       <div class="tabela-rolagem"><table class="tabela em-cartoes">
-        <thead><tr><th>Nome</th><th>Endereço</th><th>Locais</th><th>Som</th><th>Situação</th><th></th></tr></thead>
+        <thead><tr><th>Nome</th><th>Endereço</th><th>Locais</th><th>Estilo</th><th>Som</th><th>Situação</th><th></th></tr></thead>
         <tbody>${tvsCadastradas.map(linhaDaTv).join('')}</tbody>
       </table></div>`;
 }

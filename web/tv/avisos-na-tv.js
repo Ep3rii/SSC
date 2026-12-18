@@ -42,11 +42,20 @@ export class AvisosNaTv {
     /** a rodada em curso; muda quando entra ou sai um horário */
     this.chaveDaRodada = '';
     this.intervaloMs = INTERVALO_SEM_CHAMADA_MS;
+    /** na recepção serena os avisos são a tela: não saem para a chamada nem esperam o intervalo */
+    this.sempre = false;
   }
 
   /** O gerente escolhe na tela TVs › Avisos. @param {number} segundos @returns {void} */
   definirIntervalo(segundos) {
     this.intervaloMs = Number.isFinite(segundos) && segundos > 0 ? segundos * 1000 : INTERVALO_SEM_CHAMADA_MS;
+  }
+
+  /** @param {boolean} sempre @returns {void} */
+  definirSempre(sempre) {
+    if (sempre === this.sempre) return;
+    this.sempre = sempre;
+    this.conferir();
   }
 
   /** @returns {void} */
@@ -65,6 +74,7 @@ export class AvisosNaTv {
 
   /** @returns {void} */
   registrarChamada() {
+    if (this.sempre) return;
     this.ultimaChamadaEm = this.agora();
     this.esconder();
   }
@@ -85,7 +95,7 @@ export class AvisosNaTv {
   conferir() {
     const agora = this.agora();
     const rodada = this.rodadaDeAgora(agora);
-    if (!podeMostrarAvisos({ agora, ultimaChamadaEm: this.ultimaChamadaEm, quantos: rodada.length, intervaloMs: this.intervaloMs })) {
+    if (!podeMostrarAvisos({ agora, ultimaChamadaEm: this.ultimaChamadaEm, quantos: rodada.length, intervaloMs: this.sempre ? 0 : this.intervaloMs })) {
       this.esconder();
       return;
     }

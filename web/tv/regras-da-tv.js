@@ -5,9 +5,12 @@
  *   paciente: string | null, primeiro_nome: string | null, local: string | null, local_id?: number | null, profissional: string | null,
  *   chamada_em: string | null, vezes_chamada: number }} ChamadaNaTv
  * @typedef {'padrao' | 'campainha' | 'mudo'} SomDaTv
- * @typedef {{ nome?: string, som?: SomDaTv, mostrar_avisos?: boolean, locais: number[] | null }} ConfiguracaoDaTv
- * @typedef {{ recepcao?: ChamadaNaTv[], consultorio?: ChamadaNaTv[], tela?: ConfiguracaoDaTv | null, tela_desconhecida?: boolean }} ChamadasDasFilas
+ * @typedef {{ nome?: string, som?: SomDaTv, mostrar_avisos?: boolean, locais: number[] | null, estilo?: EstiloDaTv }} ConfiguracaoDaTv
+ * @typedef {{ id: number, nome: string, chamada: ChamadaNaTv | null }} PostoNaTv um local do painel de guichês, com a última chamada de hoje
+ * @typedef {{ recepcao?: ChamadaNaTv[], consultorio?: ChamadaNaTv[], tela?: ConfiguracaoDaTv | null, tela_desconhecida?: boolean,
+ *   estilo?: EstiloDaTv, postos?: PostoNaTv[] }} ChamadasDasFilas
  * @typedef {'manual' | 'auto' | 'off'} ModoDoSom
+ * @typedef {'padrao' | 'guiches' | 'serena'} EstiloDaTv
  * @typedef {{ id: number, tipo: 'texto' | 'imagem' | 'video', titulo: string | null, mensagem: string | null, imagem: string | null,
  *   video?: string | null, duracao: number, horarios?: [string, string][] | null, frequencia?: number }} AvisoNaTv
  */
@@ -20,19 +23,34 @@ const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'o
 
 /**
  * ?tela=<endereço> é uma TV cadastrada (Cadastros › TVs), com os seus locais e o seu som; ?fila=recepcao|consultorio
- * mostra só uma fila; ?som=auto dispensa o toque para ativar o som (Chrome em modo quiosque); ?som=off deixa a TV muda.
+ * mostra só uma fila; ?som=auto dispensa o toque para ativar o som (Chrome em modo quiosque); ?som=off deixa a TV muda;
+ * ?estilo=guiches|serena escolhe o desenho da tela numa TV sem cadastro (a cadastrada usa o do cadastro).
  * @param {URLSearchParams} parametros
- * @returns {{ filaUnica: 'recepcao' | 'consultorio' | null, modoDoSom: ModoDoSom, tela: string | null }}
+ * @returns {{ filaUnica: 'recepcao' | 'consultorio' | null, modoDoSom: ModoDoSom, tela: string | null, estilo: EstiloDaTv | null }}
  */
 export function lerOpcoesDaTv(parametros) {
   const fila = parametros.get('fila');
   const som = parametros.get('som');
   const tela = parametros.get('tela') ?? '';
+  const estilo = parametros.get('estilo');
   return {
     filaUnica: fila === 'recepcao' || fila === 'consultorio' ? fila : null,
     modoDoSom: som === 'auto' || som === 'off' ? som : 'manual',
     tela: ENDERECO_DA_TV.test(tela) ? tela : null,
+    estilo: estilo === 'guiches' || estilo === 'serena' ? estilo : null,
   };
+}
+
+/**
+ * Quantas colunas o painel de guichês usa: os blocos ficam o mais largos possível sem passar de 3 linhas, e a senha
+ * continua grande. Em pé, a TV é estreita: no máximo 3 colunas.
+ * @param {number} quantos locais no painel @param {boolean} emPe @returns {number}
+ */
+export function colunasDoQuadro(quantos, emPe) {
+  if (emPe) return quantos <= 2 ? 1 : quantos <= 8 ? 2 : 3;
+  if (quantos <= 3) return Math.max(1, quantos);
+  if (quantos === 4) return 2;
+  return quantos <= 6 ? 3 : 4;
 }
 
 /**

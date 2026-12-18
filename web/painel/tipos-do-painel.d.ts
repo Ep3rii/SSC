@@ -249,6 +249,8 @@ export interface TvCadastrada {
   som: 'padrao' | 'campainha' | 'mudo';
   mostrar_avisos: number;
   ativa: number;
+  /** o desenho da tela: padrao, guiches ou serena */
+  estilo: 'padrao' | 'guiches' | 'serena';
 }
 
 /** TVs › Avisos (GET /api/avisos-da-tv). Mesmo formato de AvisoDaTv em server/tipos.d.ts. */

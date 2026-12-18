@@ -60,3 +60,16 @@ test('endereço de TV que não existe: mostra todas as chamadas e avisa no rodap
   await desconhecida.close();
   assert.deepEqual(tela.errosDaPagina, []);
 });
+
+test('estilo da tela: escolhido na TV, aparece na lista e a TV recebe', async () => {
+  const { pagina } = tela;
+  await tela.irPara('TVs');
+  await pagina.click('.secao-das-tvs [data-acao="editarTv"][data-id]');
+  assert.equal(await pagina.inputValue('#modal-corpo [name=estilo]'), 'padrao');
+  await pagina.selectOption('#modal-corpo [name=estilo]', 'guiches').catch(() => tela.escolher('Estilo da tela', 'Painel de guichês'));
+  await pagina.click('#modal-ok');
+  await tela.esperarAviso('TV salva');
+  await pagina.locator('.secao-das-tvs tbody td:text-is("Painel de guichês")').waitFor();
+  assert.equal((await tela.servidor.pedir('GET', '/api/tv?tela=tv-da-recepcao')).corpo.tela.estilo, 'guiches');
+  assert.deepEqual(tela.errosDaPagina, []);
+});

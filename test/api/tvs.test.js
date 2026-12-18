@@ -50,7 +50,7 @@ test('/api/tv?tela=: só as chamadas dos locais da TV, com a configuração dela
   const daRecepcao = (await servidor.pedir('GET', '/api/tv?tela=tv-da-recepcao')).corpo;
   assert.deepEqual(daRecepcao.recepcao.map(({ local }) => local), ['Guichê 1']);
   assert.equal(daRecepcao.recepcao[0].local_id, locais['Guichê 1']);
-  assert.deepEqual(daRecepcao.tela, { nome: 'TV da Recepção', som: 'padrao', mostrar_avisos: true, locais: [locais['Guichê 1']] });
+  assert.deepEqual(daRecepcao.tela, { nome: 'TV da Recepção', som: 'padrao', mostrar_avisos: true, locais: [locais['Guichê 1']], estilo: 'padrao' });
   assert.equal(daRecepcao.tela_desconhecida, false);
 });
 
@@ -93,4 +93,27 @@ test('lista pública das TVs ativas (nome, endereço e nomes dos locais), para a
   const { corpo: todas } = await pedir('GET', '/api/tvs');
   const inativas = todas.filter(({ ativa }) => !ativa).map(({ endereco }) => endereco);
   assert.ok(corpo.every(({ endereco }) => !inativas.includes(endereco)), 'TV inativa não aparece');
+});
+
+test('estilo da tela: padrão, painel de guichês ou recepção serena, e a TV recebe o escolhido', async () => {
+  const sem = (await pedir('POST', '/api/tvs', { nome: 'TV sem estilo' })).corpo;
+  assert.equal(sem.estilo, 'padrao');
+  assert.equal((await pedir('POST', '/api/tvs', { nome: 'TV de estilo ruim', estilo: 'neon' })).status, 400);
+  const serena = (await pedir('POST', '/api/tvs', { nome: 'TV serena', estilo: 'serena' })).corpo;
+  assert.equal((await servidor.pedir('GET', `/api/tv?tela=${serena.endereco}`)).corpo.tela.estilo, 'serena');
+  assert.equal((await servidor.pedir('GET', `/api/tv?tela=${serena.endereco}`)).corpo.postos, undefined, 'só o painel de guichês recebe os locais');
+});
+
+test('painel de guichês: cada local da TV com a última chamada do dia, e os que ainda não chamaram', async () => {
+  const guiches = (await pedir('POST', '/api/tvs', {
+    nome: 'TV dos guichês', estilo: 'guiches', locais: [locais['Guichê 1'], locais['Guichê 2'], locais['Consultório 1']],
+  })).corpo;
+  const { corpo } = await servidor.pedir('GET', `/api/tv?tela=${guiches.endereco}`);
+  assert.equal(corpo.tela.estilo, 'guiches');
+  assert.deepEqual(corpo.postos.map(({ nome }) => nome), ['Guichê 1', 'Guichê 2', 'Consultório 1']);
+  assert.match(corpo.postos[0].chamada.codigo, /^N\d{3}$/);
+  assert.equal(corpo.postos[2].chamada, null, 'o consultório ainda não chamou ninguém');
+  // sem TV cadastrada, o endereço ?estilo=guiches mostra todos os locais ativos
+  const todos = (await servidor.pedir('GET', '/api/tv?estilo=guiches')).corpo.postos;
+  assert.ok(todos.length >= 3);
 });

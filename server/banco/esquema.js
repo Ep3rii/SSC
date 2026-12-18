@@ -106,7 +106,9 @@ CREATE TABLE IF NOT EXISTS tvs (
   locais          TEXT,
   som             TEXT NOT NULL DEFAULT 'padrao' CHECK (som IN ('padrao','campainha','mudo')),
   mostrar_avisos  INTEGER NOT NULL DEFAULT 1,
-  ativa           INTEGER NOT NULL DEFAULT 1
+  ativa           INTEGER NOT NULL DEFAULT 1,
+  -- o desenho da tela: padrao, guiches ou serena (v2.35)
+  estilo          TEXT NOT NULL DEFAULT 'padrao'
 );
 
 -- avisos que as TVs mostram nos intervalos entre as chamadas (texto ou imagem); tvs = JSON com os ids, ou NULL para todas

@@ -279,6 +279,8 @@ export interface Configuracoes {
 
 /** Som de uma TV: o das Configurações (campainha e voz), só a campainha, ou nenhum. */
 export type SomDaTv = 'padrao' | 'campainha' | 'mudo';
+/** O desenho da tela: o de sempre, o painel de guichês (um bloco por local) ou a recepção serena (avisos em primeiro plano). */
+export type EstiloDaTv = 'padrao' | 'guiches' | 'serena';
 
 /** TV cadastrada (Cadastros › TVs). locais null = todos os guichês e consultórios. */
 export interface TvCadastrada {
@@ -289,6 +291,7 @@ export interface TvCadastrada {
   som: SomDaTv;
   mostrar_avisos: number;
   ativa: number;
+  estilo: EstiloDaTv;
 }
 export type DadosDaTv = Omit<TvCadastrada, 'id' | 'endereco'> & { endereco: string | null };
 
@@ -298,6 +301,7 @@ export interface ConfiguracaoDaTv {
   som: SomDaTv;
   mostrar_avisos: boolean;
   locais: number[] | null;
+  estilo: EstiloDaTv;
 }
 
 /** Aviso das TVs (TVs › Avisos). tvs null = todas; inicio e fim AAAA-MM-DD, opcionais. */

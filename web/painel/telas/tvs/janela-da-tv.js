@@ -1,4 +1,4 @@
-// Cadastro de uma TV: nome, locais (todos ou alguns), som, avisos e situação. O endereço vem do nome e
+// Cadastro de uma TV: nome, locais (todos ou alguns), estilo da tela, som, avisos e situação. O endereço vem do nome e
 // não muda ao renomear, para não desconfigurar uma TV já instalada.
 /** @import { DadosDoFormulario, LocalDeAtendimento, TvCadastrada } from '../../tipos-do-painel' */
 import { chamarApi } from '../../../shared/cliente-da-api.js';
@@ -11,6 +11,20 @@ import { caixaAtivo } from '../cadastros/situacao-do-cadastro.js';
 
 /** [valor, rótulo] */
 export const SONS_DA_TV = [['padrao', 'Igual às Configurações (campainha e voz)'], ['campainha', 'Só a campainha, sem voz'], ['mudo', 'Sem som']];
+
+/** [valor, rótulo, para que serve] */
+export const ESTILOS_DA_TV = [
+  ['padrao', 'Padrão', 'a chamada atual grande e as últimas ao lado'],
+  ['guiches', 'Painel de guichês', 'um quadro com cada guichê e consultório e a última senha de cada um; para vários atendimentos ao mesmo tempo'],
+  ['serena', 'Recepção serena', 'os avisos e vídeos na tela toda, com as chamadas numa faixa na cor da clínica; para pouco movimento'],
+];
+
+/** @param {TvCadastrada | null} tv @returns {string} */
+const campoDoEstilo = (tv, escolhido = tv?.estilo ?? 'padrao') => `
+      <label>Estilo da tela
+        <select name="estilo">${ESTILOS_DA_TV.map(([valor, rotulo]) => `<option value="${valor}" ${valor === escolhido ? 'selected' : ''}>${rotulo}</option>`).join('')}</select>
+      </label>
+      <ul class="dica estilos-da-tv">${ESTILOS_DA_TV.map(([, rotulo, uso]) => `<li><strong>${rotulo}:</strong> ${uso}.</li>`).join('')}</ul>`;
 
 /** @param {LocalDeAtendimento} local @param {number[] | null} escolhidos @returns {string} */
 const caixaDoLocal = ({ id, nome, tipo }, escolhidos) => `
@@ -37,6 +51,11 @@ function locaisEscolhidos(dados) {
   return ids;
 }
 
+/** @param {DadosDoFormulario} dados @returns {Record<string, unknown>} o que vai ao servidor */
+const corpoDaTv = (dados) => ({
+  nome: dados.nome, locais: locaisEscolhidos(dados), estilo: dados.estilo, som: dados.som, mostrar_avisos: dados.mostrar_avisos, ativa: dados.ativo,
+});
+
 /** @param {TvCadastrada | null} tv null para uma TV nova @returns {void} */
 export function abrirCadastroDaTv(tv) {
   const som = tv?.som ?? 'padrao';
@@ -47,13 +66,14 @@ export function abrirCadastroDaTv(tv) {
       <label>Nome <input name="nome" required maxlength="40" value="${escaparHtml(tv?.nome || '')}" placeholder="Ex.: TV da recepção, TV do 2º andar"></label>
       ${tv ? `<p class="dica">Endereço desta TV: <code>/tv/?tela=${escaparHtml(tv.endereco)}</code> (não muda ao renomear).</p>` : ''}
       ${camposDosLocais(tv)}
+      ${campoDoEstilo(tv)}
       <label>Som
         <select name="som">${SONS_DA_TV.map(([valor, rotulo]) => `<option value="${valor}" ${valor === som ? 'selected' : ''}>${rotulo}</option>`).join('')}</select>
       </label>
       <label class="linha-check"><input type="checkbox" name="mostrar_avisos" ${!tv || tv.mostrar_avisos ? 'checked' : ''}> Mostrar os avisos nos intervalos entre as chamadas</label>
       ${caixaAtivo(tv ? { ativo: tv.ativa } : null)}`,
     aoConfirmar: async (dados) => {
-      const corpo = { nome: dados.nome, locais: locaisEscolhidos(dados), som: dados.som, mostrar_avisos: dados.mostrar_avisos, ativa: dados.ativo };
+      const corpo = corpoDaTv(dados);
       await chamarApi(tv ? `/tvs/${tv.id}` : '/tvs', { metodo: tv ? 'PUT' : 'POST', corpo });
       mostrarAviso('TV salva. Se ela estiver aberta, já mudou.', 'ok');
       renderizar();

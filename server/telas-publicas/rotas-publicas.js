@@ -7,6 +7,7 @@ const { ErroHttp } = require('../comum/erro-http');
 const { nomesDasTelas } = require('../aparencia/nomes-das-telas');
 const { linkDeAcompanhamento } = require('../acompanhamento/link-de-acompanhamento');
 const { chamadaParaTv } = require('../senhas/chamada-para-tv');
+const { estiloDaTela, postosDaTv } = require('./postos-da-tv');
 const { tipoParaOTotem, tipoPedidoParaARecepcao } = require('../tipos-de-senha/tipo-pedido-para-a-recepcao');
 
 /** O mesmo texto do totem: o nome do tipo, ou Normal/Preferencial. @param {{ tipo_nome?: string | null, prioridade: number }} senha @returns {string} */
@@ -69,7 +70,8 @@ function criarRotaDeConfiguracaoPublica({ configuracoes, httpsDaClinica, ambient
 }
 
 /** @param {Componentes} componentes @returns {TipoRouter} */
-function criarRotasDaTvEDoTotem({ ambiente, configuracoes, descobrirIpDoServidor, impressaoDaSenha, relogio, senhas, servicoDeSenhas, tiposDeSenha, tvs }) {
+function criarRotasDaTvEDoTotem(componentes) {
+  const { ambiente, configuracoes, descobrirIpDoServidor, impressaoDaSenha, locais, relogio, senhas, servicoDeSenhas, tiposDeSenha, tvs } = componentes;
   const rotas = Router();
   /** @type {Map<string, number>} */
   const ultimaEmissaoPorIp = new Map();
@@ -82,10 +84,12 @@ function criarRotasDaTvEDoTotem({ ambiente, configuracoes, descobrirIpDoServidor
     const tv = enderecoPedido ? tvs.ativaPeloEndereco(enderecoPedido) : null;
     /** @param {Fila} fila @returns {object[]} */
     const ultimas = (fila) => senhas.ultimasChamadas(fila, tv?.locais ?? null).map((senha) => chamadaParaTv(senha, salvas));
+    const estilo = estiloDaTela(tv, requisicao.query.estilo);
     resposta.json({
-      recepcao: ultimas('recepcao'), consultorio: ultimas('consultorio'),
-      tela: tv && { nome: tv.nome, som: tv.som, mostrar_avisos: Boolean(tv.mostrar_avisos), locais: tv.locais },
+      recepcao: ultimas('recepcao'), consultorio: ultimas('consultorio'), estilo,
+      tela: tv && { nome: tv.nome, som: tv.som, mostrar_avisos: Boolean(tv.mostrar_avisos), locais: tv.locais, estilo: tv.estilo },
       tela_desconhecida: Boolean(enderecoPedido) && !tv,
+      ...(estilo === 'guiches' ? { postos: postosDaTv({ tv, locais, senhas, salvas }) } : {}),
     });
   });
 

@@ -15,6 +15,8 @@
   <link rel="stylesheet" href="/shared/base.css">
   <link rel="stylesheet" href="/aparencia.css" data-aparencia>
   <link rel="stylesheet" href="/tv/tv.css">
+  <link rel="stylesheet" href="/tv/tv-guiches.css">
+  <link rel="stylesheet" href="/tv/tv-serena.css">
 </head>
 <body>
   <header class="topo">
@@ -24,19 +26,41 @@
       <span id="nome-clinica" class="clinica"></span>
     </div>
     <div class="relogio">
-      <span id="data"></span>
-      <strong id="hora"></strong>
+      <span id="data" data-relogio="data"></span>
+      <strong id="hora" data-relogio="hora"></strong>
     </div>
   </header>
 
   <main class="palco">
     <section id="atual" class="chamada-atual vazio" aria-live="polite"></section>
     <section id="aviso" class="aviso-na-tv oculto" aria-hidden="true"></section>
+    <!-- recepção serena: sem aviso no ar, a tela é da clínica; na chamada, o cartão entra sobre os avisos -->
+    <section class="boas-vindas" aria-hidden="true">
+      <img src="/shared/marca/ssc-simbolo-cor.svg" alt="" data-logo-da-clinica>
+      <div data-nome-da-clinica></div>
+    </section>
+    <article id="cartao-da-chamada" class="cartao-da-chamada" aria-live="assertive"></article>
     <aside class="ultimas">
       <h2>Últimas chamadas</h2>
       <ul id="historico" class="historico"></ul>
     </aside>
   </main>
+
+  <!-- painel de guichês: um bloco por local -->
+  <section id="quadro" class="quadro" aria-live="polite"></section>
+
+  <!-- recepção serena: a faixa da clínica, com as chamadas -->
+  <aside id="faixa" class="faixa">
+    <div class="marca">
+      <img src="/shared/marca/ssc-logo-horizontal-negativo.svg" alt="SSC" class="logo" data-logo-da-clinica>
+      <span class="clinica" data-nome-da-clinica></span>
+    </div>
+    <h2 class="titulo de-agora">Chamando agora</h2>
+    <div id="faixa-agora" class="agora"></div>
+    <h2 class="titulo de-antes">Chamadas anteriores</h2>
+    <ul id="faixa-anteriores" class="anteriores"></ul>
+    <div class="relogio-da-faixa"><strong data-relogio="hora"></strong><span data-relogio="data"></span></div>
+  </aside>
 
   <footer class="rodape">
     <i class="ponto"></i>

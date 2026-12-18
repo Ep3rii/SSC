@@ -1,9 +1,11 @@
-/** @import { CorpoDaRequisicao, DadosDaTv, SomDaTv } from '../tipos' */
+/** @import { CorpoDaRequisicao, DadosDaTv, EstiloDaTv, SomDaTv } from '../tipos' */
 const { ErroHttp } = require('../comum/erro-http');
 const { exigirOpcao, exigirPreenchido, situacaoAtivo, textoOuNulo } = require('../comum/campos-da-requisicao');
 
 /** @type {SomDaTv[]} */
 const SONS_DA_TV = ['padrao', 'campainha', 'mudo'];
+/** @type {EstiloDaTv[]} */
+const ESTILOS_DA_TV = ['padrao', 'guiches', 'serena'];
 const FORMATO_DO_ENDERECO = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 
 /** "TV da Recepção!" vira "tv-da-recepcao": vai no endereço da TV (/tv/?tela=...). @param {string} nome @returns {string} */
@@ -40,7 +42,8 @@ function validarTv(corpo, idsDosLocais) {
     som: /** @type {SomDaTv} */ (corpo.som === undefined ? 'padrao' : exigirOpcao(corpo.som, SONS_DA_TV, 'Som da TV')),
     mostrar_avisos: situacaoAtivo(corpo.mostrar_avisos),
     ativa: situacaoAtivo(corpo.ativa),
+    estilo: /** @type {EstiloDaTv} */ (exigirOpcao(corpo.estilo ?? 'padrao', ESTILOS_DA_TV, 'Estilo da tela')),
   };
 }
 
-module.exports = { enderecoDoNome, validarTv };
+module.exports = { ESTILOS_DA_TV, enderecoDoNome, validarTv };

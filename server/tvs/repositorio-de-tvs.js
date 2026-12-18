@@ -9,8 +9,8 @@ const MAXIMO_DE_TVS = 20;
 /** @typedef {Omit<TvCadastrada, 'locais'> & { locais: string | null }} LinhaDaTv */
 
 /** A linha do node:sqlite vira objeto comum, com a lista de locais. @param {LinhaDaTv} linha @returns {TvCadastrada} */
-const tvDaLinha = ({ id, nome, endereco, locais, som, mostrar_avisos: mostrarAvisos, ativa }) => ({
-  id, nome, endereco, locais: locais ? JSON.parse(locais) : null, som, mostrar_avisos: mostrarAvisos, ativa,
+const tvDaLinha = ({ id, nome, endereco, locais, som, mostrar_avisos: mostrarAvisos, ativa, estilo }) => ({
+  id, nome, endereco, locais: locais ? JSON.parse(locais) : null, som, mostrar_avisos: mostrarAvisos, ativa, estilo,
 });
 
 class RepositorioDeTvs {
@@ -73,8 +73,8 @@ class RepositorioDeTvs {
     const total = this.banco.contar('SELECT COUNT(*) AS total FROM tvs');
     if (total >= MAXIMO_DE_TVS) throw new ErroHttp(400, `Limite de ${MAXIMO_DE_TVS} TVs: desative ou reaproveite uma que não use mais.`);
     const { idInserido } = this.banco.executar(
-      'INSERT INTO tvs (nome, endereco, locais, som, mostrar_avisos, ativa) VALUES (?, ?, ?, ?, ?, ?)',
-      dados.nome, this.enderecoParaNova(dados), dados.locais ? JSON.stringify(dados.locais) : null, dados.som, dados.mostrar_avisos, dados.ativa,
+      'INSERT INTO tvs (nome, endereco, locais, som, mostrar_avisos, ativa, estilo) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      dados.nome, this.enderecoParaNova(dados), dados.locais ? JSON.stringify(dados.locais) : null, dados.som, dados.mostrar_avisos, dados.ativa, dados.estilo,
     );
     return this.exigirPorId(idInserido);
   }
@@ -86,8 +86,8 @@ class RepositorioDeTvs {
     const endereco = dados.endereco ?? atual.endereco;
     if (!this.enderecoLivre(endereco, atual.id)) throw new ErroHttp(400, `O endereço "${endereco}" já é de outra TV.`);
     this.banco.executar(
-      'UPDATE tvs SET nome = ?, endereco = ?, locais = ?, som = ?, mostrar_avisos = ?, ativa = ? WHERE id = ?',
-      dados.nome, endereco, dados.locais ? JSON.stringify(dados.locais) : null, dados.som, dados.mostrar_avisos, dados.ativa, atual.id,
+      'UPDATE tvs SET nome = ?, endereco = ?, locais = ?, som = ?, mostrar_avisos = ?, ativa = ?, estilo = ? WHERE id = ?',
+      dados.nome, endereco, dados.locais ? JSON.stringify(dados.locais) : null, dados.som, dados.mostrar_avisos, dados.ativa, dados.estilo, atual.id,
     );
     return this.exigirPorId(atual.id);
   }

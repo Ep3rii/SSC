@@ -1,0 +1,92 @@
+/* TV — estilo "Recepção serena" (faixa-serena.js): os avisos e vídeos na tela toda e as chamadas numa faixa na cor
+   da clínica. Sem aviso no ar, a tela mostra as boas-vindas da clínica. */
+.faixa, .boas-vindas, .cartao-da-chamada { display: none; }
+
+body[data-estilo="serena"] { display: grid; grid-template-columns: minmax(0, 1fr) 31vw; grid-template-rows: minmax(0, 1fr); }
+body[data-estilo="serena"] .topo { display: none; }
+body[data-estilo="serena"] .palco { grid-column: 1; grid-row: 1; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
+body[data-estilo="serena"] .palco > .chamada-atual, body[data-estilo="serena"] .palco > .ultimas { display: none; }
+body[data-estilo="serena"] .palco > .aviso-na-tv { grid-column: 1; grid-row: 1; padding: calc(4 * var(--u)) 5vw calc(12 * var(--u)); }
+body[data-estilo="serena"] .aviso-texto { max-width: 52vw; text-align: left; }
+body[data-estilo="serena"] .aviso-titulo { font-size: calc(8 * var(--u)); }
+/* a mensagem do rodapé vira uma legenda sobre os avisos */
+body[data-estilo="serena"] .rodape {
+  grid-column: 1; grid-row: 1; align-self: end; justify-self: start; z-index: 2; height: auto; max-width: calc(100% - 6vw);
+  margin: 0 0 calc(3 * var(--u)) 3vw; padding: .45em 1em; border-radius: calc(1 * var(--u)); background: rgb(7 26 48 / .78); color: #fff;
+}
+body[data-estilo="serena"] .rodape .sep { color: rgb(255 255 255 / .6); }
+body[data-estilo="serena"] .rodape .assinatura-ssc { display: none; }
+
+/* sem aviso no ar: o logo e o nome da clínica */
+body[data-estilo="serena"] .palco:not(.com-aviso) > .boas-vindas {
+  grid-column: 1; grid-row: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(3 * var(--u));
+  padding: 0 6vw calc(8 * var(--u)); text-align: center;
+}
+.boas-vindas img { height: calc(22 * var(--u)); max-width: 50vw; object-fit: contain; }
+.boas-vindas [data-nome-da-clinica] { font-size: calc(7 * var(--u)); font-weight: 700; line-height: 1.15; color: var(--texto-forte); text-wrap: balance; }
+
+/* durante a chamada, os avisos escurecem e o cartão entra pelo lado da faixa */
+.palco::after { content: ""; position: absolute; inset: 0; z-index: 3; background: rgb(4 10 20 / .72); opacity: 0; transition: opacity .4s; pointer-events: none; }
+body:not([data-estilo="serena"]) .palco::after { display: none; }
+.palco.chamando::after { opacity: 1; }
+body[data-estilo="serena"] .cartao-da-chamada {
+  position: absolute; z-index: 4; left: 50%; top: 50%; width: min(88%, 62vw); display: block;
+  padding: calc(5 * var(--u)) 4vw; border-radius: calc(2 * var(--u)); border-left: calc(1.4 * var(--u)) solid var(--aqua);
+  background: var(--noite); color: #fff; box-shadow: 0 calc(3 * var(--u)) calc(8 * var(--u)) rgb(0 0 0 / .45);
+  opacity: 0; transform: translate(-40%, -50%); transition: opacity .45s, transform .55s cubic-bezier(.2, .8, .2, 1); pointer-events: none;
+}
+body[data-estilo="serena"] .cartao-da-chamada.aberto { opacity: 1; transform: translate(-50%, -50%); }
+.cartao-da-chamada .etiquetas { justify-content: flex-start; margin-bottom: calc(2 * var(--u)); }
+.cartao-da-chamada .etiqueta { font-size: calc(3 * var(--u)); }
+.cartao-da-chamada .etiqueta.preferencial { background: var(--aqua); color: var(--noite); }
+.cartao-da-chamada .codigo { font-size: calc(24 * var(--u)); font-weight: 700; line-height: 1; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.cartao-da-chamada .local { margin-top: calc(1.6 * var(--u)); font-size: calc(7.5 * var(--u)); font-weight: 700; line-height: 1.1; color: var(--aqua); }
+.cartao-da-chamada .pessoa { margin-top: calc(1 * var(--u)); font-size: calc(5.5 * var(--u)); font-weight: 500; }
+.cartao-da-chamada .profissional { font-size: calc(3.2 * var(--u)); color: rgb(255 255 255 / .78); }
+
+/* a faixa da clínica: sempre na cor dela */
+body[data-estilo="serena"] .faixa {
+  grid-column: 2; grid-row: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+  padding: calc(4 * var(--u)) 2.6vw calc(3 * var(--u)); background: var(--marinho); color: #fff;
+}
+.faixa .marca { display: flex; align-items: center; gap: 1.2vw; min-width: 0; }
+.faixa .logo { height: calc(6 * var(--u)); max-width: 14vw; object-fit: contain; }
+/* o logo da clínica pode ser escuro: numa base branca, aparece sobre a cor dela */
+.com-logo-da-clinica .faixa .logo { padding: calc(.6 * var(--u)); border-radius: calc(1 * var(--u)); background: #fff; }
+.faixa .clinica { font-size: calc(3 * var(--u)); font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
+.faixa .titulo { margin-top: calc(5 * var(--u)); font-size: calc(2.6 * var(--u)); font-weight: 500; letter-spacing: normal; text-transform: none; color: var(--aqua); }
+.faixa .agora .codigo { font-size: calc(13 * var(--u)); font-weight: 700; line-height: 1.02; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.faixa .agora .local { font-size: calc(4.6 * var(--u)); font-weight: 700; line-height: 1.15; color: var(--aqua); }
+.faixa .agora .pessoa { margin-top: calc(.6 * var(--u)); font-size: calc(3.6 * var(--u)); font-weight: 500; }
+.faixa .agora .etiquetas { justify-content: flex-start; margin: calc(1.6 * var(--u)) 0 0; }
+.faixa .agora .etiqueta { font-size: calc(2 * var(--u)); }
+.faixa .etiqueta.preferencial { background: var(--aqua); color: var(--noite); }
+.faixa .sem-chamadas { font-size: calc(3.2 * var(--u)); color: rgb(255 255 255 / .75); }
+.faixa .anteriores { list-style: none; margin: calc(1.4 * var(--u)) 0 0; padding: 0; border-top: 1px solid rgb(255 255 255 / .18); }
+.faixa .anteriores li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 1.2vw;
+  padding: calc(1.6 * var(--u)) 0; border-bottom: 1px solid rgb(255 255 255 / .18); }
+.faixa .anteriores .codigo { font-size: calc(4.2 * var(--u)); font-weight: 700; font-variant-numeric: tabular-nums; }
+.faixa .anteriores .local { font-size: calc(2.8 * var(--u)); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.faixa .anteriores .quando { font-size: calc(2.3 * var(--u)); color: rgb(255 255 255 / .72); white-space: nowrap; }
+.faixa .relogio-da-faixa { margin-top: auto; display: flex; align-items: baseline; justify-content: space-between; gap: 1vw; }
+.faixa .relogio-da-faixa strong { font-size: calc(6 * var(--u)); font-variant-numeric: tabular-nums; }
+.faixa .relogio-da-faixa span { font-size: calc(2.8 * var(--u)); color: rgb(255 255 255 / .75); }
+
+/* TV em pé: os avisos em cima e a faixa embaixo, deitada */
+@media (orientation: portrait) {
+  body[data-estilo="serena"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  body[data-estilo="serena"] .faixa {
+    grid-column: 1; grid-row: 2; display: grid; grid-template-columns: 1.1fr 1fr; grid-template-rows: auto auto 1fr; column-gap: 5vw;
+    padding: calc(4 * var(--u)) 5vw;
+  }
+  .faixa .marca { grid-column: 1; grid-row: 1; }
+  .faixa .relogio-da-faixa { grid-column: 2; grid-row: 1; margin-top: 0; justify-content: flex-end; }
+  .faixa .titulo.de-agora { grid-column: 1; grid-row: 2; }
+  .faixa .agora { grid-column: 1; grid-row: 3; }
+  .faixa .titulo.de-antes { grid-column: 2; grid-row: 2; }
+  .faixa .anteriores { grid-column: 2; grid-row: 3; align-self: start; }
+  .faixa .anteriores li:nth-child(n+3) { display: none; }
+  body[data-estilo="serena"] .cartao-da-chamada { width: 90%; }
+  body[data-estilo="serena"] .aviso-texto { max-width: 88vw; }
+}
+@media (prefers-reduced-motion: reduce) { .cartao-da-chamada, .palco::after { transition: none; } }

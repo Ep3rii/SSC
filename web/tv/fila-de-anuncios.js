@@ -2,8 +2,13 @@
 /** @import { Campainha } from '../shared/campainha.js' */
 /** @import { VozDaTv } from './voz-da-tv.js' */
 import { esperar } from '../shared/campainha.js';
-import { blocoDaChamada, compactarSeNaoCouber } from './chamadas-na-tela.js';
 import { textoDoAnuncio } from './regras-da-tv.js';
+
+/**
+ * Como o estilo da TV mostra a chamada enquanto ela é anunciada: a tela cheia (padrão), o bloco do local que cresce
+ * (painel de guichês) ou o cartão sobre os avisos (recepção serena).
+ * @typedef {{ mostrar: (chamada: ChamadaNaTv) => void, esconder: () => Promise<void> | void }} ApresentacaoDaChamada
+ */
 
 /** Tempo mínimo de cada chamada em destaque, mesmo sem voz. */
 const DESTAQUE_MINIMO_MS = 6000;
@@ -12,9 +17,12 @@ const PAUSA_ENTRE_CHAMADAS_MS = 300;
 
 /** Chamadas seguidas não se atropelam: cada uma tem destaque, campainha e voz (duas vezes), em ordem. */
 export class FilaDeAnuncios {
-  /** @param {{ destaque: HTMLElement, campainha: Campainha, voz: VozDaTv, somDaTv: () => SomDaTv }} dependencias somDaTv: o da TV cadastrada */
-  constructor({ destaque, campainha, voz, somDaTv }) {
-    this.destaque = destaque;
+  /**
+   * @param {{ apresentacao: () => ApresentacaoDaChamada, campainha: Campainha, voz: VozDaTv, somDaTv: () => SomDaTv }} dependencias
+   *   apresentacao: a do estilo de agora (o cadastro da TV pode mudar com ela aberta); somDaTv: o da TV cadastrada
+   */
+  constructor({ apresentacao, campainha, voz, somDaTv }) {
+    this.apresentacao = apresentacao;
     this.campainha = campainha;
     this.voz = voz;
     this.somDaTv = somDaTv;
@@ -39,13 +47,12 @@ export class FilaDeAnuncios {
 
   /** @param {ChamadaNaTv} chamada @returns {Promise<void>} */
   async anunciarUma(chamada) {
-    this.destaque.innerHTML = blocoDaChamada(chamada);
-    this.destaque.classList.remove('oculto');
-    compactarSeNaoCouber(this.destaque);
+    const apresentacao = this.apresentacao();
+    apresentacao.mostrar(chamada);
     const inicio = Date.now();
     await this.tocarSom(chamada);
     await esperar(Math.max(0, DESTAQUE_MINIMO_MS - (Date.now() - inicio)));
-    this.destaque.classList.add('oculto');
+    await apresentacao.esconder();
     await esperar(PAUSA_ENTRE_CHAMADAS_MS);
   }
 

@@ -3,8 +3,8 @@ const { test } = require('node:test');
 
 test('TV: opções da URL, ordem das chamadas e texto falado', async () => {
   const { lerOpcoesDaTv, chamadasEmOrdem, textoDoAnuncio, codigoFalado, dataNaTv, mensagemDoRodape } = await import('../../web/tv/regras-da-tv.js');
-  assert.deepEqual(lerOpcoesDaTv(new URLSearchParams('fila=consultorio&som=auto')), { filaUnica: 'consultorio', modoDoSom: 'auto', tela: null });
-  assert.deepEqual(lerOpcoesDaTv(new URLSearchParams('fila=x&som=y')), { filaUnica: null, modoDoSom: 'manual', tela: null });
+  assert.deepEqual(lerOpcoesDaTv(new URLSearchParams('fila=consultorio&som=auto')), { filaUnica: 'consultorio', modoDoSom: 'auto', tela: null, estilo: null });
+  assert.deepEqual(lerOpcoesDaTv(new URLSearchParams('fila=x&som=y')), { filaUnica: null, modoDoSom: 'manual', tela: null, estilo: null });
   assert.equal(lerOpcoesDaTv(new URLSearchParams('tela=tv-da-recepcao')).tela, 'tv-da-recepcao');
   assert.equal(lerOpcoesDaTv(new URLSearchParams('tela=../x')).tela, null, 'só letras minúsculas, números e hífens');
   const chamada = (id, fila, chamadaEm) => ({ id, fila, chamada_em: chamadaEm });
@@ -112,4 +112,16 @@ test('TV: etiquetas da chamada (preferencial, repetida) e o tempo desde a chamad
   assert.equal(tempoDesdeAChamada('2026-12-17 08:10:00', agora), 'há 2 h');
   assert.equal(tempoDesdeAChamada(null, agora), '');
   assert.equal(tempoDesdeAChamada('2026-12-17 10:31:00', agora), 'agora', 'relógio da TV um pouco atrasado');
+});
+
+test('TV: estilo pelo endereço e colunas do painel de guichês', async () => {
+  const { lerOpcoesDaTv, colunasDoQuadro } = await import('../../web/tv/regras-da-tv.js');
+  assert.equal(lerOpcoesDaTv(new URLSearchParams('estilo=guiches')).estilo, 'guiches');
+  assert.equal(lerOpcoesDaTv(new URLSearchParams('estilo=serena')).estilo, 'serena');
+  assert.equal(lerOpcoesDaTv(new URLSearchParams('estilo=neon')).estilo, null);
+  assert.equal(lerOpcoesDaTv(new URLSearchParams('')).estilo, null);
+  // TV deitada: uma linha até 3; 2x2; 3 colunas até 6; 4 colunas depois
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 12].map((quantos) => colunasDoQuadro(quantos, false)), [1, 2, 3, 2, 3, 3, 4, 4, 4]);
+  // TV em pé: uma coluna até 2, depois duas, e três a partir de 9
+  assert.deepEqual([1, 2, 3, 6, 9, 12].map((quantos) => colunasDoQuadro(quantos, true)), [1, 1, 2, 2, 3, 3]);
 });
