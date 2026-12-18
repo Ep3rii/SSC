@@ -4,7 +4,7 @@
 import { encaixarTexto } from '../shared/encaixar-texto.js';
 import { chamarApi } from '../shared/cliente-da-api.js';
 import { registrarErroNoConsole } from '../shared/erros-no-console.js';
-import { aplicarMarcaDaClinica } from '../shared/marca-da-clinica.js';
+import { ajustarPlacasDosLogos, aplicarMarcaDaClinica } from '../shared/marca-da-clinica.js';
 import { aplicarModo } from '../shared/modo-claro-escuro.js';
 import '../shared/pwa.js';
 import { AvisosNaTv } from './avisos-na-tv.js';
@@ -112,6 +112,7 @@ function aplicarEstilo(chamadas, emOrdem) {
   avisos.definirSempre(estiloAtual === 'serena');
   if (estiloAtual === 'guiches') quadro.desenhar(chamadas.postos ?? []);
   if (estiloAtual === 'serena') faixa.desenhar(emOrdem);
+  ajustarPlacasDosLogos();
 }
 
 /** @returns {Promise<void>} */
@@ -148,6 +149,7 @@ async function carregarConfiguracao() {
     // na primeira carga as cores já vieram com a página; depois, só recarrega quando a configuração muda
     aplicarMarcaDaClinica(publica, { tela: 'tv', recarregarCores: configuracao.carregada });
     aplicarModo(publica.tv_tema);
+    ajustarPlacasDosLogos();
     configuracao.carregada = true;
     configuracao.vozLigada = publica.tv_voz;
     configuracao.vozVelocidade = Number(publica.tv_voz_velocidade) || 0.9;

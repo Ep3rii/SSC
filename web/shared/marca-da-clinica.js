@@ -2,6 +2,8 @@
 // assinatura discreta (.assinatura-ssc). Cada tela usa o próprio logo, ou o geral (/api/config: logos).
 // As cores vêm de /aparencia.css, recarregada quando mudam.
 
+import { ajustarPlacaDoLogo } from './placa-do-logo.js';
+
 const LOGO_DO_SSC = '/shared/marca/ssc-simbolo-cor.svg';
 /** @type {string | null} */
 let logoAtual = null;
@@ -26,6 +28,18 @@ function trocarImagens(configuracao, logoDaTela) {
     imagem.src = logo ?? imagem.dataset.logoDoSsc;
     imagem.alt = logo ? 'Logo da clínica' : 'SSC';
   });
+  ajustarPlacasDosLogos();
+}
+
+/**
+ * Os logos sobre os fundos escuros da TV (data-fundo-do-logo) ganham a placa branca só se precisarem. A tela chama de
+ * novo quando o estilo, o tema ou as cores mudam: o fundo atrás do logo muda junto.
+ * @returns {void}
+ */
+export function ajustarPlacasDosLogos() {
+  document.querySelectorAll('img[data-fundo-do-logo]').forEach((elemento) => {
+    ajustarPlacaDoLogo(/** @type {HTMLImageElement} */ (elemento), elemento.getAttribute('alt') === 'Logo da clínica');
+  });
 }
 
 /** A barra do navegador (e do app instalado) acompanha a cor primária da paleta. @returns {void} */
@@ -39,7 +53,10 @@ function pintarBarraDoNavegador() {
 function recarregarCores() {
   const folha = /** @type {HTMLLinkElement | null} */ (document.querySelector('link[data-aparencia]'));
   if (!folha) return;
-  folha.addEventListener('load', pintarBarraDoNavegador, { once: true });
+  folha.addEventListener('load', () => {
+    pintarBarraDoNavegador();
+    ajustarPlacasDosLogos();
+  }, { once: true });
   folha.href = `/aparencia.css?v=${Date.now()}`;
 }
 

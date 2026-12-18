@@ -32,8 +32,9 @@ test('depois de uma atualização do SSC, a TV recarrega sozinha (sem teclado, n
   await pagina.evaluate(() => { /** @type {any} */ (window).antesDaAtualizacao = true; });
   // o servidor "atualizado" passa a responder outra versão; o aviso de configuração faz a TV conferir
   await pagina.route('**/api/config', async (rota) => {
-    const resposta = await rota.fetch();
-    rota.fulfill({ response: resposta, json: { ...(await resposta.json()), versao: '99.9.9' } });
+    // a TV recarrega no meio: um pedido que a página já abandonou não tem mais a quem responder
+    const resposta = await rota.fetch().catch(() => null);
+    if (resposta) await rota.fulfill({ response: resposta, json: { ...(await resposta.json()), versao: '99.9.9' } }).catch(() => {});
   });
   await servidor.pedir('PUT', '/api/admin/config', { token, corpo: { nome_clinica: 'Clínica Atualizada' } });
   await pagina.waitForFunction(() => !(/** @type {any} */ (window).antesDaAtualizacao), null, { timeout: 15_000 });

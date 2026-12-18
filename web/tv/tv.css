@@ -141,8 +141,8 @@ body { display: flex; flex-direction: column; }
   display: flex; align-items: center; gap: 1.6vw; max-width: 84vw; animation: entrar .35s ease-out;
 }
 .marca-do-destaque .logo { height: calc(7 * var(--u)); max-width: 26vw; object-fit: contain; }
-/* o logo da clínica pode ser escuro: numa base branca, aparece sobre o fundo da chamada */
-.com-logo-da-clinica .marca-do-destaque .logo { padding: calc(.8 * var(--u)); border-radius: calc(1.2 * var(--u)); background: #fff; }
+/* logo da clínica que sumiria no fundo da chamada (escuro sobre escuro): numa base branca (placa-do-logo.js) */
+.marca-do-destaque .logo.logo-com-placa { padding: calc(.8 * var(--u)); border-radius: calc(1.2 * var(--u)); background: #fff; }
 .marca-do-destaque .clinica { font-size: calc(3.6 * var(--u)); font-weight: 500; line-height: 1.2; color: rgb(255 255 255 / .86);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 

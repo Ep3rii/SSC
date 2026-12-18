@@ -51,8 +51,8 @@ body[data-estilo="serena"] .faixa {
 }
 .faixa .marca { display: flex; align-items: center; gap: 1.2vw; min-width: 0; }
 .faixa .logo { height: calc(6 * var(--u)); max-width: 14vw; object-fit: contain; }
-/* o logo da clínica pode ser escuro: numa base branca, aparece sobre a cor dela */
-.com-logo-da-clinica .faixa .logo { padding: calc(.6 * var(--u)); border-radius: calc(1 * var(--u)); background: #fff; }
+/* logo da clínica que sumiria na cor da faixa (escuro sobre escuro): numa base branca (placa-do-logo.js) */
+.faixa .logo.logo-com-placa { padding: calc(.6 * var(--u)); border-radius: calc(1 * var(--u)); background: #fff; }
 .faixa .clinica { font-size: calc(3 * var(--u)); font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
 .faixa .titulo { margin-top: calc(5 * var(--u)); font-size: calc(2.6 * var(--u)); font-weight: 500; letter-spacing: normal; text-transform: none; color: var(--aqua); }
 .faixa .agora .codigo { font-size: calc(13 * var(--u)); font-weight: 700; line-height: 1.02; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
