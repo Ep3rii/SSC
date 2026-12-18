@@ -42,13 +42,20 @@ function criarRotasDeConsultaEEmissao({ auditoria, controleDeAcesso, locais, sen
   return rotas;
 }
 
+/**
+ * A senha atual do local como a tela do Atendimento a via (atual_id; null = nenhuma); sem o campo, não confere.
+ * @param {Record<string, unknown>} corpo @returns {number | null | undefined}
+ */
+const atualVistaNaTela = (corpo) => (Object.hasOwn(corpo, 'atual_id') ? inteiroOuNulo(corpo.atual_id) : undefined);
+
 /** @param {Componentes} componentes @returns {TipoRouter} */
 function criarRotasDeChamada({ auditoria, controleDeAcesso, locais, senhas, servicoDeSenhas }) {
   const rotas = Router();
 
   rotas.post('/api/senhas/proxima', controleDeAcesso.exigirPerfil(), (requisicao, resposta) => {
-    const local = locais.exigirAtivo(exigirPreenchido(inteiroOuNulo(corpoDaRequisicao(requisicao).local_id), 'o local'));
-    const chamada = servicoDeSenhas.chamarProxima(local, requisicao.usuario.id);
+    const corpo = corpoDaRequisicao(requisicao);
+    const local = locais.exigirAtivo(exigirPreenchido(inteiroOuNulo(corpo.local_id), 'o local'));
+    const chamada = servicoDeSenhas.chamarProxima(local, requisicao.usuario.id, atualVistaNaTela(corpo));
     auditoria.registrarDaRequisicao(requisicao, 'senha_chamada', descreverChamada(chamada, local));
     resposta.json(chamada);
   });
@@ -56,9 +63,9 @@ function criarRotasDeChamada({ auditoria, controleDeAcesso, locais, senhas, serv
   rotas.post('/api/senhas/:id/chamar', controleDeAcesso.exigirPerfil(), (requisicao, resposta) => {
     const senha = senhas.exigirPorId(inteiroOuNulo(requisicao.params.id));
     if (['finalizada', 'cancelada'].includes(senha.status)) throw new ErroHttp(400, `A senha ${senha.codigo} já foi encerrada (${senha.status}).`);
-    const localId = inteiroOuNulo(corpoDaRequisicao(requisicao).local_id) ?? senha.local_id;
-    const local = locais.exigirAtivo(exigirPreenchido(localId, 'o local'));
-    const chamada = servicoDeSenhas.chamar(senha, local, requisicao.usuario.id);
+    const corpo = corpoDaRequisicao(requisicao);
+    const local = locais.exigirAtivo(exigirPreenchido(inteiroOuNulo(corpo.local_id) ?? senha.local_id, 'o local'));
+    const chamada = servicoDeSenhas.chamar(senha, local, requisicao.usuario.id, atualVistaNaTela(corpo));
     auditoria.registrarDaRequisicao(requisicao, 'senha_chamada', descreverChamada(chamada, local));
     resposta.json(chamada);
   });

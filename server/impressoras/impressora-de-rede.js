@@ -36,7 +36,13 @@ class ImpressoraDeRede {
       };
       conexao.setTimeout(tempoMs, desistir);
       conexao.once('error', desistir);
-      conexao.once('connect', () => { conexao.removeAllListeners('error'); resolver(conexao); });
+      conexao.once('connect', () => {
+        // depois de conectar, um erro (impressora desligada ou reiniciada no meio, RST) sem ouvinte derrubaria o
+        // servidor inteiro: ele só é anotado, e cada operação termina pelo "close" que vem em seguida
+        conexao.removeAllListeners('error');
+        conexao.on('error', () => {});
+        resolver(conexao);
+      });
     });
   }
 
@@ -44,6 +50,7 @@ class ImpressoraDeRede {
   perguntarPeloPapel(conexao) {
     return new Promise((resolver) => {
       const semResposta = setTimeout(() => { conexao.removeAllListeners('data'); resolver('sem_resposta'); }, this.esperaDaSituacaoMs);
+      conexao.once('close', () => { clearTimeout(semResposta); resolver('sem_resposta'); });
       conexao.once('data', (resposta) => {
         clearTimeout(semResposta);
         const situacao = resposta[0] ?? 0;
@@ -72,6 +79,7 @@ class ImpressoraDeRede {
         /** @type {Buffer[]} */
         const partes = [];
         const fim = setTimeout(() => resolver(Buffer.concat(partes)), this.esperaDaSituacaoMs);
+        conexao.once('close', () => { clearTimeout(fim); resolver(Buffer.concat(partes)); });
         conexao.on('data', (trecho) => {
           partes.push(trecho);
           if (trecho.includes(0)) { clearTimeout(fim); resolver(Buffer.concat(partes)); }
@@ -103,9 +111,11 @@ class ImpressoraDeRede {
       const papel = await this.perguntarPeloPapel(conexao);
       // sem o endereço: o motivo também aparece no totem, para o paciente
       if (papel === 'sem_papel') throw new Error('A impressora está sem papel.');
+      const caiu = new Error(`A impressora ${endereco}:${porta} encerrou a conexão no meio da impressão. Confira se está ligada e imprima de novo.`);
+      if (conexao.destroyed) throw caiu;
       await new Promise((terminar, recusar) => {
-        conexao.once('error', recusar);
-        conexao.end(cupom, () => terminar(undefined));
+        conexao.once('close', () => recusar(caiu));
+        conexao.end(cupom, (/** @type {unknown[]} */ ...erro) => (erro[0] ? recusar(caiu) : terminar(undefined)));
       });
       return papel;
     } finally {

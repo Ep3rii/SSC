@@ -10,9 +10,19 @@ function liberarOpcao(opcao) {
   else if (descricao.dataset.original) descricao.textContent = descricao.dataset.original;
 }
 
+/**
+ * Depois de voltar ao início, as opções ignoram toques por este tempo: o botão Concluir fica sobre elas, e o segundo
+ * toque de um toque duplo emitiria outra senha (às vezes preferencial, que passa à frente).
+ */
+const TOQUES_IGNORADOS_NA_VOLTA_MS = 800;
+
 /** Alterna entre a escolha do atendimento e o resultado, e volta sozinho ao início. */
 export class TelaDoTotem {
-  constructor() {
+  /** @param {{ agora?: () => number }} [dependencias] agora: o relógio, em ms */
+  constructor({ agora = () => Date.now() } = {}) {
+    this.agora = agora;
+    /** @type {number} quando as opções voltam a aceitar toques */
+    this.toquesLiberadosEm = 0;
     /** @type {ReturnType<typeof setTimeout> | undefined} */
     this.temporizadorDeVolta = undefined;
     /** @type {ReturnType<typeof setInterval> | undefined} */
@@ -24,6 +34,11 @@ export class TelaDoTotem {
   /** Paciente escolhendo ou vendo a senha. @returns {boolean} */
   ocupada() {
     return !elementoDoTotem('#resultado').classList.contains('oculto') || Boolean(document.querySelector('.opcao:disabled'));
+  }
+
+  /** As opções aceitam toque (não acabaram de aparecer sob o dedo de quem tocou em Concluir). @returns {boolean} */
+  aceitaToque() {
+    return this.agora() >= this.toquesLiberadosEm;
   }
 
   /** @param {() => void} tarefa executada na próxima volta ao início @returns {void} */
@@ -40,6 +55,7 @@ export class TelaDoTotem {
   /** @returns {void} */
   voltarAoInicio() {
     this.pararContagem();
+    this.toquesLiberadosEm = this.agora() + TOQUES_IGNORADOS_NA_VOLTA_MS;
     this.mostrar('escolha');
     elementoDoTotem('#resultado').classList.remove('erro');
     elementoDoTotem('#voltar').textContent = 'Concluir';

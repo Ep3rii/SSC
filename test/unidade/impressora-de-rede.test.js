@@ -55,3 +55,16 @@ test('impressora que não informa o papel imprime mesmo assim; desligada vira er
   await desligada.fechar();
   await assert.rejects(impressora.imprimir('127.0.0.1', desligada.porta, Buffer.from('CUPOM')), /não respondeu/);
 });
+
+test('impressora que derruba a conexão no meio (RST): a impressão falha com o motivo, sem derrubar o servidor', async () => {
+  // desligada ou reiniciada no meio do cupom: o erro da conexão chega depois do "connect"
+  const servidor = net.createServer((conexao) => { conexao.on('data', () => conexao.resetAndDestroy()); });
+  await new Promise((pronto) => { servidor.listen(0, '127.0.0.1', () => pronto(undefined)); });
+  abertas.push({ fechar: () => new Promise((pronto) => { servidor.close(pronto); }) });
+  const porta = /** @type {net.AddressInfo} */ (servidor.address()).port;
+  const impressora = new ImpressoraDeRede({ esperaDaSituacaoMs: 300 });
+  const situacao = await impressora.situacao('127.0.0.1', porta).catch((erro) => erro);
+  assert.ok(situacao === 'sem_resposta' || situacao instanceof Error, String(situacao));
+  await assert.rejects(impressora.imprimir('127.0.0.1', porta, Buffer.alloc(64 * 1024, 0x41)), /impressora|conexão/i);
+  assert.ok(await impressora.modelo('127.0.0.1', porta).then(() => true, () => true), 'a pergunta do modelo também termina');
+});

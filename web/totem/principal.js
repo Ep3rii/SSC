@@ -122,7 +122,7 @@ mostrarRelogio(elementoDoTotem('#relogio'));
 // os botões são redesenhados quando os tipos mudam: um ouvinte só, no contêiner
 elementoDoTotem('.opcoes').addEventListener('click', (evento) => {
   const botao = /** @type {HTMLElement} */ (evento.target).closest('.opcao');
-  if (botao instanceof HTMLButtonElement && !botao.disabled) emitirSenha(botao);
+  if (botao instanceof HTMLButtonElement && !botao.disabled && tela.aceitaToque()) emitirSenha(botao);
 });
 elementoDoTotem('#voltar').addEventListener('click', () => tela.voltarAoInicio());
 // em tela de toque, segurar o dedo abriria o menu do navegador

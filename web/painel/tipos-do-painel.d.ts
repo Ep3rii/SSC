@@ -196,7 +196,8 @@ export interface GrupoDoMenu {
 }
 
 /** Ação disparada por um elemento com data-acao; recebe o data-* do elemento. */
-export type AcaoDeClique = (dados: DOMStringMap, elemento: HTMLElement) => void;
+/** Pode devolver uma promessa: enquanto ela não termina, novos cliques na mesma ação são ignorados (acoes-de-clique.js). */
+export type AcaoDeClique = (dados: DOMStringMap, elemento: HTMLElement) => void | Promise<void>;
 export type DadosDoFormulario = Record<string, string | boolean>;
 
 

@@ -1,0 +1,26 @@
+const assert = require('node:assert/strict');
+const { after, before, test } = require('node:test');
+const { PainelNoNavegador } = require('./apoio/painel-no-navegador');
+
+const tela = new PainelNoNavegador(4456);
+let token = '';
+before(async () => {
+  await tela.iniciar();
+  token = await tela.servidor.entrarComoAdmin();
+  await tela.servidor.cadastrarLocaisDeExemplo(token);
+});
+after(() => tela.parar());
+
+test('chamada feita com a TV sem rede é anunciada quando a TV volta', async () => {
+  const { pagina, servidor, contexto } = tela;
+  await tela.abrirTela('/tv/?som=off');
+  await pagina.waitForSelector('#conexao.oculto', { state: 'attached' });
+  const guiche = (await servidor.pedir('GET', '/api/locais', { token })).corpo.find((local) => local.tipo === 'guiche');
+  await contexto.setOffline(true);
+  await pagina.waitForSelector('#conexao:not(.oculto)', { timeout: 20_000 });
+  await servidor.pedir('POST', '/api/senhas', { token, corpo: { fila: 'recepcao' } });
+  await servidor.pedir('POST', '/api/senhas/proxima', { token, corpo: { local_id: guiche.id } });
+  await contexto.setOffline(false);
+  await pagina.waitForSelector('#destaque:not(.oculto) .codigo:text-is("N001")', { timeout: 20_000 });
+  assert.deepEqual(tela.errosDaPagina.filter((erro) => !/ERR_INTERNET_DISCONNECTED|Failed to fetch|NetworkError/i.test(String(erro))), []);
+});

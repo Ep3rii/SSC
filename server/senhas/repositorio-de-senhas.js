@@ -114,6 +114,12 @@ class RepositorioDeSenhas {
     return this.exigirPorId(id);
   }
 
+  /** A senha que está com o paciente neste local hoje (chamada ou em atendimento). @param {number} localId @returns {Senha | undefined} */
+  atualDoLocal(localId) {
+    return this.banco.buscarUm(`SELECT * FROM senhas WHERE data = ? AND local_id = ? AND ${COM_O_PACIENTE} ORDER BY chamada_em DESC, id DESC LIMIT 1`,
+      this.hoje(), localId);
+  }
+
   /** @param {number} senhaId @returns {void} */
   finalizarSeComPaciente(senhaId) {
     this.banco.executar(`UPDATE senhas SET status = 'finalizada', finalizada_em = ? WHERE id = ? AND ${COM_O_PACIENTE}`, this.agora(), senhaId);

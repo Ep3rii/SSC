@@ -10,6 +10,7 @@ import '../shared/pwa.js';
 import { AvisosNaTv } from './avisos-na-tv.js';
 import { Campainha } from '../shared/campainha.js';
 import { ChamadasNaTela } from './chamadas-na-tela.js';
+import { ChamadasAnunciadas } from './chamadas-anunciadas.js';
 import { DestaqueEmTelaCheia } from './destaque-em-tela-cheia.js';
 import { FaixaSerena } from './faixa-serena.js';
 import { FilaDeAnuncios } from './fila-de-anuncios.js';
@@ -52,6 +53,7 @@ const anuncios = new FilaDeAnuncios({
   duracaoDoDestaque: () => configuracao.destaqueMs,
 });
 const chamadasNaTela = new ChamadasNaTela({ atual: elemento('#atual'), historico: elemento('#historico') });
+const anunciadas = new ChamadasAnunciadas({ agora: () => new Date() });
 const avisos = new AvisosNaTv({
   area: elemento('#aviso'),
   aoMudar: (mostrando) => {
@@ -82,6 +84,7 @@ async function atualizarChamadas() {
     chamadasNaTela.desenhar(emOrdem);
     aplicarEstilo(chamadas, emOrdem);
     mostrarRodape();
+    anunciadas.perdidas(emOrdem).forEach(anunciarNestaTv);
   } catch (erro) {
     registrarErroNoConsole('tv_atualizacao_falhou', erro);
   }
@@ -92,7 +95,9 @@ function consultaDaTv() {
   const consulta = new URLSearchParams();
   if (tela) consulta.set('tela', tela);
   if (estiloDoEndereco) consulta.set('estilo', estiloDoEndereco);
-  return consulta.size ? `?${consulta}` : '';
+  // sem URLSearchParams.size: os navegadores de TV antigos (Chromium < 113) não o têm e perderiam ?tela= e ?estilo=
+  const texto = consulta.toString();
+  return texto ? `?${texto}` : '';
 }
 
 /**
@@ -177,6 +182,13 @@ function pedirToqueParaAtivarOSom() {
   document.addEventListener('keydown', ativar);
 }
 
+/** @param {ChamadaNaTv} chamada @returns {void} */
+function anunciarNestaTv(chamada) {
+  if (!anunciaNestaTv(chamada, { filaUnica, tela: estadoDaTela.configuracao })) return;
+  avisos.registrarChamada();
+  anuncios.anunciar(chamada);
+}
+
 /** @returns {void} */
 function ligarTempoReal() {
   const canal = io();
@@ -196,9 +208,7 @@ function ligarTempoReal() {
   });
   canal.on('chamada', (/** @type {ChamadaNaTv} */ chamada) => {
     atualizarEmBreve();
-    if (!anunciaNestaTv(chamada, { filaUnica, tela: estadoDaTela.configuracao })) return;
-    avisos.registrarChamada();
-    anuncios.anunciar(chamada);
+    if (anunciadas.registrar(chamada)) anunciarNestaTv(chamada);
   });
 }
 

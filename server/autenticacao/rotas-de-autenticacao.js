@@ -9,7 +9,7 @@ const { criarRotaDeTrocarSenha } = require('./rota-de-trocar-senha');
 const TAMANHO_MAXIMO_DA_SENHA_RECEBIDA = 200;
 
 /** @param {Componentes} componentes @returns {TipoRouter} */
-function criarRotaDeLogin({ auditoria, limiteDeTentativas, servicoDeLogin, sessoes }) {
+function criarRotaDeLogin({ auditoria, limiteDeTentativas, servicoDeLogin, sessoes, usuarios }) {
   return Router().post('/api/auth/login', (requisicao, resposta) => {
     const corpo = corpoDaRequisicao(requisicao);
     const ip = requisicao.ip ?? '';
@@ -18,7 +18,9 @@ function criarRotaDeLogin({ auditoria, limiteDeTentativas, servicoDeLogin, sesso
     const usuario = servicoDeLogin.conferir(ip, nomeDeUsuario, String(corpo.senha || '').slice(0, TAMANHO_MAXIMO_DA_SENHA_RECEBIDA));
     if (!usuario) {
       const acao = limiteDeTentativas.registrarFalha(ip, nomeDeUsuario) ? 'login_bloqueado' : 'login_falhou';
-      auditoria.registrarDaRequisicao(requisicao, acao, `usuário informado: ${nomeDeUsuario || '(vazio)'}`, null);
+      // quem digita a senha no campo do usuário não a deixa gravada na auditoria: só usuários que existem aparecem
+      const informado = usuarios.existe(nomeDeUsuario) ? nomeDeUsuario : '(usuário inexistente)';
+      auditoria.registrarDaRequisicao(requisicao, acao, `usuário informado: ${nomeDeUsuario ? informado : '(vazio)'}`, null);
       throw new ErroHttp(401, 'Usuário ou senha inválidos.');
     }
     auditoria.registrarDaRequisicao(requisicao, 'login', corpo.desbloqueio ? 'desbloqueou a tela' : '', usuario);

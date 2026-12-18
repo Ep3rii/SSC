@@ -1,5 +1,6 @@
 /** @import { RepositorioDeAgendamentos } from '../agendamentos/repositorio-de-agendamentos' */
 /** @import { RepositorioDeConfiguracoes } from '../configuracoes/repositorio-de-configuracoes' */
+/** @import { RepositorioDeLocais } from '../locais/repositorio-de-locais' */
 /** @import { Local, NotificadorDasTelas, NovaSenha, Senha, StatusDaSenha } from '../tipos' */
 /** @import { RepositorioDeSenhas } from './repositorio-de-senhas' */
 const { ErroHttp } = require('../comum/erro-http');
@@ -7,6 +8,8 @@ const { chamadaParaTv } = require('./chamada-para-tv');
 
 /** @type {StatusDaSenha[]} */
 const STATUS_QUE_ENCERRAM = ['finalizada', 'ausente', 'cancelada'];
+/** @type {StatusDaSenha[]} */
+const COM_O_PACIENTE = ['chamada', 'em_atendimento'];
 
 /** @param {NovaSenha} nova @returns {string} */
 function prefixoDoCodigo({ fila, tipo }) {
@@ -28,12 +31,13 @@ function exigirFilaDoLocal({ fila, codigo }, local) {
 
 class ServicoDeSenhas {
   /**
-   * @param {{ agendamentos: RepositorioDeAgendamentos, configuracoes: RepositorioDeConfiguracoes,
+   * @param {{ agendamentos: RepositorioDeAgendamentos, configuracoes: RepositorioDeConfiguracoes, locais: RepositorioDeLocais,
    *   notificador: NotificadorDasTelas, senhas: RepositorioDeSenhas }} dependencias
    */
-  constructor({ agendamentos, configuracoes, notificador, senhas }) {
+  constructor({ agendamentos, configuracoes, locais, notificador, senhas }) {
     this.agendamentos = agendamentos;
     this.configuracoes = configuracoes;
+    this.locais = locais;
     this.notificador = notificador;
     this.senhas = senhas;
   }
@@ -52,21 +56,52 @@ class ServicoDeSenhas {
     this.notificador.filaAtualizada('recepcao');
   }
 
-  /** @param {Local} local @param {number} usuarioId @returns {Senha} */
-  chamarProxima(local, usuarioId) {
+  /**
+   * @param {Local} local @param {number} usuarioId
+   * @param {number | null} [atualVista] a senha atual do local na tela de quem chamou (ver exigirTelaEmDia)
+   * @returns {Senha}
+   */
+  chamarProxima(local, usuarioId, atualVista) {
+    this.exigirTelaEmDia(local, atualVista);
     const proxima = this.senhas.proximaParaLocal(local);
     if (!proxima) throw new ErroHttp(404, 'Não há senhas aguardando.');
     return this.chamar(proxima, local, usuarioId);
   }
 
-  /** Chamar uma senha finaliza a que estava em atendimento no local. @param {Senha} senha @param {Local} local @param {number} usuarioId @returns {Senha} */
-  chamar(senha, local, usuarioId) {
+  /**
+   * Chamar uma senha finaliza a que estava em atendimento no local; chamar a própria senha atual é rechamar.
+   * @param {Senha} senha @param {Local} local @param {number} usuarioId
+   * @param {number | null} [atualVista] a senha atual do local na tela de quem chamou (ver exigirTelaEmDia)
+   * @returns {Senha}
+   */
+  chamar(senha, local, usuarioId, atualVista) {
     exigirFilaDoLocal(senha, local);
+    const comOPaciente = COM_O_PACIENTE.includes(senha.status);
+    if (comOPaciente && senha.local_id !== local.id) {
+      const onde = senha.local_id ? this.locais.exigirPorId(senha.local_id).nome : 'outro local';
+      throw new ErroHttp(409, `A senha ${senha.codigo} já foi chamada no ${onde}. A tela foi atualizada: confira antes de chamar.`);
+    }
+    if (!comOPaciente) this.exigirTelaEmDia(local, atualVista);
     this.senhas.finalizarOutrasDoLocal(local.id, senha.id);
     const chamada = this.senhas.marcarChamada(senha.id, local.id, usuarioId);
     this.notificador.senhaChamada(chamadaParaTv(chamada, this.configuracoes.ler()));
     this.notificador.filaAtualizada(chamada.fila);
     return chamada;
+  }
+
+  /**
+   * A tela que chama manda a senha atual do local como ela a vê (null = nenhuma). Se o local já está com outra, a
+   * tela estava desatualizada (clique duplo, outra aba aberta): recusa, em vez de encerrar um paciente que ninguém
+   * atendeu. Sem atualVista (undefined), não confere: chamadas que não vêm do Atendimento.
+   * @param {Local} local @param {number | null | undefined} atualVista @returns {void}
+   */
+  exigirTelaEmDia(local, atualVista) {
+    if (atualVista === undefined) return;
+    const atual = this.senhas.atualDoLocal(local.id);
+    if ((atual?.id ?? null) === atualVista) return;
+    throw new ErroHttp(409, atual
+      ? `${local.nome} já está com a senha ${atual.codigo}. A tela foi atualizada: confira antes de chamar de novo.`
+      : `A senha que a tela mostrava no ${local.nome} já foi encerrada. A tela foi atualizada: confira antes de chamar de novo.`);
   }
 
   /** @param {Senha} senha @param {StatusDaSenha} status @returns {Senha} */

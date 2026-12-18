@@ -32,8 +32,8 @@ aos seus usuários: ver o repositório e criar uma cópia (fork) dentro do próp
 outro direito sobre o Software.
 
 Componentes de terceiros
-O Software inclui componentes de código aberto (por exemplo, Node.js, Express, Socket.IO e a fonte
-Poppins), que continuam sujeitos às suas próprias licenças. A relação e o texto dessas licenças
+O Software inclui componentes de código aberto (por exemplo, Node.js, Express, Socket.IO e as fontes
+Poppins e Lexend), que continuam sujeitos às suas próprias licenças. A relação e o texto dessas licenças
 estão no arquivo THIRD-PARTY-NOTICES.txt que acompanha os pacotes de instalação. Nada nesta
 licença restringe direitos garantidos por essas licenças sobre os respectivos componentes.
 

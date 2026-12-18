@@ -116,14 +116,22 @@ export function etiquetasDaChamada({ prioridade, vezes_chamada: vezesChamada }) 
 }
 
 /**
+ * O horário da chamada, que vem do servidor na hora local ("2026-12-17 10:30:00").
+ * @param {string | null} chamadaEm @returns {Date | null} null sem horário
+ */
+export function momentoDaChamada(chamadaEm) {
+  const [, ano, mes, dia, hora, minuto, segundo] = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(chamadaEm ?? '') ?? [];
+  return ano ? new Date(Number(ano), Number(mes) - 1, Number(dia), Number(hora), Number(minuto), Number(segundo)) : null;
+}
+
+/**
  * Há quanto tempo a senha foi chamada, para quem perdeu a chamada ("há 3 min"). O horário vem do servidor na hora
  * local ("2026-12-17 10:30:00"); um relógio da TV um pouco atrasado não gera tempo negativo.
  * @param {string | null} chamadaEm @param {Date} agora @returns {string} vazio sem horário
  */
 export function tempoDesdeAChamada(chamadaEm, agora) {
-  const [, ano, mes, dia, hora, minuto, segundo] = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(chamadaEm ?? '') ?? [];
-  if (!ano) return '';
-  const quando = new Date(Number(ano), Number(mes) - 1, Number(dia), Number(hora), Number(minuto), Number(segundo));
+  const quando = momentoDaChamada(chamadaEm);
+  if (!quando) return '';
   const minutos = Math.floor((agora.getTime() - quando.getTime()) / 60_000);
   if (minutos < 1) return 'agora';
   return minutos < 60 ? `há ${minutos} min` : `há ${Math.floor(minutos / 60)} h`;

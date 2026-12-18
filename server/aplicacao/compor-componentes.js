@@ -149,7 +149,8 @@ function comporComponentes(base) {
   const agendamentos = new RepositorioDeAgendamentos({ banco });
   const profissionais = new RepositorioDeProfissionais({ banco });
   const senhas = new RepositorioDeSenhas({ banco, relogio });
-  const servicoDeSenhas = new ServicoDeSenhas({ agendamentos, configuracoes, notificador, senhas });
+  const locais = new RepositorioDeLocais({ banco });
+  const servicoDeSenhas = new ServicoDeSenhas({ agendamentos, configuracoes, locais, notificador, senhas });
   const backup = new BackupDiario({ banco, pasta: ambiente.pastaDeBackup, diasMantidos: ambiente.diasDeBackup, relogio });
   const copiaDoBackup = new CopiaExternaDoBackup({ configuracoes, backup, diasMantidos: ambiente.diasDeBackup, relogio });
   const listaDeBackups = new ListaDeBackups({ banco, pasta: ambiente.pastaDeBackup, relogio });
@@ -162,14 +163,13 @@ function comporComponentes(base) {
     }),
     restauracaoDeBackup: new RestauracaoDeBackup({
       banco, caminhoDoBanco: path.join(ambiente.pastaDeDados, 'ssc.db'), lista: listaDeBackups, abrirBancoEm,
-    }), configuracoes, limiteDeTentativas, profissionais, senhas, servicoDeSenhas, sessoes, usuarios,
+    }), configuracoes, limiteDeTentativas, locais, profissionais, senhas, servicoDeSenhas, sessoes, usuarios,
     consultaDeAuditoria: new ConsultaDeAuditoria({ banco }),
     controleDeAcesso: new ControleDeAcesso({ auditoria, configuracoes, sessoes }),
     httpsDaClinica: new HttpsDaClinica({
       ativo: ambiente.httpsAutomatico, portaHttps: ambiente.portaHttps, enderecos: listarEnderecosDoServidor,
       cofre: () => new CofreDeCertificados({ pasta: path.join(ambiente.pastaDeDados, 'https') }), configuracoes, auditoria, relogio, logger,
     }),
-    locais: new RepositorioDeLocais({ banco }),
     remocaoDeCadastros: new RemocaoDeCadastros({ banco }),
     manutencao: new ManutencaoPeriodica({ auditoria, backup, banco, configuracoes, copiaDoBackup, logger, relogio, sessoes }),
     primeiroAcesso: new PrimeiroAcesso({ pastaDeDados: ambiente.pastaDeDados }),

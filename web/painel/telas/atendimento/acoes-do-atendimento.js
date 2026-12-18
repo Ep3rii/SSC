@@ -20,12 +20,20 @@ function confirmarTrocaDaSenhaAtual(proximoCodigo) {
   return window.confirm(`${atual.codigo} ainda não foi encaminhada ao consultório.\nFinalizar ${atual.codigo} e chamar ${proximoCodigo || 'a próxima'}?`);
 }
 
-/** @param {string} caminho @param {string} mensagem @returns {Promise<void>} */
-async function chamarSenha(caminho, mensagem) {
-  /** @type {Senha} */
-  const chamada = await chamarApi(caminho, { metodo: 'POST', corpo: { local_id: estadoDoPainel.localId } });
-  mostrarAviso(mensagem.replace('{codigo}', chamada.codigo), 'ok');
-  renderizar();
+/**
+ * Chamar uma senha nova manda a atual do local como a tela a vê (atual_id): se ela já mudou (clique duplo, outra
+ * aba), o servidor recusa em vez de encerrar um paciente sem atendimento, e a tela é atualizada. Rechamar não confere.
+ * @param {string} caminho @param {string} mensagem @param {{ novaChamada: boolean }} opcoes @returns {Promise<void>}
+ */
+async function chamarSenha(caminho, mensagem, { novaChamada }) {
+  const corpo = { local_id: estadoDoPainel.localId, ...(novaChamada ? { atual_id: atendimentoNaTela.atual?.id ?? null } : {}) };
+  try {
+    /** @type {Senha} */
+    const chamada = await chamarApi(caminho, { metodo: 'POST', corpo });
+    mostrarAviso(mensagem.replace('{codigo}', chamada.codigo), 'ok');
+  } finally {
+    renderizar();
+  }
 }
 
 /** @param {string} id @param {string} codigo @returns {void} */
@@ -52,13 +60,13 @@ async function mudarStatusDaSenha(id, status) {
 export function registrarAcoesDoAtendimento() {
   registrarAcoes({
     proxima: () => executarComTratamento(async () => {
-      if (confirmarTrocaDaSenhaAtual(atendimentoNaTela.proxima?.codigo)) await chamarSenha('/senhas/proxima', 'Chamando {codigo}');
+      if (confirmarTrocaDaSenhaAtual(atendimentoNaTela.proxima?.codigo)) await chamarSenha('/senhas/proxima', 'Chamando {codigo}', { novaChamada: true });
     }),
     chamar: ({ id }) => executarComTratamento(async () => {
       const alvo = atendimentoNaTela.aguardando.find((senha) => senha.id === Number(id));
-      if (confirmarTrocaDaSenhaAtual(alvo?.codigo)) await chamarSenha(`/senhas/${id}/chamar`, 'Chamando {codigo}');
+      if (confirmarTrocaDaSenhaAtual(alvo?.codigo)) await chamarSenha(`/senhas/${id}/chamar`, 'Chamando {codigo}', { novaChamada: true });
     }),
-    rechamar: ({ id }) => executarComTratamento(() => chamarSenha(`/senhas/${id}/chamar`, 'Chamada repetida na TV.')),
+    rechamar: ({ id }) => executarComTratamento(() => chamarSenha(`/senhas/${id}/chamar`, 'Chamada repetida na TV.', { novaChamada: false })),
     status: ({ id, status }) => executarComTratamento(() => mudarStatusDaSenha(id ?? '', status ?? '')),
     escolherLocal: ({ id }) => {
       estadoDoPainel.localId = Number(id) || null;

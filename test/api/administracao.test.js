@@ -107,3 +107,14 @@ test('voz da TV: velocidade e voz escolhidas vão para a TV; velocidade fora da 
   await salvar({ tv_voz_velocidade: '0.9', tv_voz_nome: '' });
   assert.equal((await servidor.pedir('GET', '/api/config')).corpo.tv_voz_nome, '', 'vazio: a automática da TV');
 });
+
+test('login falho: a auditoria guarda o usuário só se ele existe (a senha digitada no campo errado não fica gravada)', async () => {
+  assert.equal((await servidor.pedir('POST', '/api/auth/login', { corpo: { usuario: 'Segredo-Digitado-77', senha: 'x' } })).status, 401);
+  assert.equal((await servidor.pedir('POST', '/api/auth/login', { corpo: { usuario: 'admin', senha: 'senha-errada' } })).status, 401);
+  assert.equal((await pedir('GET', '/api/admin/auditoria?q=Segredo-Digitado')).corpo.total, 0);
+  const falhas = (await pedir('GET', '/api/admin/auditoria?q=login_falhou')).corpo.itens.concat(
+    (await pedir('GET', '/api/admin/auditoria?q=inexistente')).corpo.itens);
+  assert.ok(falhas.some((item) => /usuário inexistente/.test(item.detalhe ?? '')), JSON.stringify(falhas.map((item) => item.detalhe)));
+  const doAdmin = (await pedir('GET', '/api/admin/auditoria?q=usuário informado: admin')).corpo;
+  assert.ok(doAdmin.total >= 1);
+});

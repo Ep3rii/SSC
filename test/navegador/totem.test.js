@@ -72,6 +72,8 @@ test('sem impressão: avisa para guardar o número e não imprime', async () => 
 test('falha ao gerar a senha mostra o erro em tela cheia e libera os botões', async () => {
   const { pagina } = tela;
   await pagina.route('**/api/totem/senha', (rota) => rota.fulfill({ status: 503, contentType: 'application/json', body: '{"erro":"Servidor ocupado."}' }));
+  // o teste anterior acabou de tocar em Concluir: as opções ignoram toques por 0,8 s (toque duplo)
+  await pagina.waitForTimeout(900);
   await pagina.click('.opcao[data-prioridade="normal"]');
   await pagina.waitForSelector('#resultado.erro #senha-rotulo:text-is("NÃO FOI POSSÍVEL GERAR A SENHA")');
   assert.equal(await pagina.textContent('#senha-info'), 'Servidor ocupado.');

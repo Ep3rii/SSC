@@ -18,10 +18,19 @@ const aplicacaoWeb = express();
 const servidorPrincipal = criarServidorPrincipal(aplicacaoWeb, ambiente);
 const tempoReal = new ServidorDeTempoReal(servidorPrincipal, { serveClient: true, maxHttpBufferSize: 1e5 });
 
+const logger = new LoggerJson({ relogio, escrever: (linha) => process.stdout.write(`${linha}\n`) });
+// última defesa: um erro que escapou de todos os tratadores vai para o log com o nome do evento antes de o processo
+// sair (o serviço do sistema reinicia o SSC); uma promessa rejeitada sem tratamento só é registrada
+process.on('uncaughtException', (erro) => {
+  logger.erro('erro_nao_tratado', erro);
+  process.exit(1);
+});
+process.on('unhandledRejection', (erro) => logger.erro('promessa_sem_tratamento', erro));
+
 const componentes = comporComponentes({
   ambiente,
   banco: abrirBanco(ambiente.pastaDeDados),
-  logger: new LoggerJson({ relogio, escrever: (linha) => process.stdout.write(`${linha}\n`) }),
+  logger,
   notificador: new NotificadorSocketIo({ tempoReal }),
   relogio,
 });

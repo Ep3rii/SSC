@@ -141,3 +141,21 @@ test('TV: a chamada fica em destaque pelo tempo configurado, mesmo sem som', asy
   assert.deepEqual(passos, ['mostrar', 'esconder']);
   assert.ok(duracao >= 110 && duracao < 3000, `destaque de ${duracao} ms, esperado cerca de 120 ms`);
 });
+
+test('TV: chamadas perdidas numa queda de rede são anunciadas na volta, só as recentes e uma vez cada', async () => {
+  const { ChamadasAnunciadas } = await import('../../web/tv/chamadas-anunciadas.js');
+  let agora = new Date(2026, 11, 18, 10, 5, 0);
+  const anunciadas = new ChamadasAnunciadas({ agora: () => agora });
+  const chamada = (id, chamadaEm, vezes = 1) => ({ id, codigo: `N00${id}`, chamada_em: chamadaEm, vezes_chamada: vezes });
+  // ao abrir a TV, o que já estava na tela não é anunciado de novo
+  assert.deepEqual(anunciadas.perdidas([chamada(1, '2026-12-18 10:04:50')]), []);
+  // anunciada pelo tempo real: não volta a ser anunciada pela consulta
+  assert.equal(anunciadas.registrar(chamada(2, '2026-12-18 10:05:00')), true);
+  assert.equal(anunciadas.registrar(chamada(2, '2026-12-18 10:05:00')), false, 'a mesma chamada só uma vez');
+  agora = new Date(2026, 11, 18, 10, 8, 0);
+  const lista = [chamada(5, '2026-12-18 10:07:40'), chamada(4, '2026-12-18 10:07:10'), chamada(3, '2026-12-18 10:02:00'), chamada(2, '2026-12-18 10:05:00')];
+  assert.deepEqual(anunciadas.perdidas(lista).map(({ id }) => id), [4, 5], 'da mais antiga para a mais nova; a de 6 min atrás não');
+  assert.deepEqual(anunciadas.perdidas(lista), [], 'já anunciadas');
+  // rechamada (vezes_chamada maior) perdida também é anunciada
+  assert.deepEqual(anunciadas.perdidas([chamada(4, '2026-12-18 10:07:55', 2)]).map(({ id }) => id), [4]);
+});
