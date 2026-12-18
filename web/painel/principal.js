@@ -9,6 +9,7 @@ import { iniciarBotaoInstalarApp } from './layout/botao-instalar-app.js';
 import { iniciarGavetaDoMenu } from './layout/gaveta-do-menu.js';
 import { iniciarMenuRecolhivel, montarMenu } from './layout/menu-lateral.js';
 import { iniciarAcoesDeClique, registrarAcoes } from './nucleo/acoes-de-clique.js';
+import { aplicarEscalaDoTexto } from './nucleo/escala-do-texto.js';
 import { carregarProfissionais } from './nucleo/cadastros-carregados.js';
 import { estadoDoPainel } from './nucleo/estado-do-painel.js';
 import { podeSairDaTela } from './nucleo/alteracoes-pendentes.js';
@@ -113,6 +114,7 @@ function ligarTempoReal() {
 
 /** @returns {void} */
 function iniciarPainel() {
+  aplicarEscalaDoTexto();
   iniciarEscolhaDeTema();
   // tocar no usuário abre Trocar senha e Sair
   ligarMenuSuspenso(elemento('#botao-usuario'), elemento('#menu-do-usuario'), { aoAbrir: abrirMenuLateral });

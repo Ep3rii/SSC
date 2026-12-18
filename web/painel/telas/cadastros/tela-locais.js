@@ -34,7 +34,7 @@ export async function desenharLocais() {
     </div>
     <div class="cartao">
       <table class="tabela em-cartoes">
-        <thead><tr><th>Nome</th><th>Tipo</th><th>Profissional</th><th>Situação</th><th></th></tr></thead>
+        <thead><tr><th>Nome</th><th>Tipo</th><th>Profissional</th><th>Situação</th><th><span class="sr-only">Ações</span></th></tr></thead>
         <tbody>${estadoDoPainel.locais.map(linhaDoLocal).join('')}
         </tbody>
       </table>

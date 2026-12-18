@@ -33,7 +33,7 @@ function camposDaMidia(tipo, aviso) {
   return `
       <div class="imagem-do-aviso">
         <div class="previa-do-aviso" id="previa-da-midia">${nome ? previaDaMidia(tipo, nome) : `<span class="dica">Nenhum arquivo</span>`}</div>
-        <label class="btn secundario pequeno">${rotulo}<input type="file" id="arquivo-do-aviso" accept="${aceita}" hidden></label>
+        <label class="btn secundario pequeno">${rotulo}<input type="file" id="arquivo-do-aviso" accept="${aceita}" class="campo-de-arquivo"></label>
         <span class="dica">${dica}</span>
         ${tipo === 'video' ? `<span class="dica" id="duracao-do-video">${aviso ? `Duração do vídeo: ${duracaoPorExtenso(aviso.duracao)}.` : ''}</span>` : ''}
         <input type="hidden" name="${tipo}" value="${escaparHtml(nome)}">

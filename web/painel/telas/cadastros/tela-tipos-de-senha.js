@@ -48,7 +48,7 @@ export async function desenharTiposDeSenha() {
     </div>
     <div class="cartao">
       <table class="tabela em-cartoes">
-        <thead><tr><th>Prefixo</th><th>Nome no totem</th><th>Fila</th><th>Ordem</th><th>Situação</th><th></th></tr></thead>
+        <thead><tr><th>Prefixo</th><th>Nome no totem</th><th>Fila</th><th>Ordem</th><th>Situação</th><th><span class="sr-only">Ações</span></th></tr></thead>
         <tbody>${estadoDoPainel.tiposDeSenha.map(linhaDoTipo).join('')}
         </tbody>
       </table>

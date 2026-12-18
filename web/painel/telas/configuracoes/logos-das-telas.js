@@ -31,7 +31,7 @@ function celula([tela, nome, onde]) {
             <strong>${nome}</strong><span class="dica">${onde}</span>
             <div class="previa-da-tela">${previa}</div>
             <div class="acoes-logo">
-              <label class="btn secundario pequeno">${proprio ? 'Trocar' : 'Enviar'}<input type="file" data-tela="${tela}" accept="${FORMATOS}" hidden></label>
+              <label class="btn secundario pequeno">${proprio ? 'Trocar' : 'Enviar'}<input type="file" data-tela="${tela}" accept="${FORMATOS}" class="campo-de-arquivo"></label>
               ${proprio ? `<button type="button" class="btn link pequeno" data-usar-geral="${tela}">Usar o geral</button>` : ''}
             </div>
           </div>`;

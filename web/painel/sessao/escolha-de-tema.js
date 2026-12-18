@@ -19,7 +19,7 @@ const MODOS = {
 function marcarEscolha() {
   const atual = modoDoPainel();
   document.querySelectorAll('.escolha-de-tema [data-modo]').forEach((botao) => {
-    botao.setAttribute('aria-checked', String(/** @type {HTMLElement} */ (botao).dataset.modo === atual));
+    botao.setAttribute('aria-pressed', String(/** @type {HTMLElement} */ (botao).dataset.modo === atual));
   });
   const botao = document.getElementById('botao-tema');
   if (!botao) return;

@@ -128,11 +128,16 @@
   align-items: center;
   gap: .6rem;
   padding-left: 1.2rem;
-  background: linear-gradient(90deg, transparent, #fff 1.2rem);
+  background: linear-gradient(90deg, transparent, var(--superficie) 1.2rem);
 }
 .lista-fila li.proxima .f-acoes { background: linear-gradient(90deg, transparent, var(--verde-claro) 1.2rem); }
 .lista-fila .f-acoes { opacity: 0; pointer-events: none; transition: opacity .12s; }
 .lista-fila li:hover .f-acoes, .lista-fila li:focus-within .f-acoes { opacity: 1; pointer-events: auto; }
+/* tela de toque (sem mouse para passar por cima): Chamar e ✕ sempre à vista, numa coluna própria, sem cobrir a espera */
+@media (hover: none), (pointer: coarse) {
+  .lista-fila li { grid-template-columns: auto 5.2rem minmax(0, 1fr) auto auto auto; }
+  .lista-fila .f-acoes { position: static; transform: none; padding-left: 0; background: none; opacity: 1; pointer-events: auto; }
+}
 /* o cancelar fica maior e afastado do Chamar: um clique errado cancelava a senha de alguém */
 .lista-fila .f-cancelar { min-width: 2.5rem; min-height: 2.5rem; margin-left: .9rem; padding: 0; font-size: 1.15rem; border-radius: var(--raio-pequeno); }
 .lista-fila .f-cancelar:hover { color: var(--perigo-na-tela); text-decoration: none; }
@@ -159,6 +164,8 @@
   .lista-agenda .a-nome { white-space: normal; }
   .lista-agenda .a-extra { display: none; }
 }
+/* celular de toque: as ações ganham uma linha própria, embaixo da senha */
+@media (max-width: 640px) and (pointer: coarse) { .lista-fila .f-acoes { grid-column: 1 / -1; justify-content: flex-end; } }
 
 /* atalhos de teclado do Atendimento (atalhos-do-atendimento.js): discretos, abaixo dos botões */
 .atalhos-do-atendimento { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin: .9rem 0 0; color: var(--cinza); font-size: max(.8rem, 12px); }

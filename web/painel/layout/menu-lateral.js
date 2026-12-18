@@ -11,7 +11,8 @@ export function montarMenu(itens) {
     if ('grupo' in item) return posicao ? `<div class="grupo" role="separator" title="${escaparHtml(item.grupo)}"></div>` : '';
     const nome = escaparHtml(item.nome);
     const ativo = item.id === estadoDoPainel.telaAtual ? 'ativo' : '';
-    return `<button data-acao="aba" data-id="${item.id}" class="${ativo}" title="${nome}" aria-label="${nome}">${desenharIcone(item.id)}<span class="rotulo">${nome}</span></button>`;
+    // aria-current: o leitor de tela diz qual é a tela aberta (antes, só a cor marcava)
+    return `<button data-acao="aba" data-id="${item.id}" class="${ativo}" title="${nome}" aria-label="${nome}"${ativo ? ' aria-current="page"' : ''}>${desenharIcone(item.id)}<span class="rotulo">${nome}</span></button>`;
   }).join('');
 }
 

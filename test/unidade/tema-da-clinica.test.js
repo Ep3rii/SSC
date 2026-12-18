@@ -96,3 +96,20 @@ test('folha de estilo: o escuro vale por escolha (data-tema) ou pelo sistema, nu
   assert.match(css, /@media screen and \(prefers-color-scheme: dark\) \{\n {2}html:not\(\[data-tema\]\) \{/);
   assert.match(css, /color-scheme: dark;/);
 });
+
+test('modo escuro: anel de foco e marcadores na primária visíveis (3:1), e o texto secundário legível também sobre os tons de seleção', () => {
+  const { contraste } = require('../../server/aparencia/cores-acessiveis');
+  const { gerarTonsEscuros } = require('../../server/aparencia/tema-escuro');
+  const paletas = [['#0B2A4A', '#0FA08A', '#1F5FD6'], ['#7A1F3D', '#F4B400', '#00BCD4'], ['#2E7D32', '#81C784', '#1565C0'], ['#333333', '#999999', '#555555']];
+  for (const [principal, destaque, terciaria] of paletas) {
+    const escuro = gerarTonsEscuros({ principal, destaque, terciaria });
+    const superficie = escuro['--superficie'];
+    assert.ok(contraste(escuro['--foco'], superficie) >= 3, `foco em ${principal}`);
+    assert.ok(contraste(escuro['--foco'], escuro['--nevoa']) >= 3, `foco sobre o fundo em ${principal}`);
+    assert.ok(contraste(escuro['--marinho-na-tela'], superficie) >= 3, `ponto "agendada" em ${principal}`);
+    assert.ok(contraste('#FFFFFF', escuro['--marinho-na-tela']) >= 4.5, `texto branco do selo "em atendimento" em ${principal}`);
+    for (const tom of ['--verde-claro', '--azul-claro', '--perigo-claro', '--alerta-claro']) {
+      assert.ok(contraste(escuro['--cinza'], escuro[tom]) >= 4.5, `cinza sobre ${tom} em ${principal}`);
+    }
+  }
+});

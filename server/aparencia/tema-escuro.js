@@ -1,6 +1,6 @@
 // Modo escuro a partir das três cores da paleta: fundo, superfície e bordas são quase pretos puxando para a
 // primária; textos e as cores de destaque usadas como texto são clareados até a leitura ficar garantida.
-const { BRANCO, ajustarAteContraste, misturar } = require('./cores-acessiveis');
+const { BRANCO, ajustarAteContraste, contraste, misturar } = require('./cores-acessiveis');
 
 // WCAG 2.1: texto comum 4,5:1, títulos 7:1 (AAA, conforto em tela escura), contornos de campos 3:1
 const TEXTO = 4.5;
@@ -28,13 +28,19 @@ function gerarTonsEscuros({ principal, destaque, terciaria }) {
   const nevoa = misturar(principal, '#0D0F12', 0.85);
   const superficie = misturar(principal, '#181B20', 0.82);
   const [verde, azul, perigo, alerta] = [destaque, terciaria, PERIGO, ALERTA].map((cor) => tomETexto(cor, superficie));
+  // o texto secundário aparece também sobre os tons de seleção (a próxima da fila, a opção escolhida): vale o mais claro
+  const tomMaisClaro = [verde.tom, azul.tom, perigo.tom, alerta.tom, superficie]
+    .reduce((claro, tom) => (contraste(tom, BRANCO) < contraste(claro, BRANCO) ? tom : claro));
   return {
     '--nevoa': nevoa,
     '--superficie': superficie,
     '--borda': misturar(principal, '#30343B', 0.75),
     '--borda-campo': ajustarAteContraste(misturar(principal, '#5C626B', 0.75), superficie, CONTORNO, 'clarear'),
     '--texto-forte': ajustarAteContraste(misturar(principal, BRANCO, 0.9), nevoa, TITULO, 'clarear'),
-    '--cinza': ajustarAteContraste(misturar(principal, '#A3A9B1', 0.8), superficie, TEXTO, 'clarear'),
+    '--cinza': ajustarAteContraste(misturar(principal, '#A3A9B1', 0.8), tomMaisClaro, TEXTO, 'clarear'),
+    // o anel de foco do teclado e os marcadores na primária: sem isso, o azul do modo claro ficava em 2,9:1 e a primária some
+    '--foco': ajustarAteContraste(terciaria, superficie, CONTORNO, 'clarear'),
+    '--marinho-na-tela': ajustarAteContraste(principal, superficie, CONTORNO, 'clarear'),
     '--verde-claro': verde.tom,
     '--verde-texto-claro': verde.texto,
     '--verde-na-tela': ajustarAteContraste(destaque, superficie, TEXTO, 'clarear'),

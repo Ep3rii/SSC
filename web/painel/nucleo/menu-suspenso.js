@@ -14,7 +14,7 @@ export function ligarMenuSuspenso(botao, painel, { aoAbrir } = {}) {
     botao.setAttribute('aria-expanded', String(aberto));
     if (!aberto) return;
     aoAbrir?.();
-    /** @type {HTMLElement | null} */ (painel.querySelector('[aria-checked="true"]') ?? painel.querySelector('button'))?.focus();
+    /** @type {HTMLElement | null} */ (painel.querySelector('[aria-pressed="true"]') ?? painel.querySelector('button'))?.focus();
   };
   botao.addEventListener('click', () => mostrar(painel.hidden));
   // a ação do item é feita pelo clique delegado (acoes-de-clique.js); aqui o painel só se fecha. O foco volta ao

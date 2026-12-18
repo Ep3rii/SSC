@@ -53,7 +53,7 @@ function tabelaDasTvs() {
   }
   return `
       <div class="tabela-rolagem"><table class="tabela em-cartoes">
-        <thead><tr><th>Nome</th><th>Endereço</th><th>Locais</th><th>Estilo</th><th>Som</th><th>Situação</th><th></th></tr></thead>
+        <thead><tr><th>Nome</th><th>Endereço</th><th>Locais</th><th>Estilo</th><th>Som</th><th>Situação</th><th><span class="sr-only">Ações</span></th></tr></thead>
         <tbody>${tvsCadastradas.map(linhaDaTv).join('')}</tbody>
       </table></div>`;
 }

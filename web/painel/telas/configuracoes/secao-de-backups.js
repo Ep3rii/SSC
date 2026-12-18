@@ -31,7 +31,7 @@ export const secaoDeBackups = () => `
         <h2>Backups</h2>
         <div class="acoes-da-secao">
           <button type="button" class="btn" data-backup="fazer">Fazer backup agora</button>
-          <label class="btn secundario">Enviar um backup<input type="file" id="arquivo-de-backup" accept=".db,.cifrado" hidden></label>
+          <label class="btn secundario">Enviar um backup<input type="file" id="arquivo-de-backup" accept=".db,.cifrado" class="campo-de-arquivo"></label>
         </div>
       </div>
       <div class="conteudo-dos-backups"><p class="dica">Lendo os backups…</p></div>
@@ -71,7 +71,7 @@ const linhaDoBackup = (destino) => (item) => `
 function conteudoDosBackups({ pasta, dias, itens, copia }) {
   const tabela = itens.length ? `
       <div class="tabela-rolagem"><table class="tabela em-cartoes">
-        <thead><tr><th>Data</th><th>Tipo</th><th>Origem</th><th>Tamanho</th><th></th></tr></thead>
+        <thead><tr><th>Data</th><th>Tipo</th><th>Origem</th><th>Tamanho</th><th><span class="sr-only">Ações</span></th></tr></thead>
         <tbody>${itens.map(linhaDoBackup(copia.destino)).join('')}</tbody>
       </table></div>` : '<p class="dica">Nenhum backup ainda. O primeiro automático sai hoje; use "Fazer backup agora" para não esperar.</p>';
   return `

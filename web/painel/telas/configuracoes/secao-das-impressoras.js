@@ -86,7 +86,7 @@ async function carregarImpressoras() {
   if (!conteudo || !computadores) return;
   computadores.innerHTML = listaDosComputadores(programasNaTela);
   conteudo.innerHTML = impressorasNaTela.length
-    ? `<table class="tabela"><thead><tr><th>Impressora</th><th>Situação</th><th></th></tr></thead><tbody>${impressorasNaTela.map(linhaDaImpressora).join('')}</tbody></table>`
+    ? `<table class="tabela"><thead><tr><th>Impressora</th><th>Situação</th><th><span class="sr-only">Ações</span></th></tr></thead><tbody>${impressorasNaTela.map(linhaDaImpressora).join('')}</tbody></table>`
     : `<p class="dica">Nenhuma impressora. Para uma térmica de rede, use "Procurar na rede" com ela ligada e no mesmo roteador do servidor.
       Para uma impressora no computador ou no tablet do totem, aprove-o abaixo.</p>`;
 }

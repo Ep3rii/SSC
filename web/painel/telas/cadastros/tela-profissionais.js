@@ -32,7 +32,7 @@ export async function desenharProfissionais() {
   await Promise.all([carregarProfissionais(), carregarLocais(), carregarRemocao('profissionais')]);
   const { profissionais } = estadoDoPainel;
   const tabela = profissionais.length ? `<table class="tabela em-cartoes">
-        <thead><tr><th>Nome</th><th>Especialidade</th><th>Consultório</th><th>Atende</th><th>Situação</th><th></th></tr></thead>
+        <thead><tr><th>Nome</th><th>Especialidade</th><th>Consultório</th><th>Atende</th><th>Situação</th><th><span class="sr-only">Ações</span></th></tr></thead>
         <tbody>${profissionais.map(linhaDoProfissional).join('')}
         </tbody>
       </table>` : estadoVazio({

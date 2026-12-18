@@ -48,7 +48,7 @@ export function secaoDaAparencia(salvas, logo) {
             Enviar ou remover um logo vale na hora, sem "Salvar configurações".</span></span>
           <div class="logo-atual" id="logo-atual">${previaDoLogo(logo)}</div>
           <div class="acoes-logo">
-            <label class="btn secundario pequeno">Enviar logo<input type="file" id="arquivo-logo" accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg" hidden></label>
+            <label class="btn secundario pequeno">Enviar logo<input type="file" id="arquivo-logo" accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg" class="campo-de-arquivo"></label>
             <button type="button" class="btn secundario pequeno" id="remover-logo" ${logo ? '' : 'hidden'}>Remover logo</button>
           </div>
         </div>

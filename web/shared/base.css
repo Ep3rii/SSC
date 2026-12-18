@@ -47,6 +47,8 @@
   --perigo-na-tela: var(--perigo);
   --alerta-na-tela: var(--alerta);
   --grafico-recepcao: var(--marinho);
+  /* marcadores na cor primária (ponto "agendada", selo "em atendimento"): no modo escuro, clareada até aparecer */
+  --marinho-na-tela: var(--marinho);
   color-scheme: light;
 
   /* tons que acompanham a paleta da clínica (/aparencia.css redefine as cores acima; estes seguem) */
@@ -109,7 +111,7 @@ button { font: inherit; cursor: pointer; }
 .btn.secundario:hover { background: var(--nevoa); }
 .btn.azul { background: var(--azul); }
 .btn.azul:hover { background: var(--azul-escuro); }
-.btn.marinho { background: var(--marinho); }
+.btn.marinho { background: var(--marinho-na-tela); }
 .btn.marinho:hover { background: var(--noite); }
 .btn.perigo { background: var(--perigo); }
 .btn.perigo:hover { background: var(--perigo-escuro); }
@@ -147,8 +149,9 @@ input[type=checkbox], input[type=radio] { width: 1.1em; height: 1.1em; min-heigh
 /* no toque, caixas e rádios com tamanho de dedo (24 px) */
 @media (pointer: coarse), (max-width: 640px) { input[type=checkbox], input[type=radio] { width: max(1.5rem, 24px); height: max(1.5rem, 24px); } }
 input::placeholder, textarea::placeholder { color: var(--cinza); font-weight: 400; opacity: 1; }
+/* o anel de foco dos campos é o mesmo do resto (--foco, 3:1 no claro e no escuro); antes, um verde-claro de 1,14:1 */
 input:focus, select:focus, textarea:focus {
-  outline: 3px solid var(--verde-claro);
+  outline: 3px solid var(--foco);
   border-color: var(--verde);
   box-shadow: 0 0 0 1px var(--verde);
 }
@@ -176,14 +179,14 @@ label {
 .selo.aguardando, .selo.agendado { background: var(--nevoa); color: var(--cinza); }  /* esperando: neutro */
 .selo.chamada { background: var(--azul-claro); color: var(--azul-na-tela); }                   /* chamada na TV: azul */
 .selo.preferencial, .selo.chegou, .selo.finalizada, .selo.atendido { background: var(--verde-claro); color: var(--verde-texto-claro); }
-.selo.em_atendimento { background: var(--marinho); color: #fff; }
+.selo.em_atendimento { background: var(--marinho-na-tela); color: #fff; }
 .selo.ausente, .selo.faltou { background: var(--alerta-claro); color: var(--alerta-na-tela); }
 .selo.cancelada, .selo.cancelado { background: var(--perigo-claro); color: var(--perigo-na-tela); }
 
 /* ponto colorido por tipo de senha: normal azul, preferencial verde, agendada marinho */
 .ponto { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: var(--azul); flex: none; }
 .ponto.preferencial { background: var(--verde); }
-.ponto.agendada { background: var(--marinho); }
+.ponto.agendada { background: var(--marinho-na-tela); }
 
 .aviso {
   position: fixed;
@@ -253,4 +256,13 @@ img[data-logo-da-clinica] { object-fit: contain; }
 @media screen and (prefers-color-scheme: dark) {
   html:not([data-tema]):not(.com-logo-da-clinica) img[src$="ssc-logo-horizontal-cor.svg"] { content: url("/shared/marca/ssc-logo-horizontal-negativo.svg"); }
   html:not([data-tema]):not(.com-logo-da-clinica) img[src$="ssc-logo-horizontal-subtitulo-cor.svg"] { content: url("/shared/marca/ssc-logo-horizontal-subtitulo-negativo.svg"); }
+}
+
+/* envio de arquivo pelo botão (logo, backup, mídia da TV): o campo fica invisível mas no Tab, e o foco aparece no botão */
+.campo-de-arquivo { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+label:has(> .campo-de-arquivo:focus-visible) { outline: 3px solid var(--foco); outline-offset: 2px; }
+
+/* quem pediu menos movimento no sistema (Windows: Efeitos de animação desligados): sem animações nem transições */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
