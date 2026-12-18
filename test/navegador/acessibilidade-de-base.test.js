@@ -68,5 +68,10 @@ test('zoom de 200%: o menu vira a gaveta (janela baixa) e a tabela larga rola de
   assert.equal(await pagina.isVisible('#btn-menu'), true, 'a barra do topo com o botão da gaveta');
   const { largura, rolagem } = await pagina.evaluate(() => ({ largura: document.documentElement.clientWidth, rolagem: document.documentElement.scrollWidth }));
   assert.ok(rolagem <= largura, `a página rola para o lado: ${rolagem}px de conteúdo em ${largura}px`);
+  // Relatórios: a barra de filtros, alta, não fica presa no alto cobrindo os números ao rolar
+  await pagina.click('#btn-menu');
+  await pagina.click('#menu button[aria-label="Relatórios"]');
+  await pagina.waitForSelector('.barra-do-relatorio');
+  assert.equal(await pagina.locator('.barra-do-relatorio').evaluate((barra) => getComputedStyle(barra).position), 'static');
   await contexto.close();
 });
