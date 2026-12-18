@@ -13,7 +13,7 @@
 
 **Senha chamada, paciente avisado.** O paciente retira a senha no **totem**, a recepção chama pelo **painel** e a **TV** da sala de espera mostra e fala quem é a vez. Tudo roda num computador da própria clínica: sem internet, sem banco de dados externo, e os dados dos pacientes não saem de lá.
 
-**[⬇ Baixar a versão mais recente](https://github.com/Ep3rii/SSC/releases/latest)** · [Página do SSC](https://ep3rii.github.io/SSC/) · [Instalação](#instalação) · [Como funciona](#como-funciona) · [Guia da recepção](docs/GUIA-DA-RECEPCAO.md) · [Segurança](docs/SEGURANCA.md) · [Privacidade (LGPD)](docs/PRIVACIDADE-LGPD.md)
+**[⬇ Baixar a versão mais recente](https://github.com/Ep3rii/SSC/releases/latest)** · [Página do SSC](https://ep3rii.github.io/SSC/) · [Instalação](#instalação) · [Como funciona](#como-funciona) · [Guia de instalação](docs/INSTALACAO.md) · [Guia da recepção](docs/GUIA-DA-RECEPCAO.md) · [Segurança](docs/SEGURANCA.md) · [Privacidade (LGPD)](docs/PRIVACIDADE-LGPD.md)
 
 <p align="center">
   <img src="site/imagens/painel.png" alt="Painel de atendimento: a senha P002 chamada no Guichê 1, a fila de espera e as consultas de hoje" width="100%">
