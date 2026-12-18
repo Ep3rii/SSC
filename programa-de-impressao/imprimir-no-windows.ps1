@@ -49,7 +49,7 @@ function Invoke-Senha($Grafico, [bool]$Desenhar) {
       $y += $lado
     } elseif ($bloco.tipo -eq 'imagem') {
       $larguraDoLogo = [double]$bloco.larguraMm
-      if ($Desenhar) { Write-Logo $Grafico $bloco (($largura - $larguraDoLogo) / 2) $y }
+      if ($Desenhar) { Write-Imagem $Grafico $bloco (($largura - $larguraDoLogo) / 2) $y }
       $y += [double]$bloco.alturaMm
     } elseif ($bloco.tipo -eq 'tracejado') {
       if ($Desenhar) {
@@ -64,8 +64,9 @@ function Invoke-Senha($Grafico, [bool]$Desenhar) {
   return $y + $margem * 1.5
 }
 
-# O logo em pontos (o painel o desenhou), esticado no tamanho em mm sem suavizar: a termica so imprime preto ou branco.
-function Write-Logo($Grafico, $Bloco, [double]$Esquerda, [double]$Topo) {
+# Uma imagem em pontos (o logo, que o painel desenhou, ou o codigo na Lexend, que o servidor desenhou), esticada no
+# tamanho em mm sem suavizar: a termica so imprime preto ou branco.
+function Write-Imagem($Grafico, $Bloco, [double]$Esquerda, [double]$Topo) {
   $logo = [ImpressaoDireta]::ImagemDosPontos([string]$Bloco.pontos, [int]$Bloco.largura, [int]$Bloco.altura)
   $suavizacao = $Grafico.InterpolationMode
   $Grafico.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::NearestNeighbor

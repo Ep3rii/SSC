@@ -37,3 +37,14 @@ test('texto mais largo que o papel quebra em duas linhas, sem cortar', () => {
   assert.ok(!texto.includes(`(${Buffer.from(longo, 'latin1').toString('latin1')})`));
   assert.ok(texto.includes('(Cl\xednica de Especialidades'), texto.slice(0, 50));
 });
+
+test('Linux: o logo e o código em Lexend, cada um na sua imagem do PDF', () => {
+  const { senhaParaOPrograma } = require('../../server/impressoras/senha-desenhada');
+  const logo = { largura: 8, altura: 1, pontos: Buffer.from([0xff]).toString('base64') };
+  const texto = pdfDaSenha(senhaParaOPrograma({ ...DADOS, largura: 80, logo }, '2.39.0')).pdf.toString('latin1');
+  assert.match(texto, /\/XObject << \/Im1 7 0 R \/Im2 8 0 R >>/);
+  assert.match(texto, /\/Im1 Do/);
+  assert.match(texto, /\/Im2 Do/);
+  assert.equal(texto.match(/\/Subtype \/Image/g)?.length, 2);
+  assert.ok(!texto.includes('(N017)'));
+});

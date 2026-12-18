@@ -2,13 +2,14 @@
 // Epson, Elgin, Bematech no modo ESC/POS, Tanca, Daruma e as genéricas). O mesmo conteúdo da impressão pelo
 // navegador do totem (web/totem/impressao-da-senha.js): clínica, senha, tipo, pessoas à frente, QR e data.
 
-const { logoEmEscPos } = require('./pontos-do-logo');
+const { LARGURA_MAXIMA_DO_CODIGO_MM, codigoEmLexend, ptDoCodigo } = require('./codigo-em-lexend');
+const { imagemEmEscPos, logoEmEscPos } = require('./pontos-do-logo');
 
 const ESC = 0x1b;
 const GS = 0x1d;
 /** Página de código 850 (Latin-1 do DOS): a que as térmicas trazem e que tem os acentos do português. */
 const PAGINA_850 = 2;
-/** Tamanho do código: largura e altura multiplicadas (GS !), no papel de 58 e no de 80 mm. */
+/** Tamanho do código em texto (se não der para desenhá-lo): largura e altura multiplicadas (GS !), no papel de 58 e no de 80 mm. */
 const TAMANHO_DO_CODIGO = { 58: 0x33, 80: 0x44 };
 /** Módulos do QR: no papel de 58 mm, um pouco menor. */
 const TAMANHO_DO_QR = { 58: 5, 80: 6 };
@@ -67,6 +68,16 @@ function qrDaImpressora(link, largura) {
   ]);
 }
 
+/**
+ * O código na Lexend, a letra da TV, desenhado a 8 pontos por mm (o da cabeça das térmicas); em texto, se não der.
+ * @param {string} codigo @param {58 | 80} largura @returns {Buffer}
+ */
+function codigoNaImpressora(codigo, largura) {
+  const imagem = codigoEmLexend(codigo, { pt: ptDoCodigo(codigo, largura), pontosPorMm: 8, larguraMaximaMm: LARGURA_MAXIMA_DO_CODIGO_MM[largura] });
+  if (!imagem) return Buffer.concat([Buffer.from([GS, 0x21, TAMANHO_DO_CODIGO[largura]]), Buffer.from(codigo, 'latin1'), Buffer.from([0x0a, GS, 0x21, 0x00])]);
+  return Buffer.concat([linha(''), imagemEmEscPos(imagem.largura, imagem.altura, Buffer.from(imagem.pontos, 'base64')), linha('')]);
+}
+
 /** @param {DadosDoCupom} dados @returns {Buffer} os bytes para mandar à impressora (porta 9100) */
 function cupomDaSenha({ clinica, codigo, tipo, aFrente, linkDoCelular, quando, largura, logo }) {
   return Buffer.concat([
@@ -74,7 +85,7 @@ function cupomDaSenha({ clinica, codigo, tipo, aFrente, linkDoCelular, quando, l
     logoEmEscPos(logo, largura),
     negrito(true), linha(clinica), negrito(false), linha(''),
     linha('SUA SENHA'),
-    Buffer.from([GS, 0x21, TAMANHO_DO_CODIGO[largura]]), Buffer.from(codigo, 'latin1'), Buffer.from([0x0a, GS, 0x21, 0x00]),
+    codigoNaImpressora(codigo, largura),
     negrito(true), linha(tipo), negrito(false),
     aFrente === null ? Buffer.alloc(0) : linha(pessoasAFrente(aFrente)), linha(''),
     linkDoCelular ? qrDaImpressora(linkDoCelular, largura) : Buffer.alloc(0),

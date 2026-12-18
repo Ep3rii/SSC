@@ -29,7 +29,7 @@ class DesenhoDaSenha(private val linguagem: LinguagemDaImpressora) {
         is BlocoDaSenha.Texto -> desenharTexto(canvas, bloco, y, largura, margemLateral)
         is BlocoDaSenha.Qr -> desenharQr(canvas, bloco, y, largura)
         is BlocoDaSenha.Tracejado -> desenharTracejado(canvas, y, largura, margemLateral)
-        is BlocoDaSenha.Imagem -> desenharLogo(canvas, bloco, y, largura)
+        is BlocoDaSenha.Imagem -> desenharImagem(canvas, bloco, y, largura)
       }
     }
     val altura = minOf(ALTURA_MAXIMA, (y + senha.margemMm * 1.5 * pontosPorMm).toInt())
@@ -75,8 +75,11 @@ class DesenhoDaSenha(private val linguagem: LinguagemDaImpressora) {
     return topo + modulo * quantidade
   }
 
-  /** O logo esticado no tamanho em mm, pelo ponto mais próximo (sem suavizar: a térmica só imprime preto ou branco). */
-  private fun desenharLogo(canvas: Canvas, bloco: BlocoDaSenha.Imagem, topo: Float, largura: Int): Float {
+  /**
+   * Uma imagem (o logo ou, da 2.39 em diante, o código na Lexend) esticada no tamanho em mm, pelo ponto mais próximo
+   * (sem suavizar: a térmica só imprime preto ou branco).
+   */
+  private fun desenharImagem(canvas: Canvas, bloco: BlocoDaSenha.Imagem, topo: Float, largura: Int): Float {
     val cores = IntArray(bloco.largura * bloco.altura) { if (bloco.preto(it % bloco.largura, it / bloco.largura)) Color.BLACK else Color.TRANSPARENT }
     val logo = Bitmap.createBitmap(cores, bloco.largura, bloco.altura, Bitmap.Config.ARGB_8888)
     val (larguraDoLogo, alturaDoLogo) = (bloco.larguraMm * pontosPorMm).toFloat() to (bloco.alturaMm * pontosPorMm).toFloat()

@@ -45,6 +45,19 @@ function redimensionar(logo, largura, altura) {
 }
 
 /**
+ * Uma imagem de 1 bit para a térmica de rede, em GS v 0, centralizada.
+ * @param {number} largura em pontos @param {number} altura em pontos @param {Buffer} dados linha a linha, 8 pontos por byte
+ * @returns {Buffer}
+ */
+function imagemEmEscPos(largura, altura, dados) {
+  const bytesPorLinha = Math.ceil(largura / 8);
+  return Buffer.concat([
+    Buffer.from([0x1b, 0x61, 0x01, 0x1d, 0x76, 0x30, 0x00, bytesPorLinha % 256, Math.floor(bytesPorLinha / 256), altura % 256, Math.floor(altura / 256)]),
+    dados,
+  ]);
+}
+
+/**
  * O logo para a térmica de rede: imagem em GS v 0 (o tamanho em mm a 8 pontos por mm), centralizada.
  * @param {PontosDoLogo | null | undefined} logo @param {58 | 80} largura do papel @returns {Buffer} vazio sem logo
  */
@@ -52,11 +65,7 @@ function logoEmEscPos(logo, largura) {
   if (!logo) return Buffer.alloc(0);
   const { larguraMm, alturaMm } = medidasDoLogo(logo, largura);
   const [pontosX, pontosY] = [Math.round(larguraMm * 8), Math.round(alturaMm * 8)];
-  const bytesPorLinha = Math.ceil(pontosX / 8);
-  return Buffer.concat([
-    Buffer.from([0x1b, 0x61, 0x01, 0x1d, 0x76, 0x30, 0x00, bytesPorLinha % 256, Math.floor(bytesPorLinha / 256), pontosY % 256, Math.floor(pontosY / 256)]),
-    redimensionar(logo, pontosX, pontosY),
-  ]);
+  return imagemEmEscPos(pontosX, pontosY, redimensionar(logo, pontosX, pontosY));
 }
 
-module.exports = { PONTOS_POR_MM_DO_LOGO, logoEmEscPos, medidasDoLogo, redimensionar };
+module.exports = { PONTOS_POR_MM_DO_LOGO, imagemEmEscPos, logoEmEscPos, medidasDoLogo, redimensionar };

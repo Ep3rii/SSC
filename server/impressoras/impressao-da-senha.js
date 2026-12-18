@@ -9,7 +9,7 @@
 const { nomesDasTelas } = require('../aparencia/nomes-das-telas');
 const { cupomDaSenha } = require('./cupom-da-senha');
 const { NOMES_DAS_LINGUAGENS } = require('./linguagens-de-impressao');
-const { paraAVersao, senhaDesenhada } = require('./senha-desenhada');
+const { senhaParaOPrograma } = require('./senha-desenhada');
 
 const SEM_IMPRESSORA = 'Nenhuma impressora cadastrada: cadastre em Configurações › Impressoras do totem.';
 
@@ -86,7 +86,7 @@ class ImpressaoDaSenha {
   async imprimirPeloPrograma(programaId, alvo, dados) {
     const { computador, versao } = this.programas.exigirPorId(programaId);
     const resultado = await this.fila.enviar(programaId, {
-      impressora: alvo.impressora_local ?? '', senha: paraAVersao(senhaDesenhada(dados), versao), computador, linguagem: alvo.linguagem ?? 'automatico',
+      impressora: alvo.impressora_local ?? '', senha: senhaParaOPrograma(dados, versao), computador, linguagem: alvo.linguagem ?? 'automatico',
     });
     if (!resultado.ok) throw new Error(resultado.erro || `A impressora do computador ${computador} não imprimiu.`);
     return resultado.situacao ?? 'ok';

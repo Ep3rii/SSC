@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const net = require('node:net');
 const { after, before, test } = require('node:test');
 const { PainelNoNavegador } = require('./apoio/painel-no-navegador');
+const { codigoNaTermica } = require('../apoio/codigo-na-termica');
 
 /** Térmica de rede de mentira: responde ao papel (byte `papel.valor`) e ao modelo, e guarda o que recebe. */
 async function impressoraFalsa() {
@@ -16,7 +17,8 @@ async function impressoraFalsa() {
   await new Promise((pronto) => { servidor.listen(0, '127.0.0.1', () => pronto(undefined)); });
   return {
     porta: /** @type {net.AddressInfo} */ (servidor.address()).port, papel,
-    recebeu: (/** @type {string} */ texto) => Buffer.concat(recebido).includes(Buffer.from(texto, 'latin1')),
+    // o código da senha vai desenhado na Lexend: procura os pontos dele (papel de 80 mm, o padrão do cadastro)
+    recebeu: (/** @type {string} */ codigo) => Buffer.concat(recebido).includes(codigoNaTermica(codigo)),
     fechar: () => new Promise((pronto) => { servidor.close(pronto); }),
   };
 }

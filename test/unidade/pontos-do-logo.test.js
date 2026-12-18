@@ -50,6 +50,6 @@ test('no PDF do Linux, o logo vai como imagem de 1 bit (ImageMask)', () => {
   const { pdf } = pdfDaSenha(senhaDesenhada({ ...BASE, largura: 58, logo: logoCheio(360, 168) }));
   const texto = pdf.toString('latin1');
   assert.match(texto, /\/Subtype \/Image \/Width 360 \/Height 168 \/ImageMask true \/BitsPerComponent 1 \/Decode \[1 0\]/);
-  assert.match(texto, /\/XObject << \/Logo 7 0 R >>/);
-  assert.match(texto, /\/Logo Do/);
+  assert.match(texto, /\/XObject << \/Im1 7 0 R >>/);
+  assert.match(texto, /\/Im1 Do/);
 });

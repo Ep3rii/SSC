@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const net = require('node:net');
 const { after, before, test } = require('node:test');
 const { ServidorDeTeste } = require('../apoio/servidor-de-teste');
+const { codigoNaTermica } = require('../apoio/codigo-na-termica');
 
 /**
  * Térmica de rede de mentira: responde à situação do papel (DLE EOT 4) e ao modelo (GS I 67), e guarda o que recebe.
@@ -29,8 +30,8 @@ let impressoras = [];
 let servidor;
 let token = '';
 const pedir = (metodo, caminho, corpo, comToken = token) => servidor.pedir(metodo, caminho, { token: comToken, corpo });
-/** @param {Buffer} recebido @param {string} texto */
-const imprimiu = (recebido, texto) => recebido.includes(Buffer.from(texto, 'latin1'));
+/** o código vai desenhado na Lexend: procura os pontos dele @param {Buffer} recebido @param {string} codigo @param {58 | 80} largura */
+const imprimiuOCodigo = (recebido, codigo, largura) => recebido.includes(codigoNaTermica(codigo, largura));
 const esperar = (ms) => new Promise((pronto) => { setTimeout(pronto, ms); });
 let primeira = 0;
 let segunda = 0;
@@ -74,7 +75,7 @@ test('impressão de teste: chega à impressora e a situação fica guardada', as
   const resposta = await pedir('POST', `/api/admin/impressoras/${primeira}/teste`);
   assert.equal(resposta.status, 200, JSON.stringify(resposta.corpo));
   await esperar(50);
-  assert.ok(imprimiu(impressoras[0].recebido(), 'TESTE'));
+  assert.ok(imprimiuOCodigo(impressoras[0].recebido(), 'TESTE', 80));
   const salva = (await pedir('GET', '/api/admin/impressoras')).corpo.find(({ id }) => id === primeira);
   assert.equal(salva.ultima_situacao, 'ok');
 });
@@ -86,11 +87,11 @@ test('totem com impressora de rede: o servidor imprime na padrão, ou na escolhi
   const senha = (await servidor.pedir('POST', '/api/totem/senha', { corpo: {} })).corpo;
   assert.deepEqual(senha.impressao, { ok: true, erro: null });
   await esperar(50);
-  assert.ok(imprimiu(impressoras[0].recebido(), senha.codigo));
+  assert.ok(imprimiuOCodigo(impressoras[0].recebido(), senha.codigo, 80));
   await esperar(1600);
   const noSegundo = (await servidor.pedir('POST', '/api/totem/senha', { corpo: { impressora: segunda } })).corpo;
   await esperar(50);
-  assert.ok(imprimiu(impressoras[1].recebido(), noSegundo.codigo));
+  assert.ok(imprimiuOCodigo(impressoras[1].recebido(), noSegundo.codigo, 58));
 });
 
 test('impressora sem papel: a senha sai na tela do totem, com o motivo; a situação fica para a recepção ver', async () => {

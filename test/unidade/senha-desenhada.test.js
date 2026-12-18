@@ -49,3 +49,22 @@ test('programas e apps anteriores à 2.33 não recebem o logo (o do Linux não c
   assert.equal(paraAVersao(senha, '2.30.0').blocos[0].tipo, 'texto');
   assert.equal(paraAVersao(senha, null).blocos[0].tipo, 'texto');
 });
+
+test('da 2.39 em diante, o código vai desenhado na Lexend (a letra da TV); antes, em texto', () => {
+  const { senhaParaOPrograma } = require('../../server/impressoras/senha-desenhada');
+  const logo = { largura: 8, altura: 1, pontos: Buffer.from([0xff]).toString('base64') };
+  const dados = { ...BASE, largura: /** @type {80} */ (80), logo };
+  const nova = senhaParaOPrograma(dados, '2.39.0');
+  assert.ok(!textos(nova).includes('N017'), 'o código não vai mais em texto');
+  const imagens = nova.blocos.filter((bloco) => bloco.tipo === 'imagem');
+  assert.equal(imagens.length, 2, 'o logo e o código');
+  const codigo = imagens[1];
+  assert.ok(codigo.tipo === 'imagem' && codigo.larguraMm <= 72 && codigo.alturaMm > 11, JSON.stringify(codigo.tipo === 'imagem' && codigo.larguraMm));
+  const tipo = nova.blocos[nova.blocos.indexOf(codigo) + 1];
+  assert.ok(tipo.tipo === 'texto' && tipo.texto === 'Atendimento Normal' && tipo.antesMm > 1, 'o tipo afastado da imagem como do texto');
+  const antiga = senhaParaOPrograma(dados, '2.38.0');
+  assert.ok(textos(antiga).includes('N017'));
+  assert.equal(antiga.blocos.filter((bloco) => bloco.tipo === 'imagem').length, 1, 'só o logo');
+  assert.equal(senhaParaOPrograma(dados, '2.30.0').blocos.filter((bloco) => bloco.tipo === 'imagem').length, 0);
+  assert.ok(textos(senhaParaOPrograma({ ...dados, largura: 58 }, '3.0.0')).every((texto) => texto !== 'N017'));
+});

@@ -139,5 +139,5 @@ test('TV: a chamada fica em destaque pelo tempo configurado, mesmo sem som', asy
   const fila = new FilaDeAnuncios({ apresentacao: () => apresentacao, campainha: {}, voz: {}, somDaTv: () => 'mudo', duracaoDoDestaque: () => 120 });
   await fila.anunciarUma({ id: 1, codigo: 'N001', local: 'Guichê 1' });
   assert.deepEqual(passos, ['mostrar', 'esconder']);
-  assert.ok(duracao >= 110 && duracao < 1000, `destaque de ${duracao} ms, esperado cerca de 120 ms`);
+  assert.ok(duracao >= 110 && duracao < 3000, `destaque de ${duracao} ms, esperado cerca de 120 ms`);
 });

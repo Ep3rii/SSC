@@ -70,9 +70,12 @@ function mostrarQrDaSenha(acompanhar) {
 /** @param {{ rotulo: string, codigo: string, tipo: string, classeDoTipo: string, informacao: string, cor?: string | null }} textos @returns {void} */
 function mostrarResultado({ rotulo, codigo, tipo, classeDoTipo, informacao, cor }) {
   elementoDoTotem('#senha-rotulo').textContent = rotulo;
-  elementoDoTotem('#senha-codigo').textContent = codigo;
-  // prefixo de 2 letras (MM001): o código diminui até caber na largura do totem
-  encaixarTexto(elementoDoTotem('#senha-codigo'), { menor: 32, somenteLargura: true });
+  const codigoNaTela = elementoDoTotem('#senha-codigo');
+  codigoNaTela.textContent = codigo;
+  // prefixo de 2 letras (MM001): o código diminui até caber na largura do totem; de novo quando a Lexend, mais
+  // larga que a letra de reserva, terminar de carregar (a primeira senha logo depois de abrir o totem)
+  encaixarTexto(codigoNaTela, { menor: 32, somenteLargura: true });
+  document.fonts.load('700 1em Lexend').then(() => encaixarTexto(codigoNaTela, { menor: 32, somenteLargura: true }), () => {});
   elementoDoTotem('#senha-tipo').textContent = tipo;
   elementoDoTotem('#senha-tipo').className = `tipo ${classeDoTipo}`;
   // a cor do texto acompanha o botão tocado (mesma lista de cores legíveis)

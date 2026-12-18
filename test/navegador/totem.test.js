@@ -23,6 +23,15 @@ test('senha normal: número, posição na fila, impressão e volta ao início', 
   assert.equal(await pagina.textContent('#senha-tipo'), 'Atendimento Normal');
   await pagina.waitForFunction(() => window.impressoes === 1);
   assert.match(await pagina.textContent('#impressao .i-codigo'), /N001/);
+  // o código na Lexend, como na TV: na tela do totem e na senha impressa pelo navegador
+  const letras = await pagina.evaluate(async () => {
+    await document.fonts.ready;
+    const letra = (/** @type {string} */ seletor) => getComputedStyle(/** @type {Element} */ (document.querySelector(seletor))).fontFamily;
+    return { tela: letra('#senha-codigo'), papel: letra('#impressao .i-codigo'), tipo: letra('#senha-tipo') };
+  });
+  assert.match(letras.tela, /^"?Lexend/);
+  assert.match(letras.papel, /^"?Lexend/);
+  assert.match(letras.tipo, /^"?Poppins/);
   assert.match(await pagina.textContent('#voltar'), /^Concluir \(\d+\)$/);
   await pagina.click('#voltar');
   await pagina.waitForSelector('#escolha:not(.oculto)');

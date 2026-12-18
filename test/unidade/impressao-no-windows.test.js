@@ -138,3 +138,22 @@ test('a linguagem sai do nome do driver; outras marcas vão pelo driver', { skip
   const saida = execFileSync('powershell.exe', ['-NoProfile', '-Command', comando], { encoding: 'utf8' }).trim().split(/\r?\n/);
   assert.deepEqual(saida, ['[epl]', '[zpl]', '[zpl]', '[zpl]', '[]', '[]', '[tspl]', '[tspl]', '[tspl]', '[epl]', '[]', '[]']);
 });
+
+test('Windows de verdade: da 2.39 em diante, o logo e o código na Lexend saem como duas imagens, pelo driver', { skip: !noWindows && 'só no Windows' }, async () => {
+  const { senhaParaOPrograma } = require('../../server/impressoras/senha-desenhada');
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'ssc-impressao-'));
+  const arquivo = path.join(pasta, 'senha.pdf');
+  const pedido = path.join(pasta, 'pedido.json');
+  const logo = { largura: 48, altura: 12, pontos: Buffer.alloc(6 * 12, 0xff).toString('base64') };
+  const senha = senhaParaOPrograma({ clinica: 'Clínica São José', codigo: 'I010', tipo: 'Atendimento Idoso', aFrente: 2,
+    linkDoCelular: null, quando: new Date(2026, 11, 18, 9, 5), largura: 80, logo }, '2.39.0');
+  assert.equal(senha.blocos.filter((bloco) => bloco.tipo === 'imagem').length, 2);
+  fs.writeFileSync(pedido, JSON.stringify({ impressora: IMPRESSORA_DE_ARQUIVO, documento: 'Senha SSC teste', senha, arquivo }));
+  try {
+    const resposta = JSON.parse((await executarPowershell('imprimir-no-windows.ps1', [pedido])).trim().split(/\r?\n/).at(-1) ?? '{}');
+    assert.equal(resposta.ok, true, JSON.stringify(resposta));
+    assert.ok(fs.readFileSync(arquivo).subarray(0, 5).toString() === '%PDF-');
+  } finally {
+    fs.rmSync(pasta, { recursive: true, force: true });
+  }
+});

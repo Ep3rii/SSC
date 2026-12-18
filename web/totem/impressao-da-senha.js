@@ -61,6 +61,8 @@ export async function imprimirSenha(senha, nomeDaClinica) {
     <div class="i-corte"></div>
     <div class="i-rodape">Acompanhe a chamada na TV.</div>
     <div class="i-data">${quando}</div>`;
+  // a Lexend do código precisa estar carregada antes de medir a altura do papel e imprimir
+  await document.fonts.load('700 1em Lexend').catch(() => []);
   await ajustarFolhaDaSenha();
   window.print();
 }

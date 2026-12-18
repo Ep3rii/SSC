@@ -28,9 +28,15 @@ test('senha impressa: inicia a impressora, escolhe a página 850, centraliza e c
   assert.ok(contem(cupom.subarray(-4), [0x1d, 0x56, 0x42, 0x00]), 'avança o papel e corta');
 });
 
-test('o código sai grande: 5 vezes no papel de 80 mm, 4 vezes no de 58 mm (cabe até um prefixo de 2 letras)', () => {
-  assert.ok(contem(cupomDaSenha(DADOS), [0x1d, 0x21, 0x44, ...Buffer.from('PD007')]));
-  assert.ok(contem(cupomDaSenha({ ...DADOS, largura: 58 }), [0x1d, 0x21, 0x33, ...Buffer.from('PD007')]));
+test('o código sai desenhado na Lexend, a letra da TV, em imagem (GS v 0) que cabe na largura do papel', () => {
+  for (const largura of /** @type {(58 | 80)[]} */ ([80, 58])) {
+    const cupom = cupomDaSenha({ ...DADOS, largura });
+    assert.ok(!contem(cupom, Buffer.from('PD007')), 'o código não vai em texto');
+    const inicio = cupom.indexOf(Buffer.from([0x1d, 0x76, 0x30, 0x00]), cupom.indexOf(textoNaImpressora('SUA SENHA')));
+    assert.ok(inicio > 0, 'imagem depois de "SUA SENHA"');
+    const bytesPorLinha = cupom[inicio + 4] + cupom[inicio + 5] * 256;
+    assert.ok(bytesPorLinha * 8 <= (largura - 8) * 8, `${bytesPorLinha * 8} pontos no papel de ${largura} mm`);
+  }
 });
 
 test('com o acompanhamento pelo celular, o QR vai junto (GS ( k); sem ele, não', () => {
