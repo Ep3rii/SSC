@@ -8,9 +8,13 @@ const { copiarBancoPara } = require('./copiar-banco');
 const ARQUIVO_DE_BACKUP = /^ssc-(\d{4}-\d{2}-\d{2})\.db$/;
 
 class BackupDiario {
-  /** @param {{ banco: BancoDeDados, pasta: string, diasMantidos: number, relogio: Relogio }} dependencias */
-  constructor({ banco, pasta, diasMantidos, relogio }) {
+  /**
+   * @param {{ banco: BancoDeDados, pasta: string, diasMantidos: number, relogio: Relogio, completar?: (copia: string) => void }} dependencias
+   *   completar: põe na cópia os arquivos da clínica (logos, mídia da TV, certificado)
+   */
+  constructor({ banco, pasta, diasMantidos, relogio, completar = () => {} }) {
     this.banco = banco;
+    this.completar = completar;
     this.pasta = pasta;
     this.diasMantidos = diasMantidos;
     this.relogio = relogio;
@@ -21,7 +25,7 @@ class BackupDiario {
     fs.mkdirSync(this.pasta, { recursive: true, mode: 0o700 });
     const nome = `ssc-${dataLocal(this.relogio())}.db`;
     if (this.listarArquivos().includes(nome)) return null;
-    copiarBancoPara(this.banco, path.join(this.pasta, nome));
+    copiarBancoPara(this.banco, path.join(this.pasta, nome), this.completar);
     for (const antigo of this.listarArquivos().slice(0, -this.diasMantidos)) fs.rmSync(path.join(this.pasta, antigo), { force: true });
     return nome;
   }

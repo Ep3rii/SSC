@@ -94,7 +94,8 @@ function confirmarRestauracao(nome, quando) {
     titulo: 'Restaurar este backup?',
     ok: 'Restaurar',
     corpo: `
-      <p>Os dados voltam a ser os de <strong>${dataHoraDoBackup(quando)}</strong>. Tudo o que foi feito depois (senhas, consultas, cadastros e configurações) sai do sistema.</p>
+      <p>Os dados voltam a ser os de <strong>${dataHoraDoBackup(quando)}</strong>. Tudo o que foi feito depois (senhas, consultas, cadastros e configurações) sai do sistema.
+        Os backups a partir da versão 2.45 trazem também os logos, as imagens e vídeos da TV e o certificado da clínica.</p>
       <p class="dica">Antes, o SSC guarda os dados de agora como um backup "Antes da restauração", para desfazer se precisar. Depois, todos os computadores precisam entrar de novo. A sua senha continua a mesma; a dos outros usuários volta a ser a da época do backup.</p>
       <label>Confirme a sua senha de administrador <input name="senha" type="password" required autocomplete="current-password"></label>`,
     aoConfirmar: async ({ senha }) => {

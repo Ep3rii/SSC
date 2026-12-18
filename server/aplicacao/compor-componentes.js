@@ -55,6 +55,7 @@ const { RepositorioDeBloqueios } = require('../bloqueios-de-agenda/repositorio-d
 const { RepositorioDeDiasSemAtendimento } = require('../dias-sem-atendimento/repositorio-de-dias-sem-atendimento');
 const { RepositorioDaListaDeEspera } = require('../lista-de-espera/repositorio-da-lista-de-espera');
 const { CopiaExternaDoBackup } = require('../manutencao/copia-externa-do-backup');
+const { devolverArquivosDoBackup, guardarArquivosNoBackup } = require('../manutencao/arquivos-da-instalacao');
 const { DiagnosticoDoSistema } = require('../diagnostico/diagnostico-do-sistema');
 const { PastaDaCopiaEmThread } = require('../manutencao/pasta-da-copia-em-thread');
 const { RelatoriosEmSegundoPlano } = require('../relatorios/relatorios-em-segundo-plano');
@@ -161,10 +162,11 @@ function comporComponentesPrincipais(base) {
   const senhas = new RepositorioDeSenhas({ banco, relogio });
   const locais = new RepositorioDeLocais({ banco });
   const servicoDeSenhas = new ServicoDeSenhas({ agendamentos, configuracoes, locais, notificador, senhas });
-  const backup = new BackupDiario({ banco, pasta: ambiente.pastaDeBackup, diasMantidos: ambiente.diasDeBackup, relogio });
+  const completar = (/** @type {string} */ copia) => guardarArquivosNoBackup(copia, ambiente.pastaDeDados);
+  const backup = new BackupDiario({ banco, pasta: ambiente.pastaDeBackup, diasMantidos: ambiente.diasDeBackup, relogio, completar });
   const copiaDoBackup = new CopiaExternaDoBackup({
     configuracoes, backup, diasMantidos: ambiente.diasDeBackup, relogio, pastaDaCopia: new PastaDaCopiaEmThread() });
-  const listaDeBackups = new ListaDeBackups({ banco, pasta: ambiente.pastaDeBackup, relogio });
+  const listaDeBackups = new ListaDeBackups({ banco, pasta: ambiente.pastaDeBackup, relogio, completar });
   const logoDaClinica = new LogoDaClinica({ pastaDeDados: ambiente.pastaDeDados, configuracoes });
   const acervoDeLogos = new AcervoDeLogos({ pasta: path.join(ambiente.pastaDeDados, 'marca', 'perfis') });
   return {
@@ -172,9 +174,7 @@ function comporComponentesPrincipais(base) {
     perfisDeAparencia: new PerfisDeAparencia({
       configuracoes, logoDaClinica, acervo: acervoDeLogos, repositorio: new RepositorioDePerfisDeAparencia({ banco }), relogio, logger,
     }),
-    restauracaoDeBackup: new RestauracaoDeBackup({
-      banco, caminhoDoBanco: path.join(ambiente.pastaDeDados, 'ssc.db'), lista: listaDeBackups, abrirBancoEm,
-    }), configuracoes, limiteDeTentativas, locais, profissionais, senhas, servicoDeSenhas, sessoes, usuarios,
+    configuracoes, limiteDeTentativas, locais, profissionais, senhas, servicoDeSenhas, sessoes, usuarios,
     consultaDeAuditoria: new ConsultaDeAuditoria({ banco }),
     controleDeAcesso: new ControleDeAcesso({ auditoria, configuracoes, sessoes }),
     httpsDaClinica: new HttpsDaClinica({
@@ -200,6 +200,21 @@ function comporComponentesPrincipais(base) {
 }
 
 /**
+ * Restaurar devolve também os logos, a mídia da TV e a autoridade da clínica; o HTTPS passa a usar a restaurada.
+ * @param {ReturnType<typeof comporComponentesPrincipais>} componentes @returns {RestauracaoDeBackup}
+ */
+function restauracaoComArquivos({ ambiente, banco, httpsDaClinica, listaDeBackups }) {
+  return new RestauracaoDeBackup({
+    banco, caminhoDoBanco: path.join(ambiente.pastaDeDados, 'ssc.db'), lista: listaDeBackups, abrirBancoEm,
+    devolverArquivos: (restaurado) => {
+      const devolvidos = devolverArquivosDoBackup(restaurado, ambiente.pastaDeDados);
+      if (devolvidos.certificado) httpsDaClinica.recarregar();
+      return devolvidos;
+    },
+  });
+}
+
+/**
  * Único lugar onde as classes são instanciadas e ligadas umas às outras. O diagnóstico vem por último: ele lê a
  * situação de várias peças já ligadas.
  * @param {Base} base
@@ -209,7 +224,7 @@ function comporComponentes(base) {
   const diagnosticoDoSistema = new DiagnosticoDoSistema({
     ...componentes, situacaoDaAtualizacao: () => componentes.verificadorDeAtualizacao.situacao(), listarIps: listarIpsDaMaquina,
   });
-  return { ...componentes, diagnosticoDoSistema };
+  return { ...componentes, diagnosticoDoSistema, restauracaoDeBackup: restauracaoComArquivos(componentes) };
 }
 
 module.exports = { comporComponentes };

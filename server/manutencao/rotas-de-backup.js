@@ -10,8 +10,11 @@ const { juntarBackups } = require('./juntar-backups');
 /** "Nome (usuario)" de quem pediu: vai para a coluna Origem da lista. @param {import('express').Request} requisicao @returns {string} */
 const autorDaRequisicao = ({ usuario }) => `${usuario.nome} (${usuario.usuario})`;
 
-/** Um banco de clínica com anos de uso fica em dezenas de MB; folga para o envio de um backup. */
-const TAMANHO_MAXIMO_DO_ENVIO = '300mb';
+/**
+ * Um banco de clínica com anos de uso fica em dezenas de MB; desde a 2.45 o backup leva também os vídeos da TV
+ * (até 100 MB cada): folga para alguns deles.
+ */
+const TAMANHO_MAXIMO_DO_ENVIO = '800mb';
 
 /** @param {Componentes} componentes @returns {TipoRouter} */
 function criarRotasDaListaDeBackups(componentes) {
@@ -99,12 +102,13 @@ function criarRotasQuePedemASenha(componentes) {
       usuarios, auditoria, limiteDeTentativas, acaoNegada: 'backup_senha_incorreta', mensagem: 'Para restaurar um backup, confirme a sua senha de administrador.',
     });
     const { usuario, nome: nomeDoAdministrador, senha_hash: senhaHash } = usuarios.exigirPorId(requisicao.usuario.id);
-    const { seguranca } = restauracaoDeBackup.restaurar(nome, { usuario, nome: nomeDoAdministrador, senhaHash });
+    const { seguranca, arquivos, certificado } = restauracaoDeBackup.restaurar(nome, { usuario, nome: nomeDoAdministrador, senhaHash });
     // gravado já no banco restaurado, que é o que segue em uso
-    auditoria.registrarDaRequisicao(requisicao, 'backup_restaurado', `${nome} (o estado de antes ficou em ${seguranca})`);
+    const comArquivos = arquivos ? `; voltaram ${arquivos} arquivos da clínica${certificado ? ', com o certificado' : ''}` : '';
+    auditoria.registrarDaRequisicao(requisicao, 'backup_restaurado', `${nome} (o estado de antes ficou em ${seguranca}${comArquivos})`);
     notificador.configuracoesAlteradas();
     notificador.filaAtualizada();
-    resposta.json({ seguranca });
+    resposta.json({ seguranca, arquivos, certificado });
   });
 
   return rotas;

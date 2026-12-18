@@ -35,6 +35,16 @@ class HttpsDaClinica {
     }
   }
 
+  /**
+   * Um backup restaurado trouxe a autoridade da clínica: lê de novo e emite o certificado do servidor por ela (os
+   * aparelhos que confiavam nela continuam confiando).
+   * @returns {void}
+   */
+  recarregar() {
+    this.certificados = null;
+    this.atualizar();
+  }
+
   /** @returns {void} */
   garantirCertificados() {
     const { cofre: abrirCofre, configuracoes, enderecos, relogio } = this.dependencias;

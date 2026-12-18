@@ -12,6 +12,7 @@ const { registrarRotas } = require('./aplicacao/registrar-rotas');
 const { abrirBanco } = require('./banco/abrir-banco');
 const { LoggerJson } = require('./comum/logger-json');
 const { UltimosRegistros } = require('./diagnostico/ultimos-registros');
+const { devolverArquivosDoBackup } = require('./manutencao/arquivos-da-instalacao');
 
 const relogio = () => new Date();
 const ambiente = lerAmbiente(process.env);
@@ -46,6 +47,10 @@ const componentes = comporComponentes({
 
 // o instalador da atualização anterior (se houve) já foi usado
 componentes.instaladorDeAtualizacao.limparSobras();
+// um backup colocado à mão no lugar do ssc.db traz dentro os logos, a mídia da TV e a autoridade da clínica: eles
+// voltam para a pasta de dados antes de o HTTPS subir
+const devolvidos = devolverArquivosDoBackup(componentes.banco, ambiente.pastaDeDados);
+if (devolvidos.arquivos) logger.info('arquivos_do_backup_restaurados', devolvidos);
 prepararDadosIniciais(componentes);
 aplicarPersonalizacaoDaInstalacao(componentes);
 componentes.auditoria.registrar({ acao: 'servidor_iniciado', detalhe: `versão ${ambiente.versao}` });

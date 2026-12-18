@@ -13,10 +13,13 @@ const { conferirBackup } = require('./lista-de-backups');
  */
 class RestauracaoDeBackup {
   /**
-   * @param {{ banco: BancoDeDados, caminhoDoBanco: string, lista: ListaDeBackups, abrirBancoEm: (caminho: string) => BancoDeDados }} dependencias
+   * @param {{ banco: BancoDeDados, caminhoDoBanco: string, lista: ListaDeBackups, abrirBancoEm: (caminho: string) => BancoDeDados,
+   *   devolverArquivos?: (banco: BancoDeDados) => { arquivos: number, certificado: boolean } }} dependencias
+   *   devolverArquivos: os logos, a mídia da TV e o certificado guardados no backup voltam para a pasta de dados
    */
-  constructor({ banco, caminhoDoBanco, lista, abrirBancoEm }) {
+  constructor({ banco, caminhoDoBanco, lista, abrirBancoEm, devolverArquivos = () => ({ arquivos: 0, certificado: false }) }) {
     this.banco = banco;
+    this.devolverArquivos = devolverArquivos;
     this.caminhoDoBanco = caminhoDoBanco;
     this.lista = lista;
     this.abrirBancoEm = abrirBancoEm;
@@ -25,7 +28,7 @@ class RestauracaoDeBackup {
   /**
    * @param {string} nome um backup da lista
    * @param {QuemRestaura} administrador quem pediu: continua entrando com a senha de agora
-   * @returns {{ seguranca: string }} nome da cópia do estado de antes
+   * @returns {{ seguranca: string, arquivos: number, certificado: boolean }} a cópia do estado de antes e os arquivos que voltaram
    */
   restaurar(nome, administrador) {
     const origem = this.lista.caminhoDe(nome);
@@ -41,7 +44,11 @@ class RestauracaoDeBackup {
     // sessões guardadas no backup não valem: todos entram de novo
     this.banco.executar('DELETE FROM sessoes');
     this.manterAcesso(administrador);
-    return { seguranca };
+    try {
+      return { seguranca, ...this.devolverArquivos(this.banco) };
+    } catch (erro) {
+      throw new ErroHttp(500, `O banco foi restaurado, mas os logos, a mídia da TV e o certificado não voltaram: ${erro instanceof Error ? erro.message : String(erro)}`);
+    }
   }
 
   /**

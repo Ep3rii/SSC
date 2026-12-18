@@ -49,9 +49,13 @@ function conferirBackup(caminho) {
 
 /** Backups da pasta de backups: lista, cópia na hora, cópia de segurança e arquivo enviado pelo painel. */
 class ListaDeBackups {
-  /** @param {{ banco: BancoDeDados, pasta: string, relogio: Relogio }} dependencias */
-  constructor({ banco, pasta, relogio }) {
+  /**
+   * @param {{ banco: BancoDeDados, pasta: string, relogio: Relogio, completar?: (copia: string) => void }} dependencias
+   *   completar: põe na cópia os arquivos da clínica (logos, mídia da TV, certificado)
+   */
+  constructor({ banco, pasta, relogio, completar = () => {} }) {
     this.banco = banco;
+    this.completar = completar;
     this.pasta = pasta;
     this.relogio = relogio;
   }
@@ -110,7 +114,7 @@ class ListaDeBackups {
   /** @param {string} sufixo @param {string | null} autor @returns {string} */
   copiarBancoAtual(sufixo, autor) {
     const nome = this.nomeNovo(sufixo);
-    copiarBancoPara(this.banco, path.join(this.pasta, nome));
+    copiarBancoPara(this.banco, path.join(this.pasta, nome), this.completar);
     this.registrarAutor(nome, autor);
     return nome;
   }

@@ -144,6 +144,20 @@ Com o HTTPS confiável, o painel, a TV e o totem podem ser **instalados como apl
 
 **Pelo painel (recomendado):** em *Configurações › Backups*, o administrador clica em **Restaurar** no backup desejado e confirma a própria senha. Um backup guardado fora do servidor entra pela opção **Enviar um backup**: o SSC confere se é um banco do SSC íntegro, com administrador, e o coloca na lista. Antes de restaurar, o SSC guarda os dados de agora como um backup **Antes da restauração** (para desfazer, restaure esse). Depois, todos os computadores precisam entrar de novo: quem restaurou continua com a própria senha (mesmo que o backup seja de antes dela), e os outros usuários voltam às senhas da época do backup. Tudo fica registrado na auditoria.
 
+**O que volta:** os backups a partir da versão 2.45 levam dentro, além do banco, os logos, as imagens e vídeos da TV e o certificado da autoridade da clínica (com a chave dela). Ao restaurar, eles voltam para a pasta de dados, e o servidor emite o próprio certificado de novo por essa autoridade. Backups anteriores trazem só o banco.
+
+### 4.1 O servidor queimou: restaurar num computador novo
+
+1. Instale o SSC no computador novo, com o mesmo instalador (ou um mais novo). Se o computador novo ficar com o **mesmo IP** do antigo, as TVs, os totens e os tablets o acham sem mudar nada; senão, ajuste o endereço neles.
+2. Entre no painel com a senha inicial do computador novo e defina a senha do administrador.
+3. Traga o backup:
+   - **Do pen drive ou da pasta da rede da cópia:** em *Configurações › Backups*, escolha a mesma pasta da cópia. Os backups dela aparecem na lista; clique em **Trazer para o servidor** no mais recente.
+   - **De um arquivo baixado:** use **Enviar um backup** (a cópia protegida pede a senha dela).
+4. Clique em **Restaurar** nele e confirme a sua senha. Os dados, os logos, a mídia da TV e o certificado da clínica voltam.
+5. Todos entram de novo, com as senhas de antes (quem restaurou continua com a de agora).
+
+Como a autoridade certificadora é a mesma, as TVs, os tablets e o programa de impressão do totem continuam confiando no servidor, sem instalar o certificado de novo. Os computadores do totem e os tablets aparecem já aprovados.
+
 **À mão** (se o painel não abrir):
 
 1. Pare o SSC.
@@ -151,7 +165,7 @@ Com o HTTPS confiável, o painel, a TV e o totem podem ser **instalados como apl
    - **Linux:** `sudo systemctl stop ssc`.
 2. Na pasta de dados, renomeie `ssc.db` para `ssc.db.antigo` e apague `ssc.db-wal` e `ssc.db-shm`, se existirem.
 3. Copie o backup desejado (`backups/ssc-AAAA-MM-DD.db`) para a pasta de dados com o nome `ssc.db`.
-4. Inicie o SSC de novo.
+4. Inicie o SSC de novo. Na partida, os logos, a mídia da TV e o certificado guardados no backup voltam para a pasta de dados.
    - **Windows:** `C:\SSC\ssc-servico.exe start` (ou *Serviços* › **SSC - Sistema de Senhas** › Iniciar).
    - **Linux:** `sudo systemctl start ssc`.
 
@@ -161,4 +175,4 @@ Com o HTTPS confiável, o painel, a TV e o totem podem ser **instalados como apl
 - A TV e o totem não têm login, por desenho. Qualquer aparelho da rede local consegue ver as chamadas e emitir senhas da recepção. Por isso o servidor não deve ficar acessível fora da rede da clínica.
 - Aparelhos que usam o endereço HTTP (porta 3000) trafegam sem criptografia. Use o endereço HTTPS (porta 3443) depois de instalar o certificado da clínica.
 - O pareamento do programa de impressão e do app confia no primeiro contato. Antes de aprovar um computador ou tablet no painel, confira o IP dele e, no tablet, o código de verificação.
-- A chave da autoridade certificadora da clínica fica no servidor (`dados/https/ac.key`). Quem obtiver esse arquivo pode emitir certificados aceitos pelos aparelhos da clínica: proteja o servidor e os backups da pasta de dados.
+- A chave da autoridade certificadora da clínica fica no servidor (`dados/https/ac.key`) e, desde a 2.45, também dentro de cada backup, para que um computador novo continue sendo aceito pelos aparelhos. Quem obtiver esse arquivo ou um backup pode emitir certificados aceitos pelos aparelhos da clínica: proteja o servidor e os backups, e use senha na cópia que sai do servidor.
