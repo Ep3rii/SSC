@@ -67,3 +67,12 @@ test('o tablet com o app SSC Totem aparece como Android, e a janela da impressor
   await pagina.click('#modal-form [data-acao="fecharModal"]');
   assert.deepEqual(tela.errosDaPagina, []);
 });
+
+test('ao abrir as Configurações, o painel desenha o logo da senha impressa em pontos e manda ao servidor', async () => {
+  const token = await tela.servidor.entrarComoAdmin();
+  /** @returns {Promise<{ pronto: boolean }>} */
+  const situacao = async () => (await tela.servidor.pedir('GET', '/api/admin/aparencia/logo-impresso', { token })).corpo;
+  for (let tentativa = 0; tentativa < 50 && !(await situacao()).pronto; tentativa += 1) await new Promise((pronto) => { setTimeout(pronto, 100); });
+  assert.equal((await situacao()).pronto, true);
+  assert.deepEqual(tela.errosDaPagina, []);
+});

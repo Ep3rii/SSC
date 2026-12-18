@@ -1,6 +1,7 @@
 package br.ssc.totem.impressao
 
 import org.json.JSONObject
+import java.util.Base64
 
 /** Um trecho da senha desenhada pelo servidor (server/impressoras/senha-desenhada.js), de cima para baixo. */
 sealed class BlocoDaSenha(val antesMm: Double) {
@@ -10,6 +11,12 @@ sealed class BlocoDaSenha(val antesMm: Double) {
   /** O QR do celular: cada texto de [modulos] é uma linha de '0' e '1'. */
   class Qr(val modulos: List<String>, val ladoMm: Double, antesMm: Double) : BlocoDaSenha(antesMm) {
     fun preto(coluna: Int, linha: Int): Boolean = modulos[linha][coluna] == '1'
+  }
+
+  /** O logo da clínica em pontos (o painel o desenhou), esticado no tamanho em mm. 8 pontos por byte, 1 = preto. */
+  class Imagem(val largura: Int, val altura: Int, private val pontos: ByteArray, val larguraMm: Double, val alturaMm: Double, antesMm: Double) :
+    BlocoDaSenha(antesMm) {
+    fun preto(x: Int, y: Int): Boolean = pontos[y * ((largura + 7) / 8) + x / 8].toInt() and (0x80 ushr (x % 8)) != 0
   }
 
   /** A linha tracejada de corte. */
@@ -23,6 +30,10 @@ sealed class BlocoDaSenha(val antesMm: Double) {
         "texto" -> Texto(json.getString("texto"), json.getDouble("pt"), json.optBoolean("negrito"), json.optBoolean("espacado"), antesMm)
         "qr" -> json.getJSONArray("modulos").let { linhas -> Qr(List(linhas.length()) { linhas.getString(it) }, json.getDouble("ladoMm"), antesMm) }
         "tracejado" -> Tracejado(antesMm)
+        "imagem" -> Imagem(
+          json.getInt("largura"), json.getInt("altura"), Base64.getDecoder().decode(json.getString("pontos")),
+          json.getDouble("larguraMm"), json.getDouble("alturaMm"), antesMm,
+        )
         else -> null
       }
     }

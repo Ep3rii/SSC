@@ -3,6 +3,7 @@ import { chamarApi } from '../../../shared/cliente-da-api.js';
 import { mostrarAviso } from '../../../shared/avisos-na-tela.js';
 import { escaparHtml } from '../../../shared/escapar-html.js';
 import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
+import { prepararLogoImpresso } from './logo-impresso.js';
 
 /** [tela, nome, onde aparece] — as mesmas de server/aparencia/logo-da-clinica.js (TELAS_COM_LOGO) */
 const TELAS = [
@@ -54,6 +55,8 @@ export function atualizarLogosDasTelas(novos) {
   logos = { ...logos, ...novos };
   const grade = document.getElementById('logos-das-telas');
   if (grade) grade.innerHTML = celulas();
+  // o logo da senha impressa pode ter mudado
+  prepararLogoImpresso();
 }
 
 /** @param {{ logo_da_clinica: string | null, proprios: Record<string, string> }} resposta de envio ou remoção @returns {void} */
@@ -61,6 +64,7 @@ const aplicarResposta = (resposta) => atualizarLogosDasTelas({ geral: resposta.l
 
 /** @returns {void} */
 export function ligarLogosDasTelas() {
+  prepararLogoImpresso();
   const grade = document.getElementById('logos-das-telas');
   grade?.addEventListener('change', (evento) => {
     const campo = /** @type {HTMLInputElement} */ (evento.target);

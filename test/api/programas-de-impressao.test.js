@@ -135,6 +135,29 @@ test('como imprimir: a linguagem escolhida no painel vai ao programa junto com a
   await pedir('DELETE', `/api/admin/programas-de-impressao/${id}`);
 });
 
+test('logo na senha: o painel manda o logo em pontos, e o programa 2.33 o recebe na senha', async () => {
+  const situacao = (await pedir('GET', '/api/admin/aparencia/logo-impresso')).corpo;
+  assert.deepEqual(situacao, { fonte: '/shared/marca/ssc-logo-horizontal-preto.svg', pronto: false, pontosPorMm: 12, larguraMaxima: 720, alturaMaxima: 168 });
+  const pontos = Buffer.alloc(2 * 4, 0xff).toString('base64');
+  const mudou = await pedir('PUT', '/api/admin/aparencia/logo-impresso', { fonte: '/marca/logo-da-clinica?v=antigo', largura: 16, altura: 4, pontos });
+  assert.equal(mudou.status, 409, 'o logo mudou enquanto o painel o desenhava');
+  const torto = await pedir('PUT', '/api/admin/aparencia/logo-impresso', { fonte: situacao.fonte, largura: 16, altura: 5, pontos });
+  assert.equal(torto.status, 400);
+  assert.equal((await pedir('PUT', '/api/admin/aparencia/logo-impresso', { fonte: situacao.fonte, largura: 16, altura: 4, pontos })).corpo.pronto, true);
+
+  const novo = programaFalso({ id: '6f1c2b1e-6666-4a5b-9c3d-000000000006', segredo: '9'.repeat(64) });
+  await novo.conectar({ computador: 'TOTEM-LOGO', versao: '2.33.0' });
+  const id = (await pedir('GET', '/api/admin/programas-de-impressao')).corpo.find(({ computador }) => computador === 'TOTEM-LOGO').id;
+  await pedir('POST', `/api/admin/programas-de-impressao/${id}/aprovar`);
+  const impressora = (await pedir('POST', '/api/admin/impressoras', { nome: 'Com logo', programa_id: id, impressora_local: 'ZDesigner TLP 2844', largura: 80 })).corpo;
+  const trabalho = atenderUmTrabalho(novo, { ok: true, situacao: 'ok' });
+  await esperar(100);
+  await pedir('POST', `/api/admin/impressoras/${impressora.id}/teste`);
+  const [primeiro] = (await trabalho).senha.blocos;
+  assert.deepEqual({ ...primeiro, pontos: undefined }, { tipo: 'imagem', largura: 16, altura: 4, pontos: undefined, larguraMm: 56, alturaMm: 14, antesMm: 0 });
+  await pedir('DELETE', `/api/admin/programas-de-impressao/${id}`);
+});
+
 test('programa desligado: a senha sai na tela na hora, com o motivo, sem prender o totem', async () => {
   await esperar(1600);
   const inicio = Date.now();

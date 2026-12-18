@@ -47,6 +47,10 @@ function Invoke-Senha($Grafico, [bool]$Desenhar) {
       $lado = [double]$bloco.ladoMm
       if ($Desenhar) { Write-Qr $Grafico $bloco.modulos (($largura - $lado) / 2) $y $lado }
       $y += $lado
+    } elseif ($bloco.tipo -eq 'imagem') {
+      $larguraDoLogo = [double]$bloco.larguraMm
+      if ($Desenhar) { Write-Logo $Grafico $bloco (($largura - $larguraDoLogo) / 2) $y }
+      $y += [double]$bloco.alturaMm
     } elseif ($bloco.tipo -eq 'tracejado') {
       if ($Desenhar) {
         $caneta = New-Object Drawing.Pen([Drawing.Color]::Black, [single]0.25)
@@ -58,6 +62,17 @@ function Invoke-Senha($Grafico, [bool]$Desenhar) {
     }
   }
   return $y + $margem * 1.5
+}
+
+# O logo em pontos (o painel o desenhou), esticado no tamanho em mm sem suavizar: a termica so imprime preto ou branco.
+function Write-Logo($Grafico, $Bloco, [double]$Esquerda, [double]$Topo) {
+  $logo = [ImpressaoDireta]::ImagemDosPontos([string]$Bloco.pontos, [int]$Bloco.largura, [int]$Bloco.altura)
+  $suavizacao = $Grafico.InterpolationMode
+  $Grafico.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::NearestNeighbor
+  $Grafico.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::Half
+  $Grafico.DrawImage($logo, (New-Object Drawing.RectangleF([single]$Esquerda, [single]$Topo, [single]$Bloco.larguraMm, [single]$Bloco.alturaMm)))
+  $Grafico.InterpolationMode = $suavizacao
+  $logo.Dispose()
 }
 
 function Write-Qr($Grafico, $Modulos, [double]$Esquerda, [double]$Topo, [double]$Lado) {

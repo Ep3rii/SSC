@@ -8,6 +8,7 @@ const { AcervoDeLogos } = require('../aparencia/acervo-de-logos');
 const { MidiaDaTv } = require('../avisos-da-tv/midia-da-tv');
 const { RepositorioDeAvisosDaTv } = require('../avisos-da-tv/repositorio-de-avisos-da-tv');
 const { LogoDaClinica } = require('../aparencia/logo-da-clinica');
+const { LogoImpresso } = require('../aparencia/logo-impresso');
 const { PerfisDeAparencia } = require('../aparencia/perfis-de-aparencia');
 const { RepositorioDePerfisDeAparencia } = require('../aparencia/repositorio-de-perfis-de-aparencia');
 const { ServicoDeCheckin } = require('../agendamentos/servico-de-checkin');
@@ -102,17 +103,18 @@ function componentesDaAgenda(banco, agendamentos, profissionais) {
 
 /**
  * Térmicas de rede do totem: o servidor imprime a senha direto (Configurações › Impressoras do totem).
- * @param {BancoDeDados} banco @param {RepositorioDeConfiguracoes} configuracoes @param {Relogio} relogio @param {Logger} logger
+ * @param {BancoDeDados} banco @param {RepositorioDeConfiguracoes} configuracoes @param {LogoImpresso} logoImpresso
+ * @param {Relogio} relogio @param {Logger} logger
  */
-function componentesDasImpressoras(banco, configuracoes, relogio, logger) {
+function componentesDasImpressoras(banco, configuracoes, logoImpresso, relogio, logger) {
   const impressoras = new RepositorioDeImpressoras({ banco });
   const impressoraDeRede = new ImpressoraDeRede();
   const programasDeImpressao = new RepositorioDeProgramas({ banco, relogio });
   const filaDosProgramas = new FilaDosProgramas();
   const impressaoDaSenha = new ImpressaoDaSenha({
-    impressoras, impressora: impressoraDeRede, programas: programasDeImpressao, fila: filaDosProgramas, configuracoes, relogio, logger,
+    impressoras, impressora: impressoraDeRede, programas: programasDeImpressao, fila: filaDosProgramas, configuracoes, logoImpresso, relogio, logger,
   });
-  return { impressoras, impressoraDeRede, programasDeImpressao, filaDosProgramas, impressaoDaSenha };
+  return { impressoras, impressoraDeRede, logoImpresso, programasDeImpressao, filaDosProgramas, impressaoDaSenha };
 }
 
 /**
@@ -178,7 +180,7 @@ function comporComponentes(base) {
     ...componentesDaAgenda(banco, agendamentos, profissionais),
     vigiaDoIp: new VigiaDoIp({ configuracoes, listarIps: listarIpsDaMaquina, descobrirIpDaRota }),
     ...componentesDeAtualizacao(ambiente, configuracoes, relogio, logger),
-    ...componentesDasImpressoras(banco, configuracoes, relogio, logger),
+    ...componentesDasImpressoras(banco, configuracoes, new LogoImpresso({ pastaDeDados: ambiente.pastaDeDados, logoDaClinica }), relogio, logger),
     gerenteDoIp: new GerenteDoIp({
       script: scriptDeRedeDoAmbiente(ambiente), descobrirIp: descobrirIpDaRota, relogio, logger, auditoria, notificador,
       estadoFixado: { existe: () => fs.existsSync(path.join(ambiente.pastaDeDados, 'rede.json')) },

@@ -2,6 +2,8 @@
 // Epson, Elgin, Bematech no modo ESC/POS, Tanca, Daruma e as genéricas). O mesmo conteúdo da impressão pelo
 // navegador do totem (web/totem/impressao-da-senha.js): clínica, senha, tipo, pessoas à frente, QR e data.
 
+const { logoEmEscPos } = require('./pontos-do-logo');
+
 const ESC = 0x1b;
 const GS = 0x1d;
 /** Página de código 850 (Latin-1 do DOS): a que as térmicas trazem e que tem os acentos do português. */
@@ -21,9 +23,9 @@ const ACENTOS_NA_850 = {
 const SUBSTITUTOS = { '–': '-', '—': '-', '…': '...', '“': '"', '”': '"', '‘': "'", '’': "'" };
 
 /**
- * aFrente null: sem a linha das pessoas à frente (impressão de teste).
+ * aFrente null: sem a linha das pessoas à frente (impressão de teste). logo: o da senha impressa, em pontos (sem ele, só o nome).
  * @typedef {{ clinica: string, codigo: string, tipo: string, aFrente: number | null, linkDoCelular: string | null, quando: Date,
- *   largura: 58 | 80 }} DadosDoCupom
+ *   largura: 58 | 80, logo?: import('../tipos').PontosDoLogo | null }} DadosDoCupom
  */
 
 /** @param {string} texto @returns {Buffer} o texto na página 850; o que não existe nela vira "?" */
@@ -66,9 +68,10 @@ function qrDaImpressora(link, largura) {
 }
 
 /** @param {DadosDoCupom} dados @returns {Buffer} os bytes para mandar à impressora (porta 9100) */
-function cupomDaSenha({ clinica, codigo, tipo, aFrente, linkDoCelular, quando, largura }) {
+function cupomDaSenha({ clinica, codigo, tipo, aFrente, linkDoCelular, quando, largura, logo }) {
   return Buffer.concat([
     Buffer.from([ESC, 0x40, ESC, 0x74, PAGINA_850, ESC, 0x61, 0x01]),
+    logoEmEscPos(logo, largura),
     negrito(true), linha(clinica), negrito(false), linha(''),
     linha('SUA SENHA'),
     Buffer.from([GS, 0x21, TAMANHO_DO_CODIGO[largura]]), Buffer.from(codigo, 'latin1'), Buffer.from([0x0a, GS, 0x21, 0x00]),

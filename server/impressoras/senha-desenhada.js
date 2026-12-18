@@ -4,6 +4,7 @@
 /** @import { DadosDoCupom } from './cupom-da-senha' */
 const { modulosDoQrCode } = require('../acompanhamento/qr-code');
 const { dataEHora, pessoasAFrente } = require('./cupom-da-senha');
+const { medidasDoLogo } = require('./pontos-do-logo');
 
 /** Tamanhos em pontos por largura do papel (totem.css: .impressao e .papel-58 .impressao). */
 const MEDIDAS = {
@@ -21,11 +22,13 @@ function qrDoCelular(link, medidas) {
 }
 
 /** @param {DadosDoCupom} dados @returns {SenhaDesenhada} */
-function senhaDesenhada({ clinica, codigo, tipo, aFrente, linkDoCelular, quando, largura }) {
+function senhaDesenhada({ clinica, codigo, tipo, aFrente, linkDoCelular, quando, largura, logo }) {
   const medidas = MEDIDAS[largura];
   /** @type {BlocoDaSenha[]} */
   const blocos = [
-    ...(clinica ? [texto(clinica, medidas.clinica, 0, { negrito: true })] : []),
+    ...(logo ? [{ tipo: /** @type {const} */ ('imagem'), ...logo, ...medidasDoLogo(logo, largura), antesMm: 0 }] : []),
+    // 1 mm entre o logo e o nome, como na senha impressa pelo navegador
+    ...(clinica ? [texto(clinica, medidas.clinica, logo ? 1 : 0, { negrito: true })] : []),
     texto('SUA SENHA', medidas.rotulo, 4, { negrito: true, espacado: true }),
     // prefixo de 2 letras (MM001): menor, para caber na largura
     texto(codigo, codigo.length > 4 ? medidas.codigoLongo : medidas.codigo, 0, { negrito: true }),
@@ -39,4 +42,15 @@ function senhaDesenhada({ clinica, codigo, tipo, aFrente, linkDoCelular, quando,
   return { largura, margemMm: medidas.margem, blocos };
 }
 
-module.exports = { senhaDesenhada };
+/**
+ * O bloco do logo é da 2.33: programas e apps anteriores não o conhecem (o programa do Linux quebraria), então vai só
+ * para os da 2.33 em diante.
+ * @param {SenhaDesenhada} senha @param {string | null} versao a do programa ou do app ("2.33.0") @returns {SenhaDesenhada}
+ */
+function paraAVersao(senha, versao) {
+  const [maior = 0, menor = 0] = String(versao ?? '').split('.').map(Number);
+  if (maior > 2 || (maior === 2 && menor >= 33)) return senha;
+  return { ...senha, blocos: senha.blocos.filter((bloco) => bloco.tipo !== 'imagem') };
+}
+
+module.exports = { paraAVersao, senhaDesenhada };

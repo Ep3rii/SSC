@@ -5,10 +5,11 @@
 /** @import { RepositorioDeProgramas } from './repositorio-de-programas' */
 /** @import { FilaDosProgramas } from './fila-dos-programas' */
 /** @import { DadosDoCupom } from './cupom-da-senha' */
+/** @import { LogoImpresso } from '../aparencia/logo-impresso' */
 const { nomesDasTelas } = require('../aparencia/nomes-das-telas');
 const { cupomDaSenha } = require('./cupom-da-senha');
 const { NOMES_DAS_LINGUAGENS } = require('./linguagens-de-impressao');
-const { senhaDesenhada } = require('./senha-desenhada');
+const { paraAVersao, senhaDesenhada } = require('./senha-desenhada');
 
 const SEM_IMPRESSORA = 'Nenhuma impressora cadastrada: cadastre em Configurações › Impressoras do totem.';
 
@@ -21,9 +22,11 @@ class ImpressaoDaSenha {
   /**
    * @param {{ impressoras: RepositorioDeImpressoras, impressora: Pick<ImpressoraDeRede, 'imprimir'>,
    *   programas: Pick<RepositorioDeProgramas, 'exigirPorId'>, fila: Pick<FilaDosProgramas, 'enviar'>,
-   *   configuracoes: Pick<RepositorioDeConfiguracoes, 'ler'>, relogio: Relogio, logger: Pick<Logger, 'info'> }} dependencias
+   *   configuracoes: Pick<RepositorioDeConfiguracoes, 'ler'>, logoImpresso: Pick<LogoImpresso, 'ler'>, relogio: Relogio,
+   *   logger: Pick<Logger, 'info'> }} dependencias
    */
-  constructor({ impressoras, impressora, programas, fila, configuracoes, relogio, logger }) {
+  constructor({ impressoras, impressora, programas, fila, configuracoes, logoImpresso, relogio, logger }) {
+    this.logoImpresso = logoImpresso;
     this.impressoras = impressoras;
     this.impressora = impressora;
     this.programas = programas;
@@ -60,7 +63,7 @@ class ImpressaoDaSenha {
    */
   async enviar(alvo, conteudo) {
     const quando = this.relogio();
-    const dados = { ...conteudo, clinica: nomesDasTelas(this.configuracoes.ler()).impressao ?? '', quando, largura: alvo.largura };
+    const dados = { ...conteudo, clinica: nomesDasTelas(this.configuracoes.ler()).impressao ?? '', quando, largura: alvo.largura, logo: this.logoImpresso.ler() };
     try {
       const papel = alvo.programa_id
         ? await this.imprimirPeloPrograma(alvo.programa_id, alvo, dados)
@@ -81,9 +84,9 @@ class ImpressaoDaSenha {
    * @returns {Promise<string>} a situação do papel: ok ou pouco_papel
    */
   async imprimirPeloPrograma(programaId, alvo, dados) {
-    const { computador } = this.programas.exigirPorId(programaId);
+    const { computador, versao } = this.programas.exigirPorId(programaId);
     const resultado = await this.fila.enviar(programaId, {
-      impressora: alvo.impressora_local ?? '', senha: senhaDesenhada(dados), computador, linguagem: alvo.linguagem ?? 'automatico',
+      impressora: alvo.impressora_local ?? '', senha: paraAVersao(senhaDesenhada(dados), versao), computador, linguagem: alvo.linguagem ?? 'automatico',
     });
     if (!resultado.ok) throw new Error(resultado.erro || `A impressora do computador ${computador} não imprimiu.`);
     return resultado.situacao ?? 'ok';

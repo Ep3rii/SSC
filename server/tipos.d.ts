@@ -606,10 +606,18 @@ export interface JanelaDoQuiosque {
 }
 
 /** Um trecho da senha desenhada: texto centralizado, o QR ou a linha tracejada de corte. */
+/** O logo da senha impressa em pontos (1 = preto), desenhado pelo painel a 12 pontos por mm (pontos-do-logo.js). */
+export interface PontosDoLogo {
+  largura: number;
+  altura: number;
+  /** base64: linha a linha, 8 pontos por byte, o primeiro no bit mais alto */
+  pontos: string;
+}
 export type BlocoDaSenha =
   | { tipo: 'texto'; texto: string; pt: number; negrito: boolean; antesMm: number; espacado?: boolean }
   | { tipo: 'qr'; modulos: string[]; ladoMm: number; antesMm: number }
-  | { tipo: 'tracejado'; antesMm: number };
+  | { tipo: 'tracejado'; antesMm: number }
+  | ({ tipo: 'imagem'; larguraMm: number; alturaMm: number; antesMm: number } & PontosDoLogo);
 /** A senha que o programa de impressão do totem desenha pelo driver: papel, margem e os trechos de cima para baixo. */
 export interface SenhaDesenhada {
   largura: 58 | 80;

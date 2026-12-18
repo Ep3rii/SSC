@@ -53,6 +53,24 @@ public static class ImpressaoDireta {
     return saida;
   }
 
+  // O logo que o painel desenhou (base64, 8 pontos por byte, 1 = preto) como imagem, para desenhar na senha.
+  public static Bitmap ImagemDosPontos(string base64, int largura, int altura) {
+    var pontos = Convert.FromBase64String(base64);
+    int bytesPorLinha = (largura + 7) / 8;
+    var cores = new int[largura * altura];
+    for (int y = 0; y < altura; y++) {
+      for (int x = 0; x < largura; x++) {
+        bool preto = (pontos[y * bytesPorLinha + x / 8] & (0x80 >> (x % 8))) != 0;
+        cores[y * largura + x] = preto ? unchecked((int)0xFF000000) : unchecked((int)0xFFFFFFFF);
+      }
+    }
+    var imagem = new Bitmap(largura, altura, PixelFormat.Format32bppArgb);
+    var dados = imagem.LockBits(new Rectangle(0, 0, largura, altura), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
+    Marshal.Copy(cores, 0, dados.Scan0, cores.Length);
+    imagem.UnlockBits(dados);
+    return imagem;
+  }
+
   static byte[] Invertidos(byte[] pontos) {
     var saida = new byte[pontos.Length];
     for (int i = 0; i < pontos.Length; i++) saida[i] = (byte)~pontos[i];

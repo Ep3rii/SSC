@@ -39,3 +39,13 @@ test('módulos do QR: o canto de posicionamento é um quadrado preto de 7 módul
   assert.equal(modulos[0].slice(0, 7), '1111111');
   assert.equal(modulos[1].slice(0, 7), '1000001');
 });
+
+test('programas e apps anteriores à 2.33 não recebem o logo (o do Linux não conhece o bloco e quebraria)', () => {
+  const { paraAVersao } = require('../../server/impressoras/senha-desenhada');
+  const logo = { largura: 8, altura: 1, pontos: Buffer.from([0xff]).toString('base64') };
+  const senha = senhaDesenhada({ ...BASE, largura: 80, logo });
+  assert.equal(paraAVersao(senha, '2.33.0').blocos[0].tipo, 'imagem');
+  assert.equal(paraAVersao(senha, '2.40.1').blocos[0].tipo, 'imagem');
+  assert.equal(paraAVersao(senha, '2.30.0').blocos[0].tipo, 'texto');
+  assert.equal(paraAVersao(senha, null).blocos[0].tipo, 'texto');
+});

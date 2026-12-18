@@ -46,12 +46,12 @@ test('Windows de verdade: impressora que não existe responde o motivo, sem impr
 });
 
 /** @param {string} linguagem escpos, epl, zpl, tspl ou driver @returns {Promise<{ resposta: { ok: boolean, alturaMm?: number }, bytes: Buffer }>} */
-async function senhaDireta(linguagem) {
+async function senhaDireta(linguagem, logo = null) {
   const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'ssc-zebra-'));
   const arquivo = path.join(pasta, `senha.${linguagem}`);
   const pedido = path.join(pasta, 'pedido.json');
   const senha = senhaDesenhada({ clinica: 'Clínica', codigo: 'N034', tipo: 'Atendimento Normal', aFrente: 3,
-    linkDoCelular: 'http://192.168.0.10:3000/s/abc', quando: new Date(2026, 11, 17, 20, 31), largura: 58 });
+    linkDoCelular: 'http://192.168.0.10:3000/s/abc', quando: new Date(2026, 11, 17, 20, 31), largura: 58, logo });
   // "linguagem" é a escolha do painel (sem ela, vem do nome do driver); "arquivo" grava os bytes em vez da fila
   fs.writeFileSync(pedido, JSON.stringify({ impressora: IMPRESSORA_DE_ARQUIVO, documento: 'Senha SSC teste', senha, arquivo, linguagem }));
   try {
@@ -116,6 +116,17 @@ test('"Pelo driver" vale até para uma Zebra: a senha passa pelo driver do Windo
   const { resposta, bytes } = await senhaDireta('driver');
   assert.equal(resposta.ok, true, JSON.stringify(resposta));
   assert.equal(bytes.subarray(0, 5).toString(), '%PDF-', 'a Microsoft Print to PDF recebeu pelo driver');
+});
+
+test('o logo da senha sai em cima, no tamanho em mm (11 mm de altura no papel de 58, mais 1 mm até o nome)', { skip: !noWindows && 'só no Windows' }, async () => {
+  const logo = { largura: 48, altura: 12, pontos: Buffer.alloc(6 * 12, 0xff).toString('base64') };
+  const sem = await senhaDireta('epl');
+  const com = await senhaDireta('epl', logo);
+  assert.equal(com.resposta.ok, true, JSON.stringify(com.resposta));
+  assert.ok(Math.abs((com.resposta.alturaMm ?? 0) - (sem.resposta.alturaMm ?? 0) - 12) < 0.5, `${sem.resposta.alturaMm} -> ${com.resposta.alturaMm}`);
+  /** @param {Buffer} bytes @returns {number} os bytes de pontos pretos (no GW, bits 0) */
+  const pretos = (bytes) => [...bytes].filter((byte) => byte === 0).length;
+  assert.ok(pretos(com.bytes) > pretos(sem.bytes) + 1000, 'o retângulo preto do logo');
 });
 
 test('a linguagem sai do nome do driver; outras marcas vão pelo driver', { skip: !noWindows && 'só no Windows' }, async () => {

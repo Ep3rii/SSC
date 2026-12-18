@@ -1,6 +1,7 @@
 /** @import { Router as TipoRouter } from 'express' */
 /** @import { Componentes } from '../aplicacao/compor-componentes' */
 const express = require('express');
+const { corpoDaRequisicao } = require('../comum/campos-da-requisicao');
 const { cssDoTema, gerarTemaDaClinica } = require('./tema-da-clinica');
 const { TAMANHO_MAXIMO_BYTES, TELAS_COM_LOGO, exigirTelaDoLogo } = require('./logo-da-clinica');
 
@@ -11,7 +12,7 @@ const qualLogo = (tela) => (exigirTelaDoLogo(tela) === 'geral' ? 'logo geral' : 
 const CSP_DO_LOGO_SVG = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox";
 
 /** @param {Componentes} componentes @returns {TipoRouter} */
-function criarRotasDeAparencia({ auditoria, configuracoes, controleDeAcesso, logoDaClinica, notificador }) {
+function criarRotasDeAparencia({ auditoria, configuracoes, controleDeAcesso, logoDaClinica, logoImpresso, notificador }) {
   const rotas = express.Router();
   const somenteAdmin = controleDeAcesso.exigirPerfil('admin');
 
@@ -48,6 +49,13 @@ function criarRotasDeAparencia({ auditoria, configuracoes, controleDeAcesso, log
     auditoria.registrarDaRequisicao(requisicao, 'logo_alterado', `${qualLogo(tela)} removido`);
     notificador.configuracoesAlteradas();
     resposta.json({ logo_da_clinica: logoDaClinica.endereco(), logos: logoDaClinica.enderecosDasTelas(), proprios: logoDaClinica.proprios() });
+  });
+
+  // o logo da senha impressa em pontos: o painel o desenha no navegador e manda (ver logo-impresso.js)
+  rotas.get('/api/admin/aparencia/logo-impresso', somenteAdmin, (requisicao, resposta) => resposta.json(logoImpresso.situacao()));
+  rotas.put('/api/admin/aparencia/logo-impresso', somenteAdmin, express.json({ limit: '200kb' }), (requisicao, resposta) => {
+    logoImpresso.salvar(corpoDaRequisicao(requisicao));
+    resposta.json(logoImpresso.situacao());
   });
 
   return rotas;

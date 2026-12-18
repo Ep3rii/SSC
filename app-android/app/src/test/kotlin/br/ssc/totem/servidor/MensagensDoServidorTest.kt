@@ -28,6 +28,17 @@ class MensagensDoServidorTest {
   }
 
   @Test
+  fun `o logo vem em pontos, com o tamanho em mm`() {
+    val json = JSONObject("""{"id":"t3","impressora":"x","senha":{"largura":58,"margemMm":4,"blocos":[
+      {"tipo":"imagem","largura":16,"altura":2,"pontos":"/wD/AA==","larguraMm":44,"alturaMm":11,"antesMm":0}]}}""")
+    val logo = TrabalhoDeImpressao.doJson(json).senha.blocos[0] as BlocoDaSenha.Imagem
+    assertEquals(16, logo.largura)
+    assertEquals(11.0, logo.alturaMm, 0.0)
+    assertTrue(logo.preto(0, 0))
+    assertFalse("a segunda metade da linha é branca", logo.preto(8, 0))
+  }
+
+  @Test
   fun `um trecho desconhecido é ignorado, para servidores mais novos não quebrarem o app`() {
     val json = JSONObject("""{"id":"t2","impressora":"x","senha":{"largura":80,"margemMm":4,"blocos":[{"tipo":"logo","antesMm":1}]}}""")
     assertEquals(0, TrabalhoDeImpressao.doJson(json).senha.blocos.size)
