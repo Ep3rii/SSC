@@ -117,6 +117,10 @@ test('logo da clínica substitui o do SSC, que fica só na assinatura discreta',
   assert.equal(await pagina.getAttribute('.topo-marca .simbolo', 'src'), '/shared/marca/ssc-simbolo-cor.svg');
   assert.ok(await pagina.isVisible('.topo-marca .simbolo'));
   await pagina.setViewportSize({ width: 1366, height: 768 });
+  // a paleta escolhida acima ainda não foi salva: o rodapé avisa, e sair da tela perguntaria antes
+  assert.equal(await pagina.isVisible('#config-pendente'), true);
+  await pagina.click('#form-config button[type=submit]');
+  await tela.esperarAviso('Configurações salvas');
   assert.deepEqual(tela.errosDaPagina, []);
 });
 

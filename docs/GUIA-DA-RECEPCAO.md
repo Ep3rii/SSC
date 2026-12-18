@@ -22,9 +22,10 @@ A tela **Atendimento** mostra a senha que está com você, à esquerda, e a fila
 | Terminar o atendimento | **Finalizar** | **F** |
 
 - As teclas funcionam com a tela do Atendimento aberta, fora de campos de texto. A lista delas fica embaixo dos botões.
-- Para chamar alguém fora da ordem, passe o mouse sobre a senha na fila e clique em **Chamar**. O **✕** ao lado cancela a senha.
+- Para chamar alguém fora da ordem, passe o mouse sobre a senha na fila e clique em **Chamar**. O **✕** ao lado cancela a senha, depois de confirmar (o botão já começa em **Manter na fila**).
 - Depois de **Rechamar**, o botão vira **Rechamada** por alguns segundos, enquanto a TV anuncia. Repetir antes disso não chama mais alto, só atrasa as próximas chamadas.
-- **Ausente** e cancelar mostram **Desfazer** no aviso, por alguns segundos. Depois, a senha volta à fila pela tela **Senhas do dia**, no botão **Voltar à fila** (só no próprio dia).
+- **Finalizar**, **Ausente** e cancelar mostram **Desfazer** no aviso, por alguns segundos. Depois disso, ausente e cancelada voltam à fila pela tela **Senhas do dia**, no botão **Voltar à fila** (só no próprio dia).
+- Se você chamar a próxima com a atual ainda só "chamada", o painel pergunta antes: no guichê, ela ainda não foi encaminhada; no consultório, o atendimento nem começou.
 
 ## Consultas marcadas
 

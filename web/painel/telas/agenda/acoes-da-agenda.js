@@ -1,4 +1,5 @@
 /** @import { Agendamento, HorarioLiberado, Senha } from '../../tipos-do-painel' */
+import { confirmar } from '../../nucleo/confirmacao.js';
 import { chamarApi } from '../../../shared/cliente-da-api.js';
 import { mostrarAviso } from '../../../shared/avisos-na-tela.js';
 import { escaparHtml } from '../../../shared/escapar-html.js';
@@ -19,7 +20,11 @@ import { escolhaDaSerie } from './serie-de-consultas.js';
 import { comPlural } from '../../../shared/plural.js';
 
 /** @type {Record<string, string>} */
-const PERGUNTA_ANTES_DE = { cancelado: 'Desmarcar a consulta', faltou: 'Registrar falta na consulta' };
+/** O que perguntar antes de cada mudança, e o botão que confirma. */
+const PERGUNTA_ANTES_DE = {
+  cancelado: { titulo: 'Desmarcar a consulta', ok: 'Desmarcar', perigo: true },
+  faltou: { titulo: 'Registrar falta na consulta', ok: 'Registrar falta', perigo: false },
+};
 
 /** @param {string | undefined} id @returns {void} */
 function abrirCheckin(id) {
@@ -69,7 +74,7 @@ async function enviarStatus(id, status, serie = 'esta') {
 /** Desmarcar uma consulta da série pergunta se as próximas também saem. @param {Agendamento} consulta @returns {void} */
 function desmarcarDaSerie(consulta) {
   abrirJanela({
-    titulo: `Desmarcar a consulta de ${consulta.paciente}`, ok: 'Desmarcar',
+    titulo: `Desmarcar a consulta de ${consulta.paciente}`, ok: 'Desmarcar', perigo: true,
     corpo: `<p>Horário <strong>${escaparHtml(consulta.hora)}</strong> · ${escaparHtml(consulta.profissional_nome || 'Sem profissional')}</p>
       ${escolhaDaSerie('Esta consulta faz parte de uma série. Desmarcar:')}`,
     aoConfirmar: (dados) => enviarStatus(String(consulta.id), 'cancelado', dados.serie === 'proximas' ? 'proximas' : 'esta'),
@@ -84,8 +89,8 @@ async function mudarStatusDaConsulta(id, status) {
     return;
   }
   const quem = consulta ? ` de ${consulta.paciente} às ${consulta.hora}` : '';
-  const pergunta = PERGUNTA_ANTES_DE[status ?? ''];
-  if (pergunta && !window.confirm(`${pergunta}${quem}?`)) return;
+  const pergunta = PERGUNTA_ANTES_DE[/** @type {keyof typeof PERGUNTA_ANTES_DE} */ (status ?? '')];
+  if (pergunta && !(await confirmar({ titulo: `${pergunta.titulo}${quem}?`, ok: pergunta.ok, perigo: pergunta.perigo }))) return;
   await enviarStatus(id, status);
 }
 

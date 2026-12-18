@@ -92,7 +92,7 @@ function moverUmaCasa(aviso, passo) {
 /** @param {AvisoDaTv} aviso @returns {void} */
 function confirmarExclusao(aviso) {
   abrirJanela({
-    titulo: 'Excluir este aviso?', ok: 'Excluir',
+    titulo: 'Excluir este aviso?', ok: 'Excluir', perigo: true,
     corpo: `<p>"${escaparHtml(aviso.titulo || 'Sem título')}" sai de todas as TVs.</p>`,
     aoConfirmar: async () => {
       await chamarApi(`/avisos-da-tv/${aviso.id}`, { metodo: 'DELETE' });

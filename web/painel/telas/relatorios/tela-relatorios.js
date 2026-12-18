@@ -1,5 +1,6 @@
 /** @import { RelatorioDoPeriodo } from '../../tipos-do-painel' */
 /** @import { OpcoesDosFiltros } from './barra-de-filtros.js' */
+import { confirmar } from '../../nucleo/confirmacao.js';
 import { chamarApi } from '../../../shared/cliente-da-api.js';
 import { mostrarAviso } from '../../../shared/avisos-na-tela.js';
 import { escaparHtml } from '../../../shared/escapar-html.js';
@@ -23,7 +24,7 @@ const textoDoPeriodo = ({ de, ate }) => (de === ate ? dataBrasileira(de) : `De $
 
 /** @param {number | null} pendentes @returns {string} */
 function cartaoDoFechamento(pendentes) {
-  const texto = pendentes ? `Encerrar ${pendentes} pendente${pendentes === 1 ? '' : 's'}` : 'Encerrar pendentes';
+  const texto = pendentes ? `Cancelar ${pendentes} pendente${pendentes === 1 ? '' : 's'}` : 'Cancelar pendentes';
   return `<section class="cartao fechamento">
       <div>
         <h2>Fechamento do dia</h2>
@@ -126,11 +127,15 @@ async function encerrarPendentes() {
     renderizar();
     return;
   }
-  const plural = total === 1 ? '' : 's';
-  if (!window.confirm(`Cancelar ${total} senha${plural} pendente${plural} (hoje e dias anteriores)?\nElas sairão da fila e da TV.`)) return;
+  const pendentes = comPlural(total, 'senha pendente', 'senhas pendentes');
+  const cancelar = await confirmar({
+    titulo: `Cancelar ${pendentes}?`, ok: `Cancelar ${pendentes}`, cancelar: 'Manter', perigo: true,
+    mensagem: 'São as senhas aguardando, chamadas ou em atendimento de hoje e dos dias anteriores. Elas saem da fila e da TV, e não dá para desfazer.',
+  });
+  if (!cancelar) return;
   /** @type {{ encerradas: number }} */
   const { encerradas } = await chamarApi('/admin/encerrar-dia', { metodo: 'POST' });
-  mostrarAviso(`${comPlural(encerradas, 'senha encerrada', 'senhas encerradas')}.`, 'ok');
+  mostrarAviso(`${comPlural(encerradas, 'senha cancelada', 'senhas canceladas')}.`, 'ok');
   renderizar();
 }
 

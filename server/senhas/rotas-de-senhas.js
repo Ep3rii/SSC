@@ -78,6 +78,15 @@ function criarRotasDeChamada({ auditoria, controleDeAcesso, locais, senhas, serv
     resposta.json(alterada);
   });
 
+  // o "Desfazer" do aviso depois de Finalizar
+  rotas.post('/api/senhas/:id/desfazer-finalizacao', controleDeAcesso.exigirPerfil(), (requisicao, resposta) => {
+    const senha = senhas.exigirPorId(inteiroOuNulo(requisicao.params.id));
+    const anterior = exigirOpcao(corpoDaRequisicao(requisicao).anterior, ['chamada', 'em_atendimento'], 'Situação anterior');
+    const reaberta = servicoDeSenhas.desfazerFinalizacao(senha, anterior);
+    auditoria.registrarDaRequisicao(requisicao, 'senha_finalizacao_desfeita', `${senha.codigo}: finalizada → ${anterior}`);
+    resposta.json(reaberta);
+  });
+
   return rotas;
 }
 

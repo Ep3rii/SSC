@@ -1,4 +1,5 @@
 /** @import { DadosDoFormulario, PedidoDeEspera } from '../../tipos-do-painel' */
+import { confirmar } from '../../nucleo/confirmacao.js';
 import { chamarApi } from '../../../shared/cliente-da-api.js';
 import { mostrarAviso } from '../../../shared/avisos-na-tela.js';
 import { escaparHtml } from '../../../shared/escapar-html.js';
@@ -57,7 +58,7 @@ export function abrirPedidoDeEspera(pedido = null) {
 
 /** @param {PedidoDeEspera} pedido @param {'desistiu' | 'aguardando'} situacao @returns {Promise<void>} */
 export async function mudarSituacaoDoPedido(pedido, situacao) {
-  if (situacao === 'desistiu' && !window.confirm(`${pedido.paciente} desistiu de esperar?`)) return;
+  if (situacao === 'desistiu' && !(await confirmar({ titulo: `${pedido.paciente} desistiu de esperar?`, ok: 'Encerrar o pedido', mensagem: 'O pedido sai da lista de espera.' }))) return;
   await chamarApi(`/lista-de-espera/${pedido.id}/situacao`, { metodo: 'POST', corpo: { situacao } });
   mostrarAviso(situacao === 'desistiu' ? 'Pedido encerrado.' : `${pedido.paciente} voltou para a lista de espera.`, 'ok');
   renderizar();

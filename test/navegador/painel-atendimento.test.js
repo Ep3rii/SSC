@@ -71,7 +71,8 @@ test('relatórios e encerramento das pendentes', async () => {
   await painel.irPara('Relatórios');
   await pagina.waitForSelector('.grupo-recepcao .indicador:has-text("Senhas emitidas") strong:text-is("2")');
   await pagina.click('[data-acao="encerrarDia"]');
-  await painel.esperarAviso('encerrada');
+  await pagina.click('#modal-ok:has-text("Cancelar")');
+  await painel.esperarAviso('cancelada');
   assert.deepEqual(painel.errosDaPagina, []);
 });
 

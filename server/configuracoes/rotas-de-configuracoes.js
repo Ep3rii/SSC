@@ -9,11 +9,21 @@ const { PALETAS_PRONTAS } = require('../aparencia/paletas-prontas');
 /** As paletas vão para o painel daqui: a tela de Configurações não guarda uma cópia que poderia divergir. */
 const PALETAS_PARA_O_PAINEL = Object.entries(PALETAS_PRONTAS).map(([id, paleta]) => ({ id, ...paleta }));
 const { validarConfiguracoes } = require('./validar-configuracoes');
+const { exigirOpcao } = require('../comum/campos-da-requisicao');
+const { dataLocalDiasAntes } = require('../comum/data-hora-local');
+const { contarPacientesAnterioresA } = require('../manutencao/anonimizar-pacientes');
+const { RETENCOES_DIAS } = require('./configuracoes-padrao');
 
 /** @param {Componentes} componentes @returns {TipoRouter} */
 function criarRotasDeConfiguracoes(componentes) {
   const { ambiente, auditoria, backup, configuracoes, controleDeAcesso, descobrirIpDoServidor, logoDaClinica, manutencao, notificador } = componentes;
   const rotas = Router();
+
+  // antes de reduzir o prazo de retenção, o painel mostra quantos registros a próxima manutenção vai anonimizar
+  rotas.get('/api/admin/retencao/previa', controleDeAcesso.exigirPerfil('admin'), (requisicao, resposta) => {
+    const dias = exigirOpcao(Number(requisicao.query.dias), RETENCOES_DIAS.filter((opcao) => opcao > 0), 'Prazo de retenção');
+    resposta.json(contarPacientesAnterioresA(componentes.banco, dataLocalDiasAntes(componentes.relogio(), dias)));
+  });
 
   rotas.get('/api/admin/config', controleDeAcesso.exigirPerfil('admin'), async (requisicao, resposta) => {
     const situacaoDoBackup = { ultimo: backup.dataDoUltimo(), pasta: ambiente.pastaDeBackup, dias: ambiente.diasDeBackup };

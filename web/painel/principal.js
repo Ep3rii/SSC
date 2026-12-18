@@ -11,6 +11,7 @@ import { iniciarMenuRecolhivel, montarMenu } from './layout/menu-lateral.js';
 import { iniciarAcoesDeClique, registrarAcoes } from './nucleo/acoes-de-clique.js';
 import { carregarProfissionais } from './nucleo/cadastros-carregados.js';
 import { estadoDoPainel } from './nucleo/estado-do-painel.js';
+import { podeSairDaTela } from './nucleo/alteracoes-pendentes.js';
 import { fecharJanela, iniciarJanelaModal, janelaAberta } from './nucleo/janela-modal.js';
 import { atualizarAoVivo, iniciarRedesenhoAdiado, registrarTelas, renderizar, telaAberta } from './nucleo/renderizacao.js';
 import { conectarTempoReal } from './nucleo/tempo-real.js';
@@ -50,14 +51,15 @@ let atualizacaoAgendada;
 /** @returns {void} */
 function registrarAcoesGerais() {
   registrarAcoes({
-    aba: ({ id }) => {
+    aba: async ({ id }) => {
+      if (id !== estadoDoPainel.telaAtual && !(await podeSairDaTela())) return;
       estadoDoPainel.telaAtual = id ?? 'atendimento';
       localStorage.setItem('ssc_aba', estadoDoPainel.telaAtual);
       montarMenu(ITENS_DO_MENU);
       renderizar();
     },
     fecharModal: () => fecharJanela(),
-    sair: () => executarComTratamento(encerrarSessao),
+    sair: () => executarComTratamento(async () => { if (await podeSairDaTela()) await encerrarSessao(); }),
     trocarSenha: () => abrirTrocaDeSenha(),
     sobre: () => executarComTratamento(abrirSobreOSsc),
     redeCiente: () => executarComTratamento(async () => {

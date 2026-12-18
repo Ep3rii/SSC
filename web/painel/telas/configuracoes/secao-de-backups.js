@@ -92,7 +92,7 @@ export async function carregarSecaoDeBackups() {
 function confirmarRestauracao(nome, quando) {
   abrirJanela({
     titulo: 'Restaurar este backup?',
-    ok: 'Restaurar',
+    ok: 'Restaurar', perigo: true,
     corpo: `
       <p>Os dados voltam a ser os de <strong>${dataHoraDoBackup(quando)}</strong>. Tudo o que foi feito depois (senhas, consultas, cadastros e configurações) sai do sistema.
         Os backups a partir da versão 2.45 trazem também os logos, as imagens e vídeos da TV e o certificado da clínica.</p>
@@ -111,7 +111,7 @@ function confirmarRestauracao(nome, quando) {
 function confirmarExclusao(nome, quando) {
   abrirJanela({
     titulo: 'Apagar este backup?',
-    ok: 'Apagar',
+    ok: 'Apagar', perigo: true,
     corpo: `
       <p>O backup de <strong>${dataHoraDoBackup(quando)}</strong> sai do servidor e não pode ser recuperado. A cópia no pen drive ou na pasta da rede, se houver, continua lá.</p>
       <label>Confirme a sua senha de administrador <input name="senha" type="password" required autocomplete="current-password"></label>`,

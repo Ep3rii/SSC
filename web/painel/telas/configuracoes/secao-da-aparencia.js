@@ -44,7 +44,8 @@ export function secaoDaAparencia(salvas, logo) {
         <legend>Aparência</legend>
         <div class="duas-colunas">
         <div>
-          <span class="rotulo-campo">Logo geral <span class="dica">PNG, JPEG, WebP ou SVG, até 1 MB. Vale para todas as telas que não tiverem um logo próprio (abaixo).</span></span>
+          <span class="rotulo-campo">Logo geral <span class="dica">PNG, JPEG, WebP ou SVG, até 1 MB. Vale para todas as telas que não tiverem um logo próprio (abaixo).
+            Enviar ou remover um logo vale na hora, sem "Salvar configurações".</span></span>
           <div class="logo-atual" id="logo-atual">${previaDoLogo(logo)}</div>
           <div class="acoes-logo">
             <label class="btn secundario pequeno">Enviar logo<input type="file" id="arquivo-logo" accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg" hidden></label>

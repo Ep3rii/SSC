@@ -11,6 +11,8 @@ const { exigirTransicao } = require('./transicoes-de-status');
 const STATUS_QUE_ENCERRAM = ['finalizada', 'ausente', 'cancelada'];
 /** @type {StatusDaSenha[]} */
 const COM_O_PACIENTE = ['chamada', 'em_atendimento'];
+/** O "Desfazer" do aviso aparece por alguns segundos; a volta vale um pouco mais, para o pedido chegar com folga. */
+const PRAZO_PARA_DESFAZER_S = 120;
 
 /** @param {NovaSenha} nova @returns {string} */
 function prefixoDoCodigo({ fila, tipo }) {
@@ -107,6 +109,28 @@ class ServicoDeSenhas {
     throw new ErroHttp(409, atual
       ? `${local.nome} já está com a senha ${atual.codigo}. A tela foi atualizada: confira antes de chamar de novo.`
       : `A senha que a tela mostrava no ${local.nome} já foi encerrada. A tela foi atualizada: confira antes de chamar de novo.`);
+  }
+
+  /**
+   * O "Desfazer" de um Finalizar dado sem querer (tecla F, toque errado): a senha volta a estar com o paciente, e a
+   * consulta, se houver, volta a "chegou". Fora do prazo, ou com o local já em outra senha, não volta: finalizada não
+   * volta à fila (transicoes-de-status.js), esta é a única exceção, e fica na auditoria.
+   * @param {Senha} senha @param {StatusDaSenha} anterior a situação antes de finalizar @returns {Senha}
+   */
+  desfazerFinalizacao(senha, anterior) {
+    if (!COM_O_PACIENTE.includes(anterior)) throw new ErroHttp(400, `Só dá para voltar a uma senha chamada ou em atendimento; recebido "${anterior}".`);
+    if (!this.senhas.finalizadaHaPouco(senha.id, PRAZO_PARA_DESFAZER_S)) {
+      throw new ErroHttp(409, `Não dá mais para desfazer: a senha ${senha.codigo} foi finalizada há mais de 2 minutos.`);
+    }
+    const outra = senha.local_id ? this.senhas.atualDoLocal(senha.local_id) : undefined;
+    if (outra) throw new ErroHttp(409, `Não dá para desfazer: o local já está com a senha ${outra.codigo}.`);
+    const voltou = this.emTransacao(() => {
+      const reaberta = this.senhas.mudarStatus(senha.id, anterior, { encerra: false });
+      if (senha.fila === 'consultorio' && senha.agendamento_id) this.agendamentos.mudarStatus(senha.agendamento_id, 'chegou');
+      return reaberta;
+    });
+    this.notificador.filaAtualizada(senha.fila);
+    return voltou;
   }
 
   /** @param {Senha} senha @param {StatusDaSenha} status @returns {Senha} */

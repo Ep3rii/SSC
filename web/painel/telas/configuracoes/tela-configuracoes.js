@@ -15,6 +15,8 @@ import { ligarSecaoDeDiagnostico, secaoDeDiagnostico } from './secao-de-diagnost
 import { ligarSecaoDasImpressoras, secaoDasImpressoras } from './secao-das-impressoras.js';
 import { ligarSecaoDePerfisDeAparencia, secaoDePerfisDeAparencia } from './secao-de-perfis-de-aparencia.js';
 import { ligarVozesDaTv } from './vozes-da-tv.js';
+import { confirmarReducaoDaRetencao } from './prazo-de-retencao.js';
+import { limparPendente, marcarPendente } from '../../nucleo/alteracoes-pendentes.js';
 
 const CAMPOS_DE_VALOR = [
   'nome_clinica', 'nome_painel', 'nome_tv', 'nome_totem', 'nome_inicio', 'nome_impressao', 'nome_celular',
@@ -35,36 +37,76 @@ function lerConfiguracoes(formulario) {
   ]);
 }
 
-/** @param {HTMLFormElement} formulario @returns {Promise<void>} */
-async function gravarFormulario(formulario) {
-  await chamarApi('/admin/config', { metodo: 'PUT', corpo: lerConfiguracoes(formulario) });
+/** O que um perfil de aparência guarda; o resto do formulário só vai com "Salvar configurações". */
+const CAMPOS_DO_PERFIL = ['nome_clinica', 'nome_painel', 'nome_tv', 'nome_totem', 'nome_inicio', 'nome_impressao', 'nome_celular', 'tv_tema', 'totem_tema', 'nomes_ocultos'];
+
+/** @param {HTMLFormElement} formulario @param {{ soAAparencia?: boolean }} [opcoes] @returns {Promise<void>} */
+async function gravarFormulario(formulario, { soAAparencia = false } = {}) {
+  const todas = lerConfiguracoes(formulario);
+  const aparencia = Object.keys(lerAparencia(formulario));
+  const corpo = soAAparencia ? Object.fromEntries(Object.entries(todas).filter(([chave]) => [...CAMPOS_DO_PERFIL, ...aparencia].includes(chave))) : todas;
+  await chamarApi('/admin/config', { metodo: 'PUT', corpo });
   estadoDoPainel.configuracao = await chamarApi('/config');
 }
 
-/** @param {SubmitEvent} evento @returns {void} */
-function salvarConfiguracoes(evento) {
+/** @param {SubmitEvent} evento @param {string | undefined} retencaoSalva @returns {void} */
+function salvarConfiguracoes(evento, retencaoSalva) {
   evento.preventDefault();
+  const formulario = /** @type {HTMLFormElement} */ (evento.target);
   executarComTratamento(async () => {
-    await gravarFormulario(/** @type {HTMLFormElement} */ (evento.target));
+    const retencao = /** @type {HTMLSelectElement} */ (formulario.elements.namedItem('retencao_dias')).value;
+    if (!(await confirmarReducaoDaRetencao(retencaoSalva, retencao))) return;
+    await gravarFormulario(formulario);
+    limparPendente();
     mostrarAviso('Configurações salvas.', 'ok');
     // redesenha para mostrar algum ajuste de cor feito pelo servidor
     renderizar();
   });
 }
 
+/** Atalhos para as partes da página, que é longa: o formulário (com Salvar) e as seções que valem na hora. */
+const ATALHOS_DAS_CONFIGURACOES = `
+    <nav class="atalhos-das-configuracoes" aria-label="Partes das Configurações">
+      <a href="#form-config">Clínica, TV, totem e aparência</a>
+      <span class="separador-dos-atalhos">Valem na hora:</span>
+      <a href="#secao-perfis">Perfis de aparência</a><a href="#secao-impressoras">Impressoras do totem</a><a href="#secao-backups">Backups</a>
+      <a href="#secao-rede">Rede</a><a href="#secao-atualizacoes">Atualizações</a><a href="#secao-diagnostico">Diagnóstico</a>
+    </nav>`;
+
+/**
+ * Mudou algo no formulário: o rodapé avisa e trocar de tela pergunta antes (alteracoes-pendentes.js). O logo, que vale
+ * na hora, não conta.
+ * @param {HTMLFormElement} formulario @returns {void}
+ */
+function ligarAvisoDePendencia(formulario) {
+  const marcar = (/** @type {Event} */ evento) => {
+    if (/** @type {HTMLElement} */ (evento.target).closest('.acoes-logo, .logo-da-tela, input[type=file]')) return;
+    marcarPendente('nas Configurações');
+    elemento('#config-pendente').hidden = false;
+  };
+  formulario.addEventListener('input', marcar);
+  formulario.addEventListener('change', marcar);
+}
+
 /** @returns {Promise<void>} */
 export async function desenharConfiguracoes() {
   /** @type {ConfiguracoesSalvas} */
   const salvas = await chamarApi('/admin/config');
+  limparPendente();
   areaDeConteudo().innerHTML = `
     <div class="cabecalho"><div><h1>Configurações</h1><div class="subtitulo">Valem para todos os computadores, TVs e totens da clínica · SSC versão ${escaparHtml(salvas._versao || '')}</div></div></div>
+    ${ATALHOS_DAS_CONFIGURACOES}
     <form id="form-config" class="cartao form-secoes">
       ${secoesDaClinicaTvETotem(salvas)}
       ${secaoDaAgenda(salvas)}
       ${secaoDaAparencia(salvas, estadoDoPainel.configuracao.logo_da_clinica)}
       ${secaoDePrivacidadeESeguranca(salvas)}
-      <div class="rodape-form"><button class="btn" type="submit">Salvar configurações</button></div>
+      <div class="rodape-form">
+        <span class="aviso-pendente" id="config-pendente" role="status" hidden>Alterações não salvas</span>
+        <button class="btn" type="submit">Salvar configurações</button>
+      </div>
     </form>
+    <p class="dica zona-na-hora" id="valem-na-hora">As seções abaixo valem na hora, sem o botão "Salvar configurações".</p>
     ${secaoDePerfisDeAparencia()}
     ${secaoDasImpressoras()}
     ${secaoDeBackups()}
@@ -72,12 +114,13 @@ export async function desenharConfiguracoes() {
     ${secaoDeAtualizacoes()}
     ${secaoDeDiagnostico()}`;
   const formulario = /** @type {HTMLFormElement} */ (elemento('#form-config'));
-  formulario.addEventListener('submit', (evento) => salvarConfiguracoes(/** @type {SubmitEvent} */ (evento)));
+  formulario.addEventListener('submit', (evento) => salvarConfiguracoes(/** @type {SubmitEvent} */ (evento), salvas.retencao_dias));
+  ligarAvisoDePendencia(formulario);
   ligarSecaoDaAparencia(formulario);
   ligarNomesDasTelas(formulario);
   ligarVozesDaTv(formulario);
-  // o perfil guarda o que está na tela: grava o formulário antes de criar ou atualizar um perfil
-  ligarSecaoDePerfisDeAparencia(() => gravarFormulario(formulario));
+  // o perfil guarda a aparência que está na tela: grava só ela (nome, cores, modos), não o resto do formulário
+  ligarSecaoDePerfisDeAparencia(() => gravarFormulario(formulario, { soAAparencia: true }));
   // fora do formulário: a rede muda na hora, com a senha confirmada, e não pelo "Salvar configurações"
   ligarSecaoDaRede();
   ligarSecaoDasImpressoras();

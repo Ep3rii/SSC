@@ -24,9 +24,14 @@ test('inativo sem histórico: Excluir; com histórico: Arquivar, que vai para "A
   assert.equal(await pagina.locator('[data-acao="arquivarCadastro"]').count(), 1, 'só o com histórico');
   assert.equal(await pagina.locator('[data-acao="excluirCadastro"]').getAttribute('data-id'), String(engano.id));
   await pagina.click('[data-acao="excluirCadastro"]');
+  // a confirmação de perigo começa no Voltar: um Enter apressado não exclui
+  assert.equal(await pagina.evaluate(() => document.activeElement?.textContent), 'Voltar');
+  assert.match(await pagina.getAttribute('#modal-ok', 'class') ?? '', /perigo/);
+  await pagina.click('#modal-ok:has-text("Excluir")');
   await painel.esperarAviso('foi excluído');
   await pagina.waitForFunction(() => !document.querySelector('[data-acao="excluirCadastro"]'));
   await pagina.click('[data-acao="arquivarCadastro"]');
+  await pagina.click('#modal-ok:has-text("Arquivar")');
   await painel.esperarAviso('foi arquivado');
   await pagina.waitForSelector('.cadastros-arquivados summary:text-is("Arquivados (1)")');
   assert.equal(await pagina.locator('.tabela td:has-text("Exames")').count(), 0, 'saiu da tabela');

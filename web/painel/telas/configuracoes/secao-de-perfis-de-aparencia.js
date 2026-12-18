@@ -89,7 +89,7 @@ async function redesenharComAAparenciaNova() {
   renderizar();
 }
 
-/** @typedef {{ titulo: string, ok: string, corpo: string, aoConfirmar: (dados: DadosDoFormulario) => Promise<void> }} JanelaDoPerfil */
+/** @typedef {{ titulo: string, ok: string, corpo: string, perigo?: boolean, aoConfirmar: (dados: DadosDoFormulario) => Promise<void> }} JanelaDoPerfil */
 
 /**
  * Criar e atualizar guardam o que está na tela: gravam o formulário acima antes.
@@ -140,7 +140,7 @@ const janelasDoPerfil = (id) => ({
     },
   },
   excluir: {
-    titulo: `Excluir o perfil "${nomeDoPerfil(id)}"?`, ok: 'Excluir', corpo: `
+    titulo: `Excluir o perfil "${nomeDoPerfil(id)}"?`, ok: 'Excluir', perigo: true, corpo: `
       <p>Só o perfil sai da lista: a aparência que está nas telas agora continua como está.</p>`,
     aoConfirmar: async () => {
       mostrarPerfis(await chamarApi(`${API}/${id}`, { metodo: 'DELETE' }));

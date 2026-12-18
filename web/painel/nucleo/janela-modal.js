@@ -28,11 +28,13 @@ export const esquecerFocoAntesDaJanela = () => { janela.chaveDoFocoAntes = null;
 
 /**
  * semCancelar: janela só para ler (ex.: "Sobre o SSC"), com um único botão; ainda fecha com Esc.
- * @param {{ titulo: string, corpo: string, ok?: string, largo?: boolean, obrigatoria?: boolean, semCancelar?: boolean,
- *   aoConfirmar: (dados: DadosDoFormulario) => Promise<void> }} opcoes
+ * perigo: ação que não tem volta (excluir, apagar, restaurar): o botão fica vermelho e o foco começa no Cancelar,
+ * para um Enter apressado não confirmar.
+ * @param {{ titulo: string, corpo: string, ok?: string, cancelar?: string, largo?: boolean, obrigatoria?: boolean, semCancelar?: boolean,
+ *   perigo?: boolean, aoConfirmar: (dados: DadosDoFormulario) => Promise<void> }} opcoes
  * @returns {void}
  */
-export function abrirJanela({ titulo, corpo, ok = 'Salvar', aoConfirmar, largo = false, obrigatoria = false, semCancelar = false }) {
+export function abrirJanela({ titulo, corpo, ok = 'Salvar', cancelar = 'Cancelar', aoConfirmar, largo = false, obrigatoria = false, semCancelar = false, perigo = false }) {
   if (!janelaAberta()) {
     janela.focoAntes = /** @type {HTMLElement | null} */ (document.activeElement);
     janela.chaveDoFocoAntes = chaveDoFoco(areaDeConteudo());
@@ -43,10 +45,25 @@ export function abrirJanela({ titulo, corpo, ok = 'Salvar', aoConfirmar, largo =
   elemento('#modal-titulo').textContent = titulo;
   elemento('#modal-corpo').innerHTML = corpo;
   elemento('#modal-ok').textContent = ok;
+  elemento('#modal-ok').classList.toggle('perigo', perigo);
+  elemento('#modal-form [data-acao="fecharModal"]').textContent = cancelar;
   janela.aoConfirmar = aoConfirmar;
   elemento('#modal').classList.remove('oculto');
   // seletores e campos de data viram botões logo depois de inseridos: o foco vai depois disso
-  queueMicrotask(() => /** @type {HTMLElement | null} */ (elemento('#modal-corpo').querySelector(PRIMEIRO_CAMPO))?.focus());
+  queueMicrotask(() => focarAoAbrir(perigo));
+}
+
+/**
+ * O foco entra sempre na janela: no primeiro campo; numa confirmação de perigo, no Cancelar; sem campos, no botão
+ * principal. Antes, uma janela só de texto deixava o foco atrás do véu, e o Tab percorria a página escondida.
+ * @param {boolean} perigo @returns {void}
+ */
+function focarAoAbrir(perigo) {
+  const cancelar = /** @type {HTMLElement} */ (elemento('#modal-form [data-acao="fecharModal"]'));
+  const campo = /** @type {HTMLElement | null} */ (elemento('#modal-corpo').querySelector(PRIMEIRO_CAMPO));
+  const comCancelar = !cancelar.classList.contains('oculto');
+  const alvo = (perigo && comCancelar ? cancelar : campo) ?? (comCancelar ? cancelar : elemento('#modal-ok'));
+  /** @type {HTMLElement} */ (alvo).focus();
 }
 
 /** @param {{ forcar?: boolean }} [opcoes] @returns {void} */
@@ -58,6 +75,7 @@ export function fecharJanela({ forcar = false } = {}) {
   const voltar = janela.focoAntes;
   janela.focoAntes = null;
   if (voltar?.isConnected) voltar.focus();
+  document.dispatchEvent(new Event('ssc:janela-fechada'));
   document.dispatchEvent(new Event('ssc:painel-fechado'));
 }
 

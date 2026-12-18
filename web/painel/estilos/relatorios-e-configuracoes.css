@@ -22,7 +22,17 @@
 @media (max-width: 1100px) { .form-secoes { grid-template-columns: minmax(0, 1fr); } }
 .form-secoes legend { padding: 0; margin-bottom: .8rem; font-size: 1.05rem; font-weight: 700; color: var(--texto-forte); }
 .form-secoes legend + .dica { margin-top: -.5rem; }
-.rodape-form { display: flex; justify-content: flex-end; padding-top: 1.2rem; border-top: 1px solid var(--borda); }
+/* o Salvar fica à vista enquanto se rola o formulário longo; "Alterações não salvas" aparece ao mexer em algo */
+.rodape-form {
+  position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: flex-end; gap: 1rem;
+  padding: 1rem 0 .4rem; border-top: 1px solid var(--borda); background: var(--superficie);
+}
+.rodape-form .aviso-pendente { color: var(--alerta-na-tela); font-weight: 600; }
+/* Configurações: atalhos para as partes da página e o aviso de onde começam as seções que valem na hora */
+.atalhos-das-configuracoes { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; margin: 0 0 1rem; font-size: .9rem; }
+.atalhos-das-configuracoes a { color: var(--azul-na-tela); font-weight: 500; }
+.atalhos-das-configuracoes .separador-dos-atalhos { color: var(--cinza); margin-left: .6rem; }
+.zona-na-hora { margin: 1.6rem 0 .8rem; padding: .7rem 1rem; border-left: 4px solid var(--azul-na-tela); background: var(--superficie); border-radius: var(--raio-pequeno); }
 
 /* ---------- aparência (logo e paleta) ---------- */
 .secao-aparencia .rotulo-campo { display: block; margin-bottom: .5rem; font-weight: 500; }

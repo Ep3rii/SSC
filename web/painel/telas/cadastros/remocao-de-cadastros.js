@@ -1,6 +1,7 @@
 // Cadastros inativos: sem histórico, "Excluir" (sai de vez); com histórico, "Arquivar" (sai das listas e dos filtros,
 // mas fica nos relatórios e na auditoria antigos, e pode voltar). Vale para profissionais, guichês e consultórios,
 // tipos de senha, usuários e TVs; a regra e as proteções ficam no servidor (server/cadastros/remocao-de-cadastros.js).
+import { confirmar } from '../../nucleo/confirmacao.js';
 import { chamarApi } from '../../../shared/cliente-da-api.js';
 import { mostrarAviso } from '../../../shared/avisos-na-tela.js';
 import { escaparHtml } from '../../../shared/escapar-html.js';
@@ -59,9 +60,12 @@ async function recarregarCadastros() {
   renderizar();
 }
 
-/** @param {string} pergunta @param {() => Promise<unknown>} pedido @param {string} aviso @returns {Promise<void>} */
+/**
+ * @param {{ titulo: string, mensagem: string, ok: string, perigo: boolean }} pergunta @param {() => Promise<unknown>} pedido @param {string} aviso
+ * @returns {Promise<void>}
+ */
 async function confirmarEFazer(pergunta, pedido, aviso) {
-  if (!window.confirm(pergunta)) return;
+  if (!(await confirmar(pergunta))) return;
   await pedido();
   mostrarAviso(aviso, 'ok');
   await recarregarCadastros();
@@ -71,11 +75,14 @@ async function confirmarEFazer(pergunta, pedido, aviso) {
 export function registrarAcoesDeRemocao() {
   registrarAcoes({
     excluirCadastro: ({ cadastro, id, nome }) => executarComTratamento(() => confirmarEFazer(
-      `Excluir "${nome}"? Ele não tem histórico e sai do sistema de vez. Não dá para desfazer.`,
+      { titulo: `Excluir "${nome}"?`, mensagem: 'Não tem histórico e sai do sistema de vez. Não dá para desfazer.', ok: 'Excluir', perigo: true },
       () => chamarApi(`/cadastros/${cadastro}/${id}`, { metodo: 'DELETE' }), `"${nome}" foi excluído.`,
     )),
     arquivarCadastro: ({ cadastro, id, nome }) => executarComTratamento(() => confirmarEFazer(
-      `Arquivar "${nome}"? Sai das listas e dos filtros, mas continua nos relatórios e na auditoria. Dá para desarquivar depois.`,
+      {
+        titulo: `Arquivar "${nome}"?`, ok: 'Arquivar', perigo: false,
+        mensagem: 'Sai das listas e dos filtros, mas continua nos relatórios e na auditoria. Dá para desarquivar depois.',
+      },
       () => chamarApi(`/cadastros/${cadastro}/${id}/arquivar`, { metodo: 'POST', corpo: { arquivado: true } }), `"${nome}" foi arquivado.`,
     )),
     desarquivarCadastro: ({ cadastro, id, nome }) => executarComTratamento(async () => {

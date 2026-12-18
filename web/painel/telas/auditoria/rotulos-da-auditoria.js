@@ -12,7 +12,7 @@ export const ROTULO_DA_ACAO = {
   tipo_de_senha_criado: 'Criou tipo de senha', tipo_de_senha_alterado: 'Alterou tipo de senha',
   logo_alterado: 'Alterou o logo da clínica', personalizacao_da_instalacao: 'Aparência escolhida na instalação',
   perfil_de_aparencia: 'Perfil de aparência',
-  senha_emitida: 'Emitiu senha', senha_chamada: 'Chamou senha', senha_status: 'Mudou situação da senha', senha_encaminhada: 'Encaminhou ao consultório',
+  senha_emitida: 'Emitiu senha', senha_chamada: 'Chamou senha', senha_status: 'Mudou situação da senha', senha_finalizacao_desfeita: 'Desfez a finalização de uma senha', senha_encaminhada: 'Encaminhou ao consultório',
   senhas_encerradas: 'Encerrou senhas pendentes',
   agendamento_criado: 'Marcou consulta', agendamento_alterado: 'Alterou consulta', agendamento_status: 'Mudou situação da consulta', agendamento_checkin: 'Fez check-in',
   backup_copiado: 'Copiou o backup para fora do servidor', backup_copia_falhou: 'Cópia do backup falhou',

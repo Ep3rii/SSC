@@ -119,6 +119,7 @@ test('desmarcar uma consulta avisa quem está na lista de espera, e "Encaixar" m
   await pagina.waitForSelector('.lista-de-espera li:has-text("Paula Espera")');
   await pagina.click(`[data-acao="diaCalendario"][data-data="${amanha}"]`);
   await pagina.click('[data-acao="statusAgendamento"][data-status="cancelado"]');
+  await pagina.click('#modal-ok:has-text("Desmarcar")');
   await painel.esperarAviso('Horário liberado: 1 pessoa na lista de espera para Dra. Ana');
   await pagina.click('.aviso .aviso-acao');
   await pagina.waitForSelector('.lista-de-espera li.combina:has-text("Paula Espera")');

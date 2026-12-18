@@ -119,7 +119,7 @@ async function procurarNaRede() {
 /** @param {ImpressoraDoTotem} impressora @returns {void} */
 function confirmarExclusao(impressora) {
   abrirJanela({
-    titulo: 'Excluir esta impressora?', ok: 'Excluir',
+    titulo: 'Excluir esta impressora?', ok: 'Excluir', perigo: true,
     corpo: `<p>"${escaparHtml(impressora.nome)}" sai da lista. Os totens que usavam esta impressora passam a usar a padrão.</p>`,
     aoConfirmar: async () => {
       await chamarApi(`/admin/impressoras/${impressora.id}`, { metodo: 'DELETE' });

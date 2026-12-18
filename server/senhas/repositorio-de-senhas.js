@@ -1,7 +1,7 @@
 /** @import { BancoDeDados } from '../banco/banco-de-dados' */
 /** @import { FiltroDeSenhas, Fila, Local, NovaSenha, Relogio, Senha, StatusDaSenha } from '../tipos' */
 const crypto = require('node:crypto');
-const { dataHoraLocal } = require('../comum/data-hora-local');
+const { dataHoraLocal, dataHoraLocalSegundosAntes } = require('../comum/data-hora-local');
 const { diaDeAtendimento } = require('../comum/dia-de-atendimento');
 const { ErroHttp } = require('../comum/erro-http');
 
@@ -117,6 +117,12 @@ class RepositorioDeSenhas {
   mudarStatus(id, status, { encerra }) {
     this.banco.executar('UPDATE senhas SET status = ?, finalizada_em = ? WHERE id = ?', status, encerra ? this.agora() : null, id);
     return this.exigirPorId(id);
+  }
+
+  /** @param {number} id @param {number} segundos @returns {boolean} se foi finalizada há no máximo esses segundos */
+  finalizadaHaPouco(id, segundos) {
+    const limite = dataHoraLocalSegundosAntes(this.relogio(), segundos);
+    return this.banco.contar("SELECT COUNT(*) AS total FROM senhas WHERE id = ? AND status = 'finalizada' AND finalizada_em >= ?", id, limite) > 0;
   }
 
   /** A senha que está com o paciente neste local hoje (chamada ou em atendimento). @param {number} localId @returns {Senha | undefined} */

@@ -9,7 +9,7 @@ const CATEGORIAS_DE_AUDITORIA = {
     'backup_manual', 'backup_enviado', 'backup_baixado', 'backup_restaurado', 'backup_senha_incorreta', 'backup_apagado', 'backup_senha_da_copia', 'diagnostico_baixado',
     'atualizacao_iniciada', 'atualizacao_senha_incorreta',
   ],
-  atendimento: ['senha_emitida', 'senha_chamada', 'senha_status', 'senha_encaminhada', 'senhas_encerradas'],
+  atendimento: ['senha_emitida', 'senha_chamada', 'senha_status', 'senha_finalizacao_desfeita', 'senha_encaminhada', 'senhas_encerradas'],
   agenda: ['agendamento_criado', 'agendamento_alterado', 'agendamento_status', 'agendamento_checkin'],
   sistema: [
     'servidor_iniciado', 'backup', 'backups_vencidos_apagados', 'anonimizacao', 'certificado_emitido', 'ip_alterado', 'ip_confirmado',

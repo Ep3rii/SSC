@@ -1,5 +1,6 @@
 // "Bloquear horário": férias, congresso, cirurgia. Um profissional, um dia ou um período, o dia inteiro ou algumas horas.
 /** @import { BloqueioDeAgenda, ConsultaEmConflito, DadosDoFormulario } from '../../tipos-do-painel' */
+import { confirmar } from '../../nucleo/confirmacao.js';
 import { chamarApi } from '../../../shared/cliente-da-api.js';
 import { mostrarAviso } from '../../../shared/avisos-na-tela.js';
 import { escaparHtml } from '../../../shared/escapar-html.js';
@@ -52,7 +53,11 @@ export function abrirBloqueio() {
 
 /** @param {BloqueioDeAgenda} bloqueio @returns {Promise<void>} */
 export async function removerBloqueio(bloqueio) {
-  if (!window.confirm(`Remover o bloqueio "${bloqueio.motivo}" de ${bloqueio.profissional_nome ?? 'profissional'}? Os horários voltam para a agenda.`)) return;
+  const remover = await confirmar({
+    titulo: `Remover o bloqueio "${bloqueio.motivo}"?`, ok: 'Remover bloqueio', perigo: true,
+    mensagem: `Os horários de ${bloqueio.profissional_nome ?? 'profissional'} voltam para a agenda.`,
+  });
+  if (!remover) return;
   await chamarApi(`/bloqueios/${bloqueio.id}`, { metodo: 'DELETE' });
   mostrarAviso('Bloqueio removido.', 'ok');
   renderizar();

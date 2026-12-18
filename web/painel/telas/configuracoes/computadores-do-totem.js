@@ -56,7 +56,7 @@ export function listaDosComputadores(programas) {
 /** @param {ProgramaDeImpressao} programa @param {() => Promise<void>} recarregar @returns {void} */
 function confirmarExclusao(programa, recarregar) {
   abrirJanela({
-    titulo: 'Excluir este computador?', ok: 'Excluir',
+    titulo: 'Excluir este computador?', ok: 'Excluir', perigo: true,
     corpo: `<p>"${escaparHtml(programa.computador)}" e as impressoras dele saem da lista. Se o programa continuar instalado, o computador volta
       a aparecer aguardando aprovação.</p>`,
     aoConfirmar: async () => {

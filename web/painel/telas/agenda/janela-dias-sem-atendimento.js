@@ -112,7 +112,10 @@ class JanelaDosDiasSemAtendimento {
   /** @param {number[]} ids @returns {Promise<void>} */
   async remover(ids) {
     if (!ids.length) return;
-    if (ids.length > 1 && !window.confirm(`Remover ${ids.length} dias sem atendimento? A agenda volta a oferecer horários neles.`)) return;
+    // dentro da janela dos feriados: a confirmação do navegador (a janela do painel é uma só); também para um dia só
+    const pergunta = ids.length > 1 ? `Remover ${ids.length} dias sem atendimento? A agenda volta a oferecer horários neles.`
+      : 'Remover este dia sem atendimento? A agenda volta a oferecer horários nele.';
+    if (!window.confirm(pergunta)) return;
     await chamarApi('/dias-sem-atendimento/remover', { metodo: 'POST', corpo: { ids } });
     mostrarAviso(ids.length === 1 ? 'Dia removido: a agenda volta a oferecer horários nele.' : `${ids.length} dias removidos.`, 'ok');
     await this.mostrarDias();
