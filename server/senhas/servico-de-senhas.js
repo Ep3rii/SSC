@@ -5,6 +5,7 @@
 /** @import { RepositorioDeSenhas } from './repositorio-de-senhas' */
 const { ErroHttp } = require('../comum/erro-http');
 const { chamadaParaTv } = require('./chamada-para-tv');
+const { exigirTransicao } = require('./transicoes-de-status');
 
 /** @type {StatusDaSenha[]} */
 const STATUS_QUE_ENCERRAM = ['finalizada', 'ausente', 'cancelada'];
@@ -32,9 +33,11 @@ function exigirFilaDoLocal({ fila, codigo }, local) {
 class ServicoDeSenhas {
   /**
    * @param {{ agendamentos: RepositorioDeAgendamentos, configuracoes: RepositorioDeConfiguracoes, locais: RepositorioDeLocais,
-   *   notificador: NotificadorDasTelas, senhas: RepositorioDeSenhas }} dependencias
+   *   notificador: NotificadorDasTelas, senhas: RepositorioDeSenhas, emTransacao: <T>(operacao: () => T) => T }} dependencias
+   *   emTransacao: as operações com mais de um passo (chamar, encaminhar, finalizar a consulta) gravam tudo ou nada
    */
-  constructor({ agendamentos, configuracoes, locais, notificador, senhas }) {
+  constructor({ agendamentos, configuracoes, locais, notificador, senhas, emTransacao }) {
+    this.emTransacao = emTransacao;
     this.agendamentos = agendamentos;
     this.configuracoes = configuracoes;
     this.locais = locais;
@@ -44,16 +47,15 @@ class ServicoDeSenhas {
 
   /** @param {NovaSenha} nova @returns {Senha} */
   emitir(nova) {
-    const senha = this.senhas.criar(comPreferenciaDoTipo(nova), prefixoDoCodigo(nova));
+    // encaminhar: a senha nova do consultório e o fim da senha da recepção que a originou vão juntos
+    const senha = this.emTransacao(() => {
+      const criada = this.senhas.criar(comPreferenciaDoTipo(nova), prefixoDoCodigo(nova));
+      if (nova.senhaOrigemId) this.senhas.finalizarSeComPaciente(nova.senhaOrigemId);
+      return criada;
+    });
     this.notificador.filaAtualizada(senha.fila);
-    if (nova.senhaOrigemId) this.finalizarOrigem(nova.senhaOrigemId);
+    if (nova.senhaOrigemId) this.notificador.filaAtualizada('recepcao');
     return senha;
-  }
-
-  /** Paciente encaminhado: a senha da recepção que deu origem a esta está resolvida. @param {number} senhaId @returns {void} */
-  finalizarOrigem(senhaId) {
-    this.senhas.finalizarSeComPaciente(senhaId);
-    this.notificador.filaAtualizada('recepcao');
   }
 
   /**
@@ -82,8 +84,11 @@ class ServicoDeSenhas {
       throw new ErroHttp(409, `A senha ${senha.codigo} já foi chamada no ${onde}. A tela foi atualizada: confira antes de chamar.`);
     }
     if (!comOPaciente) this.exigirTelaEmDia(local, atualVista);
-    this.senhas.finalizarOutrasDoLocal(local.id, senha.id);
-    const chamada = this.senhas.marcarChamada(senha.id, local.id, usuarioId);
+    // a senha anterior do local termina e a nova é chamada juntas: nunca uma sem a outra
+    const chamada = this.emTransacao(() => {
+      this.senhas.finalizarOutrasDoLocal(local.id, senha.id);
+      return this.senhas.marcarChamada(senha.id, local.id, usuarioId);
+    });
     this.notificador.senhaChamada(chamadaParaTv(chamada, this.configuracoes.ler()));
     this.notificador.filaAtualizada(chamada.fila);
     return chamada;
@@ -106,9 +111,13 @@ class ServicoDeSenhas {
 
   /** @param {Senha} senha @param {StatusDaSenha} status @returns {Senha} */
   mudarStatus(senha, status) {
-    const alterada = this.senhas.mudarStatus(senha.id, status, { encerra: STATUS_QUE_ENCERRAM.includes(status) });
+    exigirTransicao(senha, status);
     const consultaAtendida = senha.fila === 'consultorio' && status === 'finalizada';
-    if (consultaAtendida && senha.agendamento_id) this.agendamentos.mudarStatus(senha.agendamento_id, 'atendido');
+    const alterada = this.emTransacao(() => {
+      const mudada = this.senhas.mudarStatus(senha.id, status, { encerra: STATUS_QUE_ENCERRAM.includes(status) });
+      if (consultaAtendida && senha.agendamento_id) this.agendamentos.mudarStatus(senha.agendamento_id, 'atendido');
+      return mudada;
+    });
     this.notificador.filaAtualizada(senha.fila);
     return alterada;
   }

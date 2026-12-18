@@ -161,7 +161,7 @@ function comporComponentesPrincipais(base) {
   const profissionais = new RepositorioDeProfissionais({ banco });
   const senhas = new RepositorioDeSenhas({ banco, relogio, inicioDoDia: () => configuracoes.lerValor('inicio_do_dia') || '00:00' });
   const locais = new RepositorioDeLocais({ banco });
-  const servicoDeSenhas = new ServicoDeSenhas({ agendamentos, configuracoes, locais, notificador, senhas });
+  const servicoDeSenhas = new ServicoDeSenhas({ agendamentos, configuracoes, locais, notificador, senhas, emTransacao: (tarefa) => banco.emTransacao(tarefa) });
   const completar = (/** @type {string} */ copia) => guardarArquivosNoBackup(copia, ambiente.pastaDeDados);
   const backup = new BackupDiario({ banco, pasta: ambiente.pastaDeBackup, diasMantidos: ambiente.diasDeBackup, relogio, completar });
   const copiaDoBackup = new CopiaExternaDoBackup({

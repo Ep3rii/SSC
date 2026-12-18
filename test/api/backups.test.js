@@ -60,6 +60,19 @@ test('restaurar: pede a senha, volta os dados, guarda o estado de antes e todos 
   assert.deepEqual(await nomesDosLocais(), ['Guichê 1', 'Consultório criado depois']);
 });
 
+test('quem foi desativado depois do backup continua sem acesso quando o backup é restaurado', async () => {
+  const tokenDaRecepcao = await servidor.criarUsuarioPronto(token, { nome: 'Recepção que saiu', usuario: 'saiu.da.clinica', perfil: 'atendente' });
+  assert.ok(tokenDaRecepcao);
+  const { corpo: { nome } } = await pedir('POST', '/api/admin/backups');
+  const { id } = (await pedir('GET', '/api/usuarios')).corpo.find(({ usuario }) => usuario === 'saiu.da.clinica');
+  const usuario = (await pedir('GET', '/api/usuarios')).corpo.find((item) => item.id === id);
+  assert.equal((await pedir('PUT', `/api/usuarios/${id}`, { ...usuario, ativo: false })).status, 200);
+  assert.equal((await pedir('POST', `/api/admin/backups/${nome}/restaurar`, { senha: SENHA_DO_ADMIN })).status, 200);
+  token = await servidor.entrar('admin', SENHA_DO_ADMIN);
+  assert.equal(Boolean((await pedir('GET', '/api/usuarios')).corpo.find((item) => item.id === id).ativo), false, 'no backup estava ativo; continua desativado');
+  assert.equal(await servidor.entrar('saiu.da.clinica', 'Definitiva-Teste-27'), undefined);
+});
+
 test('backup com a senha antiga do administrador: quem restaura continua entrando com a senha de agora', async () => {
   const { corpo: { nome } } = await pedir('POST', '/api/admin/backups');
   const novaSenha = 'Outra-Senha-2027';

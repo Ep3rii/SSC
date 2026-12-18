@@ -35,6 +35,7 @@ class RestauracaoDeBackup {
     const problema = conferirBackup(origem);
     if (problema) throw new ErroHttp(400, problema);
     const seguranca = this.lista.guardarCopiaDeSeguranca(`${administrador.nome} (${administrador.usuario})`);
+    const desativadas = this.contasDesativadas();
     try {
       this.colocarNoLugar(origem);
     } catch (erro) {
@@ -44,6 +45,7 @@ class RestauracaoDeBackup {
     // sessões guardadas no backup não valem: todos entram de novo
     this.banco.executar('DELETE FROM sessoes');
     this.manterAcesso(administrador);
+    this.manterDesativadas(desativadas, administrador.usuario);
     try {
       return { seguranca, ...this.devolverArquivos(this.banco) };
     } catch (erro) {
@@ -63,6 +65,24 @@ class RestauracaoDeBackup {
     );
     if (alteradas) return;
     this.banco.executar("INSERT INTO usuarios (nome, usuario, senha_hash, perfil, trocar_senha) VALUES (?, ?, ?, 'admin', 0)", nome, usuario, senhaHash);
+  }
+
+  /** @returns {string[]} os usuários desativados no banco de agora */
+  contasDesativadas() {
+    /** @type {{ usuario: string }[]} */
+    const linhas = this.banco.buscarTodos('SELECT usuario FROM usuarios WHERE ativo = 0');
+    return linhas.map(({ usuario }) => usuario);
+  }
+
+  /**
+   * Quem foi desativado depois do backup (alguém que saiu da clínica) continua sem acesso: restaurar um backup antigo
+   * não pode devolver a conta dele. Só quem está restaurando fica de fora da regra.
+   * @param {string[]} desativadas @param {string} quemRestaura @returns {void}
+   */
+  manterDesativadas(desativadas, quemRestaura) {
+    for (const usuario of desativadas.filter((desativada) => desativada !== quemRestaura)) {
+      this.banco.executar('UPDATE usuarios SET ativo = 0 WHERE usuario = ?', usuario);
+    }
   }
 
   /** @param {string} origem @returns {void} */

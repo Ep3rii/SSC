@@ -24,13 +24,19 @@ import { criarRegistroDoEmpacotamento } from './empacotamento/registro-do-empaco
 
 /** @typedef {import('./empacotamento/tipos-do-empacotamento.mjs').ContextoDoEmpacotamento} ContextoDoEmpacotamento */
 
+/**
+ * O Node.js embutido nos pacotes, fixo: atualizar é mudar aqui (e testar). SSC_NODE troca para um teste.
+ * A imagem do NSIS também parte de uma base fixa (scripts/instalador/Dockerfile) e as dependências vêm do package-lock.
+ */
+const VERSAO_DO_NODE = '24.24.0';
+
 /** @returns {ContextoDoEmpacotamento} */
 function criarContexto() {
   const raiz = path.resolve(import.meta.dirname, '..');
   const dist = path.join(raiz, 'dist');
   const temp = path.join(dist, 'tmp');
   const { version } = JSON.parse(fs.readFileSync(path.join(raiz, 'package.json'), 'utf8'));
-  return { raiz, dist, temp, app: path.join(temp, 'ssc'), versao: version, linhaDoNode: process.env.SSC_NODE || '24', registrar: criarRegistroDoEmpacotamento() };
+  return { raiz, dist, temp, app: path.join(temp, 'ssc'), versao: version, versaoDoNode: process.env.SSC_NODE || VERSAO_DO_NODE, registrar: criarRegistroDoEmpacotamento() };
 }
 
 /** @param {ContextoDoEmpacotamento} contexto @returns {void} */

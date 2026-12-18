@@ -17,7 +17,8 @@ export interface ContextoDoEmpacotamento {
   /** versão do package.json (ex.: 2.6.0) */
   versao: string;
   /** linha LTS do Node.js embutida nos pacotes (ex.: 24) */
-  linhaDoNode: string;
+  /** a versão exata do Node.js embutido (ex.: 24.24.0) */
+  versaoDoNode: string;
   registrar: RegistrarEvento;
 }
 

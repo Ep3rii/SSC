@@ -36,7 +36,7 @@ const esperar = (ms) => new Promise((pronto) => { setTimeout(pronto, ms); });
 const impressoras = NO_WINDOWS
   ? new ImpressorasDoWindows({ executarPowershell, pastaTemporaria: os.tmpdir() })
   : new ImpressorasDoLinux({ executar, esperar });
-const identidade = carregarIdentidade(PASTA_DE_DADOS);
+const identidade = carregarIdentidade(PASTA_DE_DADOS, (guardado) => registro.erro('identidade_corrompida', { guardado, efeito: 'nova identidade: aprove de novo no painel' }));
 
 /** @returns {Promise<string | null>} */
 async function procurarServidor() {

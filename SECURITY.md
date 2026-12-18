@@ -4,9 +4,11 @@
 
 | Versão | Recebe correções |
 |---|---|
-| 2.3.x (atual) | Sim |
-| 2.2.x | Só falhas críticas, até 30/06/2027 |
-| Anteriores a 2.2 | Não. Atualize para a versão atual |
+| A versão atual (a mais recente em [Releases](https://github.com/Ep3rii/SSC/releases/latest)) | Sim |
+| A versão anterior (o mesmo número do meio menos um, ex.: 2.46 quando a atual é 2.47) | Só falhas críticas, por 90 dias depois da versão atual |
+| Anteriores | Não. Atualize para a versão atual |
+
+A edição AT atualiza com um clique em *Configurações › Atualizações*; na MN, rode o instalador da versão atual por cima.
 
 ## Como relatar uma vulnerabilidade
 
@@ -31,7 +33,7 @@ Pedimos que a vulnerabilidade não seja divulgada antes da correção estar disp
 
 - Problemas que exigem acesso de administrador ao Servidor ou à máquina do cliente.
 - Ataques a redes ou computadores do cliente que não envolvam o SSC.
-- Tráfego sem criptografia em aparelhos que usam o endereço HTTP (porta 3000) em vez do HTTPS (porta 3443).
+- Tráfego sem criptografia em aparelhos que usam o endereço HTTP (porta 3000) em vez do HTTPS (porta 3443), como a tela pública do totem e da TV.
 - Engenharia social e ataques físicos.
 
 ## Resumo das proteções
@@ -43,21 +45,23 @@ O SSC funciona **só na rede local da clínica**, e os dados ficam no computador
   - política mínima: 8 caracteres, com letras e números, sem senhas óbvias, sem o nome nem o usuário da pessoa.
 - **Troca obrigatória de senha:** no primeiro acesso com a senha inicial e sempre que outra pessoa definir a senha.
 - **Sessões:**
-  - token aleatório de 256 bits, guardado só enquanto o navegador estiver aberto e válido por no máximo 12 horas;
+  - token aleatório de 256 bits, guardado só enquanto o navegador estiver aberto e válido por no máximo 12 horas; o banco guarda só o hash dele;
   - bloqueio da tela e fim da sessão após inatividade (padrão 15 min, configurável), aplicado também pelo servidor;
   - logout encerra a sessão, e trocar a senha encerra as sessões dos outros computadores.
 - **Contra tentativas de adivinhar senhas:**
-  - bloqueio progressivo por usuário e por endereço;
+  - bloqueio progressivo por usuário e por endereço, e por conta (de qualquer computador);
   - o tempo de resposta não revela se o usuário existe.
 - **Perfis:** atendente, gerente e administrador, verificados pelo servidor em cada operação.
 - **Cabeçalhos de segurança:** CSP sem scripts embutidos, proteção contra *clickjacking*, `nosniff`, sem `Referer` e API fora do cache.
 - **Auditoria:** acessos, tentativas falhas, ações administrativas, atendimento, agenda e eventos do sistema, sem dados de pacientes, guardada por 2 anos, com filtros, exportação CSV e **cadeia de hashes SHA-256** que denuncia adulteração.
 - **LGPD:** anonimização automática de nomes e contatos de pacientes após o prazo escolhido pela clínica (padrão: 1 ano). A TV mostra o nome abreviado por padrão.
-- **Backup automático diário** do banco, mantendo os últimos 14 dias.
+- **Backups:** diários, mantendo os últimos 14 dias, completos (com os logos, a mídia da TV e o certificado da clínica), com prazo de retenção da LGPD e cópia para fora do servidor que pode ser cifrada com senha (AES-256). Restaurar ou apagar pede a senha do administrador.
 - **HTTPS automático** com autoridade certificadora própria da clínica (porta 3443), página de instalação do certificado e app instalável (PWA). Também aceita um certificado próprio.
 - **Senha inicial aleatória** por instalação, mostrada só no servidor (fim da instalação e `PRIMEIRO-ACESSO.txt`), com troca obrigatória.
+- **Atualizações:** cada versão traz um manifesto com o SHA-256 de cada pacote, assinado com a chave das versões do SSC; o **Atualizar agora** só instala o que confere, guarda um backup antes e volta sozinho à versão anterior se a nova não subir.
+- **Programa de impressão e app do tablet:** falam com o servidor só por HTTPS, com o certificado da clínica fixado no primeiro contato.
 - **Instaladores:**
-  - o Node.js embutido tem o SHA-256 conferido;
+  - o Node.js embutido tem versão fixa e o SHA-256 conferido;
   - no Windows, a pasta de dados fica restrita ao sistema e aos administradores;
   - no Linux, o serviço roda com usuário próprio, sem privilégios e com o sistema de arquivos protegido.
 - **Dependências:** verificadas com `npm audit` e atualizadas pelo Dependabot.

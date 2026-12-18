@@ -1,6 +1,7 @@
 # Empacotador do instalador do Windows: NSIS (compila o .exe) e jsign (assinatura digital Authenticode).
 # Criado sozinho por "npm run empacotar"; a tag da imagem leva o hash deste arquivo (muda quando ele muda).
-FROM debian:stable-slim
+# base fixa pelo digest: o mesmo Dockerfile gera a mesma base (atualizar é trocar o digest e testar)
+FROM debian:stable-slim@sha256:a64d9dbf633e2a2503afac76be521dc25d9b5765150b30d31a3914d4ae969cab
 RUN apt-get update && apt-get install -y --no-install-recommends \
       nsis librsvg2-bin imagemagick default-jre-headless curl ca-certificates \
  && rm -rf /var/lib/apt/lists/*
