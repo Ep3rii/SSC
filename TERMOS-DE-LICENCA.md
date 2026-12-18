@@ -2,7 +2,7 @@
 
 **SSC — Sistema de Senhas de Consultórios/Clínicas**
 Titular: **Euzébio Pereira da Silva Filho** ("Licenciante")
-Versão dos termos: 1.2, de dezembro de 2026
+Versão dos termos: 1.3, de dezembro de 2026
 
 > **Aviso ao Licenciante:** estes termos são um modelo inicial. Antes de usá-los com clientes, peça a revisão de um advogado. Os modelos do contrato de manutenção e do termo de entrega estão na pasta `comercial/` do repositório.
 
@@ -14,7 +14,8 @@ Estes Termos regulam o uso do SSC pela clínica, consultório ou estabelecimento
 - **Versão:** cada edição do Software publicada pelo Licenciante, identificada por um número (por exemplo, 2.18.0) e por uma data de lançamento.
 - **Unidade:** um único endereço de atendimento (clínica, consultório ou filial) do Licenciado.
 - **Servidor:** o computador da Unidade em que o Software é instalado.
-- **Dispositivos:** computadores, TVs, monitores e totens que acessam o Servidor pela rede local da Unidade.
+- **Dispositivos:** computadores, TVs, monitores, totens e tablets que acessam o Servidor pela rede local da Unidade.
+- **Componentes dos Dispositivos:** as partes do Software feitas para instalar nos Dispositivos, como o programa SSC Impressão do Totem e o app SSC Totem para Android.
 - **Proposta:** a proposta comercial aceita pelo Licenciado, com o preço da licença e a Versão entregue.
 - **Contrato de Manutenção:** o contrato de prestação de serviços de manutenção e suporte, firmado à parte entre o Licenciante e o Licenciado.
 
@@ -26,7 +27,8 @@ Estes Termos regulam o uso do SSC pela clínica, consultório ou estabelecimento
 - (a) instalar o Software em **um Servidor** da Unidade licenciada, mais uma instalação de contingência, que não pode funcionar ao mesmo tempo que a principal;
 - (b) acessar o Software a partir de **quantos Dispositivos forem necessários** na rede local dessa Unidade;
 - (c) fazer cópias de segurança dos dados e dos instaladores recebidos, só para uso interno;
-- (d) usar, sem limite de tempo, a Versão entregue na instalação e as Versões recebidas enquanto o Contrato de Manutenção estava em vigor.
+- (d) usar, sem limite de tempo, a Versão entregue na instalação e as Versões recebidas enquanto o Contrato de Manutenção estava em vigor;
+- (e) instalar os Componentes dos Dispositivos em quantos Dispositivos da Unidade licenciada forem necessários, só para uso com o Servidor dessa Unidade.
 
 2.3. O uso em outra Unidade, inclusive em filiais do mesmo Licenciado, exige uma licença para cada Unidade.
 
@@ -56,7 +58,7 @@ O Licenciado não pode, sem autorização por escrito do Licenciante:
 
 ## 5. Dados e LGPD
 
-5.1. O Software funciona **na rede local do Licenciado**. Os dados (agendamentos, senhas, nomes e contatos de pacientes, usuários) ficam **somente no Servidor do Licenciado**. O Licenciante não recebe, não armazena e não tem acesso a esses dados pelo funcionamento normal do Software. A única conexão de saída é a consulta opcional à última Versão publicada, feita sem dados da clínica nem de pacientes, que pode ser desligada em *Configurações › Atualizações*.
+5.1. O Software funciona **na rede local do Licenciado**. Os dados (agendamentos, senhas, nomes e contatos de pacientes, usuários) ficam **somente no Servidor do Licenciado**. O Licenciante não recebe, não armazena e não tem acesso a esses dados pelo funcionamento normal do Software. As únicas conexões de saída para a internet existem só na edição AT do Software: (a) a consulta à última Versão publicada, que pode ser desligada em *Configurações › Atualizações*; e (b) o download da nova Versão, quando um administrador do Licenciado usa **Atualizar agora**. Nenhuma das duas leva dados da clínica nem de pacientes. A edição MN não faz conexões de saída.
 
 5.2. Para os fins da Lei nº 13.709/2018 (LGPD), o **Licenciado é o controlador** dos dados pessoais tratados com o Software. Cabe a ele:
 - definir a base legal e as finalidades do tratamento;
