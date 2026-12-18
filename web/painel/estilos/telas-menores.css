@@ -11,9 +11,15 @@
   .agenda > .dia-agenda { grid-area: dia; }
   .agenda > .lista-de-espera { grid-area: espera; align-self: stretch; }
 }
-/* barra do topo e gaveta: só em telas estreitas */
+/* tabelas largas rolam dentro do próprio cartão, sem empurrar a página para o lado (em qualquer largura: no zoom de
+   200% a janela é larga o bastante para o menu lateral, mas não para todas as colunas) */
+.cartao { min-width: 0; }
+.cartao:has(> .tabela, > div > .tabela) { overflow-x: auto; }
+
+/* barra do topo e gaveta: em telas estreitas e em janelas baixas (o zoom de 200% num monitor Full HD deixa cerca de
+   470 px de altura, e o menu lateral virava uma faixa curta com os últimos itens escondidos) */
 .barra-topo, .fechar-gaveta, .fundo-gaveta { display: none; }
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-height: 500px) {
   .tela-app { padding-left: 0; }
   .barra-topo {
     position: sticky;
@@ -83,9 +89,6 @@
   .fechar-gaveta svg { width: 1.3rem; height: 1.3rem; }
   .fechar-gaveta:hover { background: var(--nevoa); color: var(--texto-forte); }
   .fechar-gaveta:focus-visible { outline: 3px solid var(--foco); outline-offset: -3px; }
-  /* tabelas largas rolam dentro do próprio cartão, sem empurrar a página para o lado */
-  .cartao { min-width: 0; }
-  .cartao:has(> .tabela, > div > .tabela) { overflow-x: auto; }
   .fundo-gaveta:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 250; background: var(--veu); animation: painel-surgir .15s ease-out; }
   .conteudo { padding: 1.4rem 1rem; }
   .numeros div { padding: 0 1rem; }

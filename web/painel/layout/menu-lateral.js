@@ -1,4 +1,5 @@
 /** @import { GrupoDoMenu, TelaDoPainel } from '../tipos-do-painel' */
+import { TELA_ESTREITA } from './gaveta-do-menu.js';
 import { escaparHtml } from '../../shared/escapar-html.js';
 import { elemento } from '../nucleo/elementos-da-pagina.js';
 import { estadoDoPainel, perfilDoNivel, usuarioTemPerfil } from '../nucleo/estado-do-painel.js';
@@ -19,7 +20,7 @@ export function montarMenu(itens) {
 /** Recolhido mostra só os ícones; abre com o mouse em cima (0,3 s), pelo teclado ou tocando no símbolo. @returns {void} */
 export function iniciarMenuRecolhivel() {
   const lateral = elemento('#lateral');
-  const telaEstreita = matchMedia('(max-width: 800px)');
+  const telaEstreita = matchMedia(TELA_ESTREITA);
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let temporizador;
   const abrir = () => { if (!telaEstreita.matches) lateral.classList.add('aberta'); };

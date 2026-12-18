@@ -1,5 +1,6 @@
 // Modo do painel: Claro, Escuro ou Automático (segue o Windows). Vale só para este computador.
 // Fica num ícone no canto do menu (sol, lua ou A), que abre as três opções.
+import { TELA_ESTREITA } from '../layout/gaveta-do-menu.js';
 import { escolherModoDoPainel, modoDoPainel } from '../../shared/modo-claro-escuro.js';
 import { registrarAcoes } from '../nucleo/acoes-de-clique.js';
 import { ligarMenuSuspenso } from '../nucleo/menu-suspenso.js';
@@ -47,5 +48,5 @@ export function iniciarEscolhaDeTema() {
 
 /** Tocar no ícone com o menu recolhido (tela de toque larga) abre o menu, para as opções caberem. @returns {void} */
 export function abrirMenuLateral() {
-  if (!matchMedia('(max-width: 800px)').matches) document.getElementById('lateral')?.classList.add('aberta');
+  if (!matchMedia(TELA_ESTREITA).matches) document.getElementById('lateral')?.classList.add('aberta');
 }

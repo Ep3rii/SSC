@@ -39,7 +39,8 @@
 .tabela .acoes { display: flex; gap: .35rem; justify-content: flex-end; flex-wrap: wrap; }
 .tabela .codigo, .codigo { font-weight: 700; color: var(--texto-forte); }
 .tabela .codigo { font-size: 1rem; }
-.tabela-rolagem { overflow-x: auto; }
+/* position: o rótulo escondido "Ações" do cabeçalho (sr-only, absoluto) rola junto, sem alargar a página */
+.tabela-rolagem { overflow-x: auto; position: relative; }
 
 .vazio-msg { color: var(--cinza); padding: 1.2rem 0; text-align: center; }
 .icone-btn { padding: .45rem; }

@@ -1,7 +1,7 @@
 import { elemento } from '../nucleo/elementos-da-pagina.js';
 
-/** Até 800 px de largura o menu vira uma gaveta, aberta pelo botão da barra do topo. */
-const TELA_ESTREITA = '(max-width: 800px)';
+/** Até 800 px de largura, ou com a janela baixa (zoom de 200%), o menu vira uma gaveta, aberta pelo botão da barra do topo. */
+export const TELA_ESTREITA = '(max-width: 800px), (max-height: 500px)';
 
 /** @returns {{ lateral: HTMLElement, botao: HTMLElement, fundo: HTMLElement }} */
 const partes = () => ({ lateral: elemento('#lateral'), botao: elemento('#btn-menu'), fundo: elemento('#fundo-gaveta') });

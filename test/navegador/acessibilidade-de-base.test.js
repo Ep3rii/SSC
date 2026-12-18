@@ -53,3 +53,20 @@ test('teclado e leitor de tela: menu diz a tela aberta, envio de arquivo alcanç
   assert.equal(await pagina.getAttribute('#anuncio-educado', 'aria-live'), 'polite');
   assert.deepEqual(painel.errosDaPagina, []);
 });
+
+test('zoom de 200%: o menu vira a gaveta (janela baixa) e a tabela larga rola dentro do cartão, sem alargar a página', async () => {
+  const token = await painel.servidor.entrarComoAdmin();
+  await painel.servidor.cadastrarLocaisDeExemplo(token);
+  await painel.servidor.pedir('POST', '/api/senhas', { token, corpo: { fila: 'recepcao' } });
+  const contexto = await painel.navegador.newContext({ viewport: { width: 960, height: 495 }, deviceScaleFactor: 2, screen: { width: 1920, height: 1080 }, locale: 'pt-BR' });
+  const pagina = await contexto.newPage();
+  await pagina.goto(`${painel.servidor.base}/painel/?aba=senhas`);
+  await pagina.fill('#form-login [name=usuario]', 'admin');
+  await pagina.fill('#form-login [name=senha]', require('../apoio/servidor-de-teste').SENHA_DO_ADMIN);
+  await pagina.click('#form-login button[type=submit]');
+  await pagina.waitForSelector('.tabela-senhas');
+  assert.equal(await pagina.isVisible('#btn-menu'), true, 'a barra do topo com o botão da gaveta');
+  const { largura, rolagem } = await pagina.evaluate(() => ({ largura: document.documentElement.clientWidth, rolagem: document.documentElement.scrollWidth }));
+  assert.ok(rolagem <= largura, `a página rola para o lado: ${rolagem}px de conteúdo em ${largura}px`);
+  await contexto.close();
+});

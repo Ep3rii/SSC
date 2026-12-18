@@ -103,8 +103,9 @@
 }
 .status-conexao.off { background: var(--perigo); }
 
-/* o conteúdo usa toda a largura disponível; só em telas muito largas o texto para de esticar */
-.conteudo { padding: 2.2rem clamp(1.2rem, 3vw, 3.4rem) 2.5rem; min-width: 0; max-width: 112rem; }
+/* o conteúdo usa toda a largura disponível; só em telas muito largas (ou no zoom de 50%) o texto para de esticar, e
+   o conteúdo fica centralizado, sem uma faixa vazia só à direita */
+.conteudo { padding: 2.2rem clamp(1.2rem, 3vw, 3.4rem) 2.5rem; min-width: 0; max-width: 112rem; margin-inline: auto; }
 /* nome da clínica em destaque; o do SSC fica menor, abaixo. Largura fixa: a conta do encaixe (encaixar-texto.js)
    não muda com o menu recolhido. Até quatro linhas, com a fonte diminuindo antes de cortar */
 .marca strong {
