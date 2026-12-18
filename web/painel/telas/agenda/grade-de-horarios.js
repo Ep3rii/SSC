@@ -110,13 +110,29 @@ export class GradeDeHorarios {
     }
     const pedido = ++this.ultimoPedido;
     this.grade.innerHTML = '<p class="dica">Carregando horários…</p>';
-    const [marcadas, indisponiveis] = await Promise.all([
-      /** @type {Promise<Agendamento[]>} */ (chamarApi(`/agendamentos?data=${data}&profissional_id=${profissionalId}`)).catch(() => []),
-      carregarIndisponibilidades({ de: data, ate: data, profissionalId }).catch(() => ({ dias: [], bloqueios: [] })),
-    ]);
+    const resultado = await Promise.all([
+      /** @type {Promise<Agendamento[]>} */ (chamarApi(`/agendamentos?data=${data}&profissional_id=${profissionalId}`)),
+      carregarIndisponibilidades({ de: data, ate: data, profissionalId }),
+    ]).catch(() => null);
     // a pessoa trocou de data ou profissional enquanto carregava
+    if (pedido !== this.ultimoPedido) return;
+    if (!resultado) {
+      this.desenharFalha();
+      return;
+    }
     const profissional = estadoDoPainel.profissionais.find(({ id }) => id === Number(profissionalId)) ?? null;
-    if (pedido === this.ultimoPedido) this.desenhar(data, marcadas, indisponiveis, profissional);
+    this.desenhar(data, resultado[0], resultado[1], profissional);
+  }
+
+  /**
+   * Sem as consultas e os bloqueios do dia, a grade mostraria horário ocupado como livre: melhor nenhum horário e o
+   * pedido de tentar de novo.
+   * @returns {void}
+   */
+  desenharFalha() {
+    this.grade.innerHTML = `<p class="dica falha-da-grade" role="alert">Não foi possível carregar os horários deste dia.
+      <button type="button" class="btn secundario pequeno" data-grade="tentar">Tentar de novo</button></p>`;
+    this.grade.querySelector('[data-grade="tentar"]')?.addEventListener('click', () => this.carregar());
   }
 
   /**

@@ -86,16 +86,20 @@ function janelasDoAtalho({ query }, enderecos) {
 }
 
 /**
- * O atalho leva o IP do servidor (o totem e a TV podem estar em outro computador) e, se escolhida, a impressora do totem.
+ * O atalho leva o IP do servidor (o totem e a TV podem estar em outro computador) e, se escolhidas, a impressora do totem
+ * e a TV cadastrada.
  * @param {TipoRouter} rotas @param {Componentes} componentes
  */
-function criarRotaDoAtalho(rotas, { ambiente, controleDeAcesso, descobrirIpDoServidor, impressoras }) {
+function criarRotaDoAtalho(rotas, { ambiente, controleDeAcesso, descobrirIpDoServidor, impressoras, tvs }) {
   rotas.get('/api/admin/totem/atalho', controleDeAcesso.exigirPerfil('admin'), async (requisicao, resposta) => {
     const sistema = /** @type {'windows' | 'linux'} */ (exigirOpcao(requisicao.query.sistema, ['windows', 'linux'], 'Sistema do computador'));
     const impressoraId = inteiroOuNulo(requisicao.query.impressora);
     const escolhida = impressoraId ? impressoras.exigirPorId(impressoraId) : null;
+    const tvId = inteiroOuNulo(requisicao.query.tv);
+    // a TV cadastrada abre com os próprios locais e estilo; sem escolha, todas as chamadas
+    const tv = tvId ? `tv/?tela=${encodeURIComponent(tvs.exigirPorId(tvId).endereco)}&som=auto` : 'tv?som=auto';
     const base = `http://${(await descobrirIpDoServidor()) ?? 'localhost'}:${ambiente.porta}`;
-    const janelas = janelasDoAtalho(requisicao, { tv: `${base}/tv?som=auto`, totem: `${base}/totem/${escolhida ? `?impressora=${escolhida.id}` : ''}` });
+    const janelas = janelasDoAtalho(requisicao, { tv: `${base}/${tv}`, totem: `${base}/totem/${escolhida ? `?impressora=${escolhida.id}` : ''}` });
     const { arquivo, tipo, conteudo } = atalhoDoQuiosque(sistema, janelas);
     resposta.set({ 'Content-Type': `${tipo}; charset=utf-8`, 'Content-Disposition': `attachment; filename="${arquivo}"` }).send(conteudo);
   });

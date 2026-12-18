@@ -79,6 +79,7 @@
 .horario:disabled { cursor: not-allowed; color: var(--desativado); background: var(--nevoa); border-color: transparent; }
 .horario.ocupado:disabled { text-decoration: line-through; }
 .horarios .dica, .horarios .sem-horario { grid-column: 1 / -1; }
+.horarios .falha-da-grade { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; color: var(--texto-forte); }
 .encaixe { flex-direction: row; align-items: center; gap: .6rem; font-weight: 400; }
 .encaixe input { width: 6.5rem; text-align: center; font-variant-numeric: tabular-nums; }
 

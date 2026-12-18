@@ -30,7 +30,7 @@ export function tratarErro(erro) {
     return mostrarAviso(mensagem, 'erro');
   }
   if (codigo === 'TROCAR_SENHA') return reacoes.aoExigirTrocaDeSenha();
-  return mostrarAviso(mensagem || 'Erro inesperado.', 'erro');
+  return mostrarAviso(mensagem || 'Não foi possível concluir. Tente de novo; se continuar, recarregue a página.', 'erro');
 }
 
 /** @param {() => unknown} tarefa @returns {Promise<void>} */

@@ -144,6 +144,17 @@ test('TV e totem no mesmo computador: um atalho para cada tela ou um só, cada j
   assert.equal((await baixar('sistema=windows&telas=tv&tv_em=terceira')).status, 400);
 });
 
+test('o atalho da TV abre a TV cadastrada escolhida, com os locais e o estilo dela', async () => {
+  /** @param {string} consulta */
+  const baixar = (consulta) => fetch(`${servidor.base}/api/admin/totem/atalho?${consulta}`, { headers: { Authorization: `Bearer ${token}` } });
+  const tv = (await pedir('POST', '/api/tvs', { nome: 'TV do térreo' })).corpo;
+  const sh = await (await baixar(`sistema=linux&telas=tv&tv=${tv.id}`)).text();
+  assert.match(sh, /TV="http:\/\/[\d.]+:4167\/tv\/\?tela=tv-do-terreo&som=auto"/);
+  const semEscolha = await (await baixar('sistema=linux&telas=tv')).text();
+  assert.match(semEscolha, /TV="http:\/\/[\d.]+:4167\/tv\?som=auto"/, 'sem TV escolhida, todas as chamadas');
+  assert.equal((await baixar('sistema=linux&telas=tv&tv=9999')).status, 404);
+});
+
 test('só o administrador mexe nas impressoras', async () => {
   const gerente = await servidor.criarUsuarioPronto(token, { nome: 'Gerente', usuario: 'gerente', perfil: 'gerente' });
   assert.equal((await pedir('GET', '/api/admin/impressoras', undefined, gerente)).status, 403);

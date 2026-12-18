@@ -56,7 +56,7 @@ Abra o atalho **SSC - Painel** na área de trabalho do servidor, ou `http://IP:3
 ## 5. A TV
 
 1. **TVs** (no menu): cadastre cada TV, com os guichês e consultórios que ela chama e o estilo da tela.
-2. No computador ligado à TV, use o atalho do **modo quiosque**, em *Configurações › Impressoras do totem*, escolhendo **Abrir › Só a TV**. Ou abra `http://IP:3000/tv/?tela=<endereço>&som=auto` no Chrome em tela cheia.
+2. No computador ligado à TV, use o atalho do **modo quiosque**, em *Configurações › Impressoras do totem*, escolhendo **Abrir › Só a TV** e, em **Qual TV**, a TV cadastrada. Ou abra `http://IP:3000/tv/?tela=<endereço>&som=auto` no Chrome em tela cheia.
 3. No Windows, instale a voz **Português (Brasil)** (*Configurações › Hora e idioma › Fala*), se ainda não houver.
 
 - [ ] Chame uma senha de teste e confira a campainha, a voz, o nome do local e o volume.
@@ -75,6 +75,7 @@ Escolha um dos caminhos da impressão em *Configurações › Totem › Impress�
   2. Use **Fixar o totem na tela** nas configurações do app (5 toques no canto de cima, à esquerda).
   3. No painel, confira se o **código de verificação** é o mesmo das configurações do app e clique em **Aprovar**.
   4. Escolha a impressora do tablet e use **Imprimir teste**.
+  5. Nas configurações do app, defina um **PIN das configurações**: sem ele, quem descobrir os toques no canto pode trocar o servidor do tablet.
 - **Térmica de rede (porta 9100):** em *Configurações › Impressoras do totem*, use **Procurar na rede** e depois **Imprimir teste**.
 
 - [ ] Tire uma senha de cada tipo no totem: ela sai impressa, aparece na fila do Atendimento e é chamada na TV.

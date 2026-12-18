@@ -3,17 +3,22 @@
 /** @import { SituacaoDaSenha } from './regras-da-fila.js' */
 import { chamarApi } from '../shared/cliente-da-api.js';
 import { registrarErroNoConsole } from '../shared/erros-no-console.js';
+import { horaMinutoLocal } from '../shared/formatos-de-data.js';
 import { aplicarMarcaDaClinica } from '../shared/marca-da-clinica.js';
 import { AvisoNoCelular } from './aviso-no-celular.js';
-import { chaveDoAviso, textosDaSituacao } from './regras-da-fila.js';
+import { avisarSemConexao, chaveDoAviso, textosDaSituacao, tituloDaSenhaInvalida } from './regras-da-fila.js';
 
 const CONSULTAR_SEMPRE_MS = 20_000;
 const AGRUPAR_MUDANCAS_MS = 400;
+// sem resposta nesse prazo, a consulta conta como falha (o celular saiu do Wi-Fi da clínica, por exemplo)
+const PRAZO_DA_CONSULTA_MS = 10_000;
 const token = (new URLSearchParams(location.search).get('s') ?? '').slice(0, 40);
 const aviso = new AvisoNoCelular();
 /** A chamada já avisada: consultar de novo a mesma chamada não avisa outra vez. @type {string | null} */
 let ultimaChamadaAvisada = null;
 let avisosDados = 0;
+let falhasSeguidas = 0;
+let jaCarregou = false;
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let consultaAgendada;
 
@@ -46,28 +51,52 @@ function chamarAtencao() {
   aviso.avisar();
 }
 
-/** Senha de outro dia ou QR lido pela metade: explica e para de consultar. @param {string} mensagem @returns {void} */
-function mostrarInvalida(mensagem) {
+/**
+ * Senha de outro dia ou QR lido pela metade: explica e para de consultar.
+ * @param {number | undefined} status @param {string} mensagem @returns {void}
+ */
+function mostrarInvalida(status, mensagem) {
   elemento('cartao').classList.add('invalida');
   elemento('codigo').textContent = '—';
-  elemento('titulo').textContent = 'Senha não encontrada';
+  elemento('titulo').textContent = tituloDaSenhaInvalida(status);
   elemento('detalhe').textContent = mensagem;
   elemento('rodape').textContent = 'Acompanhe a chamada na TV da clínica.';
   elemento('ativar-aviso').hidden = true;
+  elemento('sem-conexao').hidden = true;
+}
+
+/** A consulta respondeu: a hora da última resposta, para o paciente saber que a página está viva. @returns {void} */
+function marcarConectado() {
+  falhasSeguidas = 0;
+  jaCarregou = true;
+  elemento('sem-conexao').hidden = true;
+  elemento('atualizado').textContent = `Atualizado às ${horaMinutoLocal()}`;
+}
+
+/** @returns {void} */
+function marcarFalha() {
+  falhasSeguidas += 1;
+  if (!avisarSemConexao(falhasSeguidas, jaCarregou)) return;
+  elemento('sem-conexao').hidden = false;
+  if (jaCarregou) return;
+  elemento('codigo').textContent = '—';
+  elemento('titulo').textContent = 'Sem conexão';
 }
 
 /** @returns {Promise<boolean>} se vale continuar consultando */
 async function consultar() {
   try {
-    mostrarSenha(await chamarApi(`/fila/${encodeURIComponent(token)}`));
+    mostrarSenha(await chamarApi(`/fila/${encodeURIComponent(token)}`, { prazoMs: PRAZO_DA_CONSULTA_MS }));
+    marcarConectado();
     return true;
   } catch (erro) {
     const status = /** @type {{ status?: number }} */ (erro).status;
     if (status === 404 || status === 410) {
-      mostrarInvalida(erro instanceof Error ? erro.message : '');
+      mostrarInvalida(status, erro instanceof Error ? erro.message : '');
       return false;
     }
     registrarErroNoConsole('fila_consulta_falhou', erro);
+    marcarFalha();
     return true;
   }
 }
@@ -105,7 +134,7 @@ async function iniciar() {
   ligarBotaoDoAviso();
   mostrarMarcaDaClinica();
   if (!token) {
-    mostrarInvalida('Leia de novo o QR code impresso na sua senha.');
+    mostrarInvalida(undefined, 'Leia de novo o QR code impresso na sua senha.');
     return;
   }
   if (!(await consultar())) return;

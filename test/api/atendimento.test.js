@@ -64,7 +64,9 @@ test('rechamar conta as chamadas e senha encerrada não pode ser chamada', async
   assert.equal((await pedir('POST', `/api/senhas/${senha.id}/chamar`, {})).corpo.vezes_chamada, 2);
   assert.equal((await pedir('POST', `/api/senhas/${senha.id}/status`, { status: 'inexistente' })).status, 400);
   assert.equal((await pedir('POST', `/api/senhas/${senha.id}/status`, { status: 'finalizada' })).corpo.status, 'finalizada');
-  assert.equal((await pedir('POST', `/api/senhas/${senha.id}/chamar`, {})).status, 400);
+  const encerrada = await pedir('POST', `/api/senhas/${senha.id}/chamar`, {});
+  assert.equal(encerrada.status, 400);
+  assert.match(encerrada.corpo.erro, /já foi finalizada e não pode ser chamada/, 'o status em palavras, não o código interno');
   assert.equal((await pedir('POST', '/api/senhas/999/status', { status: 'ausente' })).status, 404);
   assert.equal((await pedir('POST', '/api/senhas', { consultorio_id: locais.consultorio.id })).status, 400);
 });

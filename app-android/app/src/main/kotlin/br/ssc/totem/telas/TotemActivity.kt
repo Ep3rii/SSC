@@ -27,11 +27,13 @@ import br.ssc.totem.servidor.FaseDaLigacao
 /**
  * O totem: a página /totem/ do servidor em tela cheia. Enquanto o servidor não é achado, mostra o que está
  * acontecendo e um botão para configurar; depois, as configurações só abrem pelo gesto escondido (ToquesSecretos).
+ * Nos dois caminhos, com PIN definido, ele é pedido antes (PedidoDoPin).
  */
 class TotemActivity : Activity() {
   private val app get() = application as AppDoTotem
   private val elementos by lazy { ElementosDaTela(this) }
   private val toques by lazy { ToquesSecretos(elementos.dp(80).toFloat()) }
+  private val pedidoDoPin by lazy { PedidoDoPin(this, elementos, app.senhaDasConfiguracoes) }
   private lateinit var navegador: WebView
   private lateinit var aviso: LinearLayout
   private lateinit var textoDoAviso: TextView
@@ -141,7 +143,7 @@ class TotemActivity : Activity() {
     aviso.visibility = View.VISIBLE
   }
 
-  private fun abrirConfiguracoes() = startActivity(Intent(this, ConfiguracoesActivity::class.java))
+  private fun abrirConfiguracoes() = pedidoDoPin.pedir { startActivity(Intent(this, ConfiguracoesActivity::class.java)) }
 
   private companion object {
     const val NOVA_TENTATIVA_MS = 10_000L

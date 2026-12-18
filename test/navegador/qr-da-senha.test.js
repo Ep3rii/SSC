@@ -51,6 +51,7 @@ test('a página do celular acompanha a senha e, com o aviso ligado, vibra e dest
   await celular.goto(`${tela.servidor.base}/fila/${new URL(enderecoDoQr).search}`);
   await celular.waitForSelector('#titulo:text-is("Aguarde ser chamado")');
   await celular.waitForSelector('#nome-clinica:text-is("Clínica Sol - Acompanhe")');
+  assert.match(await celular.textContent('#atualizado') ?? '', /^Atualizado às \d\d:\d\d$/);
   const codigo = await celular.textContent('#codigo');
   // o navegador só deixa tocar e vibrar depois de um toque na página
   await celular.click('#ativar-aviso');
@@ -59,7 +60,7 @@ test('a página do celular acompanha a senha e, com o aviso ligado, vibra e dest
   const chamada = (await tela.servidor.pedir('POST', '/api/senhas/proxima', { token, corpo: { local_id: guiche.id } })).corpo;
   await celular.waitForSelector('#cartao.sua-vez #titulo:text-is("Sua vez!")');
   assert.equal(await celular.textContent('#codigo'), codigo);
-  assert.equal(await celular.textContent('#detalhe'), `Dirija-se ao ${guiche.nome}`);
+  assert.equal(await celular.textContent('#detalhe'), `Dirija-se a: ${guiche.nome}`);
   await celular.waitForFunction(() => window.vibracoes === 2, null, { timeout: 5000 }).catch(() => {});
   const depoisDaChamada = await celular.evaluate(() => window.vibracoes);
   assert.equal(depoisDaChamada, 2, 'uma vibração de teste ao ativar e outra na chamada');
@@ -67,7 +68,17 @@ test('a página do celular acompanha a senha e, com o aviso ligado, vibra e dest
   await celular.waitForFunction(() => window.vibracoes === 3, null, { timeout: 5000 });
   assert.equal(await celular.getAttribute('#cartao', 'data-avisos'), '2', 'a rechamada também avisa');
   await celular.goto(`${tela.servidor.base}/fila/?s=token-que-nao-existe`);
-  await celular.waitForSelector('#cartao.invalida');
+  await celular.waitForSelector('#cartao.invalida #titulo:text-is("Senha não encontrada")');
+  await celular.close();
+});
+
+test('sem conexão com a clínica, a página do celular diz para acompanhar pela TV em vez de ficar em "Carregando…"', async () => {
+  const celular = await tela.contexto.newPage();
+  await celular.route('**/api/fila/**', (rota) => rota.abort('internetdisconnected'));
+  await celular.goto(`${tela.servidor.base}/fila/${new URL(enderecoDoQr).search}`);
+  await celular.waitForSelector('#sem-conexao:visible');
+  assert.match(await celular.textContent('#sem-conexao') ?? '', /Acompanhe a chamada pela TV/);
+  assert.equal(await celular.textContent('#titulo'), 'Sem conexão');
   await celular.close();
 });
 

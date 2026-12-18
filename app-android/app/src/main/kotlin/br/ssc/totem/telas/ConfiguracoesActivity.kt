@@ -18,10 +18,11 @@ import br.ssc.totem.impressao.SenhaDeTeste
 import br.ssc.totem.servidor.EstadoDaLigacao
 import br.ssc.totem.servidor.FaseDaLigacao
 
-/** As configurações do app, para a recepção: servidor, nome no painel, impressoras e modo quiosque. */
+/** As configurações do app, para a recepção: servidor, nome no painel, impressoras, modo quiosque e PIN. */
 class ConfiguracoesActivity : Activity() {
   private val app get() = application as AppDoTotem
   private val elementos by lazy { ElementosDaTela(this) }
+  private val secaoDoPin by lazy { SecaoDoPin(this, elementos, app.senhaDasConfiguracoes) }
   private val listaDeImpressoras by lazy { ListaDeImpressoras(elementos, app.preferencias, ::imprimirTeste, ::removerDaRede) }
   private lateinit var situacao: TextView
   private lateinit var impressoras: LinearLayout
@@ -34,6 +35,7 @@ class ConfiguracoesActivity : Activity() {
     montarServidor(tela)
     montarImpressoras(tela)
     montarQuiosque(tela)
+    secaoDoPin.montar(tela)
     tela.addView(elementos.botao("Voltar ao totem") { finish() })
     tela.addView(elementos.dica("SSC Totem ${BuildConfig.VERSION_NAME} · aparelho ${app.preferencias.identidade().id.take(8)}"))
     // a partir do Android 15 o app desenha por baixo das barras: a tela de configurações deixa o espaço delas

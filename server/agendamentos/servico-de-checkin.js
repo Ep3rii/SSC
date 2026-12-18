@@ -23,7 +23,7 @@ class ServicoDeCheckin {
   fazerCheckin(agendamento, opcoes) {
     if (agendamento.senha_id) throw new ErroHttp(400, 'Este paciente já fez check-in.');
     const encerrado = ['cancelado', 'atendido'].includes(agendamento.status);
-    if (encerrado) throw new ErroHttp(400, `Agendamento encerrado (${agendamento.status}).`);
+    if (encerrado) throw new ErroHttp(400, `Este agendamento já foi ${agendamento.status}: não dá para fazer o check-in.`);
     const profissional = this.profissionais.buscarPorId(agendamento.profissional_id);
     const senha = this.servicoDeSenhas.emitir({
       ...opcoes, fila: 'consultorio', origem: 'painel', paciente: agendamento.paciente, agendamentoId: agendamento.id,

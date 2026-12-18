@@ -33,10 +33,12 @@ body[data-estilo="guiches"] .chamada-do-posto { display: flex; }
 .posto.livre .codigo { color: var(--borda); }
 /* a chamada mais recente: o bloco inteiro na cor da clínica */
 .posto.recente { background: var(--marinho); color: #fff; }
-:root[data-tema="escuro"] .posto.recente { background: var(--verde-escuro); }
+/* no escuro, o verde que garante 4,5:1 contra o branco: o --verde-escuro de algumas paletas deixava o texto apagado */
+:root[data-tema="escuro"] .posto.recente { background: var(--verde-texto); }
 .posto.recente .nome { color: var(--aqua); }
 :root[data-tema="escuro"] .posto.recente .nome { color: #fff; }
 .posto.recente .profissional, .posto.recente .quando { color: rgb(255 255 255 / .78); }
+:root[data-tema="escuro"] .posto.recente .profissional, :root[data-tema="escuro"] .posto.recente .quando { color: #fff; }
 .posto.recente .etiqueta.preferencial { background: var(--aqua); color: var(--noite); }
 
 /* a chamada: o bloco do local cresce até cobrir o quadro (a posição vem de quadro-de-guiches.js) */

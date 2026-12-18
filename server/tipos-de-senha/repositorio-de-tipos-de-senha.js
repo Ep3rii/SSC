@@ -52,7 +52,7 @@ class RepositorioDeTiposDeSenha {
   exigirAtivoPorPreferencia(preferencial) {
     const ativos = this.listar({ incluirInativos: false });
     const escolhido = ativos.find((tipo) => Boolean(tipo.preferencial) === preferencial) ?? ativos[0];
-    if (!escolhido) throw new ErroHttp(404, 'Nenhum tipo de senha ativo: cadastre um em Cadastros › Tipos de senha.');
+    if (!escolhido) throw new ErroHttp(404, 'Nenhum tipo de senha ativo: cadastre ou ative um em Gestão › Tipos de senha.');
     return escolhido;
   }
 

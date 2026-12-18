@@ -89,7 +89,8 @@ function campos(consulta, profissionais, inicial) {
  * @returns {void}
  */
 function exigirHorarioValido(consulta, data, hora) {
-  if (!ehHoraMinuto(hora)) throw new Error(`Escolha um horário livre ou informe um encaixe no formato hh:mm (recebido: "${hora}").`);
+  if (!hora) throw new Error('Escolha um horário livre na grade ou informe um encaixe (por exemplo, 14:30).');
+  if (!ehHoraMinuto(hora)) throw new Error(`O encaixe "${hora}" não é um horário: use horas e minutos, por exemplo 14:30.`);
   const passou = data < dataIsoLocal() || (data === dataIsoLocal() && hora < horaMinutoLocal());
   const original = data === consulta?.data && hora === consulta?.hora;
   if (passou && !original) throw new Error(`O horário ${hora} de ${dataBrasileira(data)} já passou. Escolha outro horário ou outra data.`);

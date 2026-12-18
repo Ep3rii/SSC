@@ -54,7 +54,7 @@ function acoesDoBackup({ nome, criadoEm, locais }) {
   }
   return `<button type="button" class="btn secundario pequeno" data-backup="baixar" data-nome="${nomeSeguro}">Baixar</button>
               <button type="button" class="btn secundario pequeno" data-backup="restaurar" data-nome="${nomeSeguro}" data-quando="${escaparHtml(criadoEm)}">Restaurar</button>
-              <button type="button" class="btn secundario pequeno perigo" data-backup="apagar" data-nome="${nomeSeguro}" data-quando="${escaparHtml(criadoEm)}">Apagar</button>`;
+              <button type="button" class="btn secundario pequeno perigo" data-backup="excluir" data-nome="${nomeSeguro}" data-quando="${escaparHtml(criadoEm)}">Excluir</button>`;
 }
 
 /** @param {string} destino @returns {(item: ItemDeBackup) => string} */
@@ -110,14 +110,14 @@ function confirmarRestauracao(nome, quando) {
 /** @param {string} nome @param {string} quando ISO @returns {void} */
 function confirmarExclusao(nome, quando) {
   abrirJanela({
-    titulo: 'Apagar este backup?',
-    ok: 'Apagar', perigo: true,
+    titulo: 'Excluir este backup?',
+    ok: 'Excluir', perigo: true,
     corpo: `
       <p>O backup de <strong>${dataHoraDoBackup(quando)}</strong> sai do servidor e não pode ser recuperado. A cópia no pen drive ou na pasta da rede, se houver, continua lá.</p>
       <label>Confirme a sua senha de administrador <input name="senha" type="password" required autocomplete="current-password"></label>`,
     aoConfirmar: async ({ senha }) => {
       await chamarApi(`/admin/backups/${encodeURIComponent(nome)}`, { metodo: 'DELETE', corpo: { senha } });
-      mostrarAviso('Backup apagado.', 'ok');
+      mostrarAviso('Backup excluído.', 'ok');
       await carregarSecaoDeBackups();
     },
   });
@@ -127,7 +127,7 @@ function confirmarExclusao(nome, quando) {
 function aoClicar(botao) {
   const { backup: acao, nome = '', quando = '', local = '' } = botao.dataset;
   if (acao === 'restaurar') return confirmarRestauracao(nome, quando);
-  if (acao === 'apagar') return confirmarExclusao(nome, quando);
+  if (acao === 'excluir') return confirmarExclusao(nome, quando);
   if (acao === 'senhaDaCopia') return abrirSenhaDaCopia(botao.dataset.cifrada === '1', carregarSecaoDeBackups);
   if (acao === 'salvarDestino' || acao === 'copiarAgora' || acao === 'desligarCopia') {
     executarComTratamento(async () => { await agirNaCopia(acao); await carregarSecaoDeBackups(); });

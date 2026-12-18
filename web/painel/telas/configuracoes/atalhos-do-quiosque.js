@@ -1,6 +1,9 @@
 // Configurações › Impressoras do totem › Modo quiosque: o atalho que abre o totem, a TV ou os dois no navegador, em
 // tela cheia, cada um no monitor escolhido (TV e totem no mesmo computador, com dois monitores). Os campos não têm
 // "name": ficam fora do formulário das configurações.
+/** @import { TvCadastrada } from '../../tipos-do-painel' */
+import { chamarApi } from '../../../shared/cliente-da-api.js';
+import { escaparHtml } from '../../../shared/escapar-html.js';
 
 /** As telas que cada escolha abre, e o nome do arquivo (o mesmo que o servidor dá, em atalhos-do-quiosque.js). */
 const ESCOLHAS = {
@@ -36,6 +39,9 @@ export const blocoDoModoQuiosque = () => `
           </label>
           ${escolhaDoMonitor('atalho-totem-em', 'Totem na', 'principal')}
           ${escolhaDoMonitor('atalho-tv-em', 'TV na', 'segunda')}
+          <label id="atalho-tv-campo">Qual TV
+            <select id="atalho-tv"><option value="">Todas as chamadas</option></select>
+          </label>
         </div>
         <div class="acoes">
           <button type="button" class="btn secundario pequeno" data-impressora="atalho" data-sistema="windows">Baixar atalho para Windows</button>
@@ -57,12 +63,27 @@ function mostrarMonitores(raiz) {
   const { telas } = ESCOLHAS[escolhaAtual(raiz)];
   raiz.querySelector('#atalho-totem-em-campo')?.classList.toggle('oculto', !telas.includes('totem'));
   raiz.querySelector('#atalho-tv-em-campo')?.classList.toggle('oculto', !telas.includes('tv'));
+  raiz.querySelector('#atalho-tv-campo')?.classList.toggle('oculto', !telas.includes('tv'));
+}
+
+/**
+ * As TVs cadastradas (Gestão › TVs), para o atalho abrir a TV com os locais e o estilo dela. Sem conseguir a lista,
+ * fica só "Todas as chamadas", que é o que o atalho abria antes.
+ * @param {HTMLElement} raiz @returns {Promise<void>}
+ */
+async function preencherTvsCadastradas(raiz) {
+  const lista = raiz.querySelector('#atalho-tv');
+  if (!lista) return;
+  const cadastradas = /** @type {TvCadastrada[]} */ (await chamarApi('/tvs').catch(() => []));
+  const opcoes = cadastradas.filter(({ ativa }) => ativa).map(({ id, nome }) => `<option value="${id}">${escaparHtml(nome)}</option>`);
+  lista.innerHTML = `<option value="">Todas as chamadas</option>${opcoes.join('')}`;
 }
 
 /** @param {HTMLElement} raiz a seção das impressoras @returns {void} */
 export function ligarEscolhaDoAtalho(raiz) {
   mostrarMonitores(raiz);
   raiz.querySelector('#atalho-telas')?.addEventListener('change', () => mostrarMonitores(raiz));
+  preencherTvsCadastradas(raiz);
 }
 
 /**
@@ -72,6 +93,8 @@ export function ligarEscolhaDoAtalho(raiz) {
 export function atalhoEscolhido(raiz, sistema) {
   const escolha = escolhaAtual(raiz);
   const consulta = new URLSearchParams({ sistema, telas: escolha, totem_em: valorDe(raiz, 'atalho-totem-em'), tv_em: valorDe(raiz, 'atalho-tv-em') });
+  const tv = valorDe(raiz, 'atalho-tv');
+  if (tv && escolha !== 'totem') consulta.set('tv', tv);
   const { nome } = ESCOLHAS[escolha];
   return { caminho: `/api/admin/totem/atalho?${consulta}`, arquivo: sistema === 'windows' ? `${nome}.bat` : `${nome.toLowerCase()}.sh` };
 }

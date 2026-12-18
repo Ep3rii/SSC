@@ -24,3 +24,9 @@ body { min-height: 100vh; display: flex; flex-direction: column; align-items: ce
 .ativar-aviso { width: min(100%, 26rem); padding: 1rem; font-size: 1.05rem; }
 .cartao-da-senha.invalida .codigo { font-size: 2.6rem; color: var(--cinza); }
 .rodape-da-fila { max-width: 26rem; color: var(--cinza); font-size: .85rem; text-align: center; }
+/* a hora da última resposta e o aviso de sem conexão (Wi-Fi da clínica instável): discretos, sem tirar o foco da senha */
+.atualizado { margin-top: -.6rem; color: var(--cinza); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.atualizado:empty { display: none; }
+.sem-conexao { width: min(100%, 26rem); padding: .8rem 1rem; border-radius: var(--raio); border: 1px solid var(--borda);
+  background: var(--superficie); color: var(--texto-forte); text-align: center; line-height: 1.4; }
+.sem-conexao[hidden] { display: none; }

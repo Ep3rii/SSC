@@ -62,7 +62,7 @@ function criarRotasDeChamada({ auditoria, controleDeAcesso, locais, senhas, serv
 
   rotas.post('/api/senhas/:id/chamar', controleDeAcesso.exigirPerfil(), (requisicao, resposta) => {
     const senha = senhas.exigirPorId(inteiroOuNulo(requisicao.params.id));
-    if (['finalizada', 'cancelada'].includes(senha.status)) throw new ErroHttp(400, `A senha ${senha.codigo} já foi encerrada (${senha.status}).`);
+    if (['finalizada', 'cancelada'].includes(senha.status)) throw new ErroHttp(400, `A senha ${senha.codigo} já foi ${senha.status} e não pode ser chamada de novo.`);
     const corpo = corpoDaRequisicao(requisicao);
     const local = locais.exigirAtivo(exigirPreenchido(inteiroOuNulo(corpo.local_id) ?? senha.local_id, 'o local'));
     const chamada = servicoDeSenhas.chamar(senha, local, requisicao.usuario.id, atualVistaNaTela(corpo));

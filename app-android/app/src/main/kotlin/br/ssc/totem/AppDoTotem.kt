@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import br.ssc.totem.impressao.ImpressaoNoAparelho
 import br.ssc.totem.impressao.ImpressorasDoAparelho
+import br.ssc.totem.seguranca.SenhaDasConfiguracoes
 import br.ssc.totem.servidor.BuscaDoServidor
 import br.ssc.totem.servidor.CanalDoServidor
 import br.ssc.totem.servidor.CertificadoDaClinica
@@ -27,6 +28,8 @@ class AppDoTotem : Application() {
     private set
   lateinit var impressao: ImpressaoNoAparelho
     private set
+  lateinit var senhaDasConfiguracoes: SenhaDasConfiguracoes
+    private set
 
   @Volatile
   var estado = EstadoDaLigacao(FaseDaLigacao.PROCURANDO)
@@ -44,6 +47,7 @@ class AppDoTotem : Application() {
     preferencias = PreferenciasDoApp(this)
     impressoras = ImpressorasDoAparelho(this) { preferencias.impressorasDeRede }
     impressao = ImpressaoNoAparelho(impressoras) { preferencias.linguagem(it) }
+    senhaDasConfiguracoes = SenhaDasConfiguracoes(preferencias, System::currentTimeMillis)
     reiniciarLigacao()
   }
 

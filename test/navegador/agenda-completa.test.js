@@ -110,6 +110,27 @@ test('bloquear horário: a grade mostra o horário riscado, com o motivo', async
   assert.deepEqual(painel.errosDaPagina, []);
 });
 
+test('a grade que não carregou diz isso e oferece "Tentar de novo", em vez de mostrar tudo livre', async () => {
+  const { pagina } = painel;
+  const dia = somarDias(await hojeNoNavegador(), 4);
+  await painel.irPara('Agenda');
+  let falhar = true;
+  await pagina.route('**/api/agendamentos?data=*', (rota) => (falhar ? rota.abort('internetdisconnected') : rota.continue()));
+  await pagina.click('[data-acao="novoAgendamento"]');
+  await escolherDataNaJanela(dia);
+  await pagina.waitForSelector('#ag-horarios .falha-da-grade');
+  assert.equal(await pagina.locator('#ag-horarios .horario').count(), 0, 'nenhum horário aparece como livre');
+  falhar = false;
+  await pagina.click('#ag-horarios [data-grade="tentar"]');
+  await pagina.locator('#ag-horarios .horario', { hasText: '09:00' }).waitFor();
+  await pagina.unroute('**/api/agendamentos?data=*');
+  await pagina.click('#modal [data-acao="fecharModal"]');
+  // a falha de rede foi provocada: sai da lista para não contar nos testes seguintes
+  const inesperados = painel.errosDaPagina.filter((erro) => !/ERR_INTERNET_DISCONNECTED/.test(erro));
+  painel.errosDaPagina.splice(0, Infinity, ...inesperados);
+  assert.deepEqual(inesperados, []);
+});
+
 test('desmarcar uma consulta avisa quem está na lista de espera, e "Encaixar" marca a pessoa no horário vago', async () => {
   const { pagina, servidor } = painel;
   const amanha = somarDias(await hojeNoNavegador(), 1);

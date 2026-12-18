@@ -33,6 +33,8 @@ before(async () => {
   tela = new PainelNoNavegador(4345, { variaveis: { SSC_BUSCA_DE_IMPRESSORAS: `127.0.0.1:${impressora.porta}` } });
   await tela.iniciar();
   await tela.entrarComoAdmin();
+  const token = await tela.servidor.entrarComoAdmin();
+  await tela.servidor.pedir('POST', '/api/tvs', { token, corpo: { nome: 'TV do térreo' } });
   await tela.irPara('Configurações');
 });
 after(async () => {
@@ -158,5 +160,18 @@ test('modo quiosque: TV e totem no mesmo computador, cada um no seu monitor, num
   assert.match(conteudo, /call :abrir segunda .*\/tv\?som=auto/);
   await pagina.selectOption('#atalho-telas', 'tv');
   assert.equal(await pagina.isVisible('#atalho-totem-em'), false);
+  assert.deepEqual(tela.errosDaPagina, []);
+});
+
+test('modo quiosque: o atalho abre a TV cadastrada escolhida, com os locais e o estilo dela', async () => {
+  const { pagina } = tela;
+  await pagina.selectOption('#atalho-telas', 'tv');
+  await pagina.selectOption('#atalho-tv', { label: 'TV do térreo' });
+  const download = pagina.waitForEvent('download');
+  await pagina.click('[data-impressora="atalho"][data-sistema="windows"]');
+  const conteudo = require('node:fs').readFileSync(await (await download).path() ?? '', 'utf8');
+  assert.match(conteudo, /\/tv\/\?tela=tv-do-terreo&som=auto"/);
+  await pagina.selectOption('#atalho-telas', 'totem');
+  assert.equal(await pagina.isVisible('#atalho-tv'), false, 'só o totem: a escolha da TV some');
   assert.deepEqual(tela.errosDaPagina, []);
 });
