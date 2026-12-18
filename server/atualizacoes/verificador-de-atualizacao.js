@@ -1,6 +1,6 @@
 /** @import { EdicaoDoSsc, Logger, Relogio, SituacaoDaAtualizacao, UltimaVersaoPublicada } from '../tipos' */
 /** @import { RepositorioDeConfiguracoes } from '../configuracoes/repositorio-de-configuracoes' */
-const { nomesDoManifesto } = require('./assinatura-das-versoes');
+const { nomeDosTermos, nomesDoManifesto } = require('./assinatura-das-versoes');
 const { versaoEhMaisNova } = require('./comparar-versoes');
 
 /**
@@ -27,7 +27,7 @@ function versaoDisponivel(nova, nomeDoInstaladorDaqui) {
   const { manifesto, assinatura } = nomesDoManifesto(nova.versao);
   return {
     versao: nova.versao, pagina: nova.pagina, publicadaEm: nova.publicadaEm, novidades: nova.novidades,
-    instalador: anexo(nomeDoInstaladorDaqui), manifesto: anexo(manifesto), assinatura: anexo(assinatura),
+    instalador: anexo(nomeDoInstaladorDaqui), manifesto: anexo(manifesto), assinatura: anexo(assinatura), termos: anexo(nomeDosTermos(nova.versao)),
   };
 }
 

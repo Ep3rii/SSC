@@ -28,6 +28,7 @@ const { abrirBancoEm } = require('../banco/abrir-banco');
 const { criarConsultaAoGitHub } = require('../atualizacoes/ultima-versao-no-github');
 const { VerificadorDeAtualizacao } = require('../atualizacoes/verificador-de-atualizacao');
 const { InstaladorDeAtualizacao } = require('../atualizacoes/instalador-de-atualizacao');
+const { TermosDaAtualizacao } = require('../atualizacoes/termos-da-atualizacao');
 const { ImpressaoDaSenha } = require('../impressoras/impressao-da-senha');
 const { ImpressoraDeRede } = require('../impressoras/impressora-de-rede');
 const { RepositorioDeImpressoras } = require('../impressoras/repositorio-de-impressoras');
@@ -132,16 +133,22 @@ function componentesDasImpressoras(banco, configuracoes, logoImpresso, relogio, 
  */
 function componentesDeAtualizacao(ambiente, configuracoes, relogio, logger, listaDeBackups) {
   const pasta = path.join(ambiente.pastaDeDados, 'atualizacao');
+  const instaladorDeAtualizacao = new InstaladorDeAtualizacao({
+    pasta, origemPermitida: ambiente.origemDosInstaladores, plataforma: process.platform, chavePublica: ambiente.chaveDasVersoes, logger, buscar: fetch,
+    // o banco como estava, para voltar se a versão nova der problema (Configurações › Backups)
+    guardarBackup: (versao) => listaDeBackups.copiarBancoAtual('antes-da-atualizacao', `Atualizar agora (para a ${versao})`),
+    iniciarInstalador: ambiente.atualizacaoSimulada ? criarInicioSimulado(pasta) : criarInicioDoInstaladorNoWindows(executarProcesso),
+  });
   return {
     verificadorDeAtualizacao: new VerificadorDeAtualizacao({
       buscarUltimaVersao: ambiente.enderecoDeAtualizacao ? criarConsultaAoGitHub(ambiente.enderecoDeAtualizacao, fetch) : null,
       versaoAtual: ambiente.versao, configuracoes, relogio, logger, plataforma: process.platform, arquitetura: process.arch, edicao: ambiente.edicao,
     }),
-    instaladorDeAtualizacao: new InstaladorDeAtualizacao({
-      pasta, origemPermitida: ambiente.origemDosInstaladores, plataforma: process.platform, chavePublica: ambiente.chaveDasVersoes, logger, buscar: fetch,
-      // o banco como estava, para voltar se a versão nova der problema (Configurações › Backups)
-      guardarBackup: (versao) => listaDeBackups.copiarBancoAtual('antes-da-atualizacao', `Atualizar agora (para a ${versao})`),
-      iniciarInstalador: ambiente.atualizacaoSimulada ? criarInicioSimulado(pasta) : criarInicioDoInstaladorNoWindows(executarProcesso),
+    instaladorDeAtualizacao,
+    // o mesmo registro em que os instaladores gravam o aceite (server/instalacao/registrar-aceite-dos-termos.js)
+    termosDaAtualizacao: new TermosDaAtualizacao({
+      baixarConferido: (pacote, arquivo) => instaladorDeAtualizacao.baixarConferido(pacote, arquivo),
+      arquivoDoRegistro: path.join(ambiente.pastaDeDados, 'termos-aceitos.txt'), relogio,
     }),
   };
 }

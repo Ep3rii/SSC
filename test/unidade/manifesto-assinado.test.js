@@ -31,3 +31,16 @@ test('empacotamento: o manifesto da versão lista o SHA-256 de cada pacote e sai
   assert.throws(() => gerarManifestoAssinado({ dist, versao: '2.40.0', registrar() {} }, { caminhoDaChave: `${chave}.nao-existe` }), /Chave das versões não encontrada/);
   fs.rmSync(chave);
 });
+
+test('empacotamento: os Termos da versão saem à parte em dist/, para o "Atualizar agora" mostrá-los antes de instalar', async () => {
+  const { publicarTermosDaVersao } = await import('../../scripts/empacotamento/termos-da-versao.mjs');
+  const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'ssc-dist-'));
+  const raiz = path.join(__dirname, '..', '..');
+  /** @type {string[]} */
+  const eventos = [];
+  publicarTermosDaVersao({ raiz, dist, versao: '2.53.0', registrar: (evento) => eventos.push(evento) });
+  const publicado = fs.readFileSync(path.join(dist, 'SSC-2.53.0-TERMOS-DE-LICENCA.md'), 'utf8');
+  assert.equal(publicado, fs.readFileSync(path.join(raiz, 'TERMOS-DE-LICENCA.md'), 'utf8'));
+  assert.deepEqual(eventos, ['termos_publicados']);
+  fs.rmSync(dist, { recursive: true, force: true });
+});

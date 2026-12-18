@@ -360,6 +360,13 @@ label:has([name="totem_qr"]:not(:checked)) + .campos-do-qr { display: none; }
 @keyframes girar { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .cortina-de-atualizacao .girando { animation-duration: 3s; } }
 .comando-de-atualizacao { display: block; padding: .6rem .8rem; word-break: break-all; }
+/* os Termos da versão nova no "Atualizar agora": o texto inteiro, rolando dentro da janela (atualizar-agora.js) */
+.termos-da-versao { max-height: 40vh; overflow-y: auto; padding: .8rem 1rem; border: 1px solid var(--borda); border-radius: var(--raio-pequeno);
+  background: var(--nevoa); font-size: .85rem; line-height: 1.5; overflow-wrap: anywhere; }
+.termos-da-versao h3 { font-size: 1rem; margin: .8rem 0 .3rem; }
+.termos-da-versao p { margin: .45rem 0; }
+.termos-da-versao ul { margin: .2rem 0; padding-left: 1.2rem; }
+.termos-da-versao .citacao { padding-left: .7rem; border-left: 3px solid var(--borda); color: var(--cinza); }
 
 /* selo "No ar hoje" da lista de reprodução dos avisos */
 .selo.no-ar { background: var(--verde-claro); color: var(--verde-texto-claro); }

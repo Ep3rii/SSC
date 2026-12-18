@@ -88,17 +88,29 @@ class InstaladorDeAtualizacao {
   }
 
   /**
-   * O SHA-256 do instalador segundo o manifesto assinado pelo titular.
-   * @param {PacoteDaVersao} pacote @returns {Promise<string>} lança se faltar a assinatura ou ela não conferir
+   * Um arquivo pequeno da versão (os Termos), baixado e conferido com o manifesto assinado, como o instalador.
+   * @param {PacoteDaVersao} pacote @param {ArquivoDaVersao} arquivo @returns {Promise<Buffer>} lança se não conferir
    */
-  async sha256Assinado({ instalador, manifesto, assinatura }) {
+  async baixarConferido(pacote, arquivo) {
+    if (!arquivo.endereco.startsWith(this.origemPermitida)) throw new Error(`O arquivo ${arquivo.nome.slice(0, 60)} não vem do endereço oficial das versões do SSC.`);
+    const [sha256Assinado, conteudo] = await Promise.all([this.sha256Assinado(pacote, arquivo.nome), this.baixarPequeno(arquivo)]);
+    const sha256 = crypto.createHash('sha256').update(conteudo).digest('hex');
+    if (sha256 !== sha256Assinado) throw new Error(`O arquivo ${arquivo.nome} baixado é diferente do assinado (SHA-256 ${sha256.slice(0, 12)}…). ${RECUSADA}`);
+    return conteudo;
+  }
+
+  /**
+   * O SHA-256 de um arquivo da versão (por padrão, o instalador) segundo o manifesto assinado pelo titular.
+   * @param {PacoteDaVersao} pacote @param {string} [nome] @returns {Promise<string>} lança se faltar a assinatura ou ela não conferir
+   */
+  async sha256Assinado({ instalador, manifesto, assinatura }, nome = instalador.nome) {
     if (!manifesto || !assinatura) throw new Error(`Esta versão não traz a assinatura do SSC. ${RECUSADA} Instale à mão pela página da versão.`);
     const [textoDoManifesto, textoDaAssinatura] = await Promise.all([manifesto, assinatura].map((arquivo) => this.baixarPequeno(arquivo)));
     if (!assinaturaConfere(textoDoManifesto, textoDaAssinatura.toString('utf8'), this.chavePublica)) {
       throw new Error(`A assinatura da versão não confere: os arquivos podem ter sido alterados. ${RECUSADA} Avise o suporte.`);
     }
-    const sha256 = sha256NoManifesto(textoDoManifesto.toString('utf8'), instalador.nome);
-    if (!sha256) throw new Error(`O manifesto assinado não traz o ${instalador.nome}. ${RECUSADA}`);
+    const sha256 = sha256NoManifesto(textoDoManifesto.toString('utf8'), nome);
+    if (!sha256) throw new Error(`O manifesto assinado não traz o ${nome}. ${RECUSADA}`);
     return sha256;
   }
 

@@ -1,11 +1,12 @@
 // "Atualizar agora" (edição AT): confirma a senha, acompanha o download e a instalação e, no Windows, recarrega
 // o painel quando o servidor volta na versão nova. No Linux, mostra o comando para rodar como root.
-/** @import { SituacaoDaAtualizacao } from '../tipos-do-painel' */
+/** @import { SituacaoDaAtualizacao, TermosDaVersaoNova } from '../tipos-do-painel' */
 import { mostrarAviso } from '../../shared/avisos-na-tela.js';
 import { chamarApi } from '../../shared/cliente-da-api.js';
 import { copiarTexto } from '../../shared/copiar-texto.js';
 import { escaparHtml } from '../../shared/escapar-html.js';
 import { abrirJanela } from '../nucleo/janela-modal.js';
+import { markdownSimplesEmHtml } from '../nucleo/markdown-simples.js';
 import { executarComTratamento } from '../nucleo/tratamento-de-erros.js';
 
 const INTERVALO_MS = 2000;
@@ -81,23 +82,43 @@ function acompanhar(situacao) {
   if (etapa === 'erro') mostrarAviso(`Não foi possível atualizar: ${erro ?? 'motivo desconhecido'}`, 'erro');
 }
 
-/** @param {SituacaoDaAtualizacao | null | undefined} situacao @returns {void} */
-export function pedirAtualizacao(situacao) {
+/**
+ * Termos que mudaram desde o último aceite: o texto inteiro, conferido pelo servidor com a assinatura da versão, e a
+ * caixa de aceite (obrigatória). Termos iguais: só o aviso, com o link.
+ * @param {TermosDaVersaoNova | null} termos @param {string} versaoDoSsc @returns {string}
+ */
+function blocoDosTermos(termos, versaoDoSsc) {
+  if (termos?.precisaAceitar && termos.texto) {
+    const antes = termos.aceitaAqui ? ` (nesta instalação foram aceitos os ${escaparHtml(termos.aceitaAqui)})` : '';
+    return `<p>Os Termos de Licença de Uso mudaram na versão nova: versão ${escaparHtml(termos.versao ?? '')}${antes}. Leia e aceite para atualizar.</p>
+      <div class="termos-da-versao" tabindex="0" role="document" aria-label="Termos de Licença de Uso ${escaparHtml(termos.versao ?? '')}">${markdownSimplesEmHtml(termos.texto)}</div>
+      <label class="linha-check"><input type="checkbox" name="aceito_os_termos" required>
+        Li e aceito os Termos de Licença de Uso, versão ${escaparHtml(termos.versao ?? '')}</label>`;
+  }
+  const endereco = `https://github.com/Ep3rii/SSC/blob/v${encodeURIComponent(versaoDoSsc)}/TERMOS-DE-LICENCA.md`;
+  const iguais = termos?.versao ? ` (versão ${escaparHtml(termos.versao)}, a mesma já aceita)` : '';
+  return `<p class="dica">Os dados são mantidos. A versão nova segue os <a href="${endereco}" target="_blank" rel="noopener noreferrer">Termos de Licença de Uso</a>${iguais}.</p>`;
+}
+
+/** @param {SituacaoDaAtualizacao | null | undefined} situacao @returns {Promise<void>} */
+export async function pedirAtualizacao(situacao) {
   const disponivel = situacao?.disponivel;
   const rotulo = rotuloDoAtualizar(situacao);
   if (!disponivel || !rotulo) return;
   const linux = rotulo === 'Baixar no servidor';
-  const termos = `https://github.com/Ep3rii/SSC/blob/v${encodeURIComponent(disponivel.versao)}/TERMOS-DE-LICENCA.md`;
+  /** @type {TermosDaVersaoNova | null} */
+  const termos = disponivel.termos ? await chamarApi('/admin/atualizacao/termos') : null;
   abrirJanela({
     titulo: `Atualizar para o SSC ${disponivel.versao}`,
     ok: rotulo,
     corpo: `<p>${linux
       ? 'O servidor baixa o instalador da versão nova e confere se é o publicado. Depois, é só rodar no servidor o comando que aparecer (no Linux, instalar exige administrador).'
       : 'O servidor baixa o instalador da versão nova, confere se é o publicado e instala. O SSC fica fora do ar por cerca de 1 minuto.'}</p>
-      <p class="dica">Os dados são mantidos. Ao atualizar, você aceita os <a href="${termos}" target="_blank" rel="noopener noreferrer">Termos de Licença de Uso</a> da versão nova.</p>
+      ${blocoDosTermos(termos, disponivel.versao)}
       <label>Confirme a sua senha de administrador <input name="senha" type="password" required autocomplete="current-password"></label>`,
     aoConfirmar: async ({ senha }) => {
-      acompanhar(await chamarApi('/admin/atualizacao/instalar', { metodo: 'POST', corpo: { senha } }));
+      const termosAceitos = termos?.precisaAceitar ? termos.versao : undefined;
+      acompanhar(await chamarApi('/admin/atualizacao/instalar', { metodo: 'POST', corpo: { senha, termos_aceitos: termosAceitos } }));
     },
   });
 }

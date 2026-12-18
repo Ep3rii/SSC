@@ -3,30 +3,38 @@
 const crypto = require('node:crypto');
 const http = require('node:http');
 
+/** Os Termos da versão publicada, como o TERMOS-DE-LICENCA.md: a linha da versão é a que o SSC lê. */
+const TERMOS_DE_TESTE = '# Termos de Licença de Uso do SSC\n\nVersão dos termos: 9.9, de dezembro de 2026\n\n## 1. Definições\n\nTexto dos termos de teste.\n';
+
 /** Instaladores das duas edições, para Windows e Linux x64 (os sistemas dos testes). */
 const nomesDosInstaladores = (versao) => ['SSC-Instalador-Windows', 'SSC-Linux-x64'].flatMap((base) => ['AT', 'MN']
   .map((edicao) => `${base}-${versao}-${edicao}.${base.includes('Windows') ? 'exe' : 'run'}`));
 
 /**
  * @param {{ porta: number, versao: string, instalador: Buffer }} opcoes versao sem o "v" (ex.: 99.0.0)
- * @returns {{ endereco: string, chavePublica: string, estado: { versao: string, assinada: boolean },
+ * @returns {{ endereco: string, chavePublica: string, estado: { versao: string, assinada: boolean, termos: string | null, termosAdulterados: boolean },
  *   iniciar: () => Promise<void>, parar: () => Promise<void> }}
- *   estado: o teste muda a versão publicada ou tira a assinatura
+ *   estado: o teste muda a versão publicada, tira a assinatura, muda os Termos da versão (null: versão sem Termos publicados)
+ *   ou serve Termos diferentes dos assinados
  */
 function criarGithubFalso({ porta, versao, instalador }) {
   const endereco = `http://127.0.0.1:${porta}`;
   const chaves = crypto.generateKeyPairSync('ed25519');
-  const estado = { versao, assinada: true };
+  const estado = { versao, assinada: true, termos: /** @type {string | null} */ (TERMOS_DE_TESTE), termosAdulterados: false };
   /** @returns {Record<string, Buffer>} nome → conteúdo dos anexos da versão publicada */
   const anexos = () => {
     const nomes = nomesDosInstaladores(estado.versao);
     const sha256 = crypto.createHash('sha256').update(instalador).digest('hex');
-    const manifesto = Buffer.from(nomes.map((nome) => `${sha256}  ${nome}\n`).join(''));
+    const termos = estado.termos === null ? {} : { [`SSC-${estado.versao}-TERMOS-DE-LICENCA.md`]: Buffer.from(estado.termos) };
+    const linhasDosTermos = Object.entries(termos).map(([nome, conteudo]) => `${crypto.createHash('sha256').update(conteudo).digest('hex')}  ${nome}\n`);
+    const manifesto = Buffer.from([...nomes.map((nome) => `${sha256}  ${nome}\n`), ...linhasDosTermos].join(''));
+    // depois de assinar, o conteúdo servido muda: simula Termos trocados no caminho
+    const servidos = estado.termosAdulterados ? Object.fromEntries(Object.keys(termos).map((nome) => [nome, Buffer.from('Versão dos termos: 0.1, trocados')])) : termos;
     const assinados = estado.assinada ? {
       [`SSC-${estado.versao}-SHA256SUMS.txt`]: manifesto,
       [`SSC-${estado.versao}-SHA256SUMS.txt.sig`]: Buffer.from(crypto.sign(null, manifesto, chaves.privateKey).toString('base64')),
     } : {};
-    return { ...Object.fromEntries(nomes.map((nome) => [nome, instalador])), ...assinados };
+    return { ...Object.fromEntries(nomes.map((nome) => [nome, instalador])), ...servidos, ...assinados };
   };
   const servidor = http.createServer((pedido, resposta) => {
     if (pedido.url?.startsWith('/download/')) {

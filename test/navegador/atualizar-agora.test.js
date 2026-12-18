@@ -23,12 +23,17 @@ after(async () => {
   await github.parar();
 });
 
-test('edição AT: "Atualizar agora" na faixa pede a senha e instala (Windows) ou mostra o comando (Linux)', async () => {
+test('edição AT: "Atualizar agora" na faixa mostra os Termos novos, pede o aceite e a senha e instala (Windows) ou mostra o comando (Linux)', async () => {
   const { pagina } = tela;
   const rotulo = process.platform === 'win32' ? 'Atualizar agora' : 'Baixar no servidor';
   await pagina.click(`#faixa-atualizacao button:has-text("${rotulo}")`);
   await pagina.waitForSelector('#modal-titulo:has-text("Atualizar para o SSC 99.2.0")');
+  // os Termos mudaram (nenhum aceite nesta instalação): o texto aparece, e sem marcar o aceite a janela não segue
+  assert.match(await pagina.textContent('#modal .termos-da-versao') ?? '', /Texto dos termos de teste/);
   await pagina.fill('#modal [name=senha]', SENHA_DO_ADMIN);
+  await pagina.click('#modal-ok');
+  assert.equal(await pagina.isVisible('#modal-titulo:has-text("Atualizar para o SSC 99.2.0")'), true, 'continua aberta sem o aceite');
+  await pagina.check('#modal [name=aceito_os_termos]');
   await pagina.click('#modal-ok');
   if (process.platform === 'win32') {
     await pagina.waitForSelector('#cortina-de-atualizacao:has-text("Instalando a versão nova")');

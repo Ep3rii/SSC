@@ -8,7 +8,7 @@ import { elemento } from '../nucleo/elementos-da-pagina.js';
 import { usuarioTemPerfil } from '../nucleo/estado-do-painel.js';
 import { abrirJanela } from '../nucleo/janela-modal.js';
 import { executarComTratamento } from '../nucleo/tratamento-de-erros.js';
-import { novidadesEmHtml } from './novidades-da-versao.js';
+import { markdownSimplesEmHtml } from '../nucleo/markdown-simples.js';
 import { pedirAtualizacao, rotuloDoAtualizar } from './atualizar-agora.js';
 
 /** @type {SituacaoDaAtualizacao | null} */
@@ -70,7 +70,7 @@ export function abrirNovidades() {
     largo: true,
     corpo: `
       <p class="dica">Você usa a ${escaparHtml(ultimaSituacao?.atual ?? '')}${publicada}.</p>
-      <div class="novidades-da-versao">${novidadesEmHtml(disponivel.novidades)}</div>
+      <div class="novidades-da-versao">${markdownSimplesEmHtml(disponivel.novidades)}</div>
       ${comoAtualizar(situacao)}
       <p>${botaoDeAtualizar(situacao)} <a class="btn pequeno secundario" href="${escaparHtml(disponivel.pagina)}" target="_blank" rel="noopener noreferrer">Página da versão</a></p>`,
     aoConfirmar: async () => {},
@@ -81,7 +81,7 @@ export function abrirNovidades() {
 export function registrarAcoesDoAvisoDeAtualizacao() {
   registrarAcoes({
     atualizacaoNovidades: () => abrirNovidades(),
-    atualizacaoAgora: () => pedirAtualizacao(ultimaSituacao),
+    atualizacaoAgora: () => executarComTratamento(() => pedirAtualizacao(ultimaSituacao)),
     atualizacaoAgoraNao: () => executarComTratamento(async () => {
       const versao = ultimaSituacao?.disponivel?.versao;
       if (!versao) return;

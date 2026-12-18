@@ -676,7 +676,21 @@ export interface SituacaoDaAtualizacao {
     /** o manifesto com o SHA-256 dos pacotes e a assinatura dele (desde a 2.40); sem eles, "Atualizar agora" recusa */
     manifesto: ArquivoDaVersao | null;
     assinatura: ArquivoDaVersao | null;
+    /** os Termos de Licença de Uso da versão (desde a 2.53), conferidos pelo manifesto antes de aparecer no painel */
+    termos: ArquivoDaVersao | null;
   } | null;
+}
+
+/** Os Termos da versão nova, para o aceite no "Atualizar agora" (GET /api/admin/atualizacao/termos). */
+export interface TermosDaVersaoNova {
+  /** a linha "Versão dos termos" (ex.: 1.3) */
+  versao: string;
+  /** o TERMOS-DE-LICENCA.md da versão nova, conferido com o manifesto assinado */
+  texto: string;
+  /** a última versão dos Termos aceita nesta instalação (termos-aceitos.txt); null: nenhum aceite registrado */
+  aceitaAqui: string | null;
+  /** os Termos mudaram desde o último aceite: o painel mostra o texto e pede o aceite */
+  precisaAceitar: boolean;
 }
 
 /** O que o "Atualizar agora" baixa: o instalador e o manifesto assinado que o confere. */

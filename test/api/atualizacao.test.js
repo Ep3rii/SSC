@@ -1,4 +1,6 @@
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { after, before, test } = require('node:test');
 const { criarGithubFalso } = require('../apoio/github-falso');
 const { ServidorDeTeste, SENHA_DO_ADMIN } = require('../apoio/servidor-de-teste');
@@ -67,13 +69,43 @@ test('versão publicada sem a assinatura do SSC: "Atualizar agora" recusa e não
   github.estado.assinada = true;
 });
 
+test('Termos novos: o painel recebe o texto conferido com a assinatura, e atualizar sem aceitá-los é recusado', async () => {
+  await pedir('POST', '/api/admin/atualizacao/verificar');
+  const { status, corpo } = await pedir('GET', '/api/admin/atualizacao/termos');
+  assert.equal(status, 200);
+  assert.deepEqual([corpo.versao, corpo.aceitaAqui, corpo.precisaAceitar], ['9.9', null, true]);
+  assert.match(corpo.texto, /Texto dos termos de teste/);
+  const semAceite = await pedir('POST', '/api/admin/atualizacao/instalar', { senha: SENHA_DO_ADMIN });
+  assert.equal(semAceite.status, 409);
+  assert.match(semAceite.corpo.erro, /aceite os Termos de Licença de Uso 9\.9/);
+  const outraVersao = await pedir('POST', '/api/admin/atualizacao/instalar', { senha: SENHA_DO_ADMIN, termos_aceitos: '9.8' });
+  assert.equal(outraVersao.status, 409, 'o aceite vale só para a versão dos Termos que foi mostrada');
+  assert.equal(fs.existsSync(path.join(servidor.pasta, 'termos-aceitos.txt')), false, 'nada registrado sem o aceite');
+});
+
+test('Termos trocados no caminho (diferentes do manifesto assinado): o painel não os mostra, e não atualiza', async () => {
+  // outra versão: os Termos conferidos ficam guardados por versão
+  Object.assign(github.estado, { versao: '99.1.0', termosAdulterados: true });
+  await pedir('POST', '/api/admin/atualizacao/verificar');
+  const { status, corpo } = await pedir('GET', '/api/admin/atualizacao/termos');
+  assert.equal(status, 502);
+  assert.match(corpo.erro, /Termos/);
+  assert.equal((await pedir('POST', '/api/admin/atualizacao/instalar', { senha: SENHA_DO_ADMIN, termos_aceitos: '9.9' })).status, 502);
+  Object.assign(github.estado, { versao: '99.0.0', termosAdulterados: false });
+});
+
 test('"Atualizar agora": pede a senha, baixa a edição AT do endereço oficial, confere e instala (aqui, simulado)', async () => {
   await pedir('POST', '/api/admin/atualizacao/verificar');
-  const errada = await pedir('POST', '/api/admin/atualizacao/instalar', { senha: 'errada' });
+  const errada = await pedir('POST', '/api/admin/atualizacao/instalar', { senha: 'errada', termos_aceitos: '9.9' });
   assert.equal(errada.status, 403);
-  const { status, corpo } = await pedir('POST', '/api/admin/atualizacao/instalar', { senha: SENHA_DO_ADMIN });
+  const { status, corpo } = await pedir('POST', '/api/admin/atualizacao/instalar', { senha: SENHA_DO_ADMIN, termos_aceitos: '9.9' });
   assert.equal(status, 202);
   assert.equal(corpo.instalacao.etapa, 'baixando');
+  const registro = fs.readFileSync(path.join(servidor.pasta, 'termos-aceitos.txt'), 'utf8');
+  assert.match(registro, /^Versão dos termos: 9\.9$/m);
+  assert.match(registro, /^Por: admin$/m);
+  assert.match(registro, /^Forma: no painel, ao pedir o Atualizar agora/m);
+  assert.equal((await pedir('GET', '/api/admin/atualizacao/termos')).corpo.precisaAceitar, false, 'aceitos uma vez, não pedem de novo');
   let situacao = corpo;
   for (let tentativa = 0; tentativa < 50 && situacao.instalacao.etapa === 'baixando'; tentativa += 1) {
     await new Promise((pronto) => { setTimeout(pronto, 100); });
@@ -86,6 +118,7 @@ test('"Atualizar agora": pede a senha, baixa a edição AT do endereço oficial,
   const lista = Array.isArray(backups) ? backups : backups.itens ?? backups.backups;
   assert.ok(lista.some((item) => item.tipo === 'atualizacao' && /antes-da-atualizacao\.db$/.test(item.nome)), 'o banco guardado antes de instalar');
   const auditoria = (await pedir('GET', '/api/admin/auditoria?busca=atualiza')).corpo.itens.map(({ acao }) => acao);
+  assert.ok((await pedir('GET', '/api/admin/auditoria?busca=Termos')).corpo.itens.some(({ acao }) => acao === 'termos_aceitos'));
   assert.ok(auditoria.includes('atualizacao_iniciada') && auditoria.includes('atualizacao_senha_incorreta'), auditoria.join(', '));
 });
 

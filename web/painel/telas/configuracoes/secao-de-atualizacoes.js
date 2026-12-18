@@ -70,7 +70,7 @@ export function ligarSecaoDeAtualizacoes() {
   secao?.addEventListener('click', (evento) => {
     const acao = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (evento.target).closest('[data-atualizacao]'))?.dataset.atualizacao;
     if (acao === 'novidades') abrirNovidades();
-    if (acao === 'agora') pedirAtualizacao(situacaoNaSecao);
+    if (acao === 'agora') executarComTratamento(() => pedirAtualizacao(situacaoNaSecao));
     if (acao === 'verificar') {
       executarComTratamento(async () => {
         /** @type {SituacaoDaAtualizacao} */

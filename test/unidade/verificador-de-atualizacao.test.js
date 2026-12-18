@@ -70,7 +70,7 @@ test('versão nova: aviso com novidades, página e o instalador do sistema deste
     versao: '2.14.0', pagina: RELEASE.html_url, publicadaEm: RELEASE.published_at, novidades: RELEASE.body,
     instalador: { nome: 'SSC-Instalador-Windows-2.14.0-AT.exe', endereco: 'https://exemplo/SSC-Instalador-Windows-2.14.0-AT.exe', tamanho: 1234, sha256: 'ab12' },
     // versão sem o manifesto assinado (anterior à 2.40): o "Atualizar agora" vai recusar
-    manifesto: null, assinatura: null,
+    manifesto: null, assinatura: null, termos: null,
   });
   const linuxArm = criarVerificador({ plataforma: 'linux', arquitetura: 'arm64' }).verificador;
   await linuxArm.verificar();

@@ -14,6 +14,13 @@ MCowBQYDK2VwAyEAjMqLSKNp2NcsmYei1hDoSd8UrTmShhrZpXSJqsXF4oQ=
 const nomesDoManifesto = (versao) => ({ manifesto: `SSC-${versao}-SHA256SUMS.txt`, assinatura: `SSC-${versao}-SHA256SUMS.txt.sig` });
 
 /**
+ * Os Termos de Licença de Uso da versão, publicados à parte e listados no manifesto (desde a 2.53): o "Atualizar agora"
+ * os mostra para aceite antes de baixar o instalador.
+ * @param {string} versao ex.: 2.53.0 @returns {string}
+ */
+const nomeDosTermos = (versao) => `SSC-${versao}-TERMOS-DE-LICENCA.md`;
+
+/**
  * @param {Buffer} manifesto o arquivo como foi baixado @param {string} assinatura em base64 @param {string} chavePublica PEM (SPKI)
  * @returns {boolean} se a assinatura é desta chave e o manifesto não mudou
  */
@@ -37,4 +44,4 @@ function sha256NoManifesto(texto, nome) {
   return null;
 }
 
-module.exports = { CHAVE_PUBLICA_DAS_VERSOES, assinaturaConfere, nomesDoManifesto, sha256NoManifesto };
+module.exports = { CHAVE_PUBLICA_DAS_VERSOES, assinaturaConfere, nomeDosTermos, nomesDoManifesto, sha256NoManifesto };

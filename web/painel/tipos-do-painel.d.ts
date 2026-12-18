@@ -343,9 +343,20 @@ export interface SituacaoDaAtualizacao {
   disponivel: {
     versao: string; pagina: string; publicadaEm: string | null; novidades: string;
     instalador: { nome: string; endereco: string; tamanho: number | null; sha256: string | null } | null;
+    /** os Termos de Licença de Uso da versão, publicados à parte (desde a 2.53) */
+    termos?: { nome: string } | null;
   } | null;
   /** "Atualizar agora": baixando, instalando (Windows), pronta (Linux, com o comando) ou erro */
   instalacao?: { etapa: 'parada' | 'baixando' | 'instalando' | 'pronta' | 'erro'; versao: string | null; erro: string | null; comando: string | null };
+}
+
+/** Os Termos da versão nova (GET /api/admin/atualizacao/termos). Mesmo formato de TermosDaVersaoNova em server/tipos.d.ts. */
+export interface TermosDaVersaoNova {
+  /** null: versão publicada sem os Termos à parte */
+  versao: string | null;
+  texto: string | null;
+  aceitaAqui: string | null;
+  precisaAceitar: boolean;
 }
 
 /** Configurações › Impressoras do totem (GET /api/admin/impressoras). Mesmo formato de ImpressoraDoTotem em server/tipos.d.ts. */

@@ -80,7 +80,7 @@
 - **Backups** automáticos diários, com cópia para um pen drive ou uma pasta da rede (que pode ser **protegida com senha**), restauração pelo painel e prazo de retenção da LGPD também para os backups. Cada backup leva também os logos, a mídia da TV e o certificado da clínica: num computador novo, restaurar o último backup traz tudo de volta, e as TVs, os tablets e o totem continuam confiando no servidor (roteiro em `docs/SEGURANCA.md`). A cópia roda em segundo plano: um pen drive tirado ou uma pasta da rede fora do ar viram aviso no painel, sem travar as chamadas.
 - **Diagnóstico para o suporte:** em *Configurações*, **Baixar diagnóstico** gera um arquivo com as versões, as portas, os certificados, o disco, os backups, os computadores do totem e o fim do registro do servidor, sem senhas nem dados de pacientes.
 - **Cadastros:** inativos sem histórico podem ser excluídos; os com histórico são arquivados, e os relatórios continuam completos.
-- **Duas edições:** **AT** avisa a versão nova e atualiza com um clique no painel (o servidor baixa, confere e instala); **MN** (manual) nunca procura versões novas, e a atualização é rodar o instalador da versão nova. As duas mantêm os dados.
+- **Duas edições:** **AT** avisa a versão nova e atualiza com um clique no painel (o servidor baixa, confere e instala; se os Termos de Licença mudaram, o painel mostra o texto novo e só atualiza com o aceite, registrado com quem aceitou); **MN** (manual) nunca procura versões novas, e a atualização é rodar o instalador da versão nova. As duas mantêm os dados.
 - **Seguro por padrão:** HTTPS automático, senhas fortes, bloqueio por inatividade, perfis de acesso e auditoria com verificação de integridade.
 
 ## As três telas
