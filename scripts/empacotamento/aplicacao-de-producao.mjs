@@ -33,7 +33,7 @@ function blocoDoPacote(pasta, pacote) {
 }
 
 /**
- * Avisos de terceiros (obrigatórios ao redistribuir): licença de cada dependência e da fonte Poppins.
+ * Avisos de terceiros (obrigatórios ao redistribuir): licença de cada dependência e das fontes Poppins e Lexend.
  * A licença do Node.js acompanha o próprio Node (arquivo LICENSE na pasta do Node).
  * @param {ContextoDoEmpacotamento} contexto @returns {void}
  */
@@ -41,7 +41,10 @@ function gerarAvisosDeTerceiros({ raiz, app, versao, registrar }) {
   const modulos = path.join(app, 'node_modules');
   const pacotes = pacotesInstalados(modulos);
   const blocos = pacotes.map(([pasta, pacote]) => blocoDoPacote(path.join(modulos, pasta), pacote));
-  blocos.push(`Poppins (fonte) — SIL Open Font License 1.1\n\n${fs.readFileSync(path.join(raiz, 'web', 'shared', 'fontes', 'OFL.txt'), 'utf8').trim()}`);
+  const licencaDaFonte = (/** @type {string} */ arquivo) => fs.readFileSync(path.join(raiz, 'web', 'shared', 'fontes', arquivo), 'utf8').trim();
+  blocos.push(`Poppins (fonte) — SIL Open Font License 1.1\n\n${licencaDaFonte('OFL.txt')}`);
+  // a Lexend, só nas senhas da TV
+  blocos.push(`Lexend (fonte) — SIL Open Font License 1.1\n\n${licencaDaFonte('OFL-lexend.txt')}`);
   fs.writeFileSync(path.join(app, 'THIRD-PARTY-NOTICES.txt'), `AVISOS DE TERCEIROS — SSC ${versao}
 O SSC é software proprietário (veja LICENSE e TERMOS-DE-LICENCA.md). Ele inclui os componentes de código aberto
 abaixo, cada um distribuído sob a sua própria licença, reproduzida integralmente. Os pacotes de instalação também
@@ -50,7 +53,7 @@ ${'='.repeat(100)}
 
 ${blocos.join(`\n\n${SEPARADOR_DE_LICENCAS}\n\n`)}
 `);
-  registrar('avisos_de_terceiros_gerados', { pacotes: pacotes.length, fonte: 'Poppins' });
+  registrar('avisos_de_terceiros_gerados', { pacotes: pacotes.length, fontes: 'Poppins, Lexend' });
 }
 
 /** @param {ContextoDoEmpacotamento} contexto @returns {void} */

@@ -40,6 +40,15 @@ test('chamada aparece em destaque e depois na tela, com o nome abreviado', async
   // a marca da clínica acompanha a tela cheia: o logo (o da clínica, quando houver) e o nome
   assert.equal(await pagina.isVisible('.marca-do-destaque img[data-logo-da-clinica]'), true);
   assert.equal(await pagina.textContent('.marca-do-destaque [data-nome-da-clinica]'), 'Clínica Teste');
+  // a senha usa a Lexend (zero mais estreito que o O, 1 com pé e I com barras); o resto da TV segue na Poppins
+  const letras = await pagina.evaluate(async () => {
+    await document.fonts.ready;
+    const letra = (seletor) => getComputedStyle(/** @type {Element} */ (document.querySelector(seletor))).fontFamily;
+    return { senha: letra('#destaque .codigo'), local: letra('#destaque .local'), carregada: document.fonts.check('700 40px Lexend') };
+  });
+  assert.match(letras.senha, /^"?Lexend/);
+  assert.match(letras.local, /^"?Poppins/);
+  assert.equal(letras.carregada, true, 'a Lexend vem do próprio servidor, sem internet');
   await pagina.waitForSelector('#atual .codigo:text-is("C001")');
   assert.equal(await pagina.textContent('#atual .paciente'), 'Maria S.');
   assert.equal(await pagina.textContent('#atual .local'), 'Consultório 1');

@@ -1,6 +1,10 @@
 /* TV de chamadas — layout 16:9 (modelo 1920x1080). As medidas usam --u, que vale 1vh numa TV comum:
    em tela quase quadrada ou em pé, --u diminui para o texto continuar cabendo na largura. */
 :root { --u: min(1vh, .75vw); }
+/* a senha na Lexend: na Poppins o 1 parece I e l (prefixos como "I" de idoso) e o zero é o mesmo círculo do O.
+   Só os códigos, em todos os estilos da TV; o resto continua na Poppins (escolha do titular, maquete de fontes) */
+@font-face { font-family: "Lexend"; font-weight: 700; font-style: normal; font-display: swap; src: url("/shared/fontes/lexend-700.woff2") format("woff2"); }
+.codigo, .h-codigo { font-family: "Lexend", "Poppins", system-ui, sans-serif; }
 html, body {
   height: 100%;
   overflow: hidden;

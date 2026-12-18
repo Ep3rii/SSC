@@ -305,7 +305,7 @@ O SSC é um **produto comercial** e um software **proprietário**, não de códi
 - **O código está visível** neste repositório para consulta e transparência, mas isso não é uma licença: sem contrato, não é permitido usar, instalar, copiar, modificar ou distribuir o SSC. Veja o [LICENSE](LICENSE).
 - **Para contratar** ou tirar dúvidas sobre o licenciamento, fale com [@Ep3rii](https://github.com/Ep3rii).
 
-Os componentes de código aberto incluídos (Node.js, Express, Socket.IO, fonte Poppins) seguem as próprias licenças, listadas no `THIRD-PARTY-NOTICES.txt` que acompanha os instaladores.
+Os componentes de código aberto incluídos (Node.js, Express, Socket.IO, fontes Poppins e Lexend) seguem as próprias licenças, listadas no `THIRD-PARTY-NOTICES.txt` que acompanha os instaladores.
 
 ---
 
@@ -391,7 +391,7 @@ web/
   totem/          tela do totem: emissão, tela de resultado e impressão
   inicio/         página inicial (escolha da tela do equipamento), com a marca da clínica
   certificado/    página para instalar o certificado da clínica em cada aparelho
-  shared/         CSS da marca, cliente da API, formatos, avisos, logos (marca/), fonte Poppins (fontes/) e PWA (pwa.js, ícones)
+  shared/         CSS da marca, cliente da API, formatos, avisos, logos (marca/), fontes Poppins e Lexend (fontes/) e PWA (pwa.js, ícones)
   sw.js           service worker (PWA): rede primeiro; offline.html quando o servidor não responde
 install.sh        instalador do Linux (funções chamadas por principal)
 docs/             SEGURANCA.md (segurança) e PRIVACIDADE-LGPD.md (privacidade)
@@ -404,4 +404,4 @@ scripts/
 
 ### Identidade visual
 
-As telas seguem o pacote de identidade visual SSC v1.1. As cores são Marinho `#0B2A4A`, Azul Chamada `#1F5FD6`, Verde-água `#0FA08A`, Aqua `#2DD4BF`, Noite `#071A30`, Névoa `#EEF3F8` e Cinza `#5B6B80`, e a fonte é a Poppins. As cores são variáveis em `web/shared/base.css`, com tons derivados para texto pequeno que atendem ao contraste WCAG AA. Cada clínica pode trocar o logo e a paleta (Configurações › Aparência). A paleta tem três cores: a primária (títulos, textos, menu e fundo da TV, e que tinge também fundos, bordas e textos de apoio), a secundária (botões, seleções e senha preferencial) e a terciária (chamadas, senha normal, links e foco). Por tipo de senha: comum na terciária, preferencial na secundária e agendada na primária, salvo quando o tipo tem cor própria. O logo da clínica ocupa o lugar do SSC na página inicial, no painel, na TV e no totem, com o nome escrito ao lado; o SSC fica numa assinatura discreta. As cores são ajustadas automaticamente quando ficariam difíceis de ler. A senha impressa sai só em preto, para impressoras térmicas. O painel se ajusta ao tamanho do monitor, de 1280×600 a 2K; a TV funciona deitada ou em pé, e o totem de tablets de 320 px a monitores 4K.
+As telas seguem o pacote de identidade visual SSC v1.1. As cores são Marinho `#0B2A4A`, Azul Chamada `#1F5FD6`, Verde-água `#0FA08A`, Aqua `#2DD4BF`, Noite `#071A30`, Névoa `#EEF3F8` e Cinza `#5B6B80`, e a fonte é a Poppins. Na TV, as senhas usam a Lexend, em que o 1 tem pé e o I tem barras, para não se confundirem. As cores são variáveis em `web/shared/base.css`, com tons derivados para texto pequeno que atendem ao contraste WCAG AA. Cada clínica pode trocar o logo e a paleta (Configurações › Aparência). A paleta tem três cores: a primária (títulos, textos, menu e fundo da TV, e que tinge também fundos, bordas e textos de apoio), a secundária (botões, seleções e senha preferencial) e a terciária (chamadas, senha normal, links e foco). Por tipo de senha: comum na terciária, preferencial na secundária e agendada na primária, salvo quando o tipo tem cor própria. O logo da clínica ocupa o lugar do SSC na página inicial, no painel, na TV e no totem, com o nome escrito ao lado; o SSC fica numa assinatura discreta. As cores são ajustadas automaticamente quando ficariam difíceis de ler. A senha impressa sai só em preto, para impressoras térmicas. O painel se ajusta ao tamanho do monitor, de 1280×600 a 2K; a TV funciona deitada ou em pé, e o totem de tablets de 320 px a monitores 4K.
