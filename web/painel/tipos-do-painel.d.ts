@@ -384,6 +384,10 @@ export interface ProgramaDeImpressao {
   visto_em: string;
   /** de onde se apresentou da última vez */
   ip: string | null;
+  /** se apresentou pela porta HTTPS da clínica, com o certificado fixado (programa e app a partir da 2.42) */
+  conexao_segura: boolean;
+  /** só no tablet com conexão segura: o mesmo código aparece nas configurações do app (GET da lista) */
+  codigo_de_verificacao?: string | null;
 }
 
 /** "Procurar na rede" (POST /api/admin/impressoras/procurar). */

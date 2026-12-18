@@ -10,7 +10,7 @@
   <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
   <uses-feature android:name="android.hardware.usb.host" android:required="false" />
 
-  <!-- o servidor do SSC fica na rede da clínica, em http -->
+  <!-- a tela do totem e a busca do servidor são em http, na rede da clínica; a API do pareamento vai por https (2.42) -->
   <application
     android:name=".AppDoTotem"
     android:allowBackup="false"

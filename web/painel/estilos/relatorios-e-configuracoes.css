@@ -365,3 +365,4 @@ label:has([name="totem_qr"]:not(:checked)) + .campos-do-qr { display: none; }
 .impressoras-encontradas, .computadores-do-totem { display: flex; flex-direction: column; gap: .5rem; margin: 0; padding: 0; list-style: none; }
 .impressoras-encontradas li, .computadores-do-totem li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem;
   padding: .6rem .8rem; border: 1px solid var(--borda); border-radius: var(--raio-pequeno); }
+.computadores-do-totem .aviso-da-conexao { color: var(--alerta-na-tela); }

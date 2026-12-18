@@ -26,7 +26,7 @@ class ConfiguracoesActivity : Activity() {
   private lateinit var situacao: TextView
   private lateinit var impressoras: LinearLayout
   private var papelDoTeste = 80
-  private val aoMudar: (EstadoDaLigacao) -> Unit = { situacao.text = textoDaSituacao(it) }
+  private val aoMudar: (EstadoDaLigacao) -> Unit = { situacao.text = textoDaSituacao(it) + textoDaConexao(it) }
 
   override fun onCreate(estadoSalvo: Bundle?) {
     super.onCreate(estadoSalvo)
@@ -135,6 +135,17 @@ class ConfiguracoesActivity : Activity() {
     FaseDaLigacao.SEM_SERVIDOR -> "Servidor não encontrado na rede. Digite o endereço abaixo."
     FaseDaLigacao.FALHA -> "Sem conexão com ${estado.servidor}: ${estado.mensagem.orEmpty()}"
     FaseDaLigacao.PROCURANDO -> "Procurando o servidor na rede…"
+  }
+
+  /** O código precisa ser o mesmo que o painel mostra ao lado deste tablet (Configurações › Impressoras do totem). */
+  private fun textoDaConexao(estado: EstadoDaLigacao): String {
+    val codigo = app.codigoDeVerificacao()
+    if (codigo != null) return "\nConexão segura. Código de verificação: $codigo (confira se é o mesmo no painel)."
+    return if (estado.fase == FaseDaLigacao.CONECTADO || estado.fase == FaseDaLigacao.AGUARDANDO_APROVACAO) {
+      "\nConexão sem criptografia: o servidor não usa o HTTPS automático."
+    } else {
+      ""
+    }
   }
 
   private companion object {

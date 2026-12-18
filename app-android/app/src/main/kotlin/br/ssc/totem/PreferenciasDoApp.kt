@@ -24,10 +24,22 @@ class PreferenciasDoApp(private val contexto: Context) {
     return nova
   }
 
-  /** Digitado nas configurações; vazio: o app procura o servidor na rede. */
+  /**
+   * Digitado nas configurações; vazio: o app procura o servidor na rede. Trocar o endereço desfaz o pareamento: é o
+   * jeito de ligar o tablet a outro servidor (as configurações só abrem com os toques secretos).
+   */
   var servidorDigitado: String?
     get() = guardadas.getString("servidor_digitado", null)
-    set(valor) = guardadas.edit().putString("servidor_digitado", valor).apply()
+    set(valor) {
+      val editor = guardadas.edit().putString("servidor_digitado", valor)
+      if (valor != servidorDigitado) editor.remove("autoridade_do_servidor").remove("servidor_achado")
+      editor.apply()
+    }
+
+  /** O certificado da autoridade da clínica (PEM), fixado no primeiro contato: o app só fala com quem ele assinou. */
+  var autoridadeDoServidor: String?
+    get() = guardadas.getString("autoridade_do_servidor", null)
+    set(valor) = guardadas.edit().putString("autoridade_do_servidor", valor).apply()
 
   /** O último servidor achado na rede: a próxima busca começa por ele. */
   var servidorAchado: String?

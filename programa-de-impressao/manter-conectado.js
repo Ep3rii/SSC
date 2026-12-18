@@ -10,7 +10,7 @@ const ESPERA_SEM_SERVIDOR_MS = 30_000;
 
 /**
  * @typedef {Pick<ConexaoComOServidor, 'conectar' | 'proximoTrabalho' | 'responder'>} ConexaoDoLaco
- * @typedef {{ procurarServidor: () => Promise<string | null>, criarConexao: (endereco: string) => ConexaoDoLaco,
+ * @typedef {{ procurarServidor: () => Promise<string | null>, criarConexao: (endereco: string) => ConexaoDoLaco | Promise<ConexaoDoLaco>,
  *   informacoes: () => Promise<InformacoesDoComputador>, impressoras: ImpressorasDoSistema, registro: Registro,
  *   esperar: (ms: number) => Promise<void>, ativo: () => boolean, agora?: () => number }} DependenciasDoLaco
  */
@@ -40,7 +40,7 @@ async function manterConectado(dependencias) {
 
 /** @param {string} endereco @param {DependenciasDoLaco} dependencias @returns {Promise<void>} */
 async function atenderEnquantoConectado(endereco, { criarConexao, informacoes, impressoras, registro, esperar, ativo, agora = Date.now }) {
-  const conexao = criarConexao(endereco);
+  const conexao = await criarConexao(endereco);
   const programa = new ProgramaDeImpressao({ conexao, impressoras, registro });
   let apresentadoEm = -Infinity;
   while (ativo()) {

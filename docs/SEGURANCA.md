@@ -114,6 +114,8 @@ Veja [PRIVACIDADE-LGPD.md](PRIVACIDADE-LGPD.md): anonimização automática por 
 
 Com o HTTPS confiável, o painel, a TV e o totem podem ser **instalados como aplicativo** (PWA): ícone próprio, janela sem barra de endereço (TV e totem em tela cheia) e página de aviso quando o servidor está fora do ar. O *service worker* só guarda os arquivos das telas: **nunca** guarda respostas da API, dados de pacientes nem o certificado.
 
+**Programa de impressão e app do tablet** (a partir da 2.42): no primeiro contato, o programa do computador do totem e o app SSC Totem baixam o certificado da autoridade da clínica, conferem a impressão digital e o **fixam**. Dali em diante falam com a API do servidor só por HTTPS e só com quem apresenta um certificado assinado por essa autoridade, sem nunca voltar ao HTTP. O segredo de cada aparelho não passa mais aberto pela rede, e um aparelho que diga ser o SSC não é aceito. Na busca pela rede, um endereço só conta se responder com o certificado fixado. Em *Configurações › Impressoras do totem*, cada computador e tablet aparece com **conexão segura** ou **sem criptografia** (programa ou app anterior à 2.42). Ao lado de cada tablet aparece também um **código de verificação**, que precisa ser igual ao das configurações do app: um código diferente indica que outro aparelho se pôs no meio no primeiro contato. Para ligar a outro servidor (outra autoridade): no computador, desinstale e instale o programa de novo; no tablet, digite o endereço do servidor novo nas configurações do app. A tela do totem no app continua em HTTP: é pública e não leva segredo.
+
 **Certificado próprio** (opcional): para usar um certificado de uma autoridade interna ou do `mkcert`, defina `SSC_TLS_CERT` e `SSC_TLS_KEY` (PEM). Nesse modo o servidor usa só HTTPS, com HSTS.
 
 ### 2.10 Ciclo de desenvolvimento
@@ -157,4 +159,5 @@ Com o HTTPS confiável, o painel, a TV e o totem podem ser **instalados como apl
 - O token de sessão fica no armazenamento local do navegador. A CSP restritiva e o escape de todo conteúdo reduzem o risco de roubo por XSS. Em computadores compartilhados, use **Sair** ao terminar.
 - A TV e o totem não têm login, por desenho. Qualquer aparelho da rede local consegue ver as chamadas e emitir senhas da recepção. Por isso o servidor não deve ficar acessível fora da rede da clínica.
 - Aparelhos que usam o endereço HTTP (porta 3000) trafegam sem criptografia. Use o endereço HTTPS (porta 3443) depois de instalar o certificado da clínica.
+- O pareamento do programa de impressão e do app confia no primeiro contato. Antes de aprovar um computador ou tablet no painel, confira o IP dele e, no tablet, o código de verificação.
 - A chave da autoridade certificadora da clínica fica no servidor (`dados/https/ac.key`). Quem obtiver esse arquivo pode emitir certificados aceitos pelos aparelhos da clínica: proteja o servidor e os backups da pasta de dados.

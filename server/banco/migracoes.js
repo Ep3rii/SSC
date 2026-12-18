@@ -62,6 +62,8 @@ function migrarBancoAntigo(banco) {
   criarColunaSeFaltar(banco, 'impressoras', 'impressora_local', 'TEXT');
   // de onde o programa se apresentou (v2.41)
   criarColunaSeFaltar(banco, 'programas_de_impressao', 'ip', 'TEXT');
+  // se o programa se apresentou pela conexão segura (v2.42)
+  criarColunaSeFaltar(banco, 'programas_de_impressao', 'conexao_segura', 'INTEGER NOT NULL DEFAULT 0');
   // o desenho da tela de cada TV (v2.35)
   criarColunaSeFaltar(banco, 'tvs', 'estilo', "TEXT NOT NULL DEFAULT 'padrao'");
   // como o programa do computador imprime: pelo driver ou direto numa linguagem (v2.33)

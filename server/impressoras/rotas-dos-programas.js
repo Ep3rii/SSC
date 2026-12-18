@@ -3,6 +3,7 @@
 const express = require('express');
 const { corpoDaRequisicao } = require('../comum/campos-da-requisicao');
 const { ErroHttp } = require('../comum/erro-http');
+const { codigoDeVerificacao } = require('./codigo-de-verificacao');
 
 const API_DO_PROGRAMA = '/api/programa-de-impressao';
 const API_DO_PAINEL = '/api/admin/programas-de-impressao';
@@ -24,7 +25,8 @@ function rotasDoPrograma(rotas, { ambiente, programasDeImpressao, filaDosProgram
   rotas.get(`${API_DO_PROGRAMA}/ola`, (requisicao, resposta) => resposta.json({ ssc: true, versao: ambiente.versao }));
 
   rotas.post(`${API_DO_PROGRAMA}/conectar`, (requisicao, resposta) => {
-    const programa = programasDeImpressao.apresentar(credenciaisDoPrograma(requisicao), corpoDaRequisicao(requisicao), requisicao.ip ?? '');
+    const origem = { ip: requisicao.ip ?? '', segura: requisicao.secure };
+    const programa = programasDeImpressao.apresentar(credenciaisDoPrograma(requisicao), corpoDaRequisicao(requisicao), origem);
     resposta.json({ aprovado: programa.aprovado, impressoras: programa.aprovado ? impressoras.doPrograma(programa.id) : [] });
   });
 
@@ -50,9 +52,16 @@ function rotasDoPrograma(rotas, { ambiente, programasDeImpressao, filaDosProgram
  * Configurações › Impressoras do totem: os computadores com o programa de impressão (só o administrador).
  * @param {TipoRouter} rotas @param {Componentes} componentes @returns {void}
  */
-function rotasDoPainel(rotas, { auditoria, controleDeAcesso, programasDeImpressao }) {
+function rotasDoPainel(rotas, { auditoria, controleDeAcesso, httpsDaClinica, programasDeImpressao }) {
   const somenteAdmin = controleDeAcesso.exigirPerfil('admin');
-  rotas.get(API_DO_PAINEL, somenteAdmin, (requisicao, resposta) => resposta.json(programasDeImpressao.listar()));
+  rotas.get(API_DO_PAINEL, somenteAdmin, (requisicao, resposta) => {
+    const der = httpsDaClinica.autoridade()?.der;
+    // o computador não tem tela: só o tablet mostra o código para conferir
+    resposta.json(programasDeImpressao.listar().map((programa) => ({
+      ...programa,
+      codigo_de_verificacao: der && programa.conexao_segura && programa.sistema === 'android' ? codigoDeVerificacao(der, programa.id) : null,
+    })));
+  });
 
   rotas.post(`${API_DO_PAINEL}/:id/aprovar`, somenteAdmin, (requisicao, resposta) => {
     const programa = programasDeImpressao.aprovar(String(requisicao.params.id));

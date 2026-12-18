@@ -23,10 +23,20 @@ function seloDoComputador(programa) {
 /** Antes de aprovar, confira se o endereço é o do computador do totem. @param {ProgramaDeImpressao} programa @returns {string} */
 const ipDoPrograma = ({ ip }) => (ip ? ` · ${escaparHtml(ip.replace(/^::ffff:/, ''))}` : '');
 
+/**
+ * Programa e app a partir da 2.42 falam com o servidor por HTTPS, com o certificado da clínica fixado. No tablet, o
+ * código precisa ser igual ao das configurações do app: se não for, alguém se pôs no meio no primeiro contato.
+ * @param {ProgramaDeImpressao} programa @returns {string}
+ */
+function conexaoDoPrograma({ conexao_segura: segura, codigo_de_verificacao: codigo, sistema }) {
+  if (!segura) return ` · <span class="aviso-da-conexao">sem criptografia: atualize ${sistema === 'android' ? 'o app' : 'o programa'} para a 2.42 ou mais recente</span>`;
+  return codigo ? ` · conexão segura · código <strong>${escaparHtml(codigo)}</strong> (confira no tablet)` : ' · conexão segura';
+}
+
 /** @param {ProgramaDeImpressao} programa @returns {string} */
 const itemDoComputador = (programa) => `
         <li><span><strong>${escaparHtml(programa.computador)}</strong> ${seloDoComputador(programa)}
-          <span class="dica">${NOMES_DOS_SISTEMAS[programa.sistema] ?? 'Windows'} · ${comPlural(programa.impressoras.length, 'impressora', 'impressoras')}${versaoDoPrograma(programa)}${ipDoPrograma(programa)}</span></span>
+          <span class="dica">${NOMES_DOS_SISTEMAS[programa.sistema] ?? 'Windows'} · ${comPlural(programa.impressoras.length, 'impressora', 'impressoras')}${versaoDoPrograma(programa)}${ipDoPrograma(programa)}${conexaoDoPrograma(programa)}</span></span>
           <span class="acoes">
             ${programa.aprovado
               ? `<button type="button" class="btn pequeno secundario" data-computador="adicionar" data-id="${programa.id}">Adicionar impressora</button>`

@@ -3,9 +3,14 @@ package br.ssc.totem.servidor
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLSocketFactory
 
-/** As chamadas do app ao servidor do SSC (as mesmas do programa do computador), com o id e o segredo do tablet. */
-class ConexaoComOServidor(private val endereco: String, private val identidade: IdentidadeDoAparelho) : ConexaoDoLaco {
+/**
+ * As chamadas do app ao servidor do SSC (as mesmas do programa do computador), com o id e o segredo do tablet, pelo
+ * [canal] do pareamento: HTTPS com o certificado da clínica fixado.
+ */
+class ConexaoComOServidor(private val canal: CanalDoServidor, private val identidade: IdentidadeDoAparelho) : ConexaoDoLaco {
   override fun conectar(informacoes: InformacoesDoAparelho) = RespostaDaConexao.doJson(chamar("POST", "/conectar", informacoes.paraJson()))
 
   override fun proximoTrabalho(): TrabalhoDeImpressao? =
@@ -16,7 +21,7 @@ class ConexaoComOServidor(private val endereco: String, private val identidade: 
   }
 
   private fun chamar(metodo: String, caminho: String, corpo: JSONObject?): JSONObject {
-    val conexao = URL("$endereco/api/programa-de-impressao$caminho").openConnection() as HttpURLConnection
+    val conexao = abrir("${canal.base}/api/programa-de-impressao$caminho", canal.fabrica)
     try {
       conexao.requestMethod = metodo
       conexao.connectTimeout = PRAZO_DA_LIGACAO_MS
@@ -42,9 +47,16 @@ class ConexaoComOServidor(private val endereco: String, private val identidade: 
     private const val PRAZO_DA_LIGACAO_MS = 5_000
     private const val PRAZO_DO_PEDIDO_MS = 35_000
 
-    /** Se ali responde um servidor do SSC (GET /api/programa-de-impressao/ola). */
-    fun ehOServidorDoSsc(endereco: String, prazoMs: Int): Boolean = runCatching {
-      val conexao = URL("$endereco/api/programa-de-impressao/ola").openConnection() as HttpURLConnection
+    /** Em https, só aceita o certificado assinado pela autoridade fixada (a [fabrica]). */
+    private fun abrir(url: String, fabrica: SSLSocketFactory?): HttpURLConnection {
+      val conexao = URL(url).openConnection() as HttpURLConnection
+      if (fabrica != null && conexao is HttpsURLConnection) conexao.sslSocketFactory = fabrica
+      return conexao
+    }
+
+    /** Se ali responde um servidor do SSC (GET /api/programa-de-impressao/ola); em https, com o certificado fixado. */
+    fun ehOServidorDoSsc(endereco: String, prazoMs: Int, fabrica: SSLSocketFactory? = null): Boolean = runCatching {
+      val conexao = abrir("$endereco/api/programa-de-impressao/ola", fabrica)
       conexao.connectTimeout = prazoMs
       conexao.readTimeout = prazoMs
       try {

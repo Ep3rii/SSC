@@ -1,4 +1,5 @@
 /** @import { ImpressoraDoComputador, ResultadoDoPrograma, TrabalhoDeImpressao } from '../server/tipos' */
+/** @import { Pedir } from './pedido-seguro' */
 
 /** O servidor segura o pedido até 25 s esperando uma senha; um pouco mais que isso e a conexão caiu. */
 const PRAZO_DO_PEDIDO_MS = 35_000;
@@ -10,7 +11,7 @@ const PRAZO_DO_PEDIDO_MS = 35_000;
 
 /** As chamadas do programa ao servidor do SSC, sempre com o id e o segredo deste computador. */
 class ConexaoComOServidor {
-  /** @param {{ endereco: string, identidade: IdentidadeDoPrograma, pedir?: typeof fetch }} dependencias */
+  /** @param {{ endereco: string, identidade: IdentidadeDoPrograma, pedir?: Pedir }} dependencias endereco: http ou https, conforme o canal */
   constructor({ endereco, identidade, pedir = fetch }) {
     this.endereco = endereco;
     this.identidade = identidade;
@@ -50,11 +51,11 @@ class ConexaoComOServidor {
 }
 
 /**
- * @param {string} endereco ex.: http://192.168.0.10:3000 @param {typeof fetch} [pedir]
+ * @param {string} endereco ex.: http://192.168.0.10:3000 @param {Pedir} [pedir] @param {number} [prazoMs]
  * @returns {Promise<boolean>} se ali responde um servidor do SSC
  */
-async function ehOServidorDoSsc(endereco, pedir = fetch) {
-  const resposta = await pedir(`${endereco}/api/programa-de-impressao/ola`, { signal: AbortSignal.timeout(800) });
+async function ehOServidorDoSsc(endereco, pedir = fetch, prazoMs = 800) {
+  const resposta = await pedir(`${endereco}/api/programa-de-impressao/ola`, { signal: AbortSignal.timeout(prazoMs) });
   return resposta.ok && (await resposta.json()).ssc === true;
 }
 

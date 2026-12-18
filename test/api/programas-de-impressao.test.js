@@ -1,6 +1,9 @@
 const assert = require('node:assert/strict');
 const { after, before, test } = require('node:test');
+const { X509Certificate } = require('node:crypto');
 const { ServidorDeTeste } = require('../apoio/servidor-de-teste');
+const { criarPedidoSeguro } = require('../../programa-de-impressao/pedido-seguro');
+const { codigoDeVerificacao } = require('../../server/impressoras/codigo-de-verificacao');
 
 /** @type {ServidorDeTeste} */
 let servidor;
@@ -202,4 +205,23 @@ test('excluir o programa remove as impressoras dele', async () => {
   assert.equal((await pedir('DELETE', `/api/admin/programas-de-impressao/${PROGRAMA.id}`)).status, 200);
   assert.deepEqual((await pedir('GET', '/api/admin/impressoras')).corpo, []);
   assert.deepEqual((await pedir('GET', '/api/admin/programas-de-impressao')).corpo, []);
+});
+
+test('o painel mostra quem se apresentou pela conexão segura e, no tablet, o código para conferir na tela do app', async () => {
+  const autoridade = (await servidor.pedir('GET', '/certificado/ssc-certificado-clinica.pem')).texto;
+  const tablet = { id: '6f1c2b1e-3333-4a5b-9c3d-000000000003', segredo: 'd'.repeat(64) };
+  const resposta = await criarPedidoSeguro(autoridade)(`https://127.0.0.1:${servidor.portaHttps}/api/programa-de-impressao/conectar`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Programa ${tablet.id}:${tablet.segredo}` },
+    body: JSON.stringify({ computador: 'Tablet da entrada', sistema: 'android', versao: '2.42.0', impressoras: [] }),
+  });
+  assert.equal(resposta.status, 200);
+  await programaFalso({ id: '6f1c2b1e-3333-4a5b-9c3d-000000000004', segredo: 'e'.repeat(64) }).conectar({ sistema: 'android' });
+
+  const lista = (await pedir('GET', '/api/admin/programas-de-impressao')).corpo;
+  const seguro = lista.find(({ id }) => id === tablet.id);
+  const semCriptografia = lista.find(({ id }) => id.endsWith('04'));
+  assert.equal(seguro.conexao_segura, true);
+  assert.equal(seguro.codigo_de_verificacao, codigoDeVerificacao(new X509Certificate(autoridade).raw, tablet.id));
+  assert.deepEqual([semCriptografia.conexao_segura, semCriptografia.codigo_de_verificacao], [false, null]);
+  for (const { id } of [seguro, semCriptografia]) await pedir('DELETE', `/api/admin/programas-de-impressao/${id}`);
 });
