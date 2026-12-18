@@ -98,3 +98,18 @@ test('voz da TV: a escolhida pelo nome, se a TV tiver; senão a automática (Goo
   assert.equal(escolherVozDaTv([{ name: 'Portugal', lang: 'pt-PT' }], '')?.name, 'Portugal');
   assert.equal(escolherVozDaTv([], ''), null);
 });
+
+test('TV: etiquetas da chamada (preferencial, repetida) e o tempo desde a chamada no histórico', async () => {
+  const { etiquetasDaChamada, tempoDesdeAChamada } = await import('../../web/tv/regras-da-tv.js');
+  assert.deepEqual(etiquetasDaChamada({ prioridade: 1, vezes_chamada: 1 }), ['Preferencial']);
+  assert.deepEqual(etiquetasDaChamada({ prioridade: 0, vezes_chamada: 2 }), ['Chamando novamente']);
+  assert.deepEqual(etiquetasDaChamada({ prioridade: 1, vezes_chamada: 3 }), ['Preferencial', 'Chamando novamente']);
+  assert.deepEqual(etiquetasDaChamada({ prioridade: 0, vezes_chamada: 1 }), []);
+  const agora = new Date(2026, 11, 17, 10, 30, 20);
+  assert.equal(tempoDesdeAChamada('2026-12-17 10:30:00', agora), 'agora');
+  assert.equal(tempoDesdeAChamada('2026-12-17 10:29:00', agora), 'há 1 min');
+  assert.equal(tempoDesdeAChamada('2026-12-17 10:05:10', agora), 'há 25 min');
+  assert.equal(tempoDesdeAChamada('2026-12-17 08:10:00', agora), 'há 2 h');
+  assert.equal(tempoDesdeAChamada(null, agora), '');
+  assert.equal(tempoDesdeAChamada('2026-12-17 10:31:00', agora), 'agora', 'relógio da TV um pouco atrasado');
+});

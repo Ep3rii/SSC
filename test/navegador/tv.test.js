@@ -28,6 +28,8 @@ test('sem chamadas mostra a espera, o nome da clínica e o relógio', async () =
   assert.match(await pagina.textContent('#data'), /^[a-zá]{3}, \d{2} [a-z]{3}$/);
   assert.equal(await pagina.locator('#ativar-som:not(.oculto)').count(), 0);
   assert.equal(await pagina.title(), 'Clínica Teste - TV');
+  assert.equal(await pagina.isVisible('.ultimas'), false, 'sem chamadas, a coluna das últimas não ocupa a tela');
+  assert.equal(await pagina.textContent('#atual.vazio .clinica-na-espera'), 'Clínica Teste');
 });
 
 test('chamada aparece em destaque e depois na tela, com o nome abreviado', async () => {
@@ -66,5 +68,50 @@ test('sem som: rodapé sem voz; som manual: pede um toque para ativar', async ()
   await pagina.waitForSelector('#mensagem-rodape:text-is("Fique atento à TV e ao chamado por voz")');
   await pagina.click('#ativar-som');
   await pagina.waitForSelector('#ativar-som.oculto', { state: 'attached' });
+  assert.deepEqual(tela.errosDaPagina, []);
+});
+
+test('local com nome comprido não corta o nome do paciente', async () => {
+  const { pagina } = tela;
+  await tela.abrirTela('/tv/?som=off');
+  const longo = (await pedir('POST', '/api/locais', { nome: 'Consultório de Fisioterapia e Reabilitação 3', tipo: 'consultorio' })).corpo;
+  const senha = (await pedir('POST', '/api/senhas', { paciente: 'Ana Beatriz Cavalcanti', consultorio_id: locais.consultorio })).corpo;
+  await pedir('POST', `/api/senhas/${senha.id}/chamar`, { local_id: longo.id });
+  await pagina.waitForSelector(`#atual .codigo:text-is("${senha.codigo}")`);
+  await pagina.waitForSelector('#destaque.oculto', { state: 'attached', timeout: 20_000 });
+  for (const tamanho of [{ width: 1600, height: 900 }, { width: 1366, height: 768 }]) {
+    await pagina.setViewportSize(tamanho);
+    await pagina.waitForTimeout(300);
+    // o nome aparece inteiro: a caixa tem pelo menos a altura da letra
+    const { altura, letra } = await pagina.$eval('#atual .paciente', (elemento) => ({
+      altura: elemento.getBoundingClientRect().height, letra: Number.parseFloat(getComputedStyle(elemento).fontSize),
+    }));
+    assert.ok(altura >= letra * 0.95, `${tamanho.width}x${tamanho.height}: nome com ${altura}px para letra de ${letra}px`);
+    // o local cabe inteiro, sem reticências e sem virar letra miúda
+    const local = await pagina.$eval('#atual .local', (elemento) => ({
+      letra: Number.parseFloat(getComputedStyle(elemento).fontSize),
+      // os acentos e o "ç" da Poppins passam um pouco da linha: só conta como cortado se sobrar uma linha
+      inteiro: elemento.scrollHeight <= elemento.clientHeight + Number.parseFloat(getComputedStyle(elemento).fontSize) * 0.4,
+    }));
+    assert.ok(local.inteiro, `${tamanho.width}x${tamanho.height}: o local foi cortado`);
+    assert.ok(local.letra > tamanho.height * 0.05, `${tamanho.width}x${tamanho.height}: local com letra de ${local.letra}px`);
+  }
+});
+
+test('preferencial e chamada repetida aparecem escritos; o histórico diz há quanto tempo', async () => {
+  const { pagina } = tela;
+  await pagina.setViewportSize({ width: 1600, height: 900 });
+  await tela.abrirTela('/tv/?som=off');
+  const tipos = (await pedir('GET', '/api/tipos-de-senha')).corpo;
+  const preferencial = tipos.find((tipo) => tipo.preferencial);
+  const senha = (await pedir('POST', '/api/senhas', { fila: 'recepcao', tipo_id: preferencial.id })).corpo;
+  await pedir('POST', `/api/senhas/${senha.id}/chamar`, { local_id: locais.guiche });
+  await pagina.waitForSelector(`#destaque:not(.oculto) .etiqueta:text-is("Preferencial")`);
+  await pagina.waitForSelector('#destaque.oculto', { state: 'attached', timeout: 20_000 });
+  await pedir('POST', `/api/senhas/${senha.id}/chamar`, { local_id: locais.guiche });
+  await pagina.waitForSelector(`#destaque:not(.oculto) .etiqueta:text-is("Chamando novamente")`);
+  await pagina.waitForSelector('#destaque.oculto', { state: 'attached', timeout: 20_000 });
+  assert.match(await pagina.textContent('#atual .etiquetas') ?? '', /Preferencial.*Chamando novamente/);
+  assert.match(await pagina.textContent('#historico li:first-child .h-quando') ?? '', /^(agora|há \d+ min)$/);
   assert.deepEqual(tela.errosDaPagina, []);
 });

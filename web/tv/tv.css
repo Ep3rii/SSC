@@ -189,11 +189,41 @@ body { display: flex; flex-direction: column; }
 .aviso-titulo { -webkit-line-clamp: 3; font-size: calc(7 * var(--u)); line-height: 1.15; color: var(--texto-forte); text-wrap: balance; }
 .aviso-mensagem { -webkit-line-clamp: 5; margin-top: calc(2.5 * var(--u)); font-size: calc(4.2 * var(--u)); line-height: 1.35; color: var(--cinza); text-wrap: pretty; }
 
+/* ---------- legibilidade a distância ---------- */
+/* só o local encolhe: com um local de 3 linhas, o nome do paciente era espremido até sumir. O local cabe em até 3
+   linhas, com a letra diminuindo até caber inteiro (chamadas-na-tela.js): cortar o nome perderia o número da sala */
+.chamada-atual > :not(.local), .destaque > :not(.local) { flex-shrink: 0; }
+/* a largura da coluna (e não a do texto), para a conta de "cabe?" olhar só a altura */
+.chamada-atual .local, .destaque .local { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-height: 0;
+  align-self: stretch; }
+/* no claro, o local (para onde a pessoa vai) num tom mais escuro do destaque: 5,4:1 sobre o branco, para baixa visão */
+:root[data-tema="claro"] .chamada-atual .local { color: color-mix(in srgb, var(--verde) 75%, #000); }
+:root[data-tema="claro"] .chamada-atual .traco { background: color-mix(in srgb, var(--verde) 75%, #000); }
+/* preferencial e "chamando novamente" escritos, e não só numa cor */
+.etiquetas { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(1.4 * var(--u)); margin-bottom: calc(1.6 * var(--u)); }
+.etiqueta { padding: .18em .8em; border-radius: 999px; font-size: calc(3 * var(--u)); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.etiqueta.preferencial { background: color-mix(in srgb, var(--verde) 75%, #000); color: #fff; }
+.etiqueta.repetida { background: var(--alerta-claro); color: var(--alerta-na-tela); }
+.destaque .etiqueta { font-size: calc(3.8 * var(--u)); }
+.destaque .etiqueta.preferencial { background: var(--aqua); color: var(--noite); }
+/* no histórico, o local é o que quem perdeu a chamada procura: forte, não cinza */
+.historico .h-local { font-size: calc(3.8 * var(--u)); font-weight: 600; opacity: 1; }
+.historico .h-quando { display: block; margin-top: calc(.6 * var(--u)); font-size: calc(2.6 * var(--u)); color: var(--cinza); }
+.historico .h-quando b { color: var(--texto-forte); font-weight: 700; }
+/* data e nome da clínica no topo, legíveis a 5 metros */
+.relogio span { font-size: calc(3 * var(--u)); color: var(--texto-forte); opacity: .75; }
+.topo .clinica { color: var(--texto-forte); font-weight: 500; }
+/* TV parada: a tela é da clínica (logo e nome grandes), sem a coluna das últimas vazia */
+.palco:has(> .chamada-atual.vazio) { grid-template-columns: 1fr; }
+.palco:has(> .chamada-atual.vazio) > .ultimas { display: none; }
+.chamada-atual.vazio .simbolo { height: calc(18 * var(--u)); }
+.chamada-atual.vazio .clinica-na-espera { max-width: 80vw; margin-bottom: calc(2 * var(--u)); font-size: calc(6.5 * var(--u)); font-weight: 700; line-height: 1.15; color: var(--texto-forte); text-wrap: balance; }
+@media (prefers-reduced-motion: reduce) { .chamada-atual.nova .codigo, .destaque { animation: none; } }
+
 /* TV em pé (retrato): a chamada atual em cima e as últimas chamadas numa linha embaixo */
 @media (orientation: portrait) {
   :root { --u: min(1vw, .6vh); }
   .topo { height: auto; padding: calc(3 * var(--u)) 4vw; gap: 3vw; }
-  .relogio span { display: none; }
   .palco { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
   .ultimas { padding: calc(4 * var(--u)) 4vw; }
   .historico { flex-direction: row; flex: none; }
@@ -201,4 +231,5 @@ body { display: flex; flex-direction: column; }
   .historico li:nth-child(n+4) { display: none; }
   .rodape .sep, .rodape .sep + span { display: none; }
   .aviso-texto { max-width: 88vw; }
+  .historico .h-local { font-size: calc(3.2 * var(--u)); }
 }

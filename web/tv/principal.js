@@ -108,6 +108,8 @@ async function carregarConfiguracao() {
     avisos.definirIntervalo(Number(publica.tv_intervalo_avisos));
     elemento('#nome-clinica').textContent = publica.nomes?.tv ?? publica.nome_clinica;
     encaixarTexto(elemento('#nome-clinica'));
+    // a TV parada mostra o nome e o logo da clínica, que só chegam agora
+    chamadasNaTela.desenhar(chamadasNaTela.ultimas);
     mostrarRodape();
     document.title = `${publica.nomes?.tv || publica.nome_clinica} - TV`;
   } catch (erro) {
