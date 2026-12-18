@@ -21,20 +21,20 @@ class ManutencaoPeriodica {
     this.dependencias = dependencias;
   }
 
-  /** Uma tarefa com erro não impede as outras. @returns {void} */
-  executar() {
-    this.tentar('backup', () => this.fazerBackup());
-    // depois do backup: o pen drive ou a pasta da rede recebem o do dia (ou o que ficou para trás)
-    this.tentar('copia_do_backup', () => this.copiarBackup());
-    this.tentar('anonimizacao', () => this.anonimizarPacientes());
-    this.tentar('backups_vencidos', () => this.apagarBackupsVencidos());
-    this.tentar('limpeza', () => this.limparRegistrosVencidos());
+  /** Uma tarefa com erro não impede as outras. @returns {Promise<void>} */
+  async executar() {
+    await this.tentar('backup', () => this.fazerBackup());
+    // depois do backup: o pen drive ou a pasta da rede recebem o do dia (ou o que ficou para trás), numa thread
+    await this.tentar('copia_do_backup', () => this.copiarBackup());
+    await this.tentar('anonimizacao', () => this.anonimizarPacientes());
+    await this.tentar('backups_vencidos', () => this.apagarBackupsVencidos());
+    await this.tentar('limpeza', () => this.limparRegistrosVencidos());
   }
 
-  /** @param {string} tarefa @param {() => void} executarTarefa @returns {void} */
-  tentar(tarefa, executarTarefa) {
+  /** @param {string} tarefa @param {() => void | Promise<void>} executarTarefa @returns {Promise<void>} */
+  async tentar(tarefa, executarTarefa) {
     try {
-      executarTarefa();
+      await executarTarefa();
     } catch (erro) {
       this.dependencias.logger.erro('manutencao_falhou', erro, { tarefa });
     }
@@ -49,12 +49,12 @@ class ManutencaoPeriodica {
     auditoria.registrar({ acao: 'backup', detalhe: arquivo });
   }
 
-  /** Uma falha repetida a cada 6 horas não enche a auditoria: só entra quando o motivo muda. @returns {void} */
-  copiarBackup() {
+  /** Uma falha repetida a cada 6 horas não enche a auditoria: só entra quando o motivo muda. @returns {Promise<void>} */
+  async copiarBackup() {
     const { auditoria, copiaDoBackup, logger } = this.dependencias;
-    const erroAnterior = copiaDoBackup.situacao().erro;
+    const erroAnterior = copiaDoBackup.ultimoErro();
     try {
-      const arquivo = copiaDoBackup.copiarSeFaltar();
+      const arquivo = await copiaDoBackup.copiarSeFaltar();
       if (!arquivo) return;
       logger.info('backup_copiado', { arquivo });
       auditoria.registrar({ acao: 'backup_copiado', detalhe: `${arquivo} → ${copiaDoBackup.destino()}` });

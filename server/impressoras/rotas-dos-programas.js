@@ -35,7 +35,15 @@ function rotasDoPrograma(rotas, { ambiente, programasDeImpressao, filaDosProgram
     if (!programa.aprovado) throw new ErroHttp(403, `O computador ${programa.computador} aguarda aprovação em Configurações › Impressoras do totem.`);
     programasDeImpressao.registrarVisita(programa.id);
     const espera = Math.min(Math.max(Number(requisicao.query.espera) || ESPERA_MAXIMA_MS, 1000), ESPERA_MAXIMA_MS);
-    resposta.json({ trabalho: await filaDosProgramas.aguardarTrabalho(programa.id, espera) });
+    // programa reiniciado ou rede que caiu durante a espera: a senha seguinte não vai para esta conexão morta
+    const conexao = new AbortController();
+    resposta.on('close', () => conexao.abort());
+    const trabalho = await filaDosProgramas.aguardarTrabalho(programa.id, espera, conexao.signal);
+    if (trabalho && conexao.signal.aborted) {
+      filaDosProgramas.devolver(trabalho.id);
+      return;
+    }
+    resposta.json({ trabalho });
   });
 
   rotas.post(`${API_DO_PROGRAMA}/trabalho/:trabalho`, (requisicao, resposta) => {

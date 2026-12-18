@@ -29,4 +29,4 @@ const linhaCsvPadrao = (valores) => valores.map((valor) => {
 /** @param {string[]} linhas já montadas com linhaCsv @returns {string} */
 const documentoCsv = (linhas) => BOM_UTF8 + linhas.join('\r\n');
 
-module.exports = { campoCsv, linhaCsv, linhaCsvPadrao, documentoCsv };
+module.exports = { BOM_UTF8, campoCsv, linhaCsv, linhaCsvPadrao, documentoCsv };

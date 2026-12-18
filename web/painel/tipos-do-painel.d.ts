@@ -230,7 +230,7 @@ export interface EspacoEmDisco {
   total: number;
 }
 export interface AlertaDoBackup {
-  tipo: 'copia_falhou' | 'copia_atrasada' | 'disco_cheio_servidor' | 'disco_cheio_destino';
+  tipo: 'copia_falhou' | 'copia_atrasada' | 'copia_sem_resposta' | 'disco_cheio_servidor' | 'disco_cheio_destino';
   mensagem: string;
 }
 export interface SituacaoDaCopiaDoBackup {

@@ -11,6 +11,7 @@ const { aplicarPersonalizacaoDaInstalacao } = require('./aparencia/personalizaca
 const { registrarRotas } = require('./aplicacao/registrar-rotas');
 const { abrirBanco } = require('./banco/abrir-banco');
 const { LoggerJson } = require('./comum/logger-json');
+const { UltimosRegistros } = require('./diagnostico/ultimos-registros');
 
 const relogio = () => new Date();
 const ambiente = lerAmbiente(process.env);
@@ -18,7 +19,14 @@ const aplicacaoWeb = express();
 const servidorPrincipal = criarServidorPrincipal(aplicacaoWeb, ambiente);
 const tempoReal = new ServidorDeTempoReal(servidorPrincipal, { serveClient: true, maxHttpBufferSize: 1e5 });
 
-const logger = new LoggerJson({ relogio, escrever: (linha) => process.stdout.write(`${linha}\n`) });
+const ultimosRegistros = new UltimosRegistros();
+const logger = new LoggerJson({
+  relogio,
+  escrever: (linha) => {
+    process.stdout.write(`${linha}\n`);
+    ultimosRegistros.guardar(linha);
+  },
+});
 // última defesa: um erro que escapou de todos os tratadores vai para o log com o nome do evento antes de o processo
 // sair (o serviço do sistema reinicia o SSC); uma promessa rejeitada sem tratamento só é registrada
 process.on('uncaughtException', (erro) => {
@@ -33,6 +41,7 @@ const componentes = comporComponentes({
   logger,
   notificador: new NotificadorSocketIo({ tempoReal }),
   relogio,
+  ultimosRegistros,
 });
 
 // o instalador da atualização anterior (se houve) já foi usado

@@ -89,6 +89,13 @@ class HttpsDaClinica {
     return { pem: certificado, der: raw, impressaoDigital: fingerprint256, validade: validTo };
   }
 
+  /** Para o diagnóstico: até quando vale e para quais endereços. @returns {{ validade: string, enderecos: string[] } | null} */
+  certificadoDoServidor() {
+    if (!this.certificados) return null;
+    const { subjectAltName = '', validTo } = new crypto.X509Certificate(this.certificados.servidor.certificado);
+    return { validade: validTo, enderecos: subjectAltName.split(', ').filter(Boolean) };
+  }
+
   /** @returns {{ autoridade: ParPem, servidor: ParPem }} */
   exigirCertificados() {
     if (!this.certificados) throw new Error('HTTPS da clínica sem certificado: chame atualizar() antes e confira porta().');

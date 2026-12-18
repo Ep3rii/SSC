@@ -1,5 +1,6 @@
 /** @import { Router as TipoRouter } from 'express' */
 /** @import { Componentes } from '../aplicacao/compor-componentes' */
+const fs = require('node:fs');
 const express = require('express');
 const { Router } = express;
 const { exigirSenhaConfirmada } = require('../autenticacao/confirmar-senha');
@@ -18,11 +19,9 @@ function criarRotasDaListaDeBackups(componentes) {
   const rotas = Router();
   const somenteAdmin = controleDeAcesso.exigirPerfil('admin');
 
-  rotas.get('/api/admin/backups', somenteAdmin, (requisicao, resposta) => {
-    resposta.json({
-      pasta: ambiente.pastaDeBackup, dias: ambiente.diasDeBackup, copia: copiaDoBackup.situacao(),
-      itens: juntarBackups(listaDeBackups.listar(), copiaDoBackup.listarCopias()),
-    });
+  rotas.get('/api/admin/backups', somenteAdmin, async (requisicao, resposta) => {
+    const [copia, copias] = await Promise.all([copiaDoBackup.situacao(), copiaDoBackup.listarCopias()]);
+    resposta.json({ pasta: ambiente.pastaDeBackup, dias: ambiente.diasDeBackup, copia, itens: juntarBackups(listaDeBackups.listar(), copias) });
   });
 
   rotas.post('/api/admin/backups', somenteAdmin, (requisicao, resposta) => {
@@ -42,11 +41,22 @@ function criarRotasDaListaDeBackups(componentes) {
   });
 
   // o backup tem dados de pacientes: quem baixa fica registrado. ?local=copia: o da pasta da cópia externa
-  rotas.get('/api/admin/backups/:nome', somenteAdmin, (requisicao, resposta) => {
+  rotas.get('/api/admin/backups/:nome', somenteAdmin, async (requisicao, resposta) => {
     const nome = String(requisicao.params.nome);
-    const caminho = requisicao.query.local === 'copia' ? copiaDoBackup.caminhoDaCopia(nome) : listaDeBackups.caminhoDe(nome);
-    auditoria.registrarDaRequisicao(requisicao, 'backup_baixado', String(requisicao.params.nome));
-    resposta.download(caminho);
+    if (requisicao.query.local !== 'copia') {
+      const caminho = listaDeBackups.caminhoDe(nome);
+      auditoria.registrarDaRequisicao(requisicao, 'backup_baixado', nome);
+      resposta.download(caminho);
+      return;
+    }
+    // da pasta da cópia: vem antes para o servidor (numa thread), e o temporário sai depois do envio
+    const temporario = await copiaDoBackup.trazerParaOServidor(nome, false);
+    auditoria.registrarDaRequisicao(requisicao, 'backup_baixado', nome);
+    // com a função de retorno, o erro do envio fica por conta dela: sem resposta, o navegador esperaria para sempre
+    resposta.download(temporario, nome, (erro) => {
+      fs.rm(temporario, { force: true }, () => {});
+      if (erro && !resposta.headersSent) resposta.status(500).json({ erro: 'Não foi possível enviar a cópia do backup.' });
+    });
   });
 
   return rotas;
@@ -62,14 +72,14 @@ function criarRotasQuePedemASenha(componentes) {
   const somenteAdmin = controleDeAcesso.exigirPerfil('admin');
 
   // proteger (ou desproteger) a cópia fora do servidor muda o que um pen drive perdido expõe: pede a senha
-  rotas.put('/api/admin/backups/copia/senha', somenteAdmin, (requisicao, resposta) => {
+  rotas.put('/api/admin/backups/copia/senha', somenteAdmin, async (requisicao, resposta) => {
     const corpo = corpoDaRequisicao(requisicao);
     exigirSenhaConfirmada(requisicao, corpo.senha, {
       usuarios, auditoria, limiteDeTentativas, acaoNegada: 'backup_senha_incorreta', mensagem: 'Para mudar a senha da cópia, confirme a sua senha de administrador.',
     });
     copiaDoBackup.definirSenha(corpo.senha_da_copia);
     auditoria.registrarDaRequisicao(requisicao, 'backup_senha_da_copia', corpo.senha_da_copia ? 'cópia protegida com senha' : 'cópia sem senha');
-    resposta.json(copiaDoBackup.situacao());
+    resposta.json(await copiaDoBackup.situacao());
   });
 
   // apagar não tem volta: pede a senha, como restaurar
@@ -106,35 +116,39 @@ function criarRotasDaCopiaDoBackup({ auditoria, backup, controleDeAcesso, copiaD
   const somenteAdmin = controleDeAcesso.exigirPerfil('admin');
 
   // a faixa de aviso do painel: cópia que falhou, atrasada, ou disco quase cheio
-  rotas.get('/api/admin/backups/alertas', somenteAdmin, (requisicao, resposta) => {
-    resposta.json(copiaDoBackup.situacao().alertas);
+  rotas.get('/api/admin/backups/alertas', somenteAdmin, async (requisicao, resposta) => {
+    resposta.json((await copiaDoBackup.situacao()).alertas);
   });
 
   // pen drive ou pasta da rede; vazio desliga. Já tenta copiar o backup de hoje
-  rotas.put('/api/admin/backups/destino', somenteAdmin, (requisicao, resposta) => {
-    const destino = copiaDoBackup.definirDestino(corpoDaRequisicao(requisicao).destino);
+  rotas.put('/api/admin/backups/destino', somenteAdmin, async (requisicao, resposta) => {
+    const destino = await copiaDoBackup.definirDestino(corpoDaRequisicao(requisicao).destino);
     auditoria.registrarDaRequisicao(requisicao, 'backup_destino_alterado', destino || 'cópia desligada');
-    if (destino) copiarAgora(requisicao);
-    resposta.json(copiaDoBackup.situacao());
+    if (destino) await copiarAgora(requisicao);
+    resposta.json(await copiaDoBackup.situacao());
   });
 
   // um backup que só ficou na cópia (servidor reinstalado, prazo vencido): entra na lista como enviado, conferido
-  rotas.post('/api/admin/backups/:nome/trazer', somenteAdmin, (requisicao, resposta) => {
-    const nome = listaDeBackups.guardarEnviado(copiaDoBackup.lerCopia(String(requisicao.params.nome)), autorDaRequisicao(requisicao));
+  rotas.post('/api/admin/backups/:nome/trazer', somenteAdmin, async (requisicao, resposta) => {
+    const nome = listaDeBackups.guardarEnviado(await copiaDoBackup.lerCopia(String(requisicao.params.nome)), autorDaRequisicao(requisicao));
     auditoria.registrarDaRequisicao(requisicao, 'backup_trazido', `${String(requisicao.params.nome)} → ${nome}`);
     resposta.json({ nome });
   });
 
-  rotas.post('/api/admin/backups/copiar', somenteAdmin, (requisicao, resposta) => {
-    copiarAgora(requisicao);
-    resposta.json(copiaDoBackup.situacao());
+  rotas.post('/api/admin/backups/copiar', somenteAdmin, async (requisicao, resposta) => {
+    await copiarAgora(requisicao);
+    resposta.json(await copiaDoBackup.situacao());
   });
 
-  /** Sem backup de hoje, faz um antes. A falha fica na situação (alerta), e não derruba a resposta. @param {import('express').Request} requisicao */
-  function copiarAgora(requisicao) {
+  /**
+   * Sem backup de hoje, faz um antes. A falha fica na situação (alerta), e não derruba a resposta. A cópia roda numa
+   * thread: uma pasta da rede lenta atrasa só esta resposta.
+   * @param {import('express').Request} requisicao @returns {Promise<void>}
+   */
+  async function copiarAgora(requisicao) {
     try {
       backup.fazerSeFaltar();
-      const arquivo = copiaDoBackup.copiarSeFaltar();
+      const arquivo = await copiaDoBackup.copiarSeFaltar();
       if (arquivo) auditoria.registrarDaRequisicao(requisicao, 'backup_copiado', `${arquivo} → ${copiaDoBackup.destino()}`);
     } catch {
       // a mensagem já está em situacao().erro

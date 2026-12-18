@@ -187,6 +187,24 @@ test('resultado de uma senha só vale do programa que a retirou', async () => {
   await pedir('DELETE', '/api/admin/programas-de-impressao/6f1c2b1e-1111-4a5b-9c3d-0000000000ff');
 });
 
+test('conexão do programa que cai durante a espera: a senha seguinte espera o próximo pedido e sai impressa', async () => {
+  const conexao = new AbortController();
+  const queCaiu = fetch(`${servidor.base}/api/programa-de-impressao/trabalho?espera=20000`, {
+    headers: { Authorization: `Programa ${PROGRAMA.id}:${PROGRAMA.segredo}` }, signal: conexao.signal,
+  }).catch(() => null);
+  await esperar(100);
+  conexao.abort();
+  await queCaiu;
+  // o totem aceita uma senha a cada 1,5 s por aparelho
+  await esperar(1600);
+  const emissao = servidor.pedir('POST', '/api/totem/senha', { corpo: {} });
+  await esperar(100);
+  const { corpo } = await programaFalso().proximoTrabalho();
+  assert.ok(corpo.trabalho, 'a senha não foi para a conexão que caiu');
+  await programaFalso().responder(corpo.trabalho.id, { ok: true, situacao: 'ok' });
+  assert.deepEqual((await emissao).corpo.impressao, { ok: true, erro: null });
+});
+
 test('muitos computadores aguardando aprovação: o próximo desconhecido é recusado até o painel aprovar ou excluir', async () => {
   const novos = Array.from({ length: 12 }, (_, indice) => programaFalso({
     id: `6f1c2b1e-2222-4a5b-9c3d-${String(indice).padStart(12, '0')}`, segredo: 'b'.repeat(64),

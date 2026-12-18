@@ -11,6 +11,7 @@ import { lerAparencia, ligarSecaoDaAparencia, secaoDaAparencia } from './secao-d
 import { ligarSecaoDaRede, secaoDaRede } from './secao-da-rede.js';
 import { ligarSecaoDeBackups, secaoDeBackups } from './secao-de-backups.js';
 import { ligarSecaoDeAtualizacoes, secaoDeAtualizacoes } from './secao-de-atualizacoes.js';
+import { ligarSecaoDeDiagnostico, secaoDeDiagnostico } from './secao-de-diagnostico.js';
 import { ligarSecaoDasImpressoras, secaoDasImpressoras } from './secao-das-impressoras.js';
 import { ligarSecaoDePerfisDeAparencia, secaoDePerfisDeAparencia } from './secao-de-perfis-de-aparencia.js';
 import { ligarVozesDaTv } from './vozes-da-tv.js';
@@ -68,7 +69,8 @@ export async function desenharConfiguracoes() {
     ${secaoDasImpressoras()}
     ${secaoDeBackups()}
     ${secaoDaRede()}
-    ${secaoDeAtualizacoes()}`;
+    ${secaoDeAtualizacoes()}
+    ${secaoDeDiagnostico()}`;
   const formulario = /** @type {HTMLFormElement} */ (elemento('#form-config'));
   formulario.addEventListener('submit', (evento) => salvarConfiguracoes(/** @type {SubmitEvent} */ (evento)));
   ligarSecaoDaAparencia(formulario);
@@ -81,4 +83,5 @@ export async function desenharConfiguracoes() {
   ligarSecaoDasImpressoras();
   ligarSecaoDeBackups();
   ligarSecaoDeAtualizacoes();
+  ligarSecaoDeDiagnostico();
 }

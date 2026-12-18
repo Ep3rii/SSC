@@ -205,8 +205,14 @@ export interface EspacoEmDisco {
   total: number;
 }
 export interface AlertaDoBackup {
-  tipo: 'copia_falhou' | 'copia_atrasada' | 'disco_cheio_servidor' | 'disco_cheio_destino';
+  tipo: 'copia_falhou' | 'copia_atrasada' | 'copia_sem_resposta' | 'disco_cheio_servidor' | 'disco_cheio_destino';
   mensagem: string;
+}
+/** Um backup na pasta da cópia externa (SSC-backups). */
+export interface CopiaDoBackupListada {
+  nome: string;
+  criadoEm: string;
+  tamanho: number;
 }
 /** Cópia do backup num pen drive ou numa pasta da rede (Configurações › Backups). */
 export interface SituacaoDaCopiaDoBackup {
@@ -490,6 +496,12 @@ export interface RelatorioDoPeriodo {
   porProfissional: { profissional: string; agendados: number; atendidos: number; faltas: number; cancelados: number; espera_media_min: Minutos }[];
   porConsultorio: { local: string; emitidas: number; chamadas: number; espera_media_min: Minutos; atendimento_medio_min: Minutos }[];
 }
+
+/** O que a thread de relatórios recebe (relatorios-em-segundo-plano.js → trabalho-de-relatorio.js). */
+export type PedidoDeRelatorio =
+  | { tipo: 'relatorio'; caminhoDoBanco: string; periodo: { de: string; ate: string }; filtros: FiltrosDoRelatorio;
+      opcoes: { comparar?: boolean; hoje?: string } }
+  | { tipo: 'csv'; caminhoDoBanco: string; periodo: { de: string; ate: string }; filtros: FiltrosDoRelatorio; arquivo: string };
 
 /** Uma senha no CSV de dados (Relatórios › Exportar dados): sem o nome do paciente. */
 export interface SenhaParaExportar {

@@ -17,7 +17,7 @@ export const ROTULO_DA_ACAO = {
   agendamento_criado: 'Marcou consulta', agendamento_alterado: 'Alterou consulta', agendamento_status: 'Mudou situação da consulta', agendamento_checkin: 'Fez check-in',
   backup_copiado: 'Copiou o backup para fora do servidor', backup_copia_falhou: 'Cópia do backup falhou',
   backup_destino_alterado: 'Mudou a pasta da cópia do backup', backup_trazido: 'Trouxe um backup da cópia para o servidor',
-  backup_apagado: 'Apagou um backup', backup_senha_da_copia: 'Mudou a senha da cópia do backup', backups_vencidos_apagados: 'Apagou backups do painel vencidos (LGPD)',
+  backup_apagado: 'Apagou um backup', diagnostico_baixado: 'Baixou o diagnóstico para o suporte', backup_senha_da_copia: 'Mudou a senha da cópia do backup', backups_vencidos_apagados: 'Apagou backups do painel vencidos (LGPD)',
   metas_alteradas: 'Mudou as metas dos relatórios',
   atualizacao_iniciada: 'Iniciou a atualização do SSC', atualizacao_senha_incorreta: 'Senha incorreta ao atualizar o SSC',
   profissional_excluido: 'Excluiu profissional', profissional_arquivado: 'Arquivou profissional', profissional_desarquivado: 'Desarquivou profissional',

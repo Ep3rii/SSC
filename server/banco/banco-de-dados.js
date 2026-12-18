@@ -34,10 +34,11 @@ class BancoDeDados {
    * Lê linha a linha, sem carregar a tabela inteira na memória.
    * @template T
    * @param {string} sql
+   * @param {...ValorSql} parametros
    * @returns {Iterable<T>}
    */
-  percorrer(sql) {
-    return /** @type {Iterable<T>} */ (this.conexao.prepare(sql).iterate());
+  percorrer(sql, ...parametros) {
+    return /** @type {Iterable<T>} */ (this.conexao.prepare(sql).iterate(...parametros));
   }
 
   /** @param {string} sql deve devolver a coluna `total` @param {...ValorSql} parametros @returns {number} */

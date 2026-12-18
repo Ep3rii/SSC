@@ -1,6 +1,7 @@
 /** @import { BancoDeDados } from '../banco/banco-de-dados' */
 /** @import { Ambiente, Logger, NotificadorDasTelas, Relogio } from '../tipos' */
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { RepositorioDeAgendamentos } = require('../agendamentos/repositorio-de-agendamentos');
 const { ConsultaDoAcompanhamento } = require('../acompanhamento/consulta-do-acompanhamento');
@@ -54,10 +55,16 @@ const { RepositorioDeBloqueios } = require('../bloqueios-de-agenda/repositorio-d
 const { RepositorioDeDiasSemAtendimento } = require('../dias-sem-atendimento/repositorio-de-dias-sem-atendimento');
 const { RepositorioDaListaDeEspera } = require('../lista-de-espera/repositorio-da-lista-de-espera');
 const { CopiaExternaDoBackup } = require('../manutencao/copia-externa-do-backup');
+const { DiagnosticoDoSistema } = require('../diagnostico/diagnostico-do-sistema');
+const { PastaDaCopiaEmThread } = require('../manutencao/pasta-da-copia-em-thread');
+const { RelatoriosEmSegundoPlano } = require('../relatorios/relatorios-em-segundo-plano');
 const { RemocaoDeCadastros } = require('../cadastros/remocao-de-cadastros');
 const { RepositorioDeUsuarios } = require('../usuarios/repositorio-de-usuarios');
 
-/** @typedef {{ ambiente: Ambiente, banco: BancoDeDados, logger: Logger, notificador: NotificadorDasTelas, relogio: Relogio }} Base */
+/**
+ * @typedef {{ ambiente: Ambiente, banco: BancoDeDados, logger: Logger, notificador: NotificadorDasTelas, relogio: Relogio,
+ *   ultimosRegistros: import('../diagnostico/ultimos-registros').UltimosRegistros }} Base
+ */
 
 /** Rede do servidor: o rede.ps1 no Windows instalado, a simulação nos testes, ou nada (Linux). @param {Ambiente} ambiente */
 function scriptDeRedeDoAmbiente(ambiente) {
@@ -138,11 +145,11 @@ function componentesDeAtualizacao(ambiente, configuracoes, relogio, logger, list
   };
 }
 
-/**
- * Único lugar onde as classes são instanciadas e ligadas umas às outras.
- * @param {Base} base
- */
-function comporComponentes(base) {
+/** Os relatórios longos leem o mesmo arquivo do banco, numa thread. @param {Ambiente} ambiente @returns {RelatoriosEmSegundoPlano} */
+const relatoriosDoBanco = (ambiente) => new RelatoriosEmSegundoPlano({ caminhoDoBanco: path.join(ambiente.pastaDeDados, 'ssc.db'), pastaTemporaria: os.tmpdir() });
+
+/** @param {Base} base */
+function comporComponentesPrincipais(base) {
   const { ambiente, banco, logger, notificador, relogio } = base;
   const configuracoes = new RepositorioDeConfiguracoes({ banco });
   const auditoria = new TrilhaDeAuditoria({ banco, relogio, logger });
@@ -155,7 +162,8 @@ function comporComponentes(base) {
   const locais = new RepositorioDeLocais({ banco });
   const servicoDeSenhas = new ServicoDeSenhas({ agendamentos, configuracoes, locais, notificador, senhas });
   const backup = new BackupDiario({ banco, pasta: ambiente.pastaDeBackup, diasMantidos: ambiente.diasDeBackup, relogio });
-  const copiaDoBackup = new CopiaExternaDoBackup({ configuracoes, backup, diasMantidos: ambiente.diasDeBackup, relogio });
+  const copiaDoBackup = new CopiaExternaDoBackup({
+    configuracoes, backup, diasMantidos: ambiente.diasDeBackup, relogio, pastaDaCopia: new PastaDaCopiaEmThread() });
   const listaDeBackups = new ListaDeBackups({ banco, pasta: ambiente.pastaDeBackup, relogio });
   const logoDaClinica = new LogoDaClinica({ pastaDeDados: ambiente.pastaDeDados, configuracoes });
   const acervoDeLogos = new AcervoDeLogos({ pasta: path.join(ambiente.pastaDeDados, 'marca', 'perfis') });
@@ -173,7 +181,7 @@ function comporComponentes(base) {
       ativo: ambiente.httpsAutomatico, portaHttps: ambiente.portaHttps, enderecos: listarEnderecosDoServidor,
       cofre: () => new CofreDeCertificados({ pasta: path.join(ambiente.pastaDeDados, 'https') }), configuracoes, auditoria, relogio, logger,
     }),
-    remocaoDeCadastros: new RemocaoDeCadastros({ banco }),
+    remocaoDeCadastros: new RemocaoDeCadastros({ banco }), relatoriosEmSegundoPlano: relatoriosDoBanco(ambiente),
     manutencao: new ManutencaoPeriodica({ auditoria, backup, banco, configuracoes, copiaDoBackup, listaDeBackups, logger, relogio, sessoes }),
     primeiroAcesso: new PrimeiroAcesso({ pastaDeDados: ambiente.pastaDeDados }),
     servicoDeCheckin: new ServicoDeCheckin({ agendamentos, profissionais, servicoDeSenhas }),
@@ -189,6 +197,19 @@ function comporComponentes(base) {
       estadoFixado: { existe: () => fs.existsSync(path.join(ambiente.pastaDeDados, 'rede.json')) },
     }),
   };
+}
+
+/**
+ * Único lugar onde as classes são instanciadas e ligadas umas às outras. O diagnóstico vem por último: ele lê a
+ * situação de várias peças já ligadas.
+ * @param {Base} base
+ */
+function comporComponentes(base) {
+  const componentes = comporComponentesPrincipais(base);
+  const diagnosticoDoSistema = new DiagnosticoDoSistema({
+    ...componentes, situacaoDaAtualizacao: () => componentes.verificadorDeAtualizacao.situacao(), listarIps: listarIpsDaMaquina,
+  });
+  return { ...componentes, diagnosticoDoSistema };
 }
 
 module.exports = { comporComponentes };

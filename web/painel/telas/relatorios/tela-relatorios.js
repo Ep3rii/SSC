@@ -75,11 +75,13 @@ function cabecalhoDaImpressao(periodo, filtros) {
 /** @returns {Promise<void>} */
 export async function desenharRelatorios() {
   const periodo = estadoDoPainel.periodoDoRelatorio;
+  // anos de histórico levam alguns segundos: o relatório anterior fica esmaecido até o novo chegar
+  areaDeConteudo().setAttribute('aria-busy', 'true');
   const [relatorio, pendentes, opcoes] = await Promise.all([
     /** @type {Promise<RelatorioDoPeriodo>} */ (chamarApi(`/relatorios${consultaDoRelatorio()}`)),
     /** @type {Promise<{ total: number | null }>} */ (chamarApi('/admin/pendentes')).catch(() => ({ total: null })),
     opcoesDosFiltros(),
-  ]);
+  ]).finally(() => areaDeConteudo().removeAttribute('aria-busy'));
   const variosDias = periodo.de !== periodo.ate;
   const filtros = textoDosFiltros(opcoes);
   areaDeConteudo().innerHTML = `

@@ -1,24 +1,28 @@
 // Cópia do backup diário fora do servidor: num pen drive, num HD externo ou numa pasta da rede. Se o computador
 // do SSC quebrar, é essa cópia que traz a clínica de volta. Falhas e disco quase cheio viram alerta no painel.
 /** @import { RepositorioDeConfiguracoes } from '../configuracoes/repositorio-de-configuracoes' */
-/** @import { AlertaDoBackup, EspacoEmDisco, Relogio, SituacaoDaCopiaDoBackup } from '../tipos' */
+/** @import { AlertaDoBackup, CopiaDoBackupListada, EspacoEmDisco, Relogio, SituacaoDaCopiaDoBackup } from '../tipos' */
 /** @import { BackupDiario } from './backup-diario' */
+const crypto = require('node:crypto');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { dataHoraLocal, dataHoraLocalSegundosAntes } = require('../comum/data-hora-local');
 const { ErroHttp } = require('../comum/erro-http');
-const { cifragemDaSenha, cifrarArquivo, decifrarArquivo } = require('./backup-cifrado');
+const { cifragemDaSenha } = require('./backup-cifrado');
 
-/** Dentro da pasta escolhida: os backups ficam juntos, sem misturar com os arquivos do pen drive. */
-const SUBPASTA = 'SSC-backups';
-/** O backup do dia, puro ou cifrado (cópia protegida com senha). */
-const ARQUIVO_DE_BACKUP = /^ssc-\d{4}-\d{2}-\d{2}\.db(?:\.cifrado)?$/;
-const EXTENSAO_CIFRADA = '.cifrado';
 const TAMANHO_MINIMO_DA_SENHA = 8;
 const GB = 1024 ** 3;
 const ATRASO_TOLERADO_S = 2 * 24 * 3600;
+/** O painel pergunta pela situação a cada poucos segundos: a pasta da rede é medida no máximo uma vez por minuto. */
+const MEDICAO_VALE_MS = 60_000;
 // cifragem: o sal e a chave derivada da senha da cópia (JSON), nunca a senha
 const CHAVES = { destino: 'backup_destino', desde: 'backup_destino_em', ultima: 'backup_copia_em', erro: 'backup_copia_erro', cifragem: 'backup_cifragem' };
+
+/**
+ * @typedef {Pick<import('./pasta-da-copia-em-thread').PastaDaCopiaEmThread, 'conferirGravavel' | 'copiar' | 'listar' | 'medir' | 'trazer'>} PastaDaCopia
+ * @typedef {{ espaco: EspacoEmDisco | null, respondeu: boolean }} MedicaoDoDestino
+ */
 
 /** @param {string} pasta @returns {EspacoEmDisco} */
 function medirEspacoLivre(pasta) {
@@ -29,23 +33,30 @@ function medirEspacoLivre(pasta) {
 /** @param {EspacoEmDisco} espaco @returns {boolean} menos de 1 GB ou de 10% livre */
 const quaseCheio = ({ livre, total }) => livre < GB || livre < total * 0.1;
 
-/** Windows (E:\, C:\Backups), rede (\\servidor\pasta) ou Linux (/media/pendrive). @param {string} caminho @returns {boolean} */
-const ehCaminhoCompleto = (caminho) => path.isAbsolute(caminho) || /^\\\\[^\\]+\\[^\\]+/.test(caminho);
-
 /** @param {number} bytes @returns {string} */
 const emGb = (bytes) => `${(bytes / GB).toFixed(1).replace('.', ',')} GB`;
 
+/**
+ * Cópia do backup diário fora do servidor. Tudo o que toca a pasta escolhida passa pela [pastaDaCopia] (uma thread com
+ * prazo): um pen drive tirado ou uma pasta da rede fora do ar não param as chamadas.
+ */
 class CopiaExternaDoBackup {
   /**
    * @param {{ configuracoes: RepositorioDeConfiguracoes, backup: BackupDiario, diasMantidos: number, relogio: Relogio,
-   *   medirEspaco?: (pasta: string) => EspacoEmDisco }} dependencias
+   *   pastaDaCopia: PastaDaCopia, medirEspaco?: (pasta: string) => EspacoEmDisco }} dependencias medirEspaco: o disco do próprio servidor
    */
-  constructor({ configuracoes, backup, diasMantidos, relogio, medirEspaco = medirEspacoLivre }) {
+  constructor({ configuracoes, backup, diasMantidos, relogio, pastaDaCopia, medirEspaco = medirEspacoLivre }) {
     this.configuracoes = configuracoes;
     this.backup = backup;
     this.diasMantidos = diasMantidos;
     this.relogio = relogio;
+    this.pastaDaCopia = pastaDaCopia;
     this.medirEspaco = medirEspaco;
+    /** @type {{ destino: string, em: number, medicao: Promise<MedicaoDoDestino> } | null} */
+    this.ultimaMedicao = null;
+    /** a cópia em andamento: o "Copiar agora" e a manutenção não copiam duas vezes ao mesmo tempo */
+    /** @type {Promise<string | null> | null} */
+    this.copiaEmAndamento = null;
   }
 
   /** @returns {string} a pasta escolhida, ou vazio (cópia desligada) */
@@ -53,13 +64,14 @@ class CopiaExternaDoBackup {
     return this.configuracoes.lerValor(CHAVES.destino) || '';
   }
 
-  /** Vazio desliga a cópia. A pasta precisa existir e aceitar gravação. @param {unknown} caminho @returns {string} */
-  definirDestino(caminho) {
+  /** Vazio desliga a cópia. A pasta precisa existir e aceitar gravação. @param {unknown} caminho @returns {Promise<string>} */
+  async definirDestino(caminho) {
     const destino = String(caminho ?? '').trim().slice(0, 260);
-    if (destino) exigirPastaGravavel(destino);
+    if (destino) await this.pastaDaCopia.conferirGravavel(destino);
     this.configuracoes.salvarValor(CHAVES.destino, destino);
     this.configuracoes.salvarValor(CHAVES.desde, destino ? dataHoraLocal(this.relogio()) : '');
     this.configuracoes.salvarValor(CHAVES.erro, '');
+    this.ultimaMedicao = null;
     return destino;
   }
 
@@ -81,35 +93,55 @@ class CopiaExternaDoBackup {
 
   /**
    * A cópia como banco, para trazer ao servidor: a cifrada é decifrada com a chave guardada.
-   * @param {string} nome @returns {Buffer}
+   * @param {string} nome @returns {Promise<Buffer>}
    */
-  lerCopia(nome) {
-    const caminho = this.caminhoDaCopia(nome);
-    if (!nome.endsWith(EXTENSAO_CIFRADA)) return fs.readFileSync(caminho);
-    const cifragem = this.cifragem();
-    if (!cifragem) throw new ErroHttp(400, 'Esta cópia é protegida com senha: baixe-a e use "Enviar backup", informando a senha dela.');
-    const decifrado = `${caminho}.lido`;
+  async lerCopia(nome) {
+    const arquivo = await this.trazerParaOServidor(nome, true);
     try {
-      decifrarArquivo(caminho, decifrado, cifragem);
-      return fs.readFileSync(decifrado);
-    } catch {
-      throw new ErroHttp(400, 'Esta cópia foi protegida com outra senha: baixe-a e use "Enviar backup", informando a senha dela.');
+      return await fs.promises.readFile(arquivo);
     } finally {
-      fs.rmSync(decifrado, { force: true });
+      await fs.promises.rm(arquivo, { force: true });
     }
   }
 
   /**
+   * Uma cópia como está na pasta (a cifrada continua cifrada), num arquivo temporário do servidor: quem pediu envia e apaga.
+   * @param {string} nome @param {boolean} decifrar @returns {Promise<string>}
+   */
+  async trazerParaOServidor(nome, decifrar) {
+    const destino = this.destino();
+    if (!destino) throw new ErroHttp(404, `Backup não encontrado na cópia: "${String(nome).slice(0, 60)}" (cópia desligada).`);
+    // sem ponto no início: o envio do Express recusa arquivos ocultos
+    const saida = path.join(os.tmpdir(), `ssc-copia-${crypto.randomUUID()}.db`);
+    try {
+      await this.pastaDaCopia.trazer({ destino, nome: String(nome), saida, decifrar, cifragem: this.cifragem() });
+    } catch (erro) {
+      await fs.promises.rm(saida, { force: true });
+      throw erro;
+    }
+    return saida;
+  }
+
+  /**
    * Copia o backup mais recente, se ele ainda não está na pasta. Uma falha fica guardada (alerta) e é lançada.
-   * @returns {string | null} o arquivo copiado, ou null se não havia o que copiar
+   * @returns {Promise<string | null>} o arquivo copiado, ou null se não havia o que copiar
    */
   copiarSeFaltar() {
+    this.copiaEmAndamento ??= this.copiar().finally(() => {
+      this.copiaEmAndamento = null;
+    });
+    return this.copiaEmAndamento;
+  }
+
+  /** @returns {Promise<string | null>} */
+  async copiar() {
     const destino = this.destino();
     const ultimo = this.backup.listarArquivos().at(-1);
     if (!destino || !ultimo) return null;
     try {
-      exigirPastaGravavel(destino);
-      const copiado = this.copiarPara(path.join(destino, SUBPASTA), ultimo);
+      const copiado = await this.pastaDaCopia.copiar({
+        origem: path.join(this.backup.pasta, ultimo), destino, nome: ultimo, cifragem: this.cifragem(), diasMantidos: this.diasMantidos,
+      });
       this.configuracoes.salvarValor(CHAVES.erro, '');
       if (copiado) this.configuracoes.salvarValor(CHAVES.ultima, dataHoraLocal(this.relogio()));
       return copiado;
@@ -119,70 +151,49 @@ class CopiaExternaDoBackup {
     }
   }
 
-  /** Grava ao lado e troca de uma vez, e apaga as cópias além dos dias mantidos. @param {string} pasta @param {string} nome @returns {string | null} */
-  copiarPara(pasta, nome) {
-    const cifragem = this.cifragem();
-    const nomeDaCopia = cifragem ? `${nome}${EXTENSAO_CIFRADA}` : nome;
-    // o do dia já está lá (puro ou cifrado)
-    if ([nome, `${nome}${EXTENSAO_CIFRADA}`].some((jaCopiado) => fs.existsSync(path.join(pasta, jaCopiado)))) return null;
-    const final = path.join(pasta, nomeDaCopia);
-    fs.mkdirSync(pasta, { recursive: true });
-    if (cifragem) cifrarArquivo(path.join(this.backup.pasta, nome), `${final}.novo`, cifragem);
-    else fs.copyFileSync(path.join(this.backup.pasta, nome), `${final}.novo`);
-    fs.renameSync(`${final}.novo`, final);
-    const copias = fs.readdirSync(pasta).filter((arquivo) => ARQUIVO_DE_BACKUP.test(arquivo)).sort();
-    for (const antiga of copias.slice(0, -this.diasMantidos)) fs.rmSync(path.join(pasta, antiga), { force: true });
-    return nomeDaCopia;
+  /** @returns {Promise<CopiaDoBackupListada[]>} os backups na pasta da cópia (vazia se desligada ou fora do ar) */
+  async listarCopias() {
+    if (!this.destino()) return [];
+    return this.pastaDaCopia.listar(this.destino()).catch(() => []);
   }
 
-  /** @returns {{ nome: string, criadoEm: string, tamanho: number }[]} os backups na pasta da cópia (vazia se desligada ou fora do ar) */
-  listarCopias() {
-    const pasta = path.join(this.destino(), SUBPASTA);
-    if (!this.destino() || !fs.existsSync(pasta)) return [];
+  /** @param {string} destino @returns {Promise<MedicaoDoDestino>} a mesma medição por um minuto */
+  medirDestino(destino) {
+    const agora = this.relogio().getTime();
+    const anterior = this.ultimaMedicao;
+    if (anterior && anterior.destino === destino && agora - anterior.em < MEDICAO_VALE_MS) return anterior.medicao;
+    const medicao = this.pastaDaCopia.medir(destino).then((espaco) => ({ espaco, respondeu: true }), () => ({ espaco: null, respondeu: false }));
+    this.ultimaMedicao = { destino, em: agora, medicao };
+    return medicao;
+  }
+
+  /** @returns {string | null} o motivo da última cópia que falhou (vazio depois de uma que deu certo) */
+  ultimoErro() {
+    return this.configuracoes.lerValor(CHAVES.erro) || null;
+  }
+
+  /** @returns {Promise<SituacaoDaCopiaDoBackup>} */
+  async situacao() {
+    const destino = this.destino();
+    const erro = this.ultimoErro();
+    const ultimaCopia = this.configuracoes.lerValor(CHAVES.ultima) || null;
+    const { espaco: doDestino, respondeu } = destino ? await this.medirDestino(destino) : { espaco: null, respondeu: true };
+    const espaco = { servidor: this.espacoDoServidor(), destino: doDestino };
+    const cifrada = Boolean(this.cifragem());
+    const alertas = [...this.alertasDaCopia(destino, erro, ultimaCopia), ...alertasDaPasta(destino, respondeu, espaco)];
+    return { destino, ultima_copia: ultimaCopia, erro, espaco, cifrada, alertas };
+  }
+
+  /** O disco do próprio servidor: local, medido na hora. @returns {EspacoEmDisco | null} */
+  espacoDoServidor() {
     try {
-      return fs.readdirSync(pasta).filter((nome) => ARQUIVO_DE_BACKUP.test(nome)).map((nome) => {
-        const { size, mtime } = fs.statSync(path.join(pasta, nome));
-        return { nome, criadoEm: mtime.toISOString(), tamanho: size };
-      });
-    } catch {
-      return [];
-    }
-  }
-
-  /** Só nomes de backup diário: nada de "../" chegando a outros arquivos. @param {string} nome @returns {string} */
-  caminhoDaCopia(nome) {
-    const caminho = path.join(this.destino(), SUBPASTA, path.basename(String(nome)));
-    if (!this.destino() || !ARQUIVO_DE_BACKUP.test(String(nome)) || !fs.existsSync(caminho)) {
-      throw new ErroHttp(404, `Backup não encontrado na cópia: "${String(nome).slice(0, 60)}".`);
-    }
-    return caminho;
-  }
-
-  /** @param {string} pasta @returns {EspacoEmDisco | null} null se não deu para medir (pasta fora do ar) */
-  espacoEm(pasta) {
-    try {
-      return this.medirEspaco(pastaExistente(pasta));
+      let pasta = this.backup.pasta;
+      // a pasta dos backups pode ainda não existir: mede pela mais próxima que existe
+      while (!fs.existsSync(pasta) && path.dirname(pasta) !== pasta) pasta = path.dirname(pasta);
+      return this.medirEspaco(pasta);
     } catch {
       return null;
     }
-  }
-
-  /** @returns {SituacaoDaCopiaDoBackup} */
-  situacao() {
-    const destino = this.destino();
-    const erro = this.configuracoes.lerValor(CHAVES.erro) || null;
-    const ultimaCopia = this.configuracoes.lerValor(CHAVES.ultima) || null;
-    const espaco = { servidor: this.espacoEm(this.backup.pasta), destino: destino && fs.existsSync(destino) ? this.espacoEm(destino) : null };
-    const cifrada = Boolean(this.cifragem());
-    return { destino, ultima_copia: ultimaCopia, erro, espaco, cifrada, alertas: this.alertas({ destino, erro, ultimaCopia, espaco }) };
-  }
-
-  /**
-   * @param {{ destino: string, erro: string | null, ultimaCopia: string | null, espaco: SituacaoDaCopiaDoBackup['espaco'] }} estado
-   * @returns {AlertaDoBackup[]}
-   */
-  alertas({ destino, erro, ultimaCopia, espaco }) {
-    return [...this.alertasDaCopia(destino, erro, ultimaCopia), ...alertasDeEspaco(destino, espaco)];
   }
 
   /** @param {string} destino @param {string | null} erro @param {string | null} ultimaCopia @returns {AlertaDoBackup[]} */
@@ -195,6 +206,17 @@ class CopiaExternaDoBackup {
   }
 }
 
+/**
+ * @param {string} destino @param {boolean} respondeu @param {SituacaoDaCopiaDoBackup['espaco']} espaco
+ * @returns {AlertaDoBackup[]}
+ */
+function alertasDaPasta(destino, respondeu, espaco) {
+  /** @type {AlertaDoBackup[]} */
+  const semResposta = destino && !respondeu
+    ? [{ tipo: 'copia_sem_resposta', mensagem: `A pasta da cópia (${destino}) não respondeu: confira o pen drive ou a pasta da rede.` }] : [];
+  return [...semResposta, ...alertasDeEspaco(destino, espaco)];
+}
+
 /** @param {string} destino @param {SituacaoDaCopiaDoBackup['espaco']} espaco @returns {AlertaDoBackup[]} */
 function alertasDeEspaco(destino, { servidor, destino: daCopia }) {
   /** @type {AlertaDoBackup[]} */
@@ -204,30 +226,6 @@ function alertasDeEspaco(destino, { servidor, destino: daCopia }) {
     alertas.push({ tipo: 'disco_cheio_destino', mensagem: `A pasta da cópia (${destino}) está quase cheia: ${emGb(daCopia.livre)} livres.` });
   }
   return alertas;
-}
-
-/** @param {string} destino @returns {void} */
-function exigirPastaGravavel(destino) {
-  if (!ehCaminhoCompleto(destino)) {
-    throw new ErroHttp(400, `Informe o caminho completo da pasta (ex.: E:\\ ou \\\\servidor\\backups); recebido "${destino.slice(0, 60)}".`);
-  }
-  if (!fs.existsSync(destino) || !fs.statSync(destino).isDirectory()) {
-    throw new ErroHttp(400, `A pasta ${destino} não foi encontrada: confira se o pen drive está conectado ou se a pasta da rede está acessível.`);
-  }
-  const teste = path.join(destino, `.ssc-teste-${process.pid}`);
-  try {
-    fs.writeFileSync(teste, 'ok');
-    fs.rmSync(teste, { force: true });
-  } catch {
-    throw new ErroHttp(400, `Sem permissão para gravar em ${destino}: escolha outra pasta ou libere a gravação para o SSC.`);
-  }
-}
-
-/** A pasta dos backups pode ainda não existir: mede o disco pela pasta mais próxima que existe. @param {string} pasta @returns {string} */
-function pastaExistente(pasta) {
-  let atual = pasta;
-  while (!fs.existsSync(atual) && path.dirname(atual) !== atual) atual = path.dirname(atual);
-  return atual;
 }
 
 module.exports = { CopiaExternaDoBackup };

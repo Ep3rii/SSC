@@ -89,6 +89,7 @@ Veja [PRIVACIDADE-LGPD.md](PRIVACIDADE-LGPD.md): anonimização automática por 
 
 - **Backup automático diário** do banco (`VACUUM INTO`, cópia íntegra mesmo com o sistema em uso) em `dados/backups`, mantendo os últimos **14** dias (variável `SSC_BACKUP_DIAS`; pasta alternativa em `SSC_BACKUP_DIR`).
 - **Backups feitos pelo painel** (manual, antes da restauração, antes da atualização e enviados) saem automaticamente quando passam do **prazo de retenção** da LGPD, e podem ser apagados no painel (com a senha do administrador).
+- **Diagnóstico para o suporte:** o arquivo de *Configurações › Diagnóstico para o suporte* (só administrador, registrado na auditoria) leva versões, portas, certificados, disco, backups, programas de impressão e as últimas linhas do log. Não leva senhas, tokens, chaves, o conteúdo das configurações nem dados de pacientes.
 - **Cópia fora do servidor cifrada:** em *Configurações › Backups*, a cópia para o pen drive ou a pasta da rede pode ser **protegida com senha** (AES-256-GCM, chave derivada da senha com scrypt). O servidor guarda só a chave derivada, para cifrar as cópias de cada dia; em outro computador, a cópia volta por **Enviar um backup**, com a senha dela. Sem a senha, a cópia não abre: guarde-a fora do servidor.
 - O serviço reinicia sozinho em caso de falha: serviço do Windows (5 s, 15 s e 60 s) e `Restart=always` no systemd.
 

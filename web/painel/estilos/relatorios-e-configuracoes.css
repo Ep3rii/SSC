@@ -366,3 +366,8 @@ label:has([name="totem_qr"]:not(:checked)) + .campos-do-qr { display: none; }
 .impressoras-encontradas li, .computadores-do-totem li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem;
   padding: .6rem .8rem; border: 1px solid var(--borda); border-radius: var(--raio-pequeno); }
 .computadores-do-totem .aviso-da-conexao { color: var(--alerta-na-tela); }
+
+/* relatório longo sendo gerado (anos de histórico): esmaece depois de um instante, para as consultas rápidas não piscarem */
+#conteudo[aria-busy="true"] > * { opacity: .55; transition: opacity .2s ease .3s; }
+#conteudo[aria-busy="true"] { cursor: progress; }
+.btn[aria-busy="true"] { cursor: progress; opacity: .7; }
