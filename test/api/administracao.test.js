@@ -84,6 +84,18 @@ test('certificado, backup do dia e aviso de rede', async () => {
   assert.equal((await pedir('POST', '/api/admin/rede/ciente')).status, 200);
 });
 
+test('tempo da chamada em destaque: escolhido nas configurações e enviado à TV em milissegundos', async () => {
+  const token = await servidor.entrarComoAdmin();
+  const salvar = (corpo) => servidor.pedir('PUT', '/api/admin/config', { token, corpo });
+  assert.equal((await servidor.pedir('GET', '/api/config')).corpo.tv_destaque_ms, 6000, 'padrão: 6 segundos');
+  assert.equal((await salvar({ tv_destaque_segundos: '15' })).status, 200);
+  assert.equal((await servidor.pedir('GET', '/api/config')).corpo.tv_destaque_ms, 15000);
+  const recusado = await salvar({ tv_destaque_segundos: '2' });
+  assert.equal(recusado.status, 400);
+  assert.match(recusado.corpo.erro, /Tempo da chamada em destaque/);
+  await salvar({ tv_destaque_segundos: '6' });
+});
+
 test('voz da TV: velocidade e voz escolhidas vão para a TV; velocidade fora da lista é recusada', async () => {
   const token = await servidor.entrarComoAdmin();
   const salvar = (corpo) => servidor.pedir('PUT', '/api/admin/config', { token, corpo });

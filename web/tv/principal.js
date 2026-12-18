@@ -28,7 +28,7 @@ const AGRUPAR_MUDANCAS_MS = 300;
 const elemento = (seletor) => /** @type {HTMLElement} */ (document.querySelector(seletor));
 
 const { filaUnica, modoDoSom, tela, estilo: estiloDoEndereco } = lerOpcoesDaTv(new URLSearchParams(location.search));
-const configuracao = { vozLigada: true, carregada: false, vozVelocidade: 0.9, vozNome: '' };
+const configuracao = { vozLigada: true, carregada: false, vozVelocidade: 0.9, vozNome: '', destaqueMs: 6000 };
 /**
  * A TV cadastrada (?tela=), como o servidor a devolve em /api/tv; configuracao null = todas as chamadas.
  * @type {{ configuracao: ConfiguracaoDaTv | null, desconhecida: boolean }}
@@ -49,6 +49,7 @@ const apresentacoes = { padrao: new DestaqueEmTelaCheia({ elemento: elemento('#d
 let estiloAtual = 'padrao';
 const anuncios = new FilaDeAnuncios({
   apresentacao: () => apresentacoes[estiloAtual], campainha, voz, somDaTv: () => estadoDaTela.configuracao?.som ?? 'padrao',
+  duracaoDoDestaque: () => configuracao.destaqueMs,
 });
 const chamadasNaTela = new ChamadasNaTela({ atual: elemento('#atual'), historico: elemento('#historico') });
 const avisos = new AvisosNaTv({
@@ -131,7 +132,7 @@ function atualizarEmBreve() {
 async function carregarConfiguracao() {
   try {
     /**
-     * @type {{ nome_clinica: string, tv_voz: boolean, tv_voz_velocidade?: number, tv_voz_nome?: string, tv_tema: string,
+     * @type {{ nome_clinica: string, tv_voz: boolean, tv_voz_velocidade?: number, tv_voz_nome?: string, tv_destaque_ms?: number, tv_tema: string,
      *   tv_intervalo_avisos?: number, logo_da_clinica: string | null, nomes?: Record<string, string> }}
      */
     const publica = await chamarApi('/config');
@@ -142,6 +143,7 @@ async function carregarConfiguracao() {
     configuracao.vozLigada = publica.tv_voz;
     configuracao.vozVelocidade = Number(publica.tv_voz_velocidade) || 0.9;
     configuracao.vozNome = publica.tv_voz_nome ?? '';
+    configuracao.destaqueMs = Number(publica.tv_destaque_ms) || 6000;
     avisos.definirIntervalo(Number(publica.tv_intervalo_avisos));
     elemento('#nome-clinica').textContent = publica.nomes?.tv ?? publica.nome_clinica;
     // a faixa e as boas-vindas da recepção serena

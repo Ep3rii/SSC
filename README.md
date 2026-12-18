@@ -177,7 +177,7 @@ Cada instalação gera uma **senha inicial aleatória** para o usuário **`admin
 
 Entre no painel com esse usuário e senha. O sistema **obriga** a criar uma senha nova (mínimo de 8 caracteres, com letras e números) e então apaga o `PRIMEIRO-ACESSO.txt`. Enquanto isso não acontece, a tela de login mostra onde encontrar a senha inicial. Depois:
 
-1. **Configurações**: nome da clínica, **aparência** (logo e nome de cada tela, paleta de cores, modo da TV e do totem e **perfis de aparência**), como o nome do paciente aparece na TV, os horários da agenda, os **backups** (fazer na hora, baixar, enviar e restaurar) e a **rede** (IP do servidor; no Windows, manter o IP fixo).
+1. **Configurações**: nome da clínica, **aparência** (logo e nome de cada tela, paleta de cores, modo da TV e do totem e **perfis de aparência**), como o nome do paciente aparece na TV, quanto tempo a chamada fica em destaque na TV (de 4 a 20 segundos), os horários da agenda, os **backups** (fazer na hora, baixar, enviar e restaurar) e a **rede** (IP do servidor; no Windows, manter o IP fixo).
 2. **Guichês e consultórios**: cadastre os guichês e consultórios com os nomes que devem aparecer na TV. A instalação começa sem nenhum.
 3. **Tipos de senha**: os botões do totem. Já vêm **Atendimento Normal** (N) e **Preferencial** (P); acrescente outros, como Exames (E), Retorno (R) ou Pediatria (PD), cada um com o seu prefixo de 1 ou 2 letras e, se quiser, a sua cor no totem (de uma lista de cores sempre legíveis).
 4. **Profissionais**: cadastre médicos, dentistas e outros profissionais, cada um com o seu consultório. Isso é necessário para a agenda.

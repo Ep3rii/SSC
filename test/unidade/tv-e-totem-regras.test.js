@@ -125,3 +125,19 @@ test('TV: estilo pelo endereço e colunas do painel de guichês', async () => {
   // TV em pé: uma coluna até 2, depois duas, e três a partir de 9
   assert.deepEqual([1, 2, 3, 6, 9, 12].map((quantos) => colunasDoQuadro(quantos, true)), [1, 1, 2, 2, 3, 3]);
 });
+
+test('TV: a chamada fica em destaque pelo tempo configurado, mesmo sem som', async () => {
+  const { FilaDeAnuncios } = await import('../../web/tv/fila-de-anuncios.js');
+  /** @type {string[]} */
+  const passos = [];
+  let mostradaEm = 0;
+  let duracao = 0;
+  const apresentacao = {
+    mostrar: () => { mostradaEm = Date.now(); passos.push('mostrar'); },
+    esconder: () => { duracao = Date.now() - mostradaEm; passos.push('esconder'); },
+  };
+  const fila = new FilaDeAnuncios({ apresentacao: () => apresentacao, campainha: {}, voz: {}, somDaTv: () => 'mudo', duracaoDoDestaque: () => 120 });
+  await fila.anunciarUma({ id: 1, codigo: 'N001', local: 'Guichê 1' });
+  assert.deepEqual(passos, ['mostrar', 'esconder']);
+  assert.ok(duracao >= 110 && duracao < 1000, `destaque de ${duracao} ms, esperado cerca de 120 ms`);
+});

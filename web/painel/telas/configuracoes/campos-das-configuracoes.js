@@ -12,6 +12,7 @@ const HORARIOS_OFERECIDOS = 37;
 /** TV e totem: o modo é igual para todos os aparelhos (no painel, cada pessoa escolhe no menu). */
 const MODOS_DA_TELA = [['claro', 'Claro'], ['escuro', 'Escuro']];
 /** Os mesmos valores de server/configuracoes/configuracoes-padrao.js (VELOCIDADES_DA_VOZ). */
+const DURACOES_DO_DESTAQUE = [['4', '4 segundos'], ['6', '6 segundos (padrão)'], ['8', '8 segundos'], ['10', '10 segundos'], ['15', '15 segundos'], ['20', '20 segundos']];
 const VELOCIDADES_DA_VOZ = [['0.75', 'Bem devagar'], ['0.9', 'Devagar (padrão)'], ['1', 'Normal'], ['1.15', 'Um pouco rápida'], ['1.3', 'Rápida']];
 /** As mesmas telas dos logos próprios (server/aparencia/logo-da-clinica.js). */
 const NOMES_DAS_TELAS = [['painel', 'Painel'], ['tv', 'TV'], ['totem', 'Totem'], ['inicio', 'Página inicial'], ['impressao', 'Senha impressa'], ['celular', 'Senha no celular']];
@@ -118,6 +119,8 @@ export function secoesDaClinicaTvETotem(salvas) {
       </div>
       <p class="dica">As vozes da lista são as deste computador. A TV usa a mesma se também a tiver; senão, a automática (a melhor voz em português da TV).</p>
       <div><button type="button" class="btn secundario pequeno" id="ouvir-voz">Ouvir exemplo</button></div>
+      <label>Tempo da chamada em destaque <select name="tv_destaque_segundos">${opcoes(DURACOES_DO_DESTAQUE, salvas.tv_destaque_segundos || '6')}</select></label>
+      <p class="dica">Quanto tempo a senha chamada fica em destaque na TV. Se a voz demorar mais, a chamada fica até a voz terminar.</p>
       <label>Modo da TV <select name="tv_tema">${opcoes(MODOS_DA_TELA, salvas.tv_tema)}</select></label>
       </fieldset>
       <fieldset>

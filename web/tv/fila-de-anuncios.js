@@ -10,18 +10,19 @@ import { textoDoAnuncio } from './regras-da-tv.js';
  * @typedef {{ mostrar: (chamada: ChamadaNaTv) => void, esconder: () => Promise<void> | void }} ApresentacaoDaChamada
  */
 
-/** Tempo mínimo de cada chamada em destaque, mesmo sem voz. */
-const DESTAQUE_MINIMO_MS = 6000;
 const PAUSA_ENTRE_REPETICOES_MS = 400;
 const PAUSA_ENTRE_CHAMADAS_MS = 300;
 
 /** Chamadas seguidas não se atropelam: cada uma tem destaque, campainha e voz (duas vezes), em ordem. */
 export class FilaDeAnuncios {
   /**
-   * @param {{ apresentacao: () => ApresentacaoDaChamada, campainha: Campainha, voz: VozDaTv, somDaTv: () => SomDaTv }} dependencias
-   *   apresentacao: a do estilo de agora (o cadastro da TV pode mudar com ela aberta); somDaTv: o da TV cadastrada
+   * @param {{ apresentacao: () => ApresentacaoDaChamada, campainha: Campainha, voz: VozDaTv, somDaTv: () => SomDaTv,
+   *   duracaoDoDestaque: () => number }} dependencias
+   *   apresentacao: a do estilo de agora (o cadastro da TV pode mudar com ela aberta); somDaTv: o da TV cadastrada;
+   *   duracaoDoDestaque: o tempo mínimo de cada chamada em destaque, em ms (Configurações), mesmo sem voz
    */
-  constructor({ apresentacao, campainha, voz, somDaTv }) {
+  constructor({ apresentacao, campainha, voz, somDaTv, duracaoDoDestaque }) {
+    this.duracaoDoDestaque = duracaoDoDestaque;
     this.apresentacao = apresentacao;
     this.campainha = campainha;
     this.voz = voz;
@@ -51,7 +52,7 @@ export class FilaDeAnuncios {
     apresentacao.mostrar(chamada);
     const inicio = Date.now();
     await this.tocarSom(chamada);
-    await esperar(Math.max(0, DESTAQUE_MINIMO_MS - (Date.now() - inicio)));
+    await esperar(Math.max(0, this.duracaoDoDestaque() - (Date.now() - inicio)));
     await apresentacao.esconder();
     await esperar(PAUSA_ENTRE_CHAMADAS_MS);
   }

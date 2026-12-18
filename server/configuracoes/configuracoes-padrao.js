@@ -3,6 +3,8 @@
 const FORMATOS_DO_NOME_NA_TV = ['abreviado', 'completo', 'oculto', 'campainha'];
 /** Velocidade da fala na TV (1 = a do sistema); 0,9 era a fixa até a v2.22. */
 const VELOCIDADES_DA_VOZ = ['0.75', '0.9', '1', '1.15', '1.3'];
+/** Tempo mínimo da chamada em destaque na TV; 6 era o fixo até a v2.36. */
+const DURACOES_DO_DESTAQUE_S = ['4', '6', '8', '10', '15', '20'];
 const INTERVALOS_DA_AGENDA_MIN = [10, 15, 20, 30, 40, 45, 60];
 const INATIVIDADES_MIN = [5, 10, 15, 30, 60];
 /** LGPD: prazo até anonimizar pacientes; 0 = nunca. */
@@ -25,6 +27,8 @@ const CONFIGURACOES_PADRAO = {
   tv_nome_formato: 'abreviado',
   tv_voz: '1',
   tv_voz_velocidade: '0.9',
+  // segundos mínimos da chamada em destaque (a voz pode estender)
+  tv_destaque_segundos: '6',
   // segundos sem chamada antes de os avisos voltarem à TV
   tv_intervalo_avisos: '20',
   // nome da voz do sistema (ex.: "Microsoft Maria"); vazio ou ausente na TV = a automática
@@ -63,4 +67,6 @@ const CONFIGURACOES_PADRAO = {
   perfil_ativo: '',
 };
 
-module.exports = { CONFIGURACOES_PADRAO, FORMATOS_DO_NOME_NA_TV, VELOCIDADES_DA_VOZ, INTERVALOS_DA_AGENDA_MIN, INATIVIDADES_MIN, RETENCOES_DIAS };
+module.exports = {
+  CONFIGURACOES_PADRAO, FORMATOS_DO_NOME_NA_TV, VELOCIDADES_DA_VOZ, DURACOES_DO_DESTAQUE_S, INTERVALOS_DA_AGENDA_MIN, INATIVIDADES_MIN, RETENCOES_DIAS,
+};

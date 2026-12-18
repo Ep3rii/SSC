@@ -17,7 +17,7 @@ import { ligarVozesDaTv } from './vozes-da-tv.js';
 
 const CAMPOS_DE_VALOR = [
   'nome_clinica', 'nome_painel', 'nome_tv', 'nome_totem', 'nome_inicio', 'nome_impressao', 'nome_celular',
-  'tv_nome_formato', 'tv_voz_velocidade', 'tv_voz_nome', 'tv_tema', 'totem_tema', 'totem_papel', 'totem_mensagem', 'endereco_celular', 'wifi_paciente', 'agenda_inicio', 'agenda_fim', 'agenda_intervalo', 'retencao_dias', 'inatividade_min',
+  'tv_nome_formato', 'tv_voz_velocidade', 'tv_destaque_segundos', 'tv_voz_nome', 'tv_tema', 'totem_tema', 'totem_papel', 'totem_mensagem', 'endereco_celular', 'wifi_paciente', 'agenda_inicio', 'agenda_fim', 'agenda_intervalo', 'retencao_dias', 'inatividade_min',
 ];
 const CAIXAS_DE_MARCAR = ['tv_voz', 'totem_qr'];
 

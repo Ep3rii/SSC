@@ -234,6 +234,8 @@ export interface Configuracoes {
   tv_voz: string;
   /** '0.75' a '1.3' */
   tv_voz_velocidade: string;
+  /** segundos mínimos da chamada em destaque: '4' a '20' */
+  tv_destaque_segundos: string;
   /** segundos sem chamada antes de os avisos voltarem à TV (5 a 300) */
   tv_intervalo_avisos: string;
   /** nome da voz do sistema; vazio = automática */
