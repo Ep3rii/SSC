@@ -38,6 +38,7 @@ class ConfiguracoesActivity : Activity() {
     secaoDoPin.montar(tela)
     tela.addView(elementos.botao("Voltar ao totem") { finish() })
     tela.addView(elementos.dica("SSC Totem ${BuildConfig.VERSION_NAME} · aparelho ${app.preferencias.identidade().id.take(8)}"))
+    tela.addView(elementos.botao("Licenças de terceiros") { JanelaDasLicencas(this, elementos).abrir() })
     // a partir do Android 15 o app desenha por baixo das barras: a tela de configurações deixa o espaço delas
     setContentView(ScrollView(this).apply { fitsSystemWindows = true; addView(tela) })
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !app.impressoras.podeUsarBluetooth()) {

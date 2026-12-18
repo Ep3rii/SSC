@@ -41,6 +41,7 @@
 - **Clínicas 24 h:** em *Configurações › Clínica*, o dia de atendimento pode começar às 6h (ou outra hora até o meio-dia): a fila não some à meia-noite, a numeração só recomeça na hora escolhida e os relatórios contam cada senha no dia de atendimento dela.
 - **TV com voz** em português, campainha e nome do paciente abreviado ("Maria S."), como pede a LGPD. Entre as chamadas, a TV mostra os **avisos e as campanhas** da clínica: textos, imagens e **vídeos** (MP4 ou WebM, sem som), com **programação** por dias da semana, horários, TVs e frequência na rodada, numa lista de reprodução que se reordena arrastando.
 - **Várias TVs:** cada uma mostra e anuncia só as chamadas dos seus guichês e consultórios (uma no térreo e outra no 2º andar, por exemplo).
+- **TV que avisa quando perde a conexão:** sem o servidor por mais de alguns segundos, as chamadas na tela esmaecem e um aviso em letra grande diz que podem estar atrasadas, com a hora da última atualização.
 - **Acompanhar pelo celular (opcional):** a senha impressa traz um QR code, e o paciente vê quantas pessoas estão na frente, sem nome de paciente na tela.
 - **Senha impressa sem janela:** o servidor imprime direto na térmica de rede, achada sozinha na rede; ou o programa **SSC Impressão do Totem**, no computador do totem, imprime pelo driver de qualquer impressora (térmica, etiqueta ou comum), no tamanho exato do papel; ou o app **SSC Totem**, no tablet Android, imprime em térmicas e Zebra por Bluetooth, USB ou rede. Sempre com aviso quando a senha não sai.
 
@@ -202,7 +203,7 @@ As atualizações **preservam os dados**. Quando é preciso, o banco é atualiza
 
 ## Configuração da TV e do totem
 
-O recomendado é usar o **Google Chrome em modo quiosque** (tela cheia, sem barra de endereço). O painel gera o atalho pronto, para Windows ou Linux, em *Configurações › Impressoras do totem › Modo quiosque* (só o totem, só a TV, ou os dois, cada um no seu monitor). Ou crie um atalho com um dos comandos abaixo.
+O recomendado é usar o **Google Chrome em modo quiosque** (tela cheia, sem barra de endereço). O painel gera o atalho pronto, para Windows ou Linux, em *Configurações › Impressoras do totem › Modo quiosque* (só o totem, só a TV, ou os dois, cada um no seu monitor; a TV pode ser uma das cadastradas, com os locais e o estilo dela). Ou crie um atalho com um dos comandos abaixo.
 
 **TV** (som automático, sem precisar tocar na tela):
 ```
@@ -275,7 +276,7 @@ A agenda é um calendário interno do painel, organizado por **profissional**. A
 
 ### Privacidade (LGPD)
 
-- **Dados:** ficam só no computador da clínica. Nada é enviado ao fornecedor nem à internet.
+- **Dados:** ficam só no computador da clínica. Nada é enviado ao fornecedor. A única saída para a internet é a da edição AT, que consulta no GitHub se há versão nova e, quando alguém clica em **Atualizar agora**, baixa o instalador, sem levar dados da clínica nem de pacientes (dá para desligar em *Configurações › Atualizações*).
 - **Nome na TV:** aparece **abreviado** ("Maria S.") por padrão, e a voz fala só o primeiro nome. Em *Configurações* é possível mostrar o nome completo, ocultar o nome ou usar **apenas campainha** (só a senha, sem voz).
 - **Retenção:** depois do prazo escolhido em *Configurações › Privacidade* (padrão: 1 ano), nomes e contatos de pacientes antigos são apagados automaticamente.
 

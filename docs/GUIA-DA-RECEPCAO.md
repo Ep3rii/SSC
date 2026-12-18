@@ -41,6 +41,7 @@ Em **Agendados hoje**, no Atendimento do guichê, clique em **Check-in** quando 
 | A senha não saiu impressa no totem | O totem mostra a senha na tela e pede ao paciente que a mostre na recepção. O motivo (por exemplo, sem papel) aparece no painel, em *Configurações › Impressoras do totem*. Anote o número para o paciente e resolva a impressora. |
 | O totem diz "Totem indisponível no momento" | Ele perdeu a conexão com o servidor. Emita as senhas pelo painel (**Emitir senha**) até ele voltar, sozinho. |
 | A TV não fala | Se aparecer a faixa "Som das chamadas desligado", toque na TV uma vez. Se continuar muda, confira o volume da TV. |
+| A TV mostra "Sem conexão com o sistema de chamadas" e as chamadas apagadas | A TV não está recebendo as chamadas. Chame os pacientes pelo nome no balcão até o aviso sumir, sozinho. Confira o Wi-Fi ou o cabo da TV; se o painel também estiver sem conexão, avise quem cuida do servidor. |
 | O painel pediu a senha de novo | Por segurança, o painel se bloqueia depois de um tempo sem uso. Entre de novo. |
 
 ## Ao sair

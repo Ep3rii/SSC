@@ -55,11 +55,11 @@ O SSC funciona **só na rede local da clínica**, e os dados ficam no computador
 - **Cabeçalhos de segurança:** CSP sem scripts embutidos, proteção contra *clickjacking*, `nosniff`, sem `Referer` e API fora do cache.
 - **Auditoria:** acessos, tentativas falhas, ações administrativas, atendimento, agenda e eventos do sistema, sem dados de pacientes, guardada por 2 anos, com filtros, exportação CSV e **cadeia de hashes SHA-256** que denuncia adulteração.
 - **LGPD:** anonimização automática de nomes e contatos de pacientes após o prazo escolhido pela clínica (padrão: 1 ano). A TV mostra o nome abreviado por padrão.
-- **Backups:** diários, mantendo os últimos 14 dias, completos (com os logos, a mídia da TV e o certificado da clínica), com prazo de retenção da LGPD e cópia para fora do servidor que pode ser cifrada com senha (AES-256). Restaurar ou apagar pede a senha do administrador.
+- **Backups:** diários, mantendo os últimos 14 dias, completos (com os logos, a mídia da TV e o certificado da clínica), com prazo de retenção da LGPD e cópia para fora do servidor que pode ser cifrada com senha (AES-256). Restaurar ou excluir pede a senha do administrador.
 - **HTTPS automático** com autoridade certificadora própria da clínica (porta 3443), página de instalação do certificado e app instalável (PWA). Também aceita um certificado próprio.
 - **Senha inicial aleatória** por instalação, mostrada só no servidor (fim da instalação e `PRIMEIRO-ACESSO.txt`), com troca obrigatória.
 - **Atualizações:** cada versão traz um manifesto com o SHA-256 de cada pacote, assinado com a chave das versões do SSC; o **Atualizar agora** só instala o que confere, guarda um backup antes e volta sozinho à versão anterior se a nova não subir.
-- **Programa de impressão e app do tablet:** falam com o servidor só por HTTPS, com o certificado da clínica fixado no primeiro contato.
+- **Programa de impressão e app do tablet:** falam com o servidor só por HTTPS, com o certificado da clínica fixado no primeiro contato. As configurações do app podem ser protegidas por um PIN (guardado só como resumo PBKDF2 com sal; 5 erros seguidos travam por 1 minuto, e cada nova série pelo dobro).
 - **Instaladores:**
   - o Node.js embutido tem versão fixa e o SHA-256 conferido;
   - no Windows, a pasta de dados fica restrita ao sistema e aos administradores;
