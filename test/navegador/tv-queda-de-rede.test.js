@@ -18,10 +18,16 @@ test('chamada feita com a TV sem rede é anunciada quando a TV volta', async () 
   const guiche = (await servidor.pedir('GET', '/api/locais', { token })).corpo.find((local) => local.tipo === 'guiche');
   await contexto.setOffline(true);
   await pagina.waitForSelector('#conexao:not(.oculto)', { timeout: 20_000 });
+  // as chamadas esmaecem e o aviso diz até quando a tela vale, em letra que se lê de longe
+  assert.equal(await pagina.evaluate(() => document.body.classList.contains('tv-sem-conexao')), true);
+  assert.match(await pagina.textContent('#conexao-hora') ?? '', /^Atualizado às \d\d:\d\d$/);
+  assert.ok(await pagina.evaluate(() => parseFloat(getComputedStyle(document.querySelector('#conexao strong') ?? document.body).fontSize)) >= 28);
   await servidor.pedir('POST', '/api/senhas', { token, corpo: { fila: 'recepcao' } });
   await servidor.pedir('POST', '/api/senhas/proxima', { token, corpo: { local_id: guiche.id } });
   await contexto.setOffline(false);
   await pagina.waitForSelector('#destaque:not(.oculto) .codigo:text-is("N001")', { timeout: 20_000 });
+  assert.equal(await pagina.evaluate(() => document.body.classList.contains('tv-sem-conexao')), false, 'de volta, sem esmaecer');
+  assert.equal(await pagina.isHidden('#conexao'), true);
   assert.deepEqual(tela.errosDaPagina.filter((erro) => !/ERR_INTERNET_DISCONNECTED|Failed to fetch|NetworkError/i.test(String(erro))), []);
 });
 

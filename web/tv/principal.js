@@ -11,6 +11,7 @@ import { AvisosNaTv } from './avisos-na-tv.js';
 import { Campainha } from '../shared/campainha.js';
 import { ChamadasNaTela } from './chamadas-na-tela.js';
 import { ChamadasAnunciadas } from './chamadas-anunciadas.js';
+import { ConexaoDaTv } from './conexao-da-tv.js';
 import { VersaoDoServidor } from '../shared/versao-do-servidor.js';
 import { DestaqueEmTelaCheia } from './destaque-em-tela-cheia.js';
 import { FaixaSerena } from './faixa-serena.js';
@@ -55,6 +56,7 @@ const anuncios = new FilaDeAnuncios({
 });
 const chamadasNaTela = new ChamadasNaTela({ atual: elemento('#atual'), historico: elemento('#historico') });
 const anunciadas = new ChamadasAnunciadas({ agora: () => new Date() });
+const conexao = new ConexaoDaTv({ mostrar: mostrarSemConexao });
 const versaoDoServidor = new VersaoDoServidor();
 const avisos = new AvisosNaTv({
   area: elemento('#aviso'),
@@ -87,9 +89,22 @@ async function atualizarChamadas() {
     aplicarEstilo(chamadas, emOrdem);
     mostrarRodape();
     anunciadas.perdidas(emOrdem).forEach(anunciarNestaTv);
+    conexao.atualizou();
   } catch (erro) {
     registrarErroNoConsole('tv_atualizacao_falhou', erro);
+    conexao.falhou();
   }
+}
+
+/**
+ * Sem o servidor, as chamadas na tela podem estar velhas: esmaecem, e o aviso diz até quando valem.
+ * @param {string | null} atualizado ex.: "Atualizado às 14:05"; null: conectada
+ * @returns {void}
+ */
+function mostrarSemConexao(atualizado) {
+  document.body.classList.toggle('tv-sem-conexao', atualizado !== null);
+  elemento('#conexao').classList.toggle('oculto', atualizado === null);
+  elemento('#conexao-hora').textContent = atualizado ?? '';
 }
 
 /** ?tela= (a TV cadastrada) e ?estilo= (o desenho, numa TV sem cadastro). @returns {string} */
@@ -228,12 +243,12 @@ function anunciarNestaTv(chamada) {
 function ligarTempoReal() {
   const canal = io();
   canal.on('connect', () => {
-    elemento('#conexao').classList.add('oculto');
+    conexao.voltou();
     carregarConfiguracao();
     atualizarChamadas();
     atualizarAvisos();
   });
-  canal.on('disconnect', () => elemento('#conexao').classList.remove('oculto'));
+  canal.on('disconnect', () => conexao.caiu());
   canal.on('atualizacao', atualizarEmBreve);
   // o cadastro da TV também chega pelo aviso de configuração: recarrega as chamadas com a configuração nova
   canal.on('config', () => {

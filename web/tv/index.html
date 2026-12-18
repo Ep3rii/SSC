@@ -82,7 +82,12 @@
   <!-- o navegador bloqueou o som: a faixa pede um toque, sem esconder as chamadas (principal.js, pedirToqueParaAtivarOSom) -->
   <div id="ativar-som" class="ativar-som oculto" role="status">Som das chamadas desligado: toque na TV ou aperte uma tecla para ligar</div>
 
-  <div id="conexao" class="conexao oculto">Sem conexão com o servidor… tentando reconectar</div>
+  <!-- sem o servidor: as chamadas esmaecem e a sala lê de longe que podem estar atrasadas (conexao-da-tv.js) -->
+  <div id="conexao" class="conexao oculto" role="status">
+    <strong>Sem conexão com o sistema de chamadas</strong>
+    <span>As chamadas desta tela podem estar atrasadas. Fique atento ao chamado da recepção.</span>
+    <small><span id="conexao-hora"></span> · tentando reconectar</small>
+  </div>
 
   <script src="/socket.io/socket.io.js"></script>
   <script type="module" src="/tv/principal.js"></script>
