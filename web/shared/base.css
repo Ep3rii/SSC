@@ -212,6 +212,18 @@ label {
   font-size: .85rem;
 }
 .aviso-acao:hover { background: rgba(255, 255, 255, .15); }
+.aviso-fechar {
+  min-width: 2rem;
+  min-height: 2rem;
+  border: 0;
+  border-radius: .5rem;
+  background: transparent;
+  color: #fff;
+  font-size: 1rem;
+  line-height: 1;
+}
+.aviso-fechar:hover { background: rgba(255, 255, 255, .15); }
+.aviso-fechar:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .aviso-acao:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 /* texto só para leitores de tela */

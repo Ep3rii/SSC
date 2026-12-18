@@ -6,6 +6,7 @@ import { consultasNaTela } from '../../nucleo/consultas-na-tela.js';
 import { areaDeConteudo } from '../../nucleo/elementos-da-pagina.js';
 import { localDesteComputador, profissionaisDoConsultorio } from '../../nucleo/estado-do-painel.js';
 import { rotuloDoTipo } from '../../nucleo/tipo-da-senha.js';
+import { dicaDosAtalhos } from './atalhos-do-atendimento.js';
 import { indicadorDeConexao } from './conexao-na-tela.js';
 import { atualizarCronometro } from './cronometro.js';
 import { atendimentoNaTela } from './estado-do-atendimento.js';
@@ -53,7 +54,7 @@ function cartaoDaSenhaAtual(local, { atual, proxima, fila }) {
   return `
       <section class="cartao painel-atual">
         ${blocoDaSenhaAtual(atual, local.nome)}
-        <button class="btn btn-chamar" data-acao="proxima" ${proxima ? '' : 'disabled'}>
+        <button class="btn btn-chamar" data-acao="proxima" aria-keyshortcuts="P" ${proxima ? '' : 'disabled'}>
           ${atual ? 'Finalizar e chamar próxima' : 'Chamar próxima'}
           <small>${proxima ? `${escaparHtml(proxima.codigo)} · ${rotuloDoTipo(proxima)}` : 'Ninguém aguardando'}</small>
         </button>
@@ -81,6 +82,8 @@ export async function desenharAtendimento() {
         ${cartaoDosAgendados(resumo.agendados, fila)}
       </div>
     </div>`;
+  const painelAtual = areaDeConteudo().querySelector('.painel-atual');
+  painelAtual?.insertAdjacentHTML('beforeend', dicaDosAtalhos(painelAtual));
   ligarSeletorDeLocal();
   return atualizarCronometro();
 }

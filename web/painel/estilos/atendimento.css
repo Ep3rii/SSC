@@ -115,7 +115,10 @@
 .lista-fila .f-codigo { font-size: 1.2rem; font-weight: 700; color: var(--texto-forte); }
 .lista-fila .f-tipo { color: var(--cinza); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lista-fila .f-tipo small { display: block; font-size: max(.8rem, 12px); overflow: hidden; text-overflow: ellipsis; }
-.lista-fila .f-hora { justify-self: end; color: var(--cinza); font-size: .9rem; font-variant-numeric: tabular-nums; }
+.lista-fila .f-hora { justify-self: end; display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
+/* a espera de cada um, à vista (antes só no tooltip); a hora da chegada fica embaixo, menor */
+.lista-fila .f-hora strong { color: var(--texto-forte); font-size: .95rem; font-weight: 600; white-space: nowrap; }
+.lista-fila .f-hora small { color: var(--cinza); font-size: max(.75rem, 12px); white-space: nowrap; }
 .lista-fila .f-acoes {
   position: absolute;
   right: .6rem;
@@ -130,7 +133,8 @@
 .lista-fila li.proxima .f-acoes { background: linear-gradient(90deg, transparent, var(--verde-claro) 1.2rem); }
 .lista-fila .f-acoes { opacity: 0; pointer-events: none; transition: opacity .12s; }
 .lista-fila li:hover .f-acoes, .lista-fila li:focus-within .f-acoes { opacity: 1; pointer-events: auto; }
-.lista-fila .f-cancelar { font-size: 1rem; padding: .2rem .5rem; }
+/* o cancelar fica maior e afastado do Chamar: um clique errado cancelava a senha de alguém */
+.lista-fila .f-cancelar { min-width: 2.5rem; min-height: 2.5rem; margin-left: .9rem; padding: 0; font-size: 1.15rem; border-radius: var(--raio-pequeno); }
 .lista-fila .f-cancelar:hover { color: var(--perigo-na-tela); text-decoration: none; }
 .selo-proxima { padding: .2rem .7rem; border-radius: 999px; background: var(--verde-texto); color: #fff; font-size: .75rem; font-weight: 700; }
 
@@ -150,8 +154,23 @@
 @media (max-width: 640px) {
   .lista-fila li { grid-template-columns: auto auto minmax(0, 1fr) auto; gap: .2rem .7rem; }
   .lista-fila .f-tipo { grid-column: 2 / -1; grid-row: 2; font-size: .85rem; }
-  .lista-fila .f-hora { display: none; }
+  .lista-fila .f-hora small { display: none; }
   .lista-agenda { grid-template-columns: auto minmax(0, 1fr) auto; gap: .8rem 1rem; }
   .lista-agenda .a-nome { white-space: normal; }
   .lista-agenda .a-extra { display: none; }
 }
+
+/* atalhos de teclado do Atendimento (atalhos-do-atendimento.js): discretos, abaixo dos botões */
+.atalhos-do-atendimento { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin: .9rem 0 0; color: var(--cinza); font-size: max(.8rem, 12px); }
+.atalhos-do-atendimento kbd {
+  display: inline-block; min-width: 1.4rem; margin-right: .3rem; padding: .05rem .35rem; border: 1px solid var(--borda); border-bottom-width: 2px;
+  border-radius: .3rem; background: var(--superficie); color: var(--texto-forte); font: inherit; font-weight: 700; text-align: center;
+}
+@media (pointer: coarse) { .atalhos-do-atendimento { display: none; } }
+
+/* sem conexão com o servidor (conexao-na-tela.js): a faixa avisa e os botões do atendimento ficam parados */
+.faixa-sem-conexao {
+  position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 900; max-width: min(40rem, 92vw);
+  padding: .7rem 1.2rem; border-radius: 0 0 var(--raio-pequeno) var(--raio-pequeno); background: var(--perigo); color: #fff; font-weight: 500; text-align: center;
+}
+.sem-conexao .atendimento button, .sem-conexao .atendimento .btn { opacity: .5; pointer-events: none; }

@@ -2,6 +2,7 @@
 import { escaparHtml } from '../../../shared/escapar-html.js';
 import { horaDe, minutosEntre } from '../../../shared/formatos-de-data.js';
 import { rotuloDoTipo } from '../../nucleo/tipo-da-senha.js';
+import { rechamarTravado } from './trava-do-rechamar.js';
 
 /** @param {Senha | null} atual @param {string} nomeDoLocal @returns {string} */
 export function blocoDaSenhaAtual(atual, nomeDoLocal) {
@@ -35,16 +36,18 @@ export function botoesDaSenhaAtual(atual, fila) {
   if (!atual) return '';
   /** @param {string} classes @param {string} atributos @param {string} texto */
   const botao = (classes, atributos, texto) => `<button class="btn claro${classes}" ${atributos} data-id="${atual.id}">${texto}</button>`;
-  const rechamar = botao('', 'data-acao="rechamar"', 'Rechamar');
+  const rechamar = rechamarTravado(atual.id)
+    ? botao('', 'disabled title="A TV está anunciando esta senha. O Rechamar volta em alguns segundos."', 'Rechamada')
+    : botao('', 'data-acao="rechamar" aria-keyshortcuts="R"', 'Rechamar');
   /** @param {boolean} largo */
-  const finalizar = (largo) => botao(largo ? ' largo' : '', 'data-acao="status" data-status="finalizada"', 'Finalizar');
-  const ausente = botao('', 'data-acao="status" data-status="ausente"', 'Ausente');
+  const finalizar = (largo) => botao(largo ? ' largo' : '', 'data-acao="status" data-status="finalizada" aria-keyshortcuts="F"', 'Finalizar');
+  const ausente = botao('', 'data-acao="status" data-status="ausente" aria-keyshortcuts="A"', 'Ausente');
   const chamada = atual.status === 'chamada';
   if (fila === 'recepcao') {
-    const botoes = botao(' largo', 'data-acao="encaminhar"', 'Encaminhar ao consultório') + rechamar + (chamada ? ausente : '') + finalizar(false);
+    const botoes = botao(' largo', 'data-acao="encaminhar" aria-keyshortcuts="E"', 'Encaminhar ao consultório') + rechamar + (chamada ? ausente : '') + finalizar(false);
     return `<div class="acoes-atual${chamada ? ' tres' : ''}">${botoes}</div>`;
   }
   if (!chamada) return `<div class="acoes-atual">${rechamar}${finalizar(false)}</div>`;
-  const iniciar = botao('', 'data-acao="status" data-status="em_atendimento"', 'Iniciar atendimento');
+  const iniciar = botao('', 'data-acao="status" data-status="em_atendimento" aria-keyshortcuts="I"', 'Iniciar atendimento');
   return `<div class="acoes-atual tres">${rechamar}${iniciar}${ausente}${finalizar(true)}</div>`;
 }

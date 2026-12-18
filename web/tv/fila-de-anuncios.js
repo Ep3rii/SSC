@@ -30,10 +30,18 @@ export class FilaDeAnuncios {
     /** @type {ChamadaNaTv[]} */
     this.pendentes = [];
     this.anunciando = false;
+    /** @type {ChamadaNaTv | null} a que está na tela agora */
+    this.atual = null;
   }
 
-  /** @param {ChamadaNaTv} chamada @returns {void} */
+  /**
+   * Rechamar várias vezes seguidas não enche a TV: a senha que está sendo anunciada, ou que já espera a vez, no mesmo
+   * local, não entra de novo (três cliques eram mais de 40 s de anúncios repetidos).
+   * @param {ChamadaNaTv} chamada @returns {void}
+   */
   anunciar(chamada) {
+    const mesma = (/** @type {ChamadaNaTv | null} */ outra) => outra !== null && outra.id === chamada.id && outra.local === chamada.local;
+    if (mesma(this.atual) || this.pendentes.some(mesma)) return;
     this.pendentes.push(chamada);
     this.processar();
   }
@@ -42,7 +50,11 @@ export class FilaDeAnuncios {
   async processar() {
     if (this.anunciando) return;
     this.anunciando = true;
-    for (let chamada = this.pendentes.shift(); chamada; chamada = this.pendentes.shift()) await this.anunciarUma(chamada);
+    for (let chamada = this.pendentes.shift(); chamada; chamada = this.pendentes.shift()) {
+      this.atual = chamada;
+      await this.anunciarUma(chamada);
+      this.atual = null;
+    }
     this.anunciando = false;
   }
 

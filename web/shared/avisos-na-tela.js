@@ -4,7 +4,8 @@ const DURACAO_COM_ACAO_MS = 8000;
 let temporizadorDoAviso;
 
 /**
- * Um aviso por vez, no canto da tela. Com ação (ex.: "Desfazer"), fica mais tempo.
+ * Um aviso por vez, no canto da tela. Com ação (ex.: "Desfazer"), fica mais tempo. O de erro fica até ser fechado (ou
+ * trocado por outro): em 3,5 s a recepção nem sempre conseguia ler o motivo.
  * @param {string} mensagem
  * @param {'' | 'ok' | 'erro'} [tipo]
  * @param {{ rotulo: string, aoClicar: () => void } | null} [acao]
@@ -20,16 +21,21 @@ export function mostrarAviso(mensagem, tipo = '', acao = null) {
   texto.textContent = mensagem;
   aviso.appendChild(texto);
   if (acao) aviso.appendChild(criarBotaoDoAviso(aviso, acao));
+  if (tipo === 'erro') aviso.appendChild(criarBotaoDoAviso(aviso, { rotulo: '✕', aoClicar: () => {}, classe: 'aviso-fechar', descricao: 'Fechar o aviso' }));
   document.body.appendChild(aviso);
-  temporizadorDoAviso = setTimeout(() => aviso.remove(), acao ? DURACAO_COM_ACAO_MS : DURACAO_DO_AVISO_MS);
+  if (tipo !== 'erro') temporizadorDoAviso = setTimeout(() => aviso.remove(), acao ? DURACAO_COM_ACAO_MS : DURACAO_DO_AVISO_MS);
 }
 
-/** @param {HTMLElement} aviso @param {{ rotulo: string, aoClicar: () => void }} acao @returns {HTMLButtonElement} */
-function criarBotaoDoAviso(aviso, { rotulo, aoClicar }) {
+/**
+ * @param {HTMLElement} aviso @param {{ rotulo: string, aoClicar: () => void, classe?: string, descricao?: string }} acao
+ * @returns {HTMLButtonElement}
+ */
+function criarBotaoDoAviso(aviso, { rotulo, aoClicar, classe = 'aviso-acao', descricao }) {
   const botao = document.createElement('button');
   botao.type = 'button';
-  botao.className = 'aviso-acao';
+  botao.className = classe;
   botao.textContent = rotulo;
+  if (descricao) botao.setAttribute('aria-label', descricao);
   botao.addEventListener('click', () => {
     aviso.remove();
     clearTimeout(temporizadorDoAviso);

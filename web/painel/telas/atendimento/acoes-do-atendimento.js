@@ -5,7 +5,9 @@ import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
 import { renderizar } from '../../nucleo/renderizacao.js';
 import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
 import { atendimentoNaTela } from './estado-do-atendimento.js';
+import { comConexao } from './conexao-na-tela.js';
 import { abrirEncaminhamento } from './janela-encaminhar.js';
+import { liberarRechamar, travarRechamar } from './trava-do-rechamar.js';
 
 /** @typedef {import('../../tipos-do-painel').Senha} Senha */
 
@@ -59,20 +61,27 @@ async function mudarStatusDaSenha(id, status) {
 /** @returns {void} */
 export function registrarAcoesDoAtendimento() {
   registrarAcoes({
-    proxima: () => executarComTratamento(async () => {
+    proxima: comConexao(() => executarComTratamento(async () => {
       if (confirmarTrocaDaSenhaAtual(atendimentoNaTela.proxima?.codigo)) await chamarSenha('/senhas/proxima', 'Chamando {codigo}', { novaChamada: true });
-    }),
-    chamar: ({ id }) => executarComTratamento(async () => {
+    })),
+    chamar: comConexao(({ id }) => executarComTratamento(async () => {
       const alvo = atendimentoNaTela.aguardando.find((senha) => senha.id === Number(id));
       if (confirmarTrocaDaSenhaAtual(alvo?.codigo)) await chamarSenha(`/senhas/${id}/chamar`, 'Chamando {codigo}', { novaChamada: true });
-    }),
-    rechamar: ({ id }) => executarComTratamento(() => chamarSenha(`/senhas/${id}/chamar`, 'Chamada repetida na TV.', { novaChamada: false })),
-    status: ({ id, status }) => executarComTratamento(() => mudarStatusDaSenha(id ?? '', status ?? '')),
+    })),
+    rechamar: comConexao(({ id }) => executarComTratamento(async () => {
+      travarRechamar(Number(id), renderizar);
+      await chamarSenha(`/senhas/${id}/chamar`, 'Chamada repetida na TV.', { novaChamada: false }).catch((erro) => {
+        liberarRechamar();
+        renderizar();
+        throw erro;
+      });
+    })),
+    status: comConexao(({ id, status }) => executarComTratamento(() => mudarStatusDaSenha(id ?? '', status ?? ''))),
     escolherLocal: ({ id }) => {
       estadoDoPainel.localId = Number(id) || null;
       localStorage.setItem('ssc_local', String(estadoDoPainel.localId || ''));
       renderizar();
     },
-    encaminhar: ({ id }) => executarComTratamento(() => abrirEncaminhamento(Number(id))),
+    encaminhar: comConexao(({ id }) => executarComTratamento(() => abrirEncaminhamento(Number(id)))),
   });
 }

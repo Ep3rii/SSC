@@ -11,7 +11,7 @@ import { iniciarMenuRecolhivel, montarMenu } from './layout/menu-lateral.js';
 import { iniciarAcoesDeClique, registrarAcoes } from './nucleo/acoes-de-clique.js';
 import { carregarProfissionais } from './nucleo/cadastros-carregados.js';
 import { estadoDoPainel } from './nucleo/estado-do-painel.js';
-import { fecharJanela, iniciarJanelaModal } from './nucleo/janela-modal.js';
+import { fecharJanela, iniciarJanelaModal, janelaAberta } from './nucleo/janela-modal.js';
 import { atualizarAoVivo, iniciarRedesenhoAdiado, registrarTelas, renderizar, telaAberta } from './nucleo/renderizacao.js';
 import { conectarTempoReal } from './nucleo/tempo-real.js';
 import { configurarTratamentoDeErros, executarComTratamento } from './nucleo/tratamento-de-erros.js';
@@ -27,7 +27,8 @@ import { abrirTrocaDeSenha, exigirTrocaDeSenha } from './sessao/senha-propria.js
 import { iniciarTelaDeLogin } from './sessao/tela-de-login.js';
 import { registrarAcoesDaAgenda } from './telas/agenda/acoes-da-agenda.js';
 import { registrarAcoesDoAtendimento } from './telas/atendimento/acoes-do-atendimento.js';
-import { atualizarIndicadorDeConexao } from './telas/atendimento/conexao-na-tela.js';
+import { atualizarIndicadorDeConexao, mostrarSituacaoDaConexao } from './telas/atendimento/conexao-na-tela.js';
+import { ligarAtalhosDoAtendimento } from './telas/atendimento/atalhos-do-atendimento.js';
 import { atualizarCronometro } from './telas/atendimento/cronometro.js';
 import { iniciarFechamentoDoMenuDeLocal } from './telas/atendimento/seletor-de-local.js';
 import { registrarAcoesDaAuditoria } from './telas/auditoria/tela-auditoria.js';
@@ -79,11 +80,26 @@ function aoAtualizarFila(fila) {
   atualizacaoAgendada = setTimeout(atualizarAoVivo, 250);
 }
 
+let ficouSemConexao = false;
+
+/** Na volta da conexão, a tela ao vivo busca o que mudou enquanto estava fora (senhas chamadas em outros guichês). @returns {void} */
+function aoMudarConexao() {
+  atualizarIndicadorDeConexao();
+  mostrarSituacaoDaConexao();
+  if (!estadoDoPainel.conectado) {
+    ficouSemConexao = true;
+    return;
+  }
+  if (!ficouSemConexao) return;
+  ficouSemConexao = false;
+  if (telaAberta()?.aoVivo && estadoDoPainel.usuario && !telaBloqueada()) atualizarAoVivo();
+}
+
 /** @returns {void} */
 function ligarTempoReal() {
   conectarTempoReal({
     aoAtualizarFila,
-    aoMudarConexao: atualizarIndicadorDeConexao,
+    aoMudarConexao,
     aoMudarRede: () => mostrarAvisoDeRede(telaBloqueada()),
     aoMudarConfiguracao: async () => {
       estadoDoPainel.configuracao = await chamarApi('/config');
@@ -119,6 +135,9 @@ function iniciarPainel() {
   iniciarFechamentoDoMenuDeLocal();
   registrarAcoesGerais();
   iniciarAcoesDeClique();
+  ligarAtalhosDoAtendimento({
+    ativo: () => Boolean(estadoDoPainel.usuario) && estadoDoPainel.telaAtual === 'atendimento' && estadoDoPainel.conectado && !janelaAberta() && !telaBloqueada(),
+  });
   setInterval(atualizarCronometro, 1000);
   setInterval(() => { if (estadoDoPainel.usuario && estadoDoPainel.telaAtual === 'atendimento') atualizarAoVivo(); }, ATUALIZAR_ATENDIMENTO_MS);
   iniciarTelaDeLogin();

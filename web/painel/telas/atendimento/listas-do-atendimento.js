@@ -13,7 +13,7 @@ function itemDaFila(senha, posicao) {
               <span class="f-codigo">${codigo}</span>
               <span class="f-tipo">${rotuloDoTipo(senha)}${senha.paciente ? `<small>${escaparHtml(senha.paciente)}</small>` : ''}</span>
               <span>${posicao === 0 ? '<span class="selo-proxima">Próxima</span>' : ''}</span>
-              <span class="f-hora" title="Espera: ${minutosDesde(senha.criada_em)} min">${horaDe(senha.criada_em)}</span>
+              <span class="f-hora"><strong>${minutosDesde(senha.criada_em)} min</strong><small>chegou ${horaDe(senha.criada_em)}</small></span>
               <span class="f-acoes">
                 <button class="btn pequeno claro" data-acao="chamar" data-id="${senha.id}" aria-label="Chamar ${codigo}">Chamar</button>
                 <button class="btn pequeno link f-cancelar" data-acao="status" data-status="cancelada" data-id="${senha.id}" title="Cancelar senha" aria-label="Cancelar senha ${codigo}">✕</button>
