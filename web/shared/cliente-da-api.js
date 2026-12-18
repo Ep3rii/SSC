@@ -47,16 +47,18 @@ function conteudoDoPedido(corpo, arquivo) {
 /**
  * @template [T=unknown]
  * @param {string} caminho sem o prefixo /api
- * @param {{ metodo?: string, corpo?: unknown, arquivo?: Blob, cabecalhos?: Record<string, string> }} [opcoes]
- *   arquivo: enviado como está (ex.: o logo da clínica); cabecalhos: o que vai junto de um arquivo (ex.: a senha de uma cópia)
+ * @param {{ metodo?: string, corpo?: unknown, arquivo?: Blob, cabecalhos?: Record<string, string>, prazoMs?: number }} [opcoes]
+ *   arquivo: enviado como está (ex.: o logo da clínica); cabecalhos: o que vai junto de um arquivo (ex.: a senha de uma cópia);
+ *   prazoMs: desiste depois disso, como sem conexão (o totem não pode ficar preso esperando)
  * @returns {Promise<T>}
  */
-export async function chamarApi(caminho, { metodo = 'GET', corpo, arquivo, cabecalhos: extras = {} } = {}) {
+export async function chamarApi(caminho, { metodo = 'GET', corpo, arquivo, cabecalhos: extras = {}, prazoMs } = {}) {
   const { tipo, conteudo: enviado } = conteudoDoPedido(corpo, arquivo);
   const cabecalhos = { ...cabecalhosDaSessao(), ...(tipo ? { 'Content-Type': tipo } : {}), ...extras };
-  const resposta = await fetch(`/api${caminho}`, { method: metodo, headers: cabecalhos, body: enviado })
+  const signal = prazoMs ? AbortSignal.timeout(prazoMs) : undefined;
+  const resposta = await fetch(`/api${caminho}`, { method: metodo, headers: cabecalhos, body: enviado, signal })
     .catch(() => { throw new ErroApi(0, 'Sem conexão com o servidor.'); });
   const conteudo = await resposta.json().catch(() => ({}));
-  if (!resposta.ok) throw new ErroApi(resposta.status, conteudo.erro || `Erro ${resposta.status}`, conteudo.codigo);
+  if (!resposta.ok) throw new ErroApi(resposta.status, conteudo.erro || `O servidor não respondeu como esperado (erro ${resposta.status}). Tente de novo.`, conteudo.codigo);
   return conteudo;
 }

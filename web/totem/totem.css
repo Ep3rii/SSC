@@ -76,7 +76,7 @@ html, body { height: 100%; overflow: hidden; user-select: none; -webkit-user-sel
 /* impressora de rede sem resposta ou sem papel: o motivo, em destaque, sem esconder a senha */
 .resultado .aviso-impressao {
   max-width: 40rem; padding: .6em 1em; border-radius: 1rem; background: var(--alerta-claro); color: var(--alerta-na-tela, var(--alerta));
-  font-size: clamp(1rem, 2vh, 1.8rem); font-weight: 600; text-align: center;
+  font-size: clamp(1.2rem, 2.8vh, 2.3rem); font-weight: 700; text-align: center;
 }
 /* QR para acompanhar pelo celular, ao lado da explicação */
 .qr-da-senha {
@@ -162,7 +162,6 @@ html, body { height: 100%; overflow: hidden; user-select: none; -webkit-user-sel
 /* logo da clínica no topo, no lugar do SSC (sem a margem que compensa o SVG do SSC) */
 .com-logo-da-clinica .topo .logo { margin-left: 0; max-width: 34vw; }
 .rodape .assinatura-ssc { margin-left: auto; align-self: flex-end; font-size: clamp(.8rem, 1.2vh, 1.4rem); }
-}
 
 /* nome da clínica ao lado do logo, como na TV */
 .marca-totem { flex: 1; display: flex; align-items: center; gap: 2vw; min-width: 0; margin-right: 3vw; }
@@ -210,3 +209,10 @@ html, body { height: 100%; overflow: hidden; user-select: none; -webkit-user-sel
 
 /* celular: o ícone e a assinatura do rodapé saem para o texto caber em duas linhas */
 @media (max-width: 400px) { .rodape .icone, .rodape .assinatura-ssc { display: none; } }
+
+/* sem conexão com o servidor: o aviso ao paciente aparece e as opções param (tela-do-totem.js, marcarForaDoAr) */
+.aviso-fora-do-ar {
+  margin-bottom: 2.4vh; padding: 2.2vh 2.4vw; border-radius: 1.4vh; background: var(--alerta-claro); color: var(--alerta-na-tela);
+  font-size: clamp(1.3rem, 3vh, 2.6rem); font-weight: 700; text-align: center;
+}
+.fora-do-ar .opcoes { opacity: .35; pointer-events: none; }

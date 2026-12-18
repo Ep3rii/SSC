@@ -11,10 +11,20 @@ import { imprimirSenha } from './impressao-da-senha.js';
 import { svgSeguro } from './qr-da-senha.js';
 import { desenharOpcoesDoTotem, pedidoDoBotao } from './opcoes-do-totem.js';
 import { elementoDoTotem, TelaDoTotem } from './tela-do-totem.js';
-import { avisoDaImpressao, impressoraDoEndereco, pessoasAFrente, segundosNaTelaDaSenha, tipoDoAtendimento, tituloDoRodape, totemNoApp } from './textos-do-totem.js';
+import {
+  avisoDaImpressao, impressoraDoEndereco, pessoasAFrente, segundosNaTelaDaSenha, textoDoErroParaOPaciente, tipoDoAtendimento, tituloDoRodape, totemNoApp,
+} from './textos-do-totem.js';
 import { VersaoDoServidor } from '../shared/versao-do-servidor.js';
 
-const SEGUNDOS_NA_TELA_DE_ERRO = 6;
+/** Uma pessoa idosa lê três linhas e decide o que fazer: 6 s eram pouco. */
+const SEGUNDOS_NA_TELA_DE_ERRO = 15;
+/**
+ * O servidor espera a impressão (até 20 s com o programa do computador do totem) antes de responder; passado isso,
+ * o totem desiste e mostra o erro, em vez de ficar preso em "Gerando sua senha…".
+ */
+const PRAZO_DA_SENHA_MS = 30_000;
+/** Dois toques seguidos no totem (pacientes diferentes) caem no limite de 1,5 s do servidor: o segundo espera e repete. */
+const ESPERA_DO_LIMITE_MS = 1600;
 /** Espera a tela da senha aparecer antes de abrir a impressão. */
 const ATRASO_DA_IMPRESSAO_MS = 100;
 
@@ -89,24 +99,46 @@ function mostrarResultado({ rotulo, codigo, tipo, classeDoTipo, informacao, cor 
   tela.mostrar('resultado');
 }
 
-/** Erro em tela cheia, legível de pé, em vez de um aviso pequeno. @param {unknown} erro @returns {void} */
+/**
+ * Erro em tela cheia, legível de pé, com o que fazer em linguagem do dia a dia (o motivo técnico fica no console).
+ * @param {unknown} erro @returns {void}
+ */
 function mostrarErro(erro) {
+  registrarErroNoConsole('totem_senha_falhou', erro);
   elementoDoTotem('#resultado').classList.add('erro');
-  const informacao = erro instanceof Error ? erro.message : '';
   mostrarQrDaSenha(null);
-  mostrarResultado({ rotulo: 'NÃO FOI POSSÍVEL GERAR A SENHA', codigo: '', tipo: 'Por favor, procure a recepção.', classeDoTipo: 'erro', informacao });
-  tela.voltarEm(SEGUNDOS_NA_TELA_DE_ERRO);
+  elementoDoTotem('#senha-aviso-impressao').classList.add('oculto');
+  mostrarResultado({
+    rotulo: 'NÃO FOI POSSÍVEL GERAR A SENHA', codigo: '', tipo: textoDoErroParaOPaciente(erro), classeDoTipo: 'erro',
+    informacao: 'Toque em "Tentar de novo" ou procure a recepção.',
+  });
+  tela.voltarEm(SEGUNDOS_NA_TELA_DE_ERRO, 'Tentar de novo');
+}
+
+/**
+ * @typedef {{ codigo: string, prioridade: number, tipo_nome: string | null, tipo_cor: string | null, a_frente: number,
+ *   acompanhar?: AcompanhamentoDaSenha | null, impressao?: { ok: boolean, erro: string | null } | null }} SenhaDoTotem
+ */
+
+/** @param {HTMLElement} botao @returns {Promise<SenhaDoTotem>} repete uma vez, em silêncio, se caiu no limite de 1,5 s */
+async function pedirSenha(botao) {
+  const pedir = () => /** @type {Promise<SenhaDoTotem>} */ (chamarApi('/totem/senha', {
+    metodo: 'POST', corpo: { ...pedidoDoBotao(botao), impressora: IMPRESSORA_DESTE_TOTEM, pelo_app: NO_APP }, prazoMs: PRAZO_DA_SENHA_MS,
+  }));
+  try {
+    return await pedir();
+  } catch (erro) {
+    if (/** @type {{ status?: number }} */ (erro)?.status !== 429) throw erro;
+    await new Promise((pronto) => { setTimeout(pronto, ESPERA_DO_LIMITE_MS); });
+    return pedir();
+  }
 }
 
 /** @param {HTMLElement} botao o tipo de senha tocado @returns {Promise<void>} */
 async function emitirSenha(botao) {
   tela.bloquearOpcoes(botao);
   try {
-    /**
-     * @type {{ codigo: string, prioridade: number, tipo_nome: string | null, tipo_cor: string | null, a_frente: number,
-     *   acompanhar?: AcompanhamentoDaSenha | null, impressao?: { ok: boolean, erro: string | null } | null }}
-     */
-    const senha = await chamarApi('/totem/senha', { metodo: 'POST', corpo: { ...pedidoDoBotao(botao), impressora: IMPRESSORA_DESTE_TOTEM, pelo_app: NO_APP } });
+    const senha = await pedirSenha(botao);
     mostrarResultado({
       rotulo: 'SUA SENHA', codigo: senha.codigo, tipo: tipoDoAtendimento(senha),
       classeDoTipo: senha.prioridade ? 'preferencial' : 'normal', informacao: pessoasAFrente(senha.a_frente), cor: senha.tipo_cor,
@@ -133,6 +165,11 @@ elementoDoTotem('#voltar').addEventListener('click', () => tela.voltarAoInicio()
 // em tela de toque, segurar o dedo abriria o menu do navegador
 document.addEventListener('contextmenu', (evento) => evento.preventDefault());
 const canal = io();
-canal.on('connect', carregarConfiguracao);
+// sem conexão, o paciente sabe antes de tocar: as opções ficam paradas, com o que fazer
+canal.on('disconnect', () => tela.marcarForaDoAr(true));
+canal.on('connect', () => {
+  tela.marcarForaDoAr(false);
+  carregarConfiguracao();
+});
 canal.on('config', carregarConfiguracao);
 carregarConfiguracao();

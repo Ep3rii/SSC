@@ -83,8 +83,11 @@ test('totem com "O servidor, na impressora de rede": imprime sem janela; sem pap
   await totem.click('#voltar');
   await totem.waitForTimeout(1600);
   await totem.click('.opcao >> nth=0');
-  await totem.locator('#senha-aviso-impressao:has-text("sem papel")').waitFor();
+  // o paciente lê o que fazer; o motivo ("sem papel") fica no painel, na situação da impressora
+  await totem.locator('#senha-aviso-impressao:has-text("Mostre este número na recepção")').waitFor();
   await totem.close();
+  const naLista = (await tela.servidor.pedir('GET', '/api/admin/impressoras', { token: await tela.servidor.entrarComoAdmin() })).corpo;
+  assert.match(JSON.stringify(naLista), /sem_papel|sem papel/);
   assert.deepEqual(tela.errosDaPagina, []);
 });
 

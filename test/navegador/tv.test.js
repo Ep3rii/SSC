@@ -79,7 +79,12 @@ test('sem som: rodapé sem voz; som manual: pede um toque para ativar', async ()
   await tela.abrirTela('/tv/');
   await pagina.waitForSelector('#ativar-som:not(.oculto)');
   await pagina.waitForSelector('#mensagem-rodape:text-is("Fique atento à TV e ao chamado por voz")');
-  await pagina.click('#ativar-som');
+  // a faixa pede o toque sem esconder as chamadas (antes, uma camada cobria a TV inteira)
+  const faixa = await pagina.locator('#ativar-som').boundingBox();
+  const tamanho = pagina.viewportSize();
+  assert.ok(faixa && tamanho && faixa.height < tamanho.height * 0.15, `a faixa ocupa ${faixa?.height}px de ${tamanho?.height}px`);
+  assert.equal(await pagina.locator('.chamada-atual').isVisible(), true);
+  await pagina.mouse.click(10, tamanho.height - 10);
   await pagina.waitForSelector('#ativar-som.oculto', { state: 'attached' });
   assert.deepEqual(tela.errosDaPagina, []);
 });

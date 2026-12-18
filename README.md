@@ -208,7 +208,7 @@ O recomendado é usar o **Google Chrome em modo quiosque** (tela cheia, sem barr
 ```
 chrome.exe --kiosk --autoplay-policy=no-user-gesture-required "http://IP:3000/tv?som=auto"
 ```
-Sem essas opções, a TV pede um toque para ativar o som, porque os navegadores bloqueiam áudio até haver uma interação. A voz usa o sintetizador do sistema operacional. No Windows, instale o pacote de voz em **Português (Brasil)**.
+Sem essas opções, os navegadores bloqueiam o áudio até haver uma interação: a TV continua mostrando as chamadas e uma faixa pequena, abaixo do cabeçalho, pede um toque (ou uma tecla) para ligar o som. A voz usa o sintetizador do sistema operacional. No Windows, instale o pacote de voz em **Português (Brasil)**.
 
 Para usar **duas TVs**, uma para cada fila:
 - `/tv?fila=recepcao`: só as senhas do totem e dos guichês;

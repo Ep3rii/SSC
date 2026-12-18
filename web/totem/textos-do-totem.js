@@ -36,11 +36,20 @@ export function impressoraDoEndereco(busca) {
 export const totemNoApp = (busca) => new URLSearchParams(busca).get('app') === 'android';
 
 /**
- * Quando o servidor tentou imprimir e não deu, a senha continua na tela, com o motivo.
+ * Quando o servidor tentou imprimir e não deu, a senha continua na tela. O motivo técnico (impressora sem papel,
+ * fora da rede) vai para o painel, não para o paciente: ele só precisa saber o que fazer.
  * @param {{ ok: boolean, erro: string | null } | null | undefined} impressao @returns {string} vazio quando não há o que avisar
  */
 export function avisoDaImpressao(impressao) {
   if (!impressao || impressao.ok) return '';
-  const motivo = (impressao.erro ?? 'a impressora não respondeu').replace(/\.$/, '');
-  return `A senha não foi impressa (${motivo.charAt(0).toLowerCase()}${motivo.slice(1)}). Guarde o número e avise a recepção.`;
+  return 'Sua senha não foi impressa. Mostre este número na recepção.';
+}
+
+/**
+ * O que o paciente lê quando a senha não sai: nunca a mensagem técnica do servidor nem "Erro 502".
+ * @param {unknown} erro @returns {string}
+ */
+export function textoDoErroParaOPaciente(erro) {
+  const semConexao = /** @type {{ status?: number }} */ (erro)?.status === 0;
+  return semConexao ? 'O totem está sem conexão com o sistema da clínica.' : 'O sistema da clínica não conseguiu gerar a senha agora.';
 }

@@ -83,7 +83,15 @@ test('totem com impressora de rede: a impressora vem do endereço; a falha vira 
   assert.equal(avisoDaImpressao(null), '', 'pelo navegador: nada a avisar');
   assert.equal(avisoDaImpressao({ ok: true, erro: null }), '');
   assert.equal(avisoDaImpressao({ ok: false, erro: 'A impressora 10.0.0.5 está sem papel.' }),
-    'A senha não foi impressa (a impressora 10.0.0.5 está sem papel). Guarde o número e avise a recepção.');
+    'Sua senha não foi impressa. Mostre este número na recepção.', 'o motivo técnico fica no painel, não com o paciente');
+});
+
+test('totem: o paciente nunca lê a mensagem técnica nem "Erro 502"', async () => {
+  const { textoDoErroParaOPaciente } = await import('../../web/totem/textos-do-totem.js');
+  assert.equal(textoDoErroParaOPaciente({ status: 0, message: 'Sem conexão com o servidor.' }), 'O totem está sem conexão com o sistema da clínica.');
+  for (const erro of [{ status: 502, message: 'Erro 502' }, { status: 400, message: 'Nenhuma impressora cadastrada: cadastre em Configurações' }, null]) {
+    assert.equal(textoDoErroParaOPaciente(erro), 'O sistema da clínica não conseguiu gerar a senha agora.');
+  }
 });
 
 test('voz da TV: a escolhida pelo nome, se a TV tiver; senão a automática (Google ou Microsoft em pt-BR)', async () => {

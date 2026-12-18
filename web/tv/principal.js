@@ -173,16 +173,45 @@ function liberarSom() {
   voz.liberar();
 }
 
-/** Sem a opção ?som=auto do quiosque, o navegador exige um toque ou tecla para liberar o som. @returns {void} */
+/**
+ * O navegador já deixa tocar sem um toque? (Chrome em modo quiosque com a política de som, ou um site em que a TV já
+ * foi tocada antes.) Um contexto de áudio novo nasce "running" quando deixa, e "suspended" quando não.
+ * @returns {boolean}
+ */
+function somJaPermitido() {
+  const ContextoDeAudio = window.AudioContext || /** @type {typeof window & { webkitAudioContext?: typeof AudioContext }} */ (window).webkitAudioContext;
+  if (!ContextoDeAudio) return false;
+  const contexto = new ContextoDeAudio();
+  const permitido = contexto.state === 'running';
+  contexto.close().catch(() => {});
+  return permitido;
+}
+
+/**
+ * Sem a opção ?som=auto do quiosque, o navegador exige um toque ou tecla para liberar o som. As chamadas continuam
+ * na tela: uma faixa pequena pede o toque. Antes, uma camada cobria a TV inteira, e uma TV ligada (ou recarregada
+ * depois de uma atualização do SSC) não mostrava nenhuma chamada até alguém tocar nela.
+ * @returns {void}
+ */
 function pedirToqueParaAtivarOSom() {
+  if (somJaPermitido()) {
+    liberarSom();
+    return;
+  }
   const aviso = elemento('#ativar-som');
   aviso.classList.remove('oculto');
+  // o cabeçalho muda de altura com a TV em pé e com o logo da clínica
+  const posicionar = () => { aviso.style.top = `${(document.querySelector('.topo')?.getBoundingClientRect().bottom ?? 0) + 12}px`; };
+  posicionar();
+  window.addEventListener('resize', posicionar);
   const ativar = () => {
     liberarSom();
     aviso.classList.add('oculto');
     document.removeEventListener('keydown', ativar);
+    document.removeEventListener('pointerdown', ativar);
+    window.removeEventListener('resize', posicionar);
   };
-  aviso.addEventListener('click', ativar);
+  document.addEventListener('pointerdown', ativar);
   document.addEventListener('keydown', ativar);
 }
 

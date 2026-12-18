@@ -38,7 +38,7 @@ export class TelaDoTotem {
 
   /** As opções aceitam toque (não acabaram de aparecer sob o dedo de quem tocou em Concluir). @returns {boolean} */
   aceitaToque() {
-    return this.agora() >= this.toquesLiberadosEm;
+    return this.agora() >= this.toquesLiberadosEm && !document.body.classList.contains('fora-do-ar');
   }
 
   /** @param {() => void} tarefa executada na próxima volta ao início @returns {void} */
@@ -64,12 +64,16 @@ export class TelaDoTotem {
     this.pendenteNaVolta = null;
   }
 
-  /** O botão Concluir mostra quantos segundos faltam. @param {number} segundos @returns {void} */
-  voltarEm(segundos) {
+  /**
+   * O botão mostra quantos segundos faltam para voltar ao início. Na tela de erro ele diz "Tentar de novo": voltar
+   * ao início é exatamente isso.
+   * @param {number} segundos @param {string} [rotulo] @returns {void}
+   */
+  voltarEm(segundos, rotulo = 'Concluir') {
     this.pararContagem();
     let restantes = segundos;
     const botao = elementoDoTotem('#voltar');
-    const mostrarContagem = () => { botao.textContent = `Concluir (${restantes})`; };
+    const mostrarContagem = () => { botao.textContent = `${rotulo} (${restantes})`; };
     mostrarContagem();
     this.temporizadorDaContagem = setInterval(() => {
       restantes -= 1;
@@ -82,6 +86,16 @@ export class TelaDoTotem {
   pararContagem() {
     clearTimeout(this.temporizadorDeVolta);
     clearInterval(this.temporizadorDaContagem);
+  }
+
+  /**
+   * Sem conexão com o servidor: a tela de escolha avisa e as opções param (body.fora-do-ar no totem.css), em vez de o
+   * paciente descobrir só depois de tocar.
+   * @param {boolean} foraDoAr @returns {void}
+   */
+  marcarForaDoAr(foraDoAr) {
+    document.body.classList.toggle('fora-do-ar', foraDoAr);
+    elementoDoTotem('#aviso-fora-do-ar').classList.toggle('oculto', !foraDoAr);
   }
 
   /** O botão tocado avisa que a senha está sendo gerada; todos ficam bloqueados. @param {HTMLElement} tocado @returns {void} */

@@ -148,19 +148,22 @@ body { display: flex; flex-direction: column; }
 
 .ativar-som {
   position: fixed;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  text-align: center;
+  /* logo abaixo do cabeçalho (principal.js mede a altura dele): não cobre o nome da clínica nem a chamada */
+  top: calc(12.2 * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 90vw;
+  padding: calc(1 * var(--u)) calc(2.4 * var(--u));
+  border-radius: 999px;
   background: var(--noite);
   color: #fff;
+  font-size: calc(2.2 * var(--u));
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 calc(.6 * var(--u)) calc(2 * var(--u)) rgb(0 0 0 / .35);
   z-index: 100;
   cursor: pointer;
-  padding: 4vw;
 }
-.ativar-som .logo-som { height: calc(16 * var(--u)); margin-bottom: calc(4 * var(--u)); }
-.ativar-som .grande { font-size: calc(4 * var(--u)); font-weight: 700; margin-bottom: calc(1.5 * var(--u)); }
-.ativar-som p { font-size: calc(2.2 * var(--u)); color: var(--texto-no-escuro); }
 
 .conexao {
   position: fixed;
@@ -182,7 +185,6 @@ body { display: flex; flex-direction: column; }
 /* logo da clínica: sem a margem que compensa o SVG do SSC; logos largos ficam limitados */
 .com-logo-da-clinica .topo .logo { height: calc(7.5 * var(--u)); max-width: 32vw; margin: 0 1.2vw 0 0; }
 .chamada-atual.vazio .simbolo { width: auto; height: calc(14 * var(--u)); max-width: 40vw; }
-.com-logo-da-clinica .ativar-som .logo-som { height: calc(14 * var(--u)); max-width: 60vw; }
 .rodape .assinatura-ssc { margin-left: auto; font-size: calc(1.4 * var(--u)); }
 /* ?tela= de uma TV que não está (mais) nos cadastros: mostra todas as chamadas e avisa, discretamente */
 .rodape .aviso-da-tela { padding: .15em .7em; border-radius: 999px; background: var(--alerta-claro); color: var(--alerta-na-tela); font-size: calc(1.3 * var(--u)); }
