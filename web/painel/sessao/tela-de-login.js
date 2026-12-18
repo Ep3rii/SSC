@@ -2,6 +2,7 @@
 import { aplicarMarcaDaClinica } from '../../shared/marca-da-clinica.js';
 import { chamarApi, tokenDaSessao } from '../../shared/cliente-da-api.js';
 import { ErroApi } from '../../shared/erro-api.js';
+import { comecarNoDiaDasSenhas } from '../nucleo/dia-das-senhas.js';
 import { elemento } from '../nucleo/elementos-da-pagina.js';
 import { estadoDoPainel } from '../nucleo/estado-do-painel.js';
 import { entrarNoPainel } from './entrada-no-painel.js';
@@ -67,6 +68,7 @@ export async function iniciarTelaDeLogin() {
   /** @type {ConfiguracaoPublica} */
   const configuracao = await /** @type {Promise<ConfiguracaoPublica>} */ (chamarApi('/config')).catch(() => ({}));
   estadoDoPainel.configuracao = configuracao;
+  comecarNoDiaDasSenhas();
   elemento('#login-clinica').textContent = configuracao.nomes?.painel ?? configuracao.nome_clinica ?? '';
   aplicarMarcaDaClinica(configuracao, { tela: 'painel' });
   if (configuracao.primeiro_acesso) mostrarPrimeiroAcesso();

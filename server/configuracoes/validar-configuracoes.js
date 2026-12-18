@@ -3,7 +3,9 @@ const { ErroHttp } = require('../comum/erro-http');
 const { exigirHoraMinuto, exigirOpcao, textoOuNulo } = require('../comum/campos-da-requisicao');
 const { PALETAS_ACEITAS } = require('../aparencia/paletas-prontas');
 const { FORMATO_HEX } = require('../aparencia/cores-acessiveis');
-const { DURACOES_DO_DESTAQUE_S, FORMATOS_DO_NOME_NA_TV, INTERVALOS_DA_AGENDA_MIN, INATIVIDADES_MIN, RETENCOES_DIAS, VELOCIDADES_DA_VOZ } = require('./configuracoes-padrao');
+const {
+  DURACOES_DO_DESTAQUE_S, FORMATOS_DO_NOME_NA_TV, INICIOS_DO_DIA, INTERVALOS_DA_AGENDA_MIN, INATIVIDADES_MIN, RETENCOES_DIAS, VELOCIDADES_DA_VOZ,
+} = require('./configuracoes-padrao');
 
 /** Telas que podem ter nome próprio ou ficar sem nome (as mesmas dos logos por tela). */
 const TELAS_COM_NOME = ['painel', 'tv', 'totem', 'inicio', 'impressao', 'celular'];
@@ -13,6 +15,7 @@ const CAMPOS_COM_OPCOES = [
   { chave: 'agenda_intervalo', opcoes: INTERVALOS_DA_AGENDA_MIN, nome: 'Intervalo da agenda' },
   { chave: 'retencao_dias', opcoes: RETENCOES_DIAS, nome: 'Prazo de retenção' },
   { chave: 'inatividade_min', opcoes: INATIVIDADES_MIN, nome: 'Tempo de inatividade' },
+  { chave: 'inicio_do_dia', opcoes: INICIOS_DO_DIA, nome: 'Início do dia de atendimento' },
   { chave: 'tv_nome_formato', opcoes: FORMATOS_DO_NOME_NA_TV, nome: 'Formato do nome na TV' },
   { chave: 'tv_voz_velocidade', opcoes: VELOCIDADES_DA_VOZ, nome: 'Velocidade da voz da TV' },
   { chave: 'tv_destaque_segundos', opcoes: DURACOES_DO_DESTAQUE_S, nome: 'Tempo da chamada em destaque' },

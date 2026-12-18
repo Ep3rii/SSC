@@ -79,14 +79,14 @@ function scriptDeRedeDoAmbiente(ambiente) {
 }
 /**
  * TVs cadastradas, avisos das TVs e acompanhamento da senha pelo celular.
- * @param {Base} base
+ * @param {Base} base @param {() => string} hoje o dia de atendimento de agora
  */
-function componentesDasTelasPublicas({ ambiente, banco, relogio }) {
+function componentesDasTelasPublicas({ ambiente, banco }, hoje) {
   return {
     tvs: new RepositorioDeTvs({ banco }),
     avisosDaTv: new RepositorioDeAvisosDaTv({ banco }),
     midiaDaTv: new MidiaDaTv({ pasta: path.join(ambiente.pastaDeDados, 'midia-da-tv') }),
-    consultaDoAcompanhamento: new ConsultaDoAcompanhamento({ banco, relogio }),
+    consultaDoAcompanhamento: new ConsultaDoAcompanhamento({ banco, hoje }),
     // o link do QR da senha usa o IP atual do servidor (rota da rede), quando a clínica não configurou outro
     descobrirIpDoServidor: descobrirIpDaRota,
   };
@@ -159,7 +159,7 @@ function comporComponentesPrincipais(base) {
   const limiteDeTentativas = new LimiteDeTentativas({ relogio });
   const agendamentos = new RepositorioDeAgendamentos({ banco });
   const profissionais = new RepositorioDeProfissionais({ banco });
-  const senhas = new RepositorioDeSenhas({ banco, relogio });
+  const senhas = new RepositorioDeSenhas({ banco, relogio, inicioDoDia: () => configuracoes.lerValor('inicio_do_dia') || '00:00' });
   const locais = new RepositorioDeLocais({ banco });
   const servicoDeSenhas = new ServicoDeSenhas({ agendamentos, configuracoes, locais, notificador, senhas });
   const completar = (/** @type {string} */ copia) => guardarArquivosNoBackup(copia, ambiente.pastaDeDados);
@@ -187,7 +187,7 @@ function comporComponentesPrincipais(base) {
     servicoDeCheckin: new ServicoDeCheckin({ agendamentos, profissionais, servicoDeSenhas }),
     servicoDeLogin: new ServicoDeLogin({ limiteDeTentativas, usuarios }),
     tiposDeSenha: new RepositorioDeTiposDeSenha({ banco }),
-    ...componentesDasTelasPublicas(base),
+    ...componentesDasTelasPublicas(base, () => senhas.hoje()),
     ...componentesDaAgenda(banco, agendamentos, profissionais),
     vigiaDoIp: new VigiaDoIp({ configuracoes, listarIps: listarIpsDaMaquina, descobrirIpDaRota }),
     ...componentesDeAtualizacao(ambiente, configuracoes, relogio, logger, listaDeBackups),

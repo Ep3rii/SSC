@@ -53,7 +53,6 @@ export class FilaDeAnuncios {
     for (let chamada = this.pendentes.shift(); chamada; chamada = this.pendentes.shift()) {
       this.atual = chamada;
       await this.anunciarUma(chamada);
-      this.atual = null;
     }
     this.anunciando = false;
   }
@@ -66,6 +65,8 @@ export class FilaDeAnuncios {
     await this.tocarSom(chamada);
     await esperar(Math.max(0, this.duracaoDoDestaque() - (Date.now() - inicio)));
     await apresentacao.esconder();
+    // fora da tela, a senha pode ser rechamada de novo: a pausa entre as chamadas não a segura
+    this.atual = null;
     await esperar(PAUSA_ENTRE_CHAMADAS_MS);
   }
 

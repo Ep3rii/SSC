@@ -115,6 +115,20 @@ test('tempo da chamada em destaque: escolhido nas configurações e enviado à T
   await salvar({ tv_destaque_segundos: '6' });
 });
 
+test('início do dia de atendimento (clínicas 24 h): horas cheias de 00:00 a 12:00; o painel recebe a escolhida', async () => {
+  const token = await servidor.entrarComoAdmin();
+  const salvar = (corpo) => servidor.pedir('PUT', '/api/admin/config', { token, corpo });
+  assert.equal((await servidor.pedir('GET', '/api/config')).corpo.inicio_do_dia, '00:00', 'padrão: meia-noite, como antes');
+  assert.equal((await salvar({ inicio_do_dia: '06:00' })).status, 200);
+  assert.equal((await servidor.pedir('GET', '/api/config')).corpo.inicio_do_dia, '06:00');
+  for (const recusado of ['06:30', '13:00', 'manhã']) {
+    const resposta = await salvar({ inicio_do_dia: recusado });
+    assert.equal(resposta.status, 400, recusado);
+    assert.match(resposta.corpo.erro, /Início do dia de atendimento/);
+  }
+  await salvar({ inicio_do_dia: '00:00' });
+});
+
 test('voz da TV: velocidade e voz escolhidas vão para a TV; velocidade fora da lista é recusada', async () => {
   const token = await servidor.entrarComoAdmin();
   const salvar = (corpo) => servidor.pedir('PUT', '/api/admin/config', { token, corpo });

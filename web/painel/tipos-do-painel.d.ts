@@ -156,6 +156,8 @@ export interface ConfiguracaoPublica {
   agenda_fim?: string;
   agenda_intervalo?: number;
   inatividade_min?: number;
+  /** HH:MM em que começa o dia de atendimento das senhas (clínicas 24 h) */
+  inicio_do_dia?: string;
   primeiro_acesso?: boolean;
   /** endereço do logo da clínica, ou null para o logo do SSC */
   logo_da_clinica?: string | null;

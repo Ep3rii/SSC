@@ -1,7 +1,8 @@
 /** @import { Senha } from '../../tipos-do-painel' */
 import { chamarApi } from '../../../shared/cliente-da-api.js';
 import { escaparHtml } from '../../../shared/escapar-html.js';
-import { dataIsoLocal, horaDe } from '../../../shared/formatos-de-data.js';
+import { horaDe } from '../../../shared/formatos-de-data.js';
+import { hojeDasSenhas } from '../../nucleo/dia-das-senhas.js';
 import { seloDeStatus } from '../../../shared/selo-de-status.js';
 import { areaDeConteudo, campoDoEvento } from '../../nucleo/elementos-da-pagina.js';
 import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
@@ -21,7 +22,7 @@ function linhaDaSenha(senha) {
   const chamada = senha.chamada_em
     ? `${horaDe(senha.chamada_em)}${senha.vezes_chamada > 1 ? ` (${senha.vezes_chamada}x)` : ''} · ${escaparHtml(senha.local_nome || '')}${senha.chamada_por_nome ? `<div class="dica">${escaparHtml(senha.chamada_por_nome)}</div>` : ''}`
     : nada;
-  const podeVoltar = estadoDoPainel.dataDasSenhas === dataIsoLocal() && ['ausente', 'cancelada'].includes(senha.status);
+  const podeVoltar = estadoDoPainel.dataDasSenhas === hojeDasSenhas() && ['ausente', 'cancelada'].includes(senha.status);
   const voltar = podeVoltar ? `<button class="btn pequeno claro" data-acao="status" data-status="aguardando" data-id="${senha.id}" aria-label="Voltar ${codigo} à fila">Voltar à fila</button>` : '';
   return `
     <tr>
@@ -55,7 +56,7 @@ function ferramentasDasSenhas() {
           <option value="recepcao" ${filaFiltrada === 'recepcao' ? 'selected' : ''}>Recepção (totem)</option>
           <option value="consultorio" ${filaFiltrada === 'consultorio' ? 'selected' : ''}>Consultório</option>
         </select>
-        <input type="date" id="data-senhas" value="${dataDasSenhas}" max="${dataIsoLocal()}" aria-label="Data das senhas">
+        <input type="date" id="data-senhas" value="${dataDasSenhas}" max="${hojeDasSenhas()}" aria-label="Data das senhas">
       </div>`;
 }
 
@@ -71,7 +72,7 @@ function ligarFerramentas() {
     renderizar();
   });
   area.querySelector('#data-senhas')?.addEventListener('change', (evento) => {
-    estadoDoPainel.dataDasSenhas = campoDoEvento(evento.target).value || dataIsoLocal();
+    estadoDoPainel.dataDasSenhas = campoDoEvento(evento.target).value || hojeDasSenhas();
     renderizar();
   });
 }

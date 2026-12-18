@@ -7,6 +7,8 @@ const VELOCIDADES_DA_VOZ = ['0.75', '0.9', '1', '1.15', '1.3'];
 const DURACOES_DO_DESTAQUE_S = ['4', '6', '8', '10', '15', '20'];
 const INTERVALOS_DA_AGENDA_MIN = [10, 15, 20, 30, 40, 45, 60];
 const INATIVIDADES_MIN = [5, 10, 15, 30, 60];
+/** De meia-noite ao meio-dia, de hora em hora: depois disso o "dia" já seria a tarde. */
+const INICIOS_DO_DIA = Array.from({ length: 13 }, (_, hora) => `${String(hora).padStart(2, '0')}:00`);
 /** LGPD: prazo até anonimizar pacientes; 0 = nunca. */
 const RETENCOES_DIAS = [0, 90, 180, 365, 730, 1825];
 
@@ -48,6 +50,8 @@ const CONFIGURACOES_PADRAO = {
   agenda_intervalo: '30',
   retencao_dias: '365',
   inatividade_min: '15',
+  // o dia de atendimento das senhas começa nesta hora: clínicas 24 h escolhem, por exemplo, 06:00 (dia-de-atendimento.js)
+  inicio_do_dia: '00:00',
   // modo da TV e do totem: 'claro' ou 'escuro' (no painel, cada pessoa escolhe no próprio computador)
   tv_tema: 'claro',
   totem_tema: 'claro',
@@ -68,5 +72,6 @@ const CONFIGURACOES_PADRAO = {
 };
 
 module.exports = {
-  CONFIGURACOES_PADRAO, FORMATOS_DO_NOME_NA_TV, VELOCIDADES_DA_VOZ, DURACOES_DO_DESTAQUE_S, INTERVALOS_DA_AGENDA_MIN, INATIVIDADES_MIN, RETENCOES_DIAS,
+  CONFIGURACOES_PADRAO, FORMATOS_DO_NOME_NA_TV, VELOCIDADES_DA_VOZ, DURACOES_DO_DESTAQUE_S, INTERVALOS_DA_AGENDA_MIN, INATIVIDADES_MIN, INICIOS_DO_DIA,
+  RETENCOES_DIAS,
 };

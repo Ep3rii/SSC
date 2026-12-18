@@ -261,6 +261,10 @@ export interface Configuracoes {
   agenda_intervalo: string;
   retencao_dias: string;
   inatividade_min: string;
+
+  /** HH:MM em que começa o dia de atendimento das senhas (clínicas 24 h); "00:00" é o calendário */
+
+  inicio_do_dia: string;
   /** id de uma paleta pronta ou 'personalizada' */
   paleta: string;
   /** #RRGGBB; usadas só com a paleta 'personalizada': primária, secundária e terciária */

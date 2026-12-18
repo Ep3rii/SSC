@@ -47,3 +47,23 @@ test('TV: rechamada depois que o anúncio terminou é anunciada de novo', async 
   await terminar();
   assert.deepEqual(anunciadas, ['N001@Guichê 1', 'N001@Guichê 1']);
 });
+
+test('TV: rechamada logo depois que a senha saiu da tela (na pausa entre chamadas) é anunciada', async () => {
+  const { FilaDeAnuncios } = await import('../../web/tv/fila-de-anuncios.js');
+  /** @type {string[]} */
+  const anunciadas = [];
+  let primeira = true;
+  const apresentacao = {
+    mostrar: (/** @type {any} */ chamada) => anunciadas.push(chamada.codigo),
+    // a rechamada chega no instante em que a primeira chamada sai da tela
+    esconder: () => {
+      if (!primeira) return;
+      primeira = false;
+      setTimeout(() => fila.anunciar(chamada(1, 'N001')), 0);
+    },
+  };
+  const fila = new FilaDeAnuncios({ apresentacao: () => apresentacao, campainha: {}, voz: {}, somDaTv: () => 'mudo', duracaoDoDestaque: () => 40 });
+  fila.anunciar(chamada(1, 'N001'));
+  await new Promise((pronto) => { setTimeout(pronto, 800); });
+  assert.deepEqual(anunciadas, ['N001', 'N001']);
+});

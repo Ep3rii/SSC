@@ -1,7 +1,8 @@
 /** @import { BancoDeDados } from '../banco/banco-de-dados' */
 /** @import { FiltroDeSenhas, Fila, Local, NovaSenha, Relogio, Senha, StatusDaSenha } from '../tipos' */
 const crypto = require('node:crypto');
-const { dataHoraLocal, dataLocal } = require('../comum/data-hora-local');
+const { dataHoraLocal } = require('../comum/data-hora-local');
+const { diaDeAtendimento } = require('../comum/dia-de-atendimento');
 const { ErroHttp } = require('../comum/erro-http');
 
 const CONSULTA_COM_NOMES = `
@@ -19,8 +20,12 @@ const COM_O_PACIENTE = "status IN ('chamada','em_atendimento')";
 const CHAMADAS_NA_TV = 6;
 
 class RepositorioDeSenhas {
-  /** @param {{ banco: BancoDeDados, relogio: Relogio }} dependencias */
-  constructor({ banco, relogio }) {
+  /**
+   * @param {{ banco: BancoDeDados, relogio: Relogio, inicioDoDia?: () => string }} dependencias inicioDoDia: HH:MM em que começa o
+   *   dia de atendimento (Configurações; clínicas 24 h)
+   */
+  constructor({ banco, relogio, inicioDoDia = () => '00:00' }) {
+    this.inicioDoDia = inicioDoDia;
     this.banco = banco;
     this.relogio = relogio;
   }
@@ -142,9 +147,9 @@ class RepositorioDeSenhas {
     return this.banco.executar(sql, this.agora(), this.hoje()).alteradas;
   }
 
-  /** @returns {string} */
+  /** O dia de atendimento de agora: o das senhas novas, da fila e da TV. @returns {string} AAAA-MM-DD */
   hoje() {
-    return dataLocal(this.relogio());
+    return diaDeAtendimento(this.relogio(), this.inicioDoDia());
   }
 
   /** @returns {string} */

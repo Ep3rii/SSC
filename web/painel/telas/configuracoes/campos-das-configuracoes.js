@@ -37,6 +37,11 @@ const IMPRESSAO_DA_SENHA = [
   ['rede', 'Pelo SSC, sem janela: térmica de rede ou impressora do computador do totem'],
 ];
 const LARGURAS_DO_PAPEL = [['80', '80 mm'], ['58', '58 mm']];
+/** As mesmas horas que o servidor aceita (INICIOS_DO_DIA em server/configuracoes/configuracoes-padrao.js). */
+const INICIOS_DO_DIA = Array.from({ length: 13 }, (_, hora) => {
+  const valor = `${String(hora).padStart(2, '0')}:00`;
+  return [valor, hora === 0 ? '00:00 (meia-noite, o padrão)' : valor];
+});
 
 /** @param {ConfiguracoesSalvas} salvas @returns {string} */
 const escolhaDaImpressao = (salvas) => (salvas.totem_impressao === '0' ? 'desligada' : salvas.totem_modo_impressao || 'navegador');
@@ -106,6 +111,9 @@ export function secoesDaClinicaTvETotem(salvas) {
         <span class="rotulo-campo">Nome em cada tela <span class="dica">Opcional. Vazio, a tela usa o nome da clínica; "Sem nome" não mostra nenhum.</span></span>
         <div class="nomes-das-telas">${NOMES_DAS_TELAS.map(([tela, rotulo]) => campoDoNomeDaTela(tela, rotulo, salvas)).join('')}
         </div>
+        <label>O dia de atendimento começa às <select name="inicio_do_dia">${opcoes(INICIOS_DO_DIA, salvas.inicio_do_dia || '00:00')}</select></label>
+        <p class="dica">Para clínicas que atendem de madrugada. Com 06:00, as senhas tiradas até as 5h59 ainda contam no dia anterior: a fila não some
+          à meia-noite e a numeração só recomeça às 6h. Os relatórios contam cada senha no dia de atendimento dela.</p>
       </fieldset>
       <fieldset>
         <legend>TV de chamadas</legend>

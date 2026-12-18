@@ -1,6 +1,5 @@
 /** @import { BancoDeDados } from '../banco/banco-de-dados' */
-/** @import { Relogio, SituacaoParaOCelular, StatusDaSenha } from '../tipos' */
-const { dataLocal } = require('../comum/data-hora-local');
+/** @import { SituacaoParaOCelular, StatusDaSenha } from '../tipos' */
 const { ErroHttp } = require('../comum/erro-http');
 
 /** @typedef {{ id: number, codigo: string, fila: string, prioridade: number, status: StatusDaSenha, data: string, consultorio_id: number | null,
@@ -19,10 +18,10 @@ const SITUACAO_DO_STATUS = {
 
 /** A página /fila do celular: a senha pelo token do QR, seguindo o encaminhamento ao consultório. Nunca o nome do paciente. */
 class ConsultaDoAcompanhamento {
-  /** @param {{ banco: BancoDeDados, relogio: Relogio }} dependencias */
-  constructor({ banco, relogio }) {
+  /** @param {{ banco: BancoDeDados, hoje: () => string }} dependencias hoje: o dia de atendimento de agora (RepositorioDeSenhas) */
+  constructor({ banco, hoje }) {
     this.banco = banco;
-    this.relogio = relogio;
+    this.hoje = hoje;
   }
 
   /** @param {string} token @returns {SituacaoParaOCelular} */
@@ -30,7 +29,7 @@ class ConsultaDoAcompanhamento {
     /** @type {SenhaAcompanhada | undefined} */
     const original = this.banco.buscarUm(`${SENHA_COM_LOCAIS} WHERE s.token_publico = ?`, token);
     if (!original) throw new ErroHttp(404, 'Senha não encontrada: confira se o QR code foi lido inteiro.');
-    if (original.data !== dataLocal(this.relogio())) throw new ErroHttp(410, 'Esta senha não é mais válida: as senhas valem só no dia em que foram retiradas.');
+    if (original.data !== this.hoje()) throw new ErroHttp(410, 'Esta senha não é mais válida: as senhas valem só no dia em que foram retiradas.');
     const atual = this.seguirEncaminhamento(original);
     const encaminhada = atual.id !== original.id && atual.status === 'aguardando';
     return {
@@ -67,7 +66,7 @@ class ConsultaDoAcompanhamento {
   esperaMediaDeHoje(fila) {
     /** @type {{ media: number | null } | undefined} */
     const linha = this.banco.buscarUm(`SELECT AVG((julianday(chamada_em) - julianday(criada_em)) * 1440) AS media FROM senhas
-      WHERE data = ? AND fila = ? AND chamada_em IS NOT NULL`, dataLocal(this.relogio()), fila);
+      WHERE data = ? AND fila = ? AND chamada_em IS NOT NULL`, this.hoje(), fila);
     return Math.max(0, Math.round(linha?.media ?? 0));
   }
 }

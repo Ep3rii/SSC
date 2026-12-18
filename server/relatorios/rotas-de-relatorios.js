@@ -4,7 +4,6 @@
 const fs = require('node:fs');
 const { Router } = require('express');
 const { textoOuNulo } = require('../comum/campos-da-requisicao');
-const { dataLocal } = require('../comum/data-hora-local');
 const { gerarPlanilhaDoRelatorio } = require('./planilha-do-relatorio');
 const { exigirPeriodo, gerarRelatorioDoPeriodo } = require('./relatorio-do-periodo');
 const { lerFiltros } = require('./filtros-do-relatorio');
@@ -26,7 +25,7 @@ const DIAS_NA_HORA = 62;
 const periodoLongo = ({ de, ate }) => (Date.parse(ate) - Date.parse(de)) / 86_400_000 + 1 > DIAS_NA_HORA;
 
 /** @param {Componentes} componentes @returns {TipoRouter} */
-function criarRotasDeRelatorios({ banco, controleDeAcesso, relatoriosEmSegundoPlano, relogio }) {
+function criarRotasDeRelatorios({ banco, controleDeAcesso, relatoriosEmSegundoPlano, senhas }) {
   const rotas = Router();
   const somenteGerente = controleDeAcesso.exigirPerfil('gerente');
 
@@ -35,7 +34,7 @@ function criarRotasDeRelatorios({ banco, controleDeAcesso, relatoriosEmSegundoPl
    * @returns {Promise<{ periodo: { de: string, ate: string }, relatorio: RelatorioDoPeriodo }>}
    */
   async function relatorioDoPedido(requisicao, opcoes = {}) {
-    const periodo = periodoDaConsulta(requisicao.query, dataLocal(relogio()));
+    const periodo = periodoDaConsulta(requisicao.query, senhas.hoje());
     const filtros = lerFiltros(requisicao.query);
     const relatorio = periodoLongo(periodo)
       ? await relatoriosEmSegundoPlano.relatorio(periodo, filtros, opcoes)
@@ -44,7 +43,7 @@ function criarRotasDeRelatorios({ banco, controleDeAcesso, relatoriosEmSegundoPl
   }
 
   rotas.get('/api/relatorios', somenteGerente, async (requisicao, resposta) => {
-    resposta.json((await relatorioDoPedido(requisicao, { comparar: true, hoje: dataLocal(relogio()) })).relatorio);
+    resposta.json((await relatorioDoPedido(requisicao, { comparar: true, hoje: senhas.hoje() })).relatorio);
   });
 
   // para ver e analisar: uma aba por tabela
@@ -57,7 +56,7 @@ function criarRotasDeRelatorios({ banco, controleDeAcesso, relatoriosEmSegundoPl
 
   // para importar em outro sistema: uma senha por linha, sem nome de paciente; vai do arquivo temporário à rede
   rotas.get('/api/relatorios/senhas.csv', somenteGerente, async (requisicao, resposta) => {
-    const periodo = periodoDaConsulta(requisicao.query, dataLocal(relogio()));
+    const periodo = periodoDaConsulta(requisicao.query, senhas.hoje());
     const arquivo = await relatoriosEmSegundoPlano.csvDasSenhas(periodo, lerFiltros(requisicao.query));
     resposta.setHeader('Content-Type', 'text/csv; charset=utf-8');
     resposta.setHeader('Content-Disposition', `attachment; filename="ssc-senhas-${periodo.de}_a_${periodo.ate}.csv"`);

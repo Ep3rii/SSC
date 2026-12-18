@@ -1,9 +1,9 @@
 // Relatórios: o período e os filtros numa barra só, fixa no topo ao rolar (no computador). Vale para os números,
 // a planilha, o CSV e a impressão (que mostra os filtros no subtítulo).
 import { escaparHtml } from '../../../shared/escapar-html.js';
-import { dataIsoLocal } from '../../../shared/formatos-de-data.js';
 import { campoDoEvento } from '../../nucleo/elementos-da-pagina.js';
 import { estadoDoPainel } from '../../nucleo/estado-do-painel.js';
+import { agoraDasSenhas, hojeDasSenhas } from '../../nucleo/dia-das-senhas.js';
 import { ATALHOS_COM_HISTORICO, atalhoComHistorico, periodoDoSeletor } from '../../nucleo/periodos.js';
 import { renderizar } from '../../nucleo/renderizacao.js';
 import { motivoSemProfissional } from './regras-dos-filtros.js';
@@ -60,8 +60,8 @@ let locaisDaBarra = [];
 export function barraDeFiltros(opcoes, primeiroDia) {
   locaisDaBarra = opcoes.locais;
   const periodo = estadoDoPainel.periodoDoRelatorio;
-  const atalho = atalhoComHistorico(periodo, primeiroDia);
-  const hoje = dataIsoLocal();
+  const atalho = atalhoComHistorico(periodo, primeiroDia, agoraDasSenhas());
+  const hoje = hojeDasSenhas();
   const atalhos = ATALHOS_COM_HISTORICO
     .map(([valor, texto]) => `<option value="${valor}" ${valor === atalho ? 'selected' : ''}>${texto}</option>`).join('');
   const ativos = filtrosAtivos();
@@ -89,12 +89,12 @@ export function ligarBarraDeFiltros(area) {
   area.querySelector('#rel-periodo')?.addEventListener('change', (evento) => {
     const seletorDoPeriodo = /** @type {HTMLSelectElement} */ (evento.target);
     if (seletorDoPeriodo.value === 'personalizado') return;
-    estadoDoPainel.periodoDoRelatorio = periodoDoSeletor(seletorDoPeriodo.value, seletorDoPeriodo.dataset.primeiro || null);
+    estadoDoPainel.periodoDoRelatorio = periodoDoSeletor(seletorDoPeriodo.value, seletorDoPeriodo.dataset.primeiro || null, agoraDasSenhas());
     renderizar();
   });
   for (const [id, campo] of /** @type {const} */ ([['#rel-de', 'de'], ['#rel-ate', 'ate']])) {
     area.querySelector(id)?.addEventListener('change', (evento) => {
-      const valor = campoDoEvento(evento.target).value || dataIsoLocal();
+      const valor = campoDoEvento(evento.target).value || hojeDasSenhas();
       const novo = { ...estadoDoPainel.periodoDoRelatorio, [campo]: valor };
       // datas invertidas: a outra ponta acompanha a que acabou de mudar
       if (novo.de > novo.ate) Object.assign(novo, campo === 'de' ? { ate: valor } : { de: valor });

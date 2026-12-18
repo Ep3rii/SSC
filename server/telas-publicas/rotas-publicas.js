@@ -59,6 +59,8 @@ function criarRotaDeConfiguracaoPublica({ configuracoes, httpsDaClinica, ambient
       agenda_fim: salvas.agenda_fim,
       agenda_intervalo: Number(salvas.agenda_intervalo),
       inatividade_min: configuracoes.minutosDeInatividade(),
+      // o painel abre as senhas e os relatórios no dia de atendimento, que pode começar depois da meia-noite
+      inicio_do_dia: salvas.inicio_do_dia,
       // a tela de login só explica onde está a senha inicial: ela nunca é enviada
       primeiro_acesso: primeiroAcesso.estaPendente(),
       https: portaHttps ? { porta: portaHttps } : null,
