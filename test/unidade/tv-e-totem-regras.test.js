@@ -159,3 +159,22 @@ test('TV: chamadas perdidas numa queda de rede são anunciadas na volta, só as 
   // rechamada (vezes_chamada maior) perdida também é anunciada
   assert.deepEqual(anunciadas.perdidas([chamada(4, '2026-12-18 10:07:55', 2)]).map(({ id }) => id), [4]);
 });
+
+test('TV e totem: depois de uma atualização do SSC, recarregam sozinhos quando estiverem livres', async () => {
+  const { VersaoDoServidor } = await import('../../web/shared/versao-do-servidor.js');
+  let recarregou = 0;
+  /** @type {(() => void) | null} */
+  let proximaConferencia = null;
+  let livre = false;
+  const versao = new VersaoDoServidor({ recarregar: () => { recarregou += 1; }, aguardar: (tarefa) => { proximaConferencia = tarefa; } });
+  versao.conferir('2.40.0', () => livre);
+  versao.conferir('2.40.0', () => livre);
+  assert.equal(recarregou, 0, 'a mesma versão: nada a fazer');
+  versao.conferir('2.41.0', () => livre);
+  assert.equal(recarregou, 0, 'ocupada (anunciando, paciente no totem): espera');
+  livre = true;
+  proximaConferencia?.();
+  assert.equal(recarregou, 1);
+  versao.conferir(undefined, () => true);
+  assert.equal(recarregou, 1, 'servidor antigo, sem a versão: não recarrega');
+});

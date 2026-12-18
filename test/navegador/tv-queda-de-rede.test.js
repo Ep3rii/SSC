@@ -24,3 +24,18 @@ test('chamada feita com a TV sem rede é anunciada quando a TV volta', async () 
   await pagina.waitForSelector('#destaque:not(.oculto) .codigo:text-is("N001")', { timeout: 20_000 });
   assert.deepEqual(tela.errosDaPagina.filter((erro) => !/ERR_INTERNET_DISCONNECTED|Failed to fetch|NetworkError/i.test(String(erro))), []);
 });
+
+test('depois de uma atualização do SSC, a TV recarrega sozinha (sem teclado, ninguém a recarregaria)', async () => {
+  const { pagina, servidor } = tela;
+  await tela.abrirTela('/tv/?som=off');
+  await pagina.waitForSelector('#conexao.oculto', { state: 'attached' });
+  await pagina.evaluate(() => { /** @type {any} */ (window).antesDaAtualizacao = true; });
+  // o servidor "atualizado" passa a responder outra versão; o aviso de configuração faz a TV conferir
+  await pagina.route('**/api/config', async (rota) => {
+    const resposta = await rota.fetch();
+    rota.fulfill({ response: resposta, json: { ...(await resposta.json()), versao: '99.9.9' } });
+  });
+  await servidor.pedir('PUT', '/api/admin/config', { token, corpo: { nome_clinica: 'Clínica Atualizada' } });
+  await pagina.waitForFunction(() => !(/** @type {any} */ (window).antesDaAtualizacao), null, { timeout: 15_000 });
+  await pagina.unroute('**/api/config');
+});

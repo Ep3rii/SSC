@@ -12,7 +12,7 @@ import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
 import { sairDoPainel } from '../../sessao/entrada-no-painel.js';
 import { agirNaCopia, blocoDaCopia } from './copia-do-backup.js';
 
-const NOME_DO_TIPO = { automatico: 'Automático', manual: 'Manual', seguranca: 'Antes da restauração', enviado: 'Enviado' };
+const NOME_DO_TIPO = { automatico: 'Automático', manual: 'Manual', seguranca: 'Antes da restauração', atualizacao: 'Antes da atualização', enviado: 'Enviado' };
 
 /** @param {number} bytes @returns {string} */
 const tamanhoLegivel = (bytes) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`);

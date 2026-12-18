@@ -103,7 +103,7 @@ Cada versão sai em **duas edições**, com a sigla no nome do arquivo:
 
 | Edição | Atualizações |
 |---|---|
-| **AT** | O painel avisa a versão nova e o administrador clica em **Atualizar agora**: o servidor baixa o instalador da mesma edição, confere com o publicado (tamanho e SHA-256) e instala, ficando fora do ar por cerca de 1 minuto. No Linux, o painel baixa o instalador para o servidor e mostra o comando, porque instalar exige `sudo`. |
+| **AT** | O painel avisa a versão nova e o administrador clica em **Atualizar agora**: o servidor confere a **assinatura própria da versão** (o SHA-256 de cada pacote, assinado com a chave das versões do SSC), baixa o instalador da mesma edição, confere com a assinatura, guarda um backup do banco ("Antes da atualização") e instala, ficando fora do ar por cerca de 1 minuto. Versão sem assinatura válida é recusada. A versão nova é montada ao lado da atual: se não subir, a anterior volta sozinha, com os mesmos dados, e o motivo fica em `C:\SSC\instalacao.log`. TV e totem recarregam sozinhos depois. No Linux, o painel baixa o instalador para o servidor e mostra o comando, porque instalar exige `sudo`. |
 | **MN** | Manual: o servidor nunca procura versões novas. Para atualizar, rode o instalador da versão nova por cima do SSC instalado. |
 
 As duas mantêm os dados ao atualizar, e trocar de edição é só instalar a outra.
@@ -339,7 +339,10 @@ O log (uma linha JSON por evento) mostra os endereços da rede local e o arquivo
 - `SSC-Linux-x64-<versão>-<edição>.run` e `SSC-Linux-arm64-<versão>-<edição>.run`: instaladores offline do Linux (script `install.sh` + Node.js + SSC num arquivo só), um por edição;
 - `ssc-app.tar.gz`: a aplicação com as dependências, que já vai dentro dos `.run`;
 - `SSC-Impressao-do-Totem-Windows-<versão>.exe` e `SSC-Impressao-do-Totem-Linux-<arq>-<versão>.run`: o programa de impressão do computador do totem (`programa-de-impressao/`), com o Node.js embutido;
-- `SSC-Totem-Android-<versão>.apk`: o app do totem para tablets Android (`app-android/`, Kotlin, sem bibliotecas além do Android).
+- `SSC-Totem-Android-<versão>.apk`: o app do totem para tablets Android (`app-android/`, Kotlin, sem bibliotecas além do Android);
+- `SSC-<versão>-SHA256SUMS.txt` e `.sig`: o SHA-256 de cada pacote e a assinatura Ed25519 desse manifesto. Para conferir à mão: `sha256sum -c SSC-<versão>-SHA256SUMS.txt`.
+
+**Chave das versões**: o manifesto é assinado com a chave das versões do titular, que fica fora do repositório, em `~/.ssc/versoes/chave-privada.pem` (ou no caminho em `SSC_CHAVE_DAS_VERSOES`). A chave pública correspondente está em `server/atualizacoes/assinatura-das-versoes.js`, e o "Atualizar agora" só instala o que confere com ela. Sem a chave, o `npm run empacotar` para, porque as clínicas da edição AT recusariam a versão. **Guarde uma cópia da chave em lugar seguro**: se ela se perder, as instalações AT deixam de aceitar versões novas pelo painel e precisam ser atualizadas à mão uma vez, com uma versão que traga a chave pública nova.
 
 **App Android**: precisa do SDK do Android (`ANDROID_HOME`, ou o da instalação padrão do Android Studio) e da **chave do app**, que assina todas as versões: com outra chave, o Android não instala por cima e cada tablet precisa ser reinstalado e aprovado de novo. A chave fica fora do repositório, em `~/.ssc/android/ssc-totem.jks`, com a senha em `senha.txt` na mesma pasta (ou nas variáveis `SSC_ANDROID_KEYSTORE` e `SSC_ANDROID_SENHA`). **Guarde uma cópia das duas em lugar seguro.** Sem o SDK ou sem a chave, o `.apk` não é gerado e os outros pacotes saem normalmente. Os testes e o lint do app: `npm run verificar:android`.
 

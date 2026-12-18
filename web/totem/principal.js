@@ -12,12 +12,14 @@ import { svgSeguro } from './qr-da-senha.js';
 import { desenharOpcoesDoTotem, pedidoDoBotao } from './opcoes-do-totem.js';
 import { elementoDoTotem, TelaDoTotem } from './tela-do-totem.js';
 import { avisoDaImpressao, impressoraDoEndereco, pessoasAFrente, segundosNaTelaDaSenha, tipoDoAtendimento, tituloDoRodape, totemNoApp } from './textos-do-totem.js';
+import { VersaoDoServidor } from '../shared/versao-do-servidor.js';
 
 const SEGUNDOS_NA_TELA_DE_ERRO = 6;
 /** Espera a tela da senha aparecer antes de abrir a impressão. */
 const ATRASO_DA_IMPRESSAO_MS = 100;
 
 const tela = new TelaDoTotem();
+const versaoDoServidor = new VersaoDoServidor();
 /** pelaRede: quem imprime é o servidor, na térmica de rede; o totem não abre a janela de impressão. */
 const configuracao = { nomeDaClinica: 'SSC', comImpressao: true, pelaRede: false, carregada: false };
 const IMPRESSORA_DESTE_TOTEM = impressoraDoEndereco(location.search);
@@ -30,10 +32,13 @@ const servidorImprime = (modo) => NO_APP || modo === 'rede';
 async function carregarConfiguracao() {
   try {
     /**
-     * @type {{ nome_clinica: string, totem_mensagem: string, totem_impressao: boolean, totem_modo_impressao?: string, totem_papel?: string, totem_tema: string,
+     * @type {{ versao?: string, nome_clinica: string, totem_mensagem: string, totem_impressao: boolean, totem_modo_impressao?: string,
+     *   totem_papel?: string, totem_tema: string,
      *   logo_da_clinica: string | null, nomes?: Record<string, string>, tipos_de_senha: [] }}
      */
     const publica = await chamarApi('/config');
+    // versão nova do SSC: recarrega quando ninguém estiver usando o totem
+    versaoDoServidor.conferir(publica.versao, () => !tela.ocupada());
     aplicarMarcaDaClinica(publica, { tela: 'totem', recarregarCores: configuracao.carregada });
     aplicarModo(publica.totem_tema);
     configuracao.carregada = true;

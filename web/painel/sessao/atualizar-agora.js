@@ -45,7 +45,8 @@ async function esperarAVersaoNova(versaoAnterior) {
     }
   }
   mostrarCortina(null);
-  mostrarAviso('A atualização está demorando mais que o esperado. Confira o servidor e os registros em C:\\SSC\\dados\\logs.', 'erro');
+  // se a versão nova não sobe, o instalador volta à anterior sozinho e conta o motivo em instalacao.log
+  mostrarAviso('A atualização está demorando mais que o esperado. Confira o servidor e o andamento em C:\\SSC\\instalacao.log.', 'erro');
 }
 
 /** @param {string} comando @returns {void} */

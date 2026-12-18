@@ -4,12 +4,15 @@
 Unicode true
 ManifestDPIAware true
 SetCompressor /SOLID lzma
+; um arquivo que não se consegue gravar interrompe a instalação (nunca "pular" e seguir com a versão pela metade)
+AllowSkipFiles off
 RequestExecutionLevel admin
 
 !include "MUI2.nsh"
 !include "TextFunc.nsh"
 !include "LogicLib.nsh"
 !include "WordFunc.nsh"
+!include "FileFunc.nsh"
 
 !ifndef VERSAO
   !define VERSAO "0.0.0"
@@ -54,6 +57,10 @@ VIAddVersionKey /LANG=1046 "LegalCopyright" "© 2026 Euzébio Pereira da Silva F
 !define POWERSHELL '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass'
 
 Var TextoFim
+; o registro da instalação (C:\SSC\instalacao.log): no "Atualizar agora" (/S) não há janela, e é ali que fica o motivo
+Var Registro
+; 1 quando há uma versão anterior em app.anterior e node.anterior, para voltar a ela se a nova não responder
+Var TemAnterior
 Var RedeIp
 Var RedeNome
 Var RedeGateway
@@ -197,6 +204,13 @@ Function AbrirPainel
   ExecShell "open" "http://localhost:$Porta/painel/"
 FunctionEnd
 
+; Cada passo vai para a janela e para o registro em disco (com a hora)
+!macro Registrar TEXTO
+  DetailPrint "${TEXTO}"
+  ${GetTime} "" "L" $R0 $R1 $R2 $R3 $R4 $R5 $R6
+  FileWrite $Registro "$R2-$R1-$R0 $R4:$R5:$R6  ${TEXTO}$\r$\n"
+!macroend
+
 ; Para o SSC anterior: serviço (versões novas) ou tarefa agendada (versões antigas, instaladas pelo .zip)
 !macro PararAnterior
   ${If} ${FileExists} "$INSTDIR\ssc-servico.exe"
@@ -215,6 +229,65 @@ FunctionEnd
   Sleep 2000
 !macroend
 
+; A versão nova (já copiada em novo\) entra no lugar da atual por renomeação: rápido e sem ficar pela metade.
+; A anterior fica em app.anterior e node.anterior até a nova responder.
+Function TrocarPelaVersaoNova
+  StrCpy $TemAnterior 0
+  RMDir /r "$INSTDIR\app.anterior"
+  RMDir /r "$INSTDIR\node.anterior"
+  ClearErrors
+  ${If} ${FileExists} "$INSTDIR\app\*.*"
+    Rename "$INSTDIR\app" "$INSTDIR\app.anterior"
+    Rename "$INSTDIR\node" "$INSTDIR\node.anterior"
+    StrCpy $TemAnterior 1
+  ${EndIf}
+  ${If} ${Errors}
+    ; um arquivo preso (o Node anterior ainda saindo, antivírus): devolve o que moveu e volta a anterior ao ar
+    Rename "$INSTDIR\app.anterior" "$INSTDIR\app"
+    Rename "$INSTDIR\node.anterior" "$INSTDIR\node"
+    RMDir /r "$INSTDIR\novo"
+    !insertmacro Registrar "Não foi possível trocar a pasta do programa (arquivo em uso). A versão anterior foi mantida."
+    nsExec::ExecToLog '"$INSTDIR\ssc-servico.exe" install'
+    nsExec::ExecToLog '"$INSTDIR\ssc-servico.exe" start'
+    FileClose $Registro
+    MessageBox MB_ICONSTOP "Não foi possível trocar os arquivos do SSC (algum arquivo está em uso).$\r$\nA versão anterior continua instalada. Reinicie o computador e rode o instalador de novo." /SD IDOK
+    Abort
+  ${EndIf}
+  Rename "$INSTDIR\novo\app" "$INSTDIR\app"
+  Rename "$INSTDIR\novo\node" "$INSTDIR\node"
+  CopyFiles /SILENT "$INSTDIR\novo\*.*" "$INSTDIR"
+  RMDir /r "$INSTDIR\novo"
+FunctionEnd
+
+; Empilha 0 se o SSC respondeu em até 90 s, ou outro número se não
+Function EsperarOSsc
+  nsExec::ExecToLog 'powershell -NoProfile -ExecutionPolicy Bypass -Command "for ($$i = 0; $$i -lt 90; $$i++) { try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 http://127.0.0.1:$Porta/api/config | Out-Null; exit 0 } catch { Start-Sleep -Seconds 1 } }; exit 1"'
+FunctionEnd
+
+; A versão nova não respondeu: a anterior volta ao ar, com os mesmos dados, e a instalação para aqui
+Function VoltarAVersaoAnterior
+  !insertmacro Registrar "A versão ${VERSAO} não respondeu: voltando à versão anterior…"
+  nsExec::ExecToLog '"$INSTDIR\ssc-servico.exe" stop'
+  Sleep 3000
+  RMDir /r "$INSTDIR\app.falhou"
+  RMDir /r "$INSTDIR\node.falhou"
+  Rename "$INSTDIR\app" "$INSTDIR\app.falhou"
+  Rename "$INSTDIR\node" "$INSTDIR\node.falhou"
+  Rename "$INSTDIR\app.anterior" "$INSTDIR\app"
+  Rename "$INSTDIR\node.anterior" "$INSTDIR\node"
+  nsExec::ExecToLog '"$INSTDIR\ssc-servico.exe" start'
+  Call EsperarOSsc
+  Pop $0
+  ${If} $0 == 0
+    !insertmacro Registrar "A versão anterior voltou e respondeu. A versão que falhou ficou em app.falhou, para o suporte."
+  ${Else}
+    !insertmacro Registrar "A versão anterior foi restaurada, mas ainda não respondeu. Veja $INSTDIR\dados\logs."
+  ${EndIf}
+  FileClose $Registro
+  MessageBox MB_ICONSTOP "A versão ${VERSAO} não respondeu e a versão anterior do SSC foi restaurada, com os mesmos dados.$\r$\nO motivo está em $INSTDIR\instalacao.log e em $INSTDIR\dados\logs." /SD IDOK
+  Abort
+FunctionEnd
+
 Section "SSC" SecPrincipal
   SetShellVarContext all
   SetOutPath "$INSTDIR"
@@ -223,7 +296,28 @@ Section "SSC" SecPrincipal
   IfSilent 0 +2
     Call ConferirPortasSemPerguntar
 
-  DetailPrint "Parando a versão anterior, se houver…"
+  FileOpen $Registro "$INSTDIR\instalacao.log" a
+  FileSeek $Registro 0 END
+  !insertmacro Registrar "Instalação do SSC ${VERSAO} ${EDICAO} iniciada"
+
+  ; a versão nova é montada ao lado (novo\), com a anterior ainda no ar: falta de espaço ou um antivírus param
+  ; aqui, sem mexer no SSC que funciona
+  !insertmacro Registrar "Preparando a versão ${VERSAO} ao lado da atual…"
+  RMDir /r "$INSTDIR\novo"
+  SetOutPath "$INSTDIR\novo"
+  ClearErrors
+  File /r "payload\*.*"
+  SetOutPath "$INSTDIR"
+  ${If} ${Errors}
+  ${OrIfNot} ${FileExists} "$INSTDIR\novo\node\node.exe"
+    RMDir /r "$INSTDIR\novo"
+    !insertmacro Registrar "Não foi possível copiar a versão nova (espaço em disco ou antivírus?). Nada foi alterado."
+    FileClose $Registro
+    MessageBox MB_ICONSTOP "Não foi possível copiar os arquivos da versão nova para $INSTDIR (falta de espaço ou antivírus?).$\r$\nO SSC instalado continua como estava." /SD IDOK
+    Abort
+  ${EndIf}
+
+  !insertmacro Registrar "Parando a versão anterior, se houver…"
   !insertmacro PararAnterior
   Call SepararDadosAnteriores
 
@@ -240,14 +334,12 @@ Section "SSC" SecPrincipal
     Abort
   ${EndIf}
 
-  DetailPrint "Copiando os arquivos (a pasta de dados é preservada)…"
-  RMDir /r "$INSTDIR\app"
-  RMDir /r "$INSTDIR\node"
+  !insertmacro Registrar "Trocando para a versão ${VERSAO} (a pasta de dados é preservada)…"
+  Call TrocarPelaVersaoNova
   Delete "$INSTDIR\Instalar.bat"
   Delete "$INSTDIR\Desinstalar.bat"
   Delete "$INSTDIR\Iniciar SSC (sem instalar).bat"
   Delete "$INSTDIR\ssc-servidor.cmd"
-  File /r "payload\*.*"
   Call AplicarPortas
 
   DetailPrint "Protegendo a pasta de dados (somente sistema e administradores)…"
@@ -296,11 +388,19 @@ Section "SSC" SecPrincipal
   nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="SSC"'
   nsExec::ExecToLog 'netsh advfirewall firewall add rule name="SSC" dir=in action=allow protocol=TCP localport=$Porta,$PortaHttps remoteip=localsubnet profile=any'
 
-  DetailPrint "Aguardando o SSC responder…"
-  nsExec::ExecToLog 'powershell -NoProfile -ExecutionPolicy Bypass -Command "for ($$i = 0; $$i -lt 90; $$i++) { try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 http://127.0.0.1:$Porta/api/config | Out-Null; exit 0 } catch { Start-Sleep -Seconds 1 } }; exit 1"'
+  !insertmacro Registrar "Aguardando o SSC responder…"
+  Call EsperarOSsc
   Pop $0
   ${If} $0 != 0
+  ${AndIf} $TemAnterior == 1
+    Call VoltarAVersaoAnterior
+  ${ElseIf} $0 != 0
+    !insertmacro Registrar "O serviço foi instalado, mas ainda não respondeu."
     MessageBox MB_ICONEXCLAMATION "O serviço do SSC foi instalado, mas ainda não respondeu.$\r$\nVeja os registros em $INSTDIR\dados\logs." /SD IDOK
+  ${Else}
+    !insertmacro Registrar "O SSC ${VERSAO} respondeu."
+    RMDir /r "$INSTDIR\app.anterior"
+    RMDir /r "$INSTDIR\node.anterior"
   ${EndIf}
 
   DetailPrint "Confiando no certificado HTTPS da clínica neste computador…"
@@ -370,6 +470,8 @@ Section "SSC" SecPrincipal
     fecha_arquivo:
     FileClose $1
   fim_leitura:
+  !insertmacro Registrar "Instalação do SSC ${VERSAO} concluída"
+  FileClose $Registro
 SectionEnd
 
 Section "Uninstall"
@@ -396,6 +498,9 @@ Section "Uninstall"
   Delete "$INSTDIR\LICENSE"
   Delete "$INSTDIR\ssc.ico"
   Delete "$INSTDIR\rede.ps1"
+  Delete "$INSTDIR\instalacao.log"
+  RMDir /r "$INSTDIR\app.anterior"
+  RMDir /r "$INSTDIR\node.anterior"
   Delete "$INSTDIR\Desinstalar SSC.exe"
   ${IfNot} ${Silent}
     MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Apagar também os DADOS do SSC (agenda, senhas, usuários e backups)?$\r$\n$\r$\nEscolha Não para manter os dados em $INSTDIR\dados (por exemplo, para reinstalar depois)." IDNO manter_dados

@@ -61,6 +61,8 @@ TEM_SYSTEMD=0
 FORMA_DO_ACEITE=""
 VERSAO_DOS_TERMOS=""
 INSTALACAO_LIMPA=0
+# 1 quando a versão anterior ficou em $PREFIXO.anterior, para voltar a ela se a nova não responder
+TEM_ANTERIOR=0
 
 mensagem() { printf '%s==>%s %s\n' "$AZUL" "$NORMAL" "$*"; }
 sucesso() { printf '%s✔%s  %s\n' "$VERDE" "$NORMAL" "$*"; }
@@ -232,19 +234,38 @@ parar_servidor_sem_systemd() {
   falhar "o SSC em execução (PID $pids) não encerrou; pare-o e rode o instalador de novo."
 }
 
-# Monta a versão nova ao lado e troca a pasta inteira de uma vez; os dados ficam em $DADOS.
-instalar_arquivos() {
+parar_o_ssc() {
   if [ "$TEM_SYSTEMD" = 1 ]; then systemctl stop ssc 2>/dev/null || true; else parar_servidor_sem_systemd; fi
+}
+
+# Monta a versão nova ao lado, com a anterior ainda no ar (falta de espaço para aqui, sem mexer nela), e troca a
+# pasta inteira de uma vez. A anterior fica em $PREFIXO.anterior até a nova responder; os dados ficam em $DADOS.
+instalar_arquivos() {
   rm -rf "$PREFIXO.novo"
   mkdir -p "$PREFIXO.novo/node" "$PREFIXO.novo/app"
-  tar -xzf "$PASTA_TEMPORARIA/$ARQUIVO_DO_NODE" -C "$PREFIXO.novo/node" --strip-components=1
-  tar -xzf "$PASTA_TEMPORARIA/ssc-app.tar.gz" -C "$PREFIXO.novo/app" --strip-components=1
-  "$PREFIXO.novo/node/bin/node" -e 'process.exit(0)' || falhar "o Node.js do pacote não roda neste sistema."
-  rm -rf "$PREFIXO.antigo"
-  if [ -d "$PREFIXO" ]; then mv "$PREFIXO" "$PREFIXO.antigo"; fi
+  tar -xzf "$PASTA_TEMPORARIA/$ARQUIVO_DO_NODE" -C "$PREFIXO.novo/node" --strip-components=1 \
+    || { rm -rf "$PREFIXO.novo"; falhar "não foi possível extrair o Node.js (espaço em disco?). O SSC instalado continua como estava."; }
+  tar -xzf "$PASTA_TEMPORARIA/ssc-app.tar.gz" -C "$PREFIXO.novo/app" --strip-components=1 \
+    || { rm -rf "$PREFIXO.novo"; falhar "não foi possível extrair o SSC (espaço em disco?). O SSC instalado continua como estava."; }
+  "$PREFIXO.novo/node/bin/node" -e 'process.exit(0)' || { rm -rf "$PREFIXO.novo"; falhar "o Node.js do pacote não roda neste sistema."; }
+  parar_o_ssc
+  rm -rf "$PREFIXO.anterior" "$PREFIXO.antigo"
+  TEM_ANTERIOR=0
+  if [ -d "$PREFIXO" ]; then mv "$PREFIXO" "$PREFIXO.anterior"; TEM_ANTERIOR=1; fi
   mv "$PREFIXO.novo" "$PREFIXO"
-  rm -rf "$PREFIXO.antigo"
   sucesso "SSC $VERSAO instalado em $PREFIXO"
+}
+
+# A versão nova não respondeu: a anterior volta ao ar, com os mesmos dados, e a que falhou fica para o suporte.
+voltar_a_versao_anterior() {
+  [ "$TEM_ANTERIOR" = 1 ] || falhar "o SSC não respondeu na porta $PORTA em ${ESPERA_DO_SERVIDOR_S}s. Veja: journalctl -u ssc -n 50 (ou $DADOS/servidor.log)"
+  mensagem "A versão $VERSAO não respondeu: voltando à versão anterior…"
+  parar_o_ssc
+  rm -rf "$PREFIXO.falhou"
+  mv "$PREFIXO" "$PREFIXO.falhou"
+  mv "$PREFIXO.anterior" "$PREFIXO"
+  if [ "$TEM_SYSTEMD" = 1 ]; then systemctl start ssc; else iniciar_sem_systemd; fi
+  falhar "a versão $VERSAO não respondeu e a versão anterior foi restaurada, com os mesmos dados. A que falhou ficou em $PREFIXO.falhou. Veja: journalctl -u ssc -n 50 (ou $DADOS/servidor.log)"
 }
 
 # Instalação limpa: só faz sentido havendo dados; o padrão é mantê-los (Enter é não).
@@ -498,13 +519,18 @@ DESINSTALADOR
   chmod 700 "$PREFIXO/desinstalar.sh"
 }
 
-esperar_servidor() {
+servidor_respondeu() {
   local tentativa
   for tentativa in $(seq 1 "$ESPERA_DO_SERVIDOR_S"); do
-    if "$NODE_BIN" -e "fetch('http://127.0.0.1:$PORTA/api/config').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" 2>/dev/null; then return; fi
+    if "$NODE_BIN" -e "fetch('http://127.0.0.1:$PORTA/api/config').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" 2>/dev/null; then return 0; fi
     [ "$tentativa" -lt "$ESPERA_DO_SERVIDOR_S" ] && sleep 1
   done
-  falhar "o SSC não respondeu na porta $PORTA em ${ESPERA_DO_SERVIDOR_S}s. Veja: journalctl -u ssc -n 50 (ou $DADOS/servidor.log)"
+  return 1
+}
+
+# Só depois de a versão nova responder a anterior é apagada; senão, ela volta.
+esperar_servidor() {
+  if servidor_respondeu; then rm -rf "$PREFIXO.anterior"; else voltar_a_versao_anterior; fi
 }
 
 # A senha inicial só existe no arquivo protegido da pasta de dados (o servidor nunca a envia nem a registra no log).

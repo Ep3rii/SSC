@@ -9,8 +9,12 @@ const { migrarBancoAntigo } = require('./migracoes');
 function prepararBanco(conexao) {
   const banco = new BancoDeDados(conexao);
   banco.executarScript('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
-  banco.executarScript(ESQUEMA_DO_BANCO);
-  migrarBancoAntigo(banco);
+  // esquema e migrações numa transação só: uma falha no meio (queda de energia, disco cheio, um passo que dá erro)
+  // desfaz tudo, e a próxima subida refaz do começo, em vez de deixar uma coluna criada e a conversão por fazer
+  banco.emTransacao(() => {
+    banco.executarScript(ESQUEMA_DO_BANCO);
+    migrarBancoAntigo(banco);
+  });
   return banco;
 }
 

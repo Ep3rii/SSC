@@ -11,8 +11,8 @@ const { copiarBancoPara } = require('./copiar-banco');
 // feitos pelo painel, que ficam até alguém apagar: ssc-AAAA-MM-DD-HHMMSS[-N]-<tipo>.db (N quando já existe
 // um no mesmo segundo: uma cópia nunca sobrescreve outra).
 const BACKUP_DIARIO = /^ssc-\d{4}-\d{2}-\d{2}\.db$/;
-const BACKUP_DO_PAINEL = /^ssc-\d{4}-\d{2}-\d{2}-\d{6}(?:-\d+)?-(manual|antes-da-restauracao|enviado)\.db$/;
-const TIPO_DO_SUFIXO = { manual: 'manual', 'antes-da-restauracao': 'seguranca', enviado: 'enviado' };
+const BACKUP_DO_PAINEL = /^ssc-\d{4}-\d{2}-\d{2}-\d{6}(?:-\d+)?-(manual|antes-da-restauracao|antes-da-atualizacao|enviado)\.db$/;
+const TIPO_DO_SUFIXO = { manual: 'manual', 'antes-da-restauracao': 'seguranca', 'antes-da-atualizacao': 'atualizacao', enviado: 'enviado' };
 /** Tabelas sem as quais o arquivo não é um banco do SSC. */
 const TABELAS_ESSENCIAIS = ['usuarios', 'config', 'locais', 'senhas', 'auditoria'];
 const CABECALHO_DO_SQLITE = 'SQLite format 3\u0000';

@@ -215,7 +215,7 @@ export interface SituacaoDoIp {
 /** Configurações › Backups (GET /api/admin/backups). Mesmo formato de ItemDeBackup em server/tipos.d.ts. */
 export interface ItemDeBackup {
   nome: string;
-  tipo: 'automatico' | 'manual' | 'seguranca' | 'enviado';
+  tipo: 'automatico' | 'manual' | 'seguranca' | 'atualizacao' | 'enviado';
   criadoEm: string;
   tamanho: number;
   /** "Nome (usuario)" de quem fez; null: o sistema */

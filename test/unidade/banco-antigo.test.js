@@ -53,3 +53,18 @@ test('lista de espera: anonimiza só os pedidos encerrados antes do limite; quem
   const pedidos = banco.buscarTodos('SELECT paciente, telefone FROM lista_de_espera ORDER BY id').map((linha) => ({ ...linha }));
   assert.deepEqual(pedidos, [{ paciente: 'Anonimizado', telefone: null }, { paciente: 'Duda', telefone: '44' }, { paciente: 'Elis', telefone: '55' }]);
 });
+
+test('migração interrompida no meio não deixa o banco pela metade: a próxima abertura refaz tudo', () => {
+  const conexao = new DatabaseSync(':memory:');
+  conexao.exec(BANCO_DA_PRIMEIRA_VERSAO);
+  // a conversão dos consultórios em profissionais falha depois de criar a coluna (queda, disco cheio…)
+  conexao.exec(`CREATE TABLE profissionais (id INTEGER PRIMARY KEY, nome TEXT NOT NULL, consultorio_id INTEGER);
+    CREATE TRIGGER falha_na_conversao BEFORE INSERT ON profissionais BEGIN SELECT RAISE(ABORT, 'queda simulada'); END;`);
+  assert.throws(() => prepararBanco(conexao), /queda simulada/);
+  const colunas = conexao.prepare('PRAGMA table_info(agendamentos)').all().map(({ name }) => name);
+  assert.ok(!colunas.includes('profissional_id'), 'a coluna nova voltou atrás junto com a conversão');
+  conexao.exec('DROP TRIGGER falha_na_conversao');
+  const banco = prepararBanco(conexao);
+  assert.equal(banco.buscarUm('SELECT nome FROM profissionais').nome, 'Dr. Rui');
+  assert.equal(banco.contar('SELECT COUNT(*) AS total FROM agendamentos WHERE profissional_id = 1'), 2);
+});

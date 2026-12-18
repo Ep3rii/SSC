@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { version: versao } = require('../../package.json');
+const { CHAVE_PUBLICA_DAS_VERSOES } = require('../atualizacoes/assinatura-das-versoes');
 
 const RAIZ_DO_PROJETO = path.join(__dirname, '..', '..');
 const TELAS_COM_PORTA_DEDICADA = [['PORTA_PAINEL', 'painel'], ['PORTA_TV', 'tv'], ['PORTA_TOTEM', 'totem']];
@@ -61,9 +62,11 @@ function lerEnderecoDeAtualizacao(variaveis) {
 
 /**
  * Edição e atualizações. Com SSC_URL_DE_ATUALIZACAO (testes), os instaladores vêm do mesmo servidor local;
- * SSC_ATUALIZACAO_SIMULADA=1 baixa e confere de verdade, mas não instala (testes automáticos).
+ * SSC_ATUALIZACAO_SIMULADA=1 baixa e confere de verdade, mas não instala (testes automáticos). A chave das versões
+ * só pode ser trocada (SSC_CHAVE_PUBLICA_DAS_VERSOES) junto com o "GitHub" local dos testes: no endereço oficial,
+ * vale sempre a do titular.
  * @param {NodeJS.ProcessEnv} variaveis
- * @returns {Pick<Ambiente, 'edicao' | 'enderecoDeAtualizacao' | 'origemDosInstaladores' | 'atualizacaoSimulada'>}
+ * @returns {Pick<Ambiente, 'edicao' | 'enderecoDeAtualizacao' | 'origemDosInstaladores' | 'atualizacaoSimulada' | 'chaveDasVersoes'>}
  */
 function lerAtualizacoes(variaveis) {
   const endereco = lerEnderecoDeAtualizacao(variaveis);
@@ -73,6 +76,7 @@ function lerAtualizacoes(variaveis) {
     enderecoDeAtualizacao: endereco,
     origemDosInstaladores: local ?? ORIGEM_DOS_INSTALADORES,
     atualizacaoSimulada: variaveis.SSC_ATUALIZACAO_SIMULADA === '1',
+    chaveDasVersoes: (local && variaveis.SSC_CHAVE_PUBLICA_DAS_VERSOES) || CHAVE_PUBLICA_DAS_VERSOES,
   };
 }
 

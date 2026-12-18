@@ -1,37 +1,19 @@
 const assert = require('node:assert/strict');
-const http = require('node:http');
 const { after, before, test } = require('node:test');
+const { criarGithubFalso } = require('../apoio/github-falso');
 const { ServidorDeTeste, SENHA_DO_ADMIN } = require('../apoio/servidor-de-teste');
 
-// Um "GitHub" local: o teste nunca sai para a internet. Serve a versão e também os instaladores.
-const PORTA_DO_GITHUB_FALSO = 4155;
-const GITHUB_FALSO = `http://127.0.0.1:${PORTA_DO_GITHUB_FALSO}`;
-const INSTALADOR = Buffer.from('instalador falso da 99.0.0');
-let versaoPublicada = 'v99.0.0';
-/** Instaladores da versão publicada nas duas edições, para Windows e Linux x64 (os sistemas dos testes). */
-const anexos = () => ['SSC-Instalador-Windows', 'SSC-Linux-x64'].flatMap((base) => ['AT', 'MN'].map((edicao) => {
-  const name = `${base}-${versaoPublicada.slice(1)}-${edicao}.${base.includes('Windows') ? 'exe' : 'run'}`;
-  return { name, browser_download_url: `${GITHUB_FALSO}/download/${name}`, size: INSTALADOR.length };
-}));
-const githubFalso = http.createServer((pedido, resposta) => {
-  if (pedido.url?.startsWith('/download/')) {
-    resposta.end(INSTALADOR);
-    return;
-  }
-  resposta.setHeader('Content-Type', 'application/json');
-  resposta.end(JSON.stringify({
-    tag_name: versaoPublicada, html_url: `https://github.com/Ep3rii/SSC/releases/tag/${versaoPublicada}`, published_at: '2026-12-20T15:00:00Z',
-    body: '## Novidades\n- Item', assets: anexos(),
-  }));
-});
-const servidor = new ServidorDeTeste(4125, { variaveis: { SSC_URL_DE_ATUALIZACAO: `${GITHUB_FALSO}/releases/latest`, SSC_ATUALIZACAO_SIMULADA: '1' } });
+// Um "GitHub" local: o teste nunca sai para a internet. Serve a versão, os instaladores e o manifesto assinado.
+const github = criarGithubFalso({ porta: 4155, versao: '99.0.0', instalador: Buffer.from('instalador falso da 99.0.0') });
+const variaveis = { SSC_URL_DE_ATUALIZACAO: `${github.endereco}/releases/latest`, SSC_CHAVE_PUBLICA_DAS_VERSOES: github.chavePublica };
+const servidor = new ServidorDeTeste(4125, { variaveis: { ...variaveis, SSC_ATUALIZACAO_SIMULADA: '1' } });
 /** A edição manual: mesmo "GitHub", mas nunca consulta. */
-const manual = new ServidorDeTeste(4127, { variaveis: { SSC_URL_DE_ATUALIZACAO: `${GITHUB_FALSO}/releases/latest`, SSC_EDICAO: 'MN' } });
+const manual = new ServidorDeTeste(4127, { variaveis: { ...variaveis, SSC_EDICAO: 'MN' } });
 let token = '';
 const pedir = (metodo, caminho, corpo, comToken = token) => servidor.pedir(metodo, caminho, { token: comToken, corpo });
 
 before(async () => {
-  await new Promise((pronto) => { githubFalso.listen(PORTA_DO_GITHUB_FALSO, '127.0.0.1', pronto); });
+  await github.iniciar();
   await servidor.iniciar();
   await manual.iniciar();
   token = await servidor.entrarComoAdmin();
@@ -39,7 +21,7 @@ before(async () => {
 after(async () => {
   await servidor.parar();
   await manual.parar();
-  await new Promise((pronto) => { githubFalso.close(pronto); });
+  await github.parar();
 });
 
 test('verificar agora: avisa a versão nova, com as novidades e o instalador deste sistema', async () => {
@@ -62,12 +44,27 @@ test('"Agora não" esconde a versão; só o administrador vê e usa o aviso', as
 
 test('consulta desligada em Configurações: não consulta e diz que está desligada', async () => {
   await pedir('PUT', '/api/admin/config', { verificar_atualizacoes: '0' });
-  versaoPublicada = 'v100.0.0';
+  github.estado.versao = '100.0.0';
   const { corpo } = await pedir('POST', '/api/admin/atualizacao/verificar');
   assert.equal(corpo.ligado, false);
   assert.equal(corpo.disponivel.versao, '99.0.0', 'ficou o resultado da última consulta');
   assert.equal((await pedir('PUT', '/api/admin/config', { verificar_atualizacoes: 'talvez' })).status, 400);
   await pedir('PUT', '/api/admin/config', { verificar_atualizacoes: '1' });
+});
+
+test('versão publicada sem a assinatura do SSC: "Atualizar agora" recusa e não instala', async () => {
+  github.estado.assinada = false;
+  github.estado.versao = '101.0.0';
+  await pedir('POST', '/api/admin/atualizacao/verificar');
+  assert.equal((await pedir('POST', '/api/admin/atualizacao/instalar', { senha: SENHA_DO_ADMIN })).status, 202);
+  let situacao = (await pedir('GET', '/api/admin/atualizacao')).corpo;
+  for (let tentativa = 0; tentativa < 50 && situacao.instalacao.etapa === 'baixando'; tentativa += 1) {
+    await new Promise((pronto) => { setTimeout(pronto, 100); });
+    situacao = (await pedir('GET', '/api/admin/atualizacao')).corpo;
+  }
+  assert.equal(situacao.instalacao.etapa, 'erro');
+  assert.match(situacao.instalacao.erro, /não traz a assinatura do SSC/);
+  github.estado.assinada = true;
 });
 
 test('"Atualizar agora": pede a senha, baixa a edição AT do endereço oficial, confere e instala (aqui, simulado)', async () => {
@@ -85,6 +82,9 @@ test('"Atualizar agora": pede a senha, baixa a edição AT do endereço oficial,
   const esperada = process.platform === 'win32' ? 'instalando' : 'pronta';
   assert.equal(situacao.instalacao.etapa, esperada, JSON.stringify(situacao.instalacao));
   if (process.platform !== 'win32') assert.match(situacao.instalacao.comando, /^sudo sh .+SSC-Linux-x64-[\d.]+-AT\.run$/);
+  const backups = (await pedir('GET', '/api/admin/backups')).corpo;
+  const lista = Array.isArray(backups) ? backups : backups.itens ?? backups.backups;
+  assert.ok(lista.some((item) => item.tipo === 'atualizacao' && /antes-da-atualizacao\.db$/.test(item.nome)), 'o banco guardado antes de instalar');
   const auditoria = (await pedir('GET', '/api/admin/auditoria?busca=atualiza')).corpo.itens.map(({ acao }) => acao);
   assert.ok(auditoria.includes('atualizacao_iniciada') && auditoria.includes('atualizacao_senha_incorreta'), auditoria.join(', '));
 });

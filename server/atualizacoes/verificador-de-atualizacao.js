@@ -1,5 +1,6 @@
 /** @import { EdicaoDoSsc, Logger, Relogio, SituacaoDaAtualizacao, UltimaVersaoPublicada } from '../tipos' */
 /** @import { RepositorioDeConfiguracoes } from '../configuracoes/repositorio-de-configuracoes' */
+const { nomesDoManifesto } = require('./assinatura-das-versoes');
 const { versaoEhMaisNova } = require('./comparar-versoes');
 
 /**
@@ -12,6 +13,22 @@ function nomeDoInstalador(versao, edicao, plataforma, arquitetura) {
   if (plataforma === 'win32') return `SSC-Instalador-Windows-${versao}-${edicao}.exe`;
   if (plataforma === 'linux' && ['x64', 'arm64'].includes(arquitetura)) return `SSC-Linux-${arquitetura}-${versao}-${edicao}.run`;
   return null;
+}
+
+/**
+ * A versão nova como o painel a vê, com os anexos que o "Atualizar agora" usa: o instalador deste servidor e o
+ * manifesto assinado que o confere.
+ * @param {UltimaVersaoPublicada} nova @param {string | null} nomeDoInstaladorDaqui
+ * @returns {NonNullable<SituacaoDaAtualizacao['disponivel']>}
+ */
+function versaoDisponivel(nova, nomeDoInstaladorDaqui) {
+  /** @param {string | null} nome */
+  const anexo = (nome) => nova.arquivos.find((arquivo) => arquivo.nome === nome) ?? null;
+  const { manifesto, assinatura } = nomesDoManifesto(nova.versao);
+  return {
+    versao: nova.versao, pagina: nova.pagina, publicadaEm: nova.publicadaEm, novidades: nova.novidades,
+    instalador: anexo(nomeDoInstaladorDaqui), manifesto: anexo(manifesto), assinatura: anexo(assinatura),
+  };
 }
 
 /**
@@ -64,8 +81,6 @@ class VerificadorDeAtualizacao {
   situacao() {
     const ultima = this.ultima;
     const nova = ultima && versaoEhMaisNova(ultima.versao, this.versaoAtual) ? ultima : null;
-    const nome = nova && nomeDoInstalador(nova.versao, this.edicao, this.plataforma, this.arquitetura);
-    const instalador = nova?.arquivos.find((arquivo) => arquivo.nome === nome) ?? null;
     return {
       atual: this.versaoAtual,
       edicao: this.edicao,
@@ -73,7 +88,7 @@ class VerificadorDeAtualizacao {
       verificadoEm: this.verificadoEm,
       erro: this.erro,
       dispensada: this.configuracoes.lerValor('atualizacao_dispensada') || null,
-      disponivel: nova && { versao: nova.versao, pagina: nova.pagina, publicadaEm: nova.publicadaEm, novidades: nova.novidades, instalador },
+      disponivel: nova && versaoDisponivel(nova, nomeDoInstalador(nova.versao, this.edicao, this.plataforma, this.arquitetura)),
     };
   }
 

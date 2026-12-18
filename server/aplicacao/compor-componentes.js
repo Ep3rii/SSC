@@ -120,8 +120,9 @@ function componentesDasImpressoras(banco, configuracoes, logoImpresso, relogio, 
 /**
  * Aviso de versão nova e "Atualizar agora" (edição AT); o instalador baixado fica em dados/atualizacao.
  * @param {Ambiente} ambiente @param {RepositorioDeConfiguracoes} configuracoes @param {Relogio} relogio @param {Logger} logger
+ * @param {ListaDeBackups} listaDeBackups
  */
-function componentesDeAtualizacao(ambiente, configuracoes, relogio, logger) {
+function componentesDeAtualizacao(ambiente, configuracoes, relogio, logger, listaDeBackups) {
   const pasta = path.join(ambiente.pastaDeDados, 'atualizacao');
   return {
     verificadorDeAtualizacao: new VerificadorDeAtualizacao({
@@ -129,7 +130,9 @@ function componentesDeAtualizacao(ambiente, configuracoes, relogio, logger) {
       versaoAtual: ambiente.versao, configuracoes, relogio, logger, plataforma: process.platform, arquitetura: process.arch, edicao: ambiente.edicao,
     }),
     instaladorDeAtualizacao: new InstaladorDeAtualizacao({
-      pasta, origemPermitida: ambiente.origemDosInstaladores, plataforma: process.platform, logger, buscar: fetch,
+      pasta, origemPermitida: ambiente.origemDosInstaladores, plataforma: process.platform, chavePublica: ambiente.chaveDasVersoes, logger, buscar: fetch,
+      // o banco como estava, para voltar se a versão nova der problema (Configurações › Backups)
+      guardarBackup: (versao) => listaDeBackups.copiarBancoAtual('antes-da-atualizacao', `Atualizar agora (para a ${versao})`),
       iniciarInstalador: ambiente.atualizacaoSimulada ? criarInicioSimulado(pasta) : criarInicioDoInstaladorNoWindows(executarProcesso),
     }),
   };
@@ -179,7 +182,7 @@ function comporComponentes(base) {
     ...componentesDasTelasPublicas(base),
     ...componentesDaAgenda(banco, agendamentos, profissionais),
     vigiaDoIp: new VigiaDoIp({ configuracoes, listarIps: listarIpsDaMaquina, descobrirIpDaRota }),
-    ...componentesDeAtualizacao(ambiente, configuracoes, relogio, logger),
+    ...componentesDeAtualizacao(ambiente, configuracoes, relogio, logger, listaDeBackups),
     ...componentesDasImpressoras(banco, configuracoes, new LogoImpresso({ pastaDeDados: ambiente.pastaDeDados, logoDaClinica }), relogio, logger),
     gerenteDoIp: new GerenteDoIp({
       script: scriptDeRedeDoAmbiente(ambiente), descobrirIp: descobrirIpDaRota, relogio, logger, auditoria, notificador,

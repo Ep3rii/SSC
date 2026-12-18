@@ -43,6 +43,8 @@ function criarRotaDeConfiguracaoPublica({ configuracoes, httpsDaClinica, ambient
     const salvas = configuracoes.ler();
     const portaHttps = ambiente.tlsProprio ? ambiente.porta : httpsDaClinica.porta();
     resposta.json({
+      // a TV e o totem recarregam sozinhos quando a versão muda (depois de um "Atualizar agora")
+      versao: ambiente.versao,
       nome_clinica: salvas.nome_clinica,
       tv_voz: salvas.tv_voz === '1' && salvas.tv_nome_formato !== 'campainha',
       tv_voz_velocidade: Number(salvas.tv_voz_velocidade) || 0.9,

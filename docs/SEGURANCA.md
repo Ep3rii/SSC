@@ -115,6 +115,8 @@ Com o HTTPS confiável, o painel, a TV e o totem podem ser **instalados como apl
 
 - `npm audit` em toda alteração e semanalmente (GitHub Actions); o Dependabot propõe atualizações de dependências.
 - Pacotes de instalação gerados de forma reproduzível por `npm run empacotar`, que também gera o `THIRD-PARTY-NOTICES.txt`.
+- **Assinatura própria das versões**: cada versão publicada traz o SHA-256 de cada pacote num manifesto assinado (Ed25519) com a chave das versões, guardada fora do GitHub. O "Atualizar agora" só instala o que confere com a chave pública embutida no SSC: quem tomasse a conta do GitHub não conseguiria mandar um instalador às clínicas.
+- **Atualização com volta**: antes de instalar, o servidor guarda um backup do banco. A versão nova é montada ao lado da atual e só a substitui depois de responder; se não responder, a anterior volta sozinha (registro em `C:\SSC\instalacao.log`). As migrações do banco rodam numa transação só, sem ficar pela metade.
 - Instalador do Windows pronto para **assinatura digital** Authenticode (SHA-256, carimbo de tempo) do instalador, do desinstalador e do serviço, com chave em arquivo `.pfx` ou em serviço de nuvem (HSM). Ferramentas de compilação conferidas por SHA-256: Node.js, WinSW e jsign.
 
 ## 3. Responsabilidades da clínica (lista de verificação)

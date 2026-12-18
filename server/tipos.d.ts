@@ -649,14 +649,24 @@ export interface SituacaoDaAtualizacao {
     versao: string; pagina: string; publicadaEm: string | null; novidades: string;
     /** o instalador do sistema deste servidor (Windows, Linux x64 ou arm64) */
     instalador: ArquivoDaVersao | null;
+    /** o manifesto com o SHA-256 dos pacotes e a assinatura dele (desde a 2.40); sem eles, "Atualizar agora" recusa */
+    manifesto: ArquivoDaVersao | null;
+    assinatura: ArquivoDaVersao | null;
   } | null;
+}
+
+/** O que o "Atualizar agora" baixa: o instalador e o manifesto assinado que o confere. */
+export interface PacoteDaVersao {
+  instalador: ArquivoDaVersao;
+  manifesto: ArquivoDaVersao | null;
+  assinatura: ArquivoDaVersao | null;
 }
 
 /** Um arquivo da pasta de backups, como o painel o mostra. */
 export interface ItemDeBackup {
   nome: string;
-  /** diário, feito pelo painel, guardado antes de uma restauração, ou enviado de outro computador */
-  tipo: 'automatico' | 'manual' | 'seguranca' | 'enviado';
+  /** diário, feito pelo painel, guardado antes de uma restauração ou de uma atualização, ou enviado de outro computador */
+  tipo: 'automatico' | 'manual' | 'seguranca' | 'atualizacao' | 'enviado';
   /** ISO 8601 */
   criadoEm: string;
   /** bytes */
@@ -748,6 +758,8 @@ export interface Ambiente {
   origemDosInstaladores: string;
   /** testes: baixa e confere, mas não instala */
   atualizacaoSimulada: boolean;
+  /** a chave pública (PEM) que confere a assinatura das versões; só os testes trocam (com SSC_URL_DE_ATUALIZACAO) */
+  chaveDasVersoes: string;
   /** testes: os endereços que "Procurar na rede" tenta, no lugar da rede local do servidor */
   buscaDeImpressoras: { endereco: string; porta: number }[] | null;
 }

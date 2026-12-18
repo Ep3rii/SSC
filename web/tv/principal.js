@@ -11,6 +11,7 @@ import { AvisosNaTv } from './avisos-na-tv.js';
 import { Campainha } from '../shared/campainha.js';
 import { ChamadasNaTela } from './chamadas-na-tela.js';
 import { ChamadasAnunciadas } from './chamadas-anunciadas.js';
+import { VersaoDoServidor } from '../shared/versao-do-servidor.js';
 import { DestaqueEmTelaCheia } from './destaque-em-tela-cheia.js';
 import { FaixaSerena } from './faixa-serena.js';
 import { FilaDeAnuncios } from './fila-de-anuncios.js';
@@ -54,6 +55,7 @@ const anuncios = new FilaDeAnuncios({
 });
 const chamadasNaTela = new ChamadasNaTela({ atual: elemento('#atual'), historico: elemento('#historico') });
 const anunciadas = new ChamadasAnunciadas({ agora: () => new Date() });
+const versaoDoServidor = new VersaoDoServidor();
 const avisos = new AvisosNaTv({
   area: elemento('#aviso'),
   aoMudar: (mostrando) => {
@@ -137,10 +139,12 @@ function atualizarEmBreve() {
 async function carregarConfiguracao() {
   try {
     /**
-     * @type {{ nome_clinica: string, tv_voz: boolean, tv_voz_velocidade?: number, tv_voz_nome?: string, tv_destaque_ms?: number, tv_tema: string,
-     *   tv_intervalo_avisos?: number, logo_da_clinica: string | null, nomes?: Record<string, string> }}
+     * @type {{ versao?: string, nome_clinica: string, tv_voz: boolean, tv_voz_velocidade?: number, tv_voz_nome?: string,
+     *   tv_destaque_ms?: number, tv_tema: string, tv_intervalo_avisos?: number, logo_da_clinica: string | null, nomes?: Record<string, string> }}
      */
     const publica = await chamarApi('/config');
+    // versão nova do SSC: recarrega quando não houver chamada sendo anunciada
+    versaoDoServidor.conferir(publica.versao, () => !anuncios.anunciando && anuncios.pendentes.length === 0);
     // na primeira carga as cores já vieram com a página; depois, só recarrega quando a configuração muda
     aplicarMarcaDaClinica(publica, { tela: 'tv', recarregarCores: configuracao.carregada });
     aplicarModo(publica.tv_tema);

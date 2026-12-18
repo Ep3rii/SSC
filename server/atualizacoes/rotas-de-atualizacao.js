@@ -18,7 +18,8 @@ function criarRotaDeInstalar(rotas, { ambiente, auditoria, controleDeAcesso, ins
     exigirSenhaConfirmada(requisicao, corpoDaRequisicao(requisicao).senha, {
       usuarios, auditoria, acaoNegada: 'atualizacao_senha_incorreta', mensagem: 'Para atualizar o SSC, confirme a sua senha de administrador.',
     });
-    void instaladorDeAtualizacao.iniciar(disponivel.instalador, disponivel.versao, requisicao.usuario.usuario);
+    const pacote = { instalador: disponivel.instalador, manifesto: disponivel.manifesto, assinatura: disponivel.assinatura };
+    void instaladorDeAtualizacao.iniciar(pacote, disponivel.versao, requisicao.usuario.usuario);
     auditoria.registrarDaRequisicao(requisicao, 'atualizacao_iniciada', `da ${ambiente.versao} para a ${disponivel.versao} (${ambiente.edicao})`);
     resposta.status(202).json(situacaoCompleta());
   });

@@ -6,6 +6,8 @@ class BancoDeDados {
   /** @param {DatabaseSync} conexao */
   constructor(conexao) {
     this.conexao = conexao;
+    /** transações abertas uma dentro da outra: só a de fora abre e fecha no SQLite */
+    this.transacoesAbertas = 0;
   }
 
   /**
@@ -57,18 +59,30 @@ class BancoDeDados {
   }
 
   /**
-   * Tudo ou nada: uma série de consultas nunca fica salva pela metade.
+   * Tudo ou nada: uma série de consultas nunca fica salva pela metade. Dentro de outra transação (as migrações
+   * inteiras rodam numa só), faz parte dela.
    * @template T @param {() => T} operacao @returns {T}
    */
   emTransacao(operacao) {
+    if (this.transacoesAbertas > 0) return this.dentroDaTransacao(operacao);
     this.conexao.exec('BEGIN');
     try {
-      const resultado = operacao();
+      const resultado = this.dentroDaTransacao(operacao);
       this.conexao.exec('COMMIT');
       return resultado;
     } catch (erro) {
       this.conexao.exec('ROLLBACK');
       throw erro;
+    }
+  }
+
+  /** @template T @param {() => T} operacao @returns {T} */
+  dentroDaTransacao(operacao) {
+    this.transacoesAbertas += 1;
+    try {
+      return operacao();
+    } finally {
+      this.transacoesAbertas -= 1;
     }
   }
 
