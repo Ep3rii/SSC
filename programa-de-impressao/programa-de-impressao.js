@@ -3,7 +3,9 @@
 /**
  * @typedef {{ proximoTrabalho: () => Promise<TrabalhoDeImpressao | null>,
  *   responder: (id: string, resultado: ResultadoDoPrograma) => Promise<void> }} ConexaoDoPrograma
- * @typedef {{ imprimir: (impressora: string, senha: SenhaDesenhada, documento: string) => Promise<ResultadoDoPrograma> }} ImpressorasDoSistema
+ * @typedef {{
+ *   imprimir: (impressora: string, senha: SenhaDesenhada, documento: string, linguagem: string) => Promise<ResultadoDoPrograma>
+ * }} ImpressorasDoSistema
  * @typedef {{ info: (evento: string, campos?: Record<string, unknown>) => void, erro: (evento: string, campos?: Record<string, unknown>) => void }} Registro
  */
 
@@ -27,7 +29,8 @@ class ProgramaDeImpressao {
     /** @type {ResultadoDoPrograma} */
     let resultado;
     try {
-      resultado = await this.impressoras.imprimir(trabalho.impressora, trabalho.senha, `Senha SSC ${codigo}`);
+      // servidores anteriores à 2.33 não mandam a linguagem: automático
+      resultado = await this.impressoras.imprimir(trabalho.impressora, trabalho.senha, `Senha SSC ${codigo}`, trabalho.linguagem ?? 'automatico');
     } catch (erro) {
       resultado = { ok: false, erro: `A impressora ${trabalho.impressora} não imprimiu: ${erro instanceof Error ? erro.message : String(erro)}`.slice(0, 200) };
     }

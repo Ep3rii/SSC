@@ -45,14 +45,14 @@ test('Windows de verdade: impressora que não existe responde o motivo, sem impr
   }
 });
 
-/** @param {string} linguagem epl ou zpl @returns {Promise<{ resposta: { ok: boolean, alturaMm?: number }, bytes: Buffer }>} */
-async function senhaDiretaNaZebra(linguagem) {
+/** @param {string} linguagem escpos, epl, zpl, tspl ou driver @returns {Promise<{ resposta: { ok: boolean, alturaMm?: number }, bytes: Buffer }>} */
+async function senhaDireta(linguagem) {
   const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'ssc-zebra-'));
   const arquivo = path.join(pasta, `senha.${linguagem}`);
   const pedido = path.join(pasta, 'pedido.json');
   const senha = senhaDesenhada({ clinica: 'Clínica', codigo: 'N034', tipo: 'Atendimento Normal', aFrente: 3,
     linkDoCelular: 'http://192.168.0.10:3000/s/abc', quando: new Date(2026, 11, 17, 20, 31), largura: 58 });
-  // "linguagem" força o caminho da Zebra (normalmente vem do nome do driver); "arquivo" grava os bytes em vez da fila
+  // "linguagem" é a escolha do painel (sem ela, vem do nome do driver); "arquivo" grava os bytes em vez da fila
   fs.writeFileSync(pedido, JSON.stringify({ impressora: IMPRESSORA_DE_ARQUIVO, documento: 'Senha SSC teste', senha, arquivo, linguagem }));
   try {
     const resposta = JSON.parse((await executarPowershell('imprimir-no-windows.ps1', [pedido])).trim().split(/\r?\n/).at(-1) ?? '{}');
@@ -63,7 +63,7 @@ async function senhaDiretaNaZebra(linguagem) {
 }
 
 test('Zebra EPL sem o driver: papel contínuo do tamanho exato da senha e a imagem em GW', { skip: !noWindows && 'só no Windows' }, async () => {
-  const { resposta, bytes } = await senhaDiretaNaZebra('epl');
+  const { resposta, bytes } = await senhaDireta('epl');
   assert.equal(resposta.ok, true, JSON.stringify(resposta));
   const texto = bytes.toString('latin1');
   // Q1,0 como o driver da Zebra: contínuo, e o comprimento é o da imagem (com Q da altura, ela avançava mais uma senha em branco)
@@ -82,15 +82,48 @@ test('Zebra EPL sem o driver: papel contínuo do tamanho exato da senha e a imag
 });
 
 test('Zebra ZPL sem o driver: papel contínuo (^MNN) e a imagem em ^GFA', { skip: !noWindows && 'só no Windows' }, async () => {
-  const { resposta, bytes } = await senhaDiretaNaZebra('zpl');
+  const { resposta, bytes } = await senhaDireta('zpl');
   assert.equal(resposta.ok, true, JSON.stringify(resposta));
   assert.match(bytes.toString('latin1'), /^\^XA\^MNN\^PW464\^LL\d+\^FO0,0\^GFA,\d+,\d+,58,[0-9A-F]+\^FS\^XZ$/);
 });
 
-test('a linguagem da Zebra sai do nome do driver; outras marcas vão pelo driver', { skip: !noWindows && 'só no Windows' }, async () => {
-  const script = path.join(__dirname, '..', '..', 'programa-de-impressao', 'impressao-direta-na-zebra.ps1');
-  const comando = `. '${script}'; @('ZDesigner TLP 2844', 'ZDesigner LP 2824 Plus (ZPL)', 'ZDesigner TLP 2844-Z', 'ZDesigner GK420d', 'EPSON TM-T20', 'POS-58') | ForEach-Object { '[' + (Get-LinguagemDaZebra $_) + ']' }`;
+test('TSPL sem o driver: papel contínuo (GAP 0) do tamanho da senha e a imagem em BITMAP, com o bit 0 para preto', { skip: !noWindows && 'só no Windows' }, async () => {
+  const { resposta, bytes } = await senhaDireta('tspl');
+  assert.equal(resposta.ok, true, JSON.stringify(resposta));
+  const texto = bytes.toString('latin1');
+  assert.match(texto, /^SIZE 58 mm,\d+(\.\d+)? mm\r\nGAP 0 mm,0 mm\r\nDIRECTION 1\r\nCLS\r\n/);
+  const bitmap = /BITMAP 0,0,(\d+),(\d+),0,/.exec(texto);
+  assert.ok(bitmap, 'imagem em BITMAP');
+  assert.equal(Number(bitmap[1]), 58);
+  const tamanho = Number(bitmap[1]) * Number(bitmap[2]);
+  const imagem = bytes.subarray(bitmap.index + bitmap[0].length, bitmap.index + bitmap[0].length + tamanho);
+  const pretos = [...imagem].reduce((soma, byte) => soma + 8 - byte.toString(2).replace(/0/g, '').length, 0);
+  assert.ok(pretos > 2000 && pretos < tamanho * 8 * 0.4, `${pretos} pontos pretos`);
+  assert.match(texto.slice(bitmap.index + bitmap[0].length + tamanho), /^\r\nPRINT 1,1\r\n$/);
+});
+
+test('ESC/POS sem o driver: a imagem na largura da cabeça (48 mm no papel de 58), em GS v 0, e o corte', { skip: !noWindows && 'só no Windows' }, async () => {
+  const { resposta, bytes } = await senhaDireta('escpos');
+  assert.equal(resposta.ok, true, JSON.stringify(resposta));
+  assert.deepEqual([...bytes.subarray(0, 2)], [0x1b, 0x40], 'começa por ESC @');
+  const inicio = bytes.indexOf(Buffer.from([0x1d, 0x76, 0x30, 0]));
+  assert.ok(inicio > 0, 'GS v 0');
+  assert.equal(bytes[inicio + 4] | (bytes[inicio + 5] << 8), 48, '384 pontos = 48 bytes por linha');
+  assert.ok(bytes.subarray(-4).equals(Buffer.from([0x1d, 0x56, 66, 0])), 'termina cortando o papel');
+});
+
+test('"Pelo driver" vale até para uma Zebra: a senha passa pelo driver do Windows', { skip: !noWindows && 'só no Windows' }, async () => {
+  const { resposta, bytes } = await senhaDireta('driver');
+  assert.equal(resposta.ok, true, JSON.stringify(resposta));
+  assert.equal(bytes.subarray(0, 5).toString(), '%PDF-', 'a Microsoft Print to PDF recebeu pelo driver');
+});
+
+test('a linguagem sai do nome do driver; outras marcas vão pelo driver', { skip: !noWindows && 'só no Windows' }, async () => {
+  const script = path.join(__dirname, '..', '..', 'programa-de-impressao', 'impressao-direta.ps1');
+  const drivers = ['ZDesigner TLP 2844', 'ZDesigner LP 2824 Plus (ZPL)', 'ZDesigner TLP 2844-Z', 'ZDesigner GK420d', 'EPSON TM-T20', 'POS-58',
+    'TSC TE200', 'ELGIN L42PRO', 'Xprinter XP-365B', 'Argox OS-214 plus PPLB', 'Argox OS-214 plus PPLA', 'Xprinter XP-58'];
+  const comando = `. '${script}'; @(${drivers.map((nome) => `'${nome}'`).join(', ')}) | ForEach-Object { '[' + (Get-LinguagemDaImpressora $_) + ']' }`;
   const { execFileSync } = require('node:child_process');
   const saida = execFileSync('powershell.exe', ['-NoProfile', '-Command', comando], { encoding: 'utf8' }).trim().split(/\r?\n/);
-  assert.deepEqual(saida, ['[epl]', '[zpl]', '[zpl]', '[zpl]', '[]', '[]']);
+  assert.deepEqual(saida, ['[epl]', '[zpl]', '[zpl]', '[zpl]', '[]', '[]', '[tspl]', '[tspl]', '[tspl]', '[epl]', '[]', '[]']);
 });

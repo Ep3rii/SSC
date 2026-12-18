@@ -144,7 +144,9 @@ CREATE TABLE IF NOT EXISTS impressoras (
   ultima_em       TEXT,
   -- impressora num computador do totem: o programa de impressão dele imprime pelo driver (v2.30); nulo = térmica de rede
   programa_id      TEXT,
-  impressora_local TEXT
+  impressora_local TEXT,
+  -- como o programa imprime: automatico, driver, escpos, epl, zpl ou tspl (v2.33)
+  linguagem        TEXT NOT NULL DEFAULT 'automatico'
 );
 
 -- programa de impressão instalado num computador do totem; só recebe senhas depois de aprovado no painel

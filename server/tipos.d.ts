@@ -553,8 +553,10 @@ export interface ImpressoraDoTotem {
   programa_id: string | null;
   /** o nome da impressora no computador do totem, como o sistema a chama */
   impressora_local: string | null;
+  /** como o programa do computador imprime: automatico, driver, escpos, epl, zpl ou tspl (térmica de rede: automatico) */
+  linguagem: string;
 }
-export type DadosDaImpressora = Pick<ImpressoraDoTotem, 'nome' | 'endereco' | 'porta' | 'largura' | 'programa_id' | 'impressora_local'> & { padrao: boolean };
+export type DadosDaImpressora = Pick<ImpressoraDoTotem, 'nome' | 'endereco' | 'porta' | 'largura' | 'programa_id' | 'impressora_local' | 'linguagem'> & { padrao: boolean };
 /** Uma impressora instalada no computador do totem, como o programa de impressão informa. */
 export interface ImpressoraDoComputador {
   nome: string;
@@ -580,6 +582,8 @@ export interface TrabalhoDeImpressao {
   id: string;
   impressora: string;
   senha: SenhaDesenhada;
+  /** como imprimir (ver linguagens-de-impressao.js); ausente nos servidores antes da 2.33: automático */
+  linguagem?: string;
 }
 /** O que o programa responde depois de imprimir (ou não). */
 export interface ResultadoDoPrograma {

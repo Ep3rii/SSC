@@ -7,6 +7,7 @@
 /** @import { DadosDoCupom } from './cupom-da-senha' */
 const { nomesDasTelas } = require('../aparencia/nomes-das-telas');
 const { cupomDaSenha } = require('./cupom-da-senha');
+const { NOMES_DAS_LINGUAGENS } = require('./linguagens-de-impressao');
 const { senhaDesenhada } = require('./senha-desenhada');
 
 const SEM_IMPRESSORA = 'Nenhuma impressora cadastrada: cadastre em Configurações › Impressoras do totem.';
@@ -42,9 +43,14 @@ class ImpressaoDaSenha {
     return this.enviar(alvo, { codigo, tipo, aFrente, linkDoCelular });
   }
 
-  /** "Imprimir teste" em Configurações. @param {number | null} id @returns {Promise<ResultadoDaImpressao>} */
+  /**
+   * "Imprimir teste" em Configurações: a senha de teste diz como saiu (linguagem e papel), para a recepção conferir a escolha.
+   * @param {number | null} id @returns {Promise<ResultadoDaImpressao>}
+   */
   imprimirTeste(id) {
-    return this.enviar(this.impressoras.exigirPorId(id), { codigo: 'TESTE', tipo: 'Impressão de teste do SSC', aFrente: null, linkDoCelular: null });
+    const alvo = this.impressoras.exigirPorId(id);
+    const como = alvo.programa_id ? NOMES_DAS_LINGUAGENS[alvo.linguagem] ?? alvo.linguagem : 'ESC/POS';
+    return this.enviar(alvo, { codigo: 'TESTE', tipo: `Teste do SSC · ${como} · papel de ${alvo.largura} mm`, aFrente: null, linkDoCelular: null });
   }
 
   /**
@@ -76,7 +82,9 @@ class ImpressaoDaSenha {
    */
   async imprimirPeloPrograma(programaId, alvo, dados) {
     const { computador } = this.programas.exigirPorId(programaId);
-    const resultado = await this.fila.enviar(programaId, { impressora: alvo.impressora_local ?? '', senha: senhaDesenhada(dados), computador });
+    const resultado = await this.fila.enviar(programaId, {
+      impressora: alvo.impressora_local ?? '', senha: senhaDesenhada(dados), computador, linguagem: alvo.linguagem ?? 'automatico',
+    });
     if (!resultado.ok) throw new Error(resultado.erro || `A impressora do computador ${computador} não imprimiu.`);
     return resultado.situacao ?? 'ok';
   }

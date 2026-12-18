@@ -1,6 +1,7 @@
 /** @import { CorpoDaRequisicao, DadosDaImpressora, ImpressoraDoComputador } from '../tipos' */
 const { ErroHttp } = require('../comum/erro-http');
-const { exigirPreenchido, textoOuNulo } = require('../comum/campos-da-requisicao');
+const { exigirOpcao, exigirPreenchido, textoOuNulo } = require('../comum/campos-da-requisicao');
+const { LINGUAGENS_DE_IMPRESSAO } = require('./linguagens-de-impressao');
 const { PORTA_DAS_TERMICAS } = require('./procurar-impressoras');
 
 /** IP (192.168.0.50) ou nome na rede local (impressora-recepcao): o servidor conecta direto, sem "http://". */
@@ -35,6 +36,7 @@ function validarImpressoraDoComputador(corpo, impressorasDoPrograma) {
   return {
     nome: exigirPreenchido(textoOuNulo(corpo.nome, 40), 'o nome da impressora'), endereco: '', porta: PORTA_DAS_TERMICAS,
     largura: exigirLargura(corpo.largura), padrao: corpo.padrao === true, programa_id: programaId, impressora_local: impressoraLocal,
+    linguagem: String(exigirOpcao(corpo.linguagem ?? 'automatico', LINGUAGENS_DE_IMPRESSAO, 'Como imprimir')),
   };
 }
 
@@ -51,6 +53,8 @@ function validarImpressora(corpo, impressorasDoPrograma) {
   return {
     nome: exigirPreenchido(textoOuNulo(corpo.nome, 40), 'o nome da impressora'), endereco,
     porta: exigirPorta(corpo.porta), largura: exigirLargura(corpo.largura), padrao: corpo.padrao === true, programa_id: null, impressora_local: null,
+    // a térmica de rede recebe ESC/POS do próprio servidor
+    linguagem: 'automatico',
   };
 }
 

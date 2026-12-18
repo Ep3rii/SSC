@@ -23,11 +23,12 @@ class ImpressorasDoWindows {
   /**
    * O pedido vai num arquivo (e não na linha de comando): nomes com acentos e o QR inteiro chegam intactos.
    * @param {string} impressora @param {SenhaDesenhada} senha @param {string} documento nome na fila do Windows
+   * @param {string} [linguagem] como imprimir, escolhido no painel: automatico, driver, escpos, epl, zpl ou tspl
    * @returns {Promise<ResultadoDoPrograma>}
    */
-  async imprimir(impressora, senha, documento) {
+  async imprimir(impressora, senha, documento, linguagem = 'automatico') {
     const pedido = path.join(this.pastaTemporaria, `ssc-senha-${randomUUID()}.json`);
-    await fs.writeFile(pedido, JSON.stringify({ impressora, documento, senha }), 'utf8');
+    await fs.writeFile(pedido, JSON.stringify({ impressora, documento, senha, linguagem }), 'utf8');
     try {
       const linhas = (await this.executarPowershell('imprimir-no-windows.ps1', [pedido])).trim().split(/\r?\n/);
       /** @type {{ ok: boolean, situacao?: string, motivo?: string, detalhe?: string }} */

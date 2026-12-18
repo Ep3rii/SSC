@@ -5,7 +5,7 @@ param([Parameter(Mandatory = $true)][string]$Pedido)
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 . (Join-Path $PSScriptRoot 'situacao-da-impressora.ps1')
-. (Join-Path $PSScriptRoot 'impressao-direta-na-zebra.ps1')
+. (Join-Path $PSScriptRoot 'impressao-direta.ps1')
 Add-Type -AssemblyName System.Drawing
 
 $MM_POR_CENTESIMO_DE_POLEGADA = 0.254
@@ -139,11 +139,12 @@ try {
   $antes = Get-SituacaoDaImpressora $impressora
   if (@('nao_encontrada', 'desligada', 'sem_papel', 'com_erro') -contains $antes) { Send-Resposta @{ ok = $false; motivo = $antes } }
 
+  # a escolha do painel ("Como imprimir") ou, no automatico, o nome do driver; vazio: pelo driver
+  $direta = Resolve-ComoImprimir ([string]$dados.linguagem) ([string]$impressora.DriverName)
+  if ($direta -eq 'escpos') { Set-LarguraDaCabeca }
   $altura = Measure-AlturaDaSenha
-  # nos testes, "linguagem" forca o caminho da Zebra numa impressora qualquer
-  $zebra = if ($dados.linguagem) { [string]$dados.linguagem } else { Get-LinguagemDaZebra ([string]$impressora.DriverName) }
-  if ($zebra) {
-    Send-SenhaParaAZebra $nome $documento $zebra $altura ([string]$dados.arquivo)
+  if ($direta) {
+    Send-SenhaDireta $nome $documento $direta $altura ([string]$dados.arquivo)
     # gravada em arquivo, nao passou pela fila: nao ha trabalho para esperar
     if ($dados.arquivo) { Send-Resposta @{ ok = $true; situacao = 'ok'; alturaMm = [Math]::Round($altura, 1) } }
   } else {

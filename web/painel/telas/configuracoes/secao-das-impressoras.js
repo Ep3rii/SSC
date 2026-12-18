@@ -11,7 +11,7 @@ import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
 import { atalhoEscolhido, blocoDoModoQuiosque, ligarEscolhaDoAtalho } from './atalhos-do-quiosque.js';
 import { acaoNoComputador, listaDosComputadores } from './computadores-do-totem.js';
 import { abrirCadastroDaImpressora } from './janela-da-impressora.js';
-import { abrirImpressoraDoComputador } from './janela-da-impressora-do-computador.js';
+import { NOMES_DAS_LINGUAGENS, abrirImpressoraDoComputador } from './janela-da-impressora-do-computador.js';
 
 /** @type {ImpressoraDoTotem[]} */
 let impressorasNaTela = [];
@@ -58,11 +58,15 @@ function ondeFica(impressora) {
   return `${escaparHtml(computador)} · ${escaparHtml(impressora.impressora_local ?? '')}`;
 }
 
+/** A linguagem escolhida, quando não é a automática: o nome curto, antes do parêntese. @param {ImpressoraDoTotem} impressora @returns {string} */
+const comoImprime = ({ programa_id: programaId, linguagem }) => (programaId && linguagem && linguagem !== 'automatico'
+  ? ` · ${escaparHtml((NOMES_DAS_LINGUAGENS[linguagem] ?? linguagem).split(' (')[0])}` : '');
+
 /** @param {ImpressoraDoTotem} impressora @returns {string} */
 const linhaDaImpressora = (impressora) => `
           <tr>
             <td data-rotulo="Impressora"><strong>${escaparHtml(impressora.nome)}</strong>${impressora.padrao ? ' <span class="selo">Padrão</span>' : ''}
-              <div class="dica">${ondeFica(impressora)} · papel de ${impressora.largura} mm</div>
+              <div class="dica">${ondeFica(impressora)} · papel de ${impressora.largura} mm${comoImprime(impressora)}</div>
               ${impressora.padrao ? '' : `<div class="dica">Totem com esta impressora: <code>/totem/?impressora=${impressora.id}</code></div>`}</td>
             <td data-rotulo="Situação">${situacaoDaImpressora(impressora)}</td>
             <td><div class="acoes">

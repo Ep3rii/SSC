@@ -6,6 +6,31 @@ import { mostrarAviso } from '../../../shared/avisos-na-tela.js';
 import { escaparHtml } from '../../../shared/escapar-html.js';
 import { abrirJanela } from '../../nucleo/janela-modal.js';
 
+/** Como o programa do computador imprime (server/impressoras/linguagens-de-impressao.js). @type {Record<string, string>} */
+export const NOMES_DAS_LINGUAGENS = {
+  automatico: 'Automático (Zebra, TSC, Elgin L42, Xprinter e Argox direto; as outras pelo driver)',
+  driver: 'Pelo driver do Windows',
+  escpos: 'ESC/POS direto (térmicas de cupom)',
+  epl: 'EPL direto (Zebra TLP/LP 2844 e 2824, Argox)',
+  zpl: 'ZPL direto (Zebra ZD, GK, GC, ZT)',
+  tspl: 'TSPL direto (TSC, Elgin L42 PRO, Xprinter de etiqueta)',
+};
+
+/**
+ * Só no Windows o programa manda a senha direto na linguagem da impressora; no Linux vai pelo CUPS, e no tablet a
+ * linguagem é escolhida no próprio app.
+ * @param {ProgramaDeImpressao} programa @param {string | undefined} escolhida @returns {string}
+ */
+function campoDaLinguagem(programa, escolhida) {
+  if (programa.sistema !== 'windows') return '';
+  const opcoes = Object.entries(NOMES_DAS_LINGUAGENS)
+    .map(([valor, nome]) => `<option value="${valor}" ${valor === (escolhida ?? 'automatico') ? 'selected' : ''}>${escaparHtml(nome)}</option>`).join('');
+  return `
+      <label>Como imprimir <select name="linguagem">${opcoes}</select></label>
+      <p class="dica">No automático, o SSC reconhece a impressora pelo nome. Se a senha sair errada, com papel a mais ou cortada, escolha a
+        linguagem da impressora (está no manual dela) e use "Imprimir teste": a senha de teste diz como saiu.</p>`;
+}
+
 /** @type {Record<string, string>} */
 const SITUACAO_NA_LISTA = { desligada: 'desligada', sem_papel: 'sem papel', pouco_papel: 'papel acabando', com_erro: 'com erro' };
 
@@ -35,6 +60,7 @@ const camposDaImpressoraDoComputador = (programa, impressora) => `
           <option value="58" ${impressora.largura === 58 ? 'selected' : ''}>58 mm</option>
         </select>
       </label>
+      ${campoDaLinguagem(programa, impressora.linguagem)}
       <label class="linha-check"><input type="checkbox" name="padrao" ${impressora.padrao ? 'checked' : ''}> Impressora padrão (a dos totens que não escolhem outra)</label>
       <p class="dica">${comoSaiASenha(programa)}</p>`;
 
@@ -53,6 +79,7 @@ export function abrirImpressoraDoComputador(programa, impressora, aoSalvar) {
     aoConfirmar: async (/** @type {DadosDoFormulario} */ dados) => {
       const corpo = {
         nome: dados.nome, programa_id: programa.id, impressora_local: dados.impressora_local, largura: Number(dados.largura), padrao: dados.padrao === true,
+        linguagem: dados.linguagem ?? 'automatico',
       };
       await chamarApi(impressora.id ? `/admin/impressoras/${impressora.id}` : '/admin/impressoras', { metodo: impressora.id ? 'PUT' : 'POST', corpo });
       mostrarAviso('Impressora salva.', 'ok');

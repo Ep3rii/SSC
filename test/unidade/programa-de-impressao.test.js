@@ -34,8 +34,11 @@ test('Windows: lista as impressoras pelo script e traduz cada motivo de falha pa
     'listar-impressoras-do-windows.ps1': '[{"nome":"ZDesigner TLP 2844","padrao":true,"situacao":"pronta"}]',
     'imprimir-no-windows.ps1': '{"ok":false,"motivo":"sem_papel"}',
   };
+  const pedidos = [];
   const executar = async (script, argumentos) => {
     chamadas.push([script, argumentos]);
+    // o pedido é apagado depois da impressão: lê agora
+    if (script === 'imprimir-no-windows.ps1') pedidos.push(JSON.parse(require('node:fs').readFileSync(argumentos[0], 'utf8')));
     return respostas[script];
   };
   const windows = new ImpressorasDoWindows({ executarPowershell: executar, pastaTemporaria: require('node:os').tmpdir() });
@@ -44,7 +47,8 @@ test('Windows: lista as impressoras pelo script e traduz cada motivo de falha pa
   respostas['imprimir-no-windows.ps1'] = '{"ok":false,"motivo":"desligada"}';
   assert.match((await windows.imprimir('ZDesigner TLP 2844', SENHA, 'Senha SSC N001')).erro ?? '', /ZDesigner TLP 2844.*desligada/);
   respostas['imprimir-no-windows.ps1'] = '{"ok":true,"situacao":"pouco_papel"}';
-  assert.deepEqual(await windows.imprimir('ZDesigner TLP 2844', SENHA, 'Senha SSC N001'), { ok: true, situacao: 'pouco_papel' });
+  assert.deepEqual(await windows.imprimir('ZDesigner TLP 2844', SENHA, 'Senha SSC N001', 'tspl'), { ok: true, situacao: 'pouco_papel' });
+  assert.deepEqual(pedidos.map(({ linguagem }) => linguagem), ['automatico', 'automatico', 'tspl'], 'a escolha do painel vai ao script');
 });
 
 test('Linux: lista pelo CUPS (a padrão marcada, as desativadas como desligadas) e imprime o PDF no tamanho da senha', async () => {
@@ -79,14 +83,18 @@ test('o programa imprime cada senha que o servidor manda e devolve o resultado',
   const respostas = [];
   const impressas = [];
   const conexao = {
-    proximoTrabalho: async () => ({ id: 't1', impressora: 'Termica', senha: SENHA }),
+    proximoTrabalho: async () => ({ id: `t${respostas.length + 1}`, impressora: 'Termica', senha: SENHA, ...(respostas.length ? { linguagem: 'escpos' } : {}) }),
     responder: async (id, resultado) => { respostas.push([id, resultado]); },
   };
-  const impressoras = { imprimir: async (nome, senha, documento) => { impressas.push([nome, documento]); return { ok: true, situacao: 'ok' }; } };
+  const impressoras = {
+    imprimir: async (nome, senha, documento, linguagem) => { impressas.push([nome, documento, linguagem]); return { ok: true, situacao: 'ok' }; },
+  };
   const programa = new ProgramaDeImpressao({ conexao, impressoras, registro });
   await programa.atenderProximo();
-  assert.deepEqual(impressas, [['Termica', 'Senha SSC N001']]);
-  assert.deepEqual(respostas, [['t1', { ok: true, situacao: 'ok' }]]);
+  await programa.atenderProximo();
+  // o primeiro trabalho vem de um servidor anterior à 2.33, sem a linguagem: automático
+  assert.deepEqual(impressas, [['Termica', 'Senha SSC N001', 'automatico'], ['Termica', 'Senha SSC N001', 'escpos']]);
+  assert.deepEqual(respostas, [['t1', { ok: true, situacao: 'ok' }], ['t2', { ok: true, situacao: 'ok' }]]);
 });
 
 test('uma falha inesperada ao imprimir vira resposta com o motivo, sem derrubar o programa', async () => {

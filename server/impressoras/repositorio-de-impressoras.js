@@ -46,19 +46,20 @@ class RepositorioDeImpressoras {
   }
 
   /** @param {DadosDaImpressora} dados @returns {ImpressoraDoTotem} */
-  criar({ nome, endereco, porta, largura, padrao, programa_id: programaId, impressora_local: impressoraLocal }) {
+  criar({ nome, endereco, porta, largura, padrao, programa_id: programaId, impressora_local: impressoraLocal, linguagem }) {
     const primeira = this.banco.contar('SELECT COUNT(*) AS total FROM impressoras') === 0;
-    const { idInserido } = this.banco.executar('INSERT INTO impressoras (nome, endereco, porta, largura, programa_id, impressora_local) VALUES (?, ?, ?, ?, ?, ?)',
-      nome, endereco, porta, largura, programaId, impressoraLocal);
+    const { idInserido } = this.banco.executar(
+      'INSERT INTO impressoras (nome, endereco, porta, largura, programa_id, impressora_local, linguagem) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      nome, endereco, porta, largura, programaId, impressoraLocal, linguagem);
     if (padrao || primeira) this.tornarPadrao(idInserido);
     return this.exigirPorId(idInserido);
   }
 
   /** @param {number | null} id @param {DadosDaImpressora} dados @returns {ImpressoraDoTotem} */
-  alterar(id, { nome, endereco, porta, largura, padrao, programa_id: programaId, impressora_local: impressoraLocal }) {
+  alterar(id, { nome, endereco, porta, largura, padrao, programa_id: programaId, impressora_local: impressoraLocal, linguagem }) {
     const existente = this.exigirPorId(id);
-    this.banco.executar('UPDATE impressoras SET nome = ?, endereco = ?, porta = ?, largura = ?, programa_id = ?, impressora_local = ? WHERE id = ?',
-      nome, endereco, porta, largura, programaId, impressoraLocal, existente.id);
+    this.banco.executar('UPDATE impressoras SET nome = ?, endereco = ?, porta = ?, largura = ?, programa_id = ?, impressora_local = ?, linguagem = ? WHERE id = ?',
+      nome, endereco, porta, largura, programaId, impressoraLocal, linguagem, existente.id);
     if (padrao) this.tornarPadrao(existente.id);
     return this.exigirPorId(existente.id);
   }

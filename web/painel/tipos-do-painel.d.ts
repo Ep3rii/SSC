@@ -355,6 +355,8 @@ export interface ImpressoraDoTotem {
   /** impressora num computador do totem (nulo = térmica de rede) */
   programa_id: string | null;
   impressora_local: string | null;
+  /** como o programa do computador imprime: automatico, driver, escpos, epl, zpl ou tspl */
+  linguagem: string;
 }
 
 /** Uma impressora instalada no computador do totem. Mesmo formato de server/tipos.d.ts. */

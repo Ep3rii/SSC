@@ -113,6 +113,28 @@ test('sem papel: o motivo do programa aparece no totem e na lista', async () => 
   assert.match((await pedir('GET', '/api/admin/impressoras')).corpo[0].ultimo_erro, /sem papel/);
 });
 
+test('como imprimir: a linguagem escolhida no painel vai ao programa junto com a senha, e o teste a mostra', async () => {
+  const computador = programaFalso({ id: '6f1c2b1e-5555-4a5b-9c3d-000000000005', segredo: 'f'.repeat(64) });
+  await computador.conectar({ computador: 'TOTEM-ETIQUETA', impressoras: [{ nome: 'TSC TE200', padrao: true, situacao: 'pronta' }] });
+  const id = (await pedir('GET', '/api/admin/programas-de-impressao')).corpo.find(({ computador: nome }) => nome === 'TOTEM-ETIQUETA').id;
+  await pedir('POST', `/api/admin/programas-de-impressao/${id}/aprovar`);
+  const base = { nome: 'Etiquetas', programa_id: id, impressora_local: 'TSC TE200', largura: 58 };
+  const invalida = await pedir('POST', '/api/admin/impressoras', { ...base, linguagem: 'pcl' });
+  assert.equal(invalida.status, 400);
+  assert.match(invalida.corpo.erro, /tspl/);
+  const criada = (await pedir('POST', '/api/admin/impressoras', { ...base, linguagem: 'tspl' })).corpo;
+  assert.equal(criada.linguagem, 'tspl');
+  const trabalho = atenderUmTrabalho(computador, { ok: true, situacao: 'ok' });
+  await esperar(100);
+  assert.equal((await pedir('POST', `/api/admin/impressoras/${criada.id}/teste`)).corpo.ok, true);
+  const recebido = await trabalho;
+  assert.equal(recebido.linguagem, 'tspl');
+  assert.ok(recebido.senha.blocos.some((bloco) => /TSPL.*58 mm/.test(bloco.texto ?? '')), 'o teste mostra a linguagem e o papel');
+  const sem = (await pedir('POST', '/api/admin/impressoras', { ...base, nome: 'Sem escolha' })).corpo;
+  assert.equal(sem.linguagem, 'automatico', 'sem escolha: automático');
+  await pedir('DELETE', `/api/admin/programas-de-impressao/${id}`);
+});
+
 test('programa desligado: a senha sai na tela na hora, com o motivo, sem prender o totem', async () => {
   await esperar(1600);
   const inicio = Date.now();

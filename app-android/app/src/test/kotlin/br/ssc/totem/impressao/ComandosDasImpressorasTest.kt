@@ -54,6 +54,16 @@ class ComandosDasImpressorasTest {
   }
 
   @Test
+  fun `TSPL manda papel contínuo do tamanho da imagem e o BITMAP com o bit 0 para preto`() {
+    val bytes = ComandosTspl.daImagem(imagem)
+    val texto = bytes.comoTexto()
+    assertTrue(texto, texto.startsWith("SIZE 2 mm,0.3 mm\r\nGAP 0 mm,0 mm\r\nDIRECTION 1\r\nCLS\r\nBITMAP 0,0,2,2,0,"))
+    val inicio = texto.indexOf("BITMAP 0,0,2,2,0,") + "BITMAP 0,0,2,2,0,".length
+    assertArrayEquals(byteArrayOf(0x7f, 0x7f, 0xff.toByte(), 0xff.toByte()), bytes.copyOfRange(inicio, inicio + 4))
+    assertTrue(texto, texto.endsWith("\r\nPRINT 1,1\r\n"))
+  }
+
+  @Test
   fun `ZPL manda a imagem em GFA hexadecimal no papel contínuo`() {
     val texto = ComandosZpl.daImagem(imagem).comoTexto()
     assertEquals("^XA^MNN^PW10^LL2^FO0,0^GFA,4,4,2,80800000^FS^XZ", texto)
@@ -76,6 +86,11 @@ class ComandosDasImpressorasTest {
     assertEquals(LinguagemDaImpressora.ZPL, LinguagemDaImpressora.provavel("Zebra GK420d"))
     assertEquals(LinguagemDaImpressora.ESC_POS, LinguagemDaImpressora.provavel("MPT-II"))
     assertEquals(LinguagemDaImpressora.ESC_POS, LinguagemDaImpressora.provavel("Elgin i9"))
+    assertEquals(LinguagemDaImpressora.TSPL, LinguagemDaImpressora.provavel("TSC TE200"))
+    assertEquals(LinguagemDaImpressora.TSPL, LinguagemDaImpressora.provavel("ELGIN L42PRO"))
+    assertEquals(LinguagemDaImpressora.TSPL, LinguagemDaImpressora.provavel("Xprinter XP-365B"))
+    assertEquals("a Argox PPLB é compatível com EPL", LinguagemDaImpressora.EPL, LinguagemDaImpressora.provavel("Argox OS-214 plus"))
+    assertEquals("XP-58 é térmica de cupom", LinguagemDaImpressora.ESC_POS, LinguagemDaImpressora.provavel("Xprinter XP-58"))
   }
 
   @Test

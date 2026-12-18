@@ -30,10 +30,12 @@ test('computador novo aparece aguardando aprovação; aprovar já pede a impress
   assert.equal(await pagina.inputValue('#modal-corpo [name=impressora_local]'), 'ZDesigner TLP 2844', 'a padrão do computador já vem escolhida');
   assert.match(await pagina.textContent('#modal-corpo') ?? '', /HP DeskJet \(desligada\)/);
   await pagina.selectOption('#modal-corpo [name=largura]', '58');
+  assert.equal(await pagina.inputValue('#modal-corpo [name=linguagem]'), 'automatico');
+  await pagina.selectOption('#modal-corpo [name=linguagem]', 'epl');
   await pagina.click('#modal-ok');
   await tela.esperarAviso('Impressora salva');
   await pagina.locator('#secao-impressoras td:has-text("TOTEM-ENTRADA")').waitFor();
-  assert.match(await pagina.textContent('#secao-impressoras td:has-text("TOTEM-ENTRADA")') ?? '', /ZDesigner TLP 2844.*58 mm/s);
+  assert.match(await pagina.textContent('#secao-impressoras td:has-text("TOTEM-ENTRADA")') ?? '', /ZDesigner TLP 2844.*58 mm.*EPL/s);
   assert.equal(await computador.locator('text=Aguardando aprovação').count(), 0);
   assert.deepEqual(tela.errosDaPagina, []);
 });
@@ -61,6 +63,7 @@ test('o tablet com o app SSC Totem aparece como Android, e a janela da impressor
   await item.locator('[data-computador="aprovar"]').click();
   await pagina.locator('#modal-titulo:has-text("Impressora do tablet do totem")').waitFor();
   assert.match(await pagina.textContent('#modal-corpo') ?? '', /Tablet .*Tablet da entrada.*linguagem/s);
+  assert.equal(await pagina.locator('#modal-corpo [name=linguagem]').count(), 0, 'no tablet a linguagem é escolhida no app');
   await pagina.click('#modal-form [data-acao="fecharModal"]');
   assert.deepEqual(tela.errosDaPagina, []);
 });

@@ -49,6 +49,8 @@ function migrarBancoAntigo(banco) {
   // impressora num computador do totem, pelo programa de impressão (v2.30)
   criarColunaSeFaltar(banco, 'impressoras', 'programa_id', 'TEXT');
   criarColunaSeFaltar(banco, 'impressoras', 'impressora_local', 'TEXT');
+  // como o programa do computador imprime: pelo driver ou direto numa linguagem (v2.33)
+  criarColunaSeFaltar(banco, 'impressoras', 'linguagem', "TEXT NOT NULL DEFAULT 'automatico'");
   // vídeo e programação nos avisos da TV (v2.28)
   permitirVideoNosAvisos(banco);
   // só depois das colunas: os índices podem depender das que acabaram de ser criadas

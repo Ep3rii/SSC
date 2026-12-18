@@ -53,13 +53,13 @@ class FilaDosProgramas {
 
   /**
    * Manda a senha ao programa e espera o resultado. Rejeita com o motivo se ninguém retirar a senha a tempo.
-   * @param {string} programaId @param {{ impressora: string, senha: SenhaDesenhada, computador: string }} pedido
+   * @param {string} programaId @param {{ impressora: string, senha: SenhaDesenhada, computador: string, linguagem: string }} pedido
    * @returns {Promise<ResultadoDoPrograma>}
    */
-  enviar(programaId, { impressora, senha, computador }) {
+  enviar(programaId, { impressora, senha, computador, linguagem }) {
     return new Promise((resolver, rejeitar) => {
       /** @type {TrabalhoNaFila} */
-      const naFila = { trabalho: { id: randomUUID(), impressora, senha }, retirado: false, responder: () => {}, falhar: () => {} };
+      const naFila = { trabalho: { id: randomUUID(), impressora, senha, linguagem }, retirado: false, responder: () => {}, falhar: () => {} };
       const encerrar = () => {
         clearTimeout(prazoDaRetirada);
         clearTimeout(prazoDoResultado);
