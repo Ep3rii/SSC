@@ -66,11 +66,12 @@ test('Zebra EPL sem o driver: papel contínuo do tamanho exato da senha e a imag
   const { resposta, bytes } = await senhaDiretaNaZebra('epl');
   assert.equal(resposta.ok, true, JSON.stringify(resposta));
   const texto = bytes.toString('latin1');
-  const [, largura, altura] = /\nq(\d+)\r?\nQ(\d+),0\r?\n/.exec(texto) ?? [];
+  // Q1,0 como o driver da Zebra: contínuo, e o comprimento é o da imagem (com Q da altura, ela avançava mais uma senha em branco)
+  const [, largura] = /\nq(\d+)\r?\nQ1,0\r?\n/.exec(texto) ?? [];
   assert.equal(Number(largura), 464, 'papel de 58 mm a 203 dpi');
-  assert.ok(Math.abs(Number(altura) - (resposta.alturaMm ?? 0) * 8) < 16, `altura ${altura} pontos para ${resposta.alturaMm} mm`);
   const gw = /GW0,0,(\d+),(\d+),/.exec(texto);
   assert.ok(gw, 'imagem em GW');
+  assert.ok(Math.abs(Number(gw[2]) - (resposta.alturaMm ?? 0) * 8) < 16, `altura ${gw[2]} pontos para ${resposta.alturaMm} mm`);
   const tamanho = Number(gw[1]) * Number(gw[2]);
   const imagem = bytes.subarray(gw.index + gw[0].length, gw.index + gw[0].length + tamanho);
   assert.equal(imagem.length, tamanho);

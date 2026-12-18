@@ -47,7 +47,7 @@ class ComandosDasImpressorasTest {
     val texto = bytes.comoTexto()
     assertTrue(texto, texto.contains("\nN\n"))
     assertTrue(texto, texto.contains("q10\n"))
-    assertTrue(texto, texto.contains("Q2,0\n"))
+    assertTrue("contínuo, com o comprimento da imagem (como o driver da Zebra)", texto.contains("Q1,0\n"))
     val inicio = texto.indexOf("GW0,0,2,2,") + "GW0,0,2,2,".length
     assertArrayEquals(byteArrayOf(0x7f, 0x7f, 0xff.toByte(), 0xff.toByte()), bytes.copyOfRange(inicio, inicio + 4))
     assertTrue(texto, texto.endsWith("\nP1\n"))

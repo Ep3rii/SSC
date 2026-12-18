@@ -46,12 +46,13 @@ public static class ZebraDireta {
     return saida;
   }
 
-  // q largura, Q altura,0 (0 = papel continuo); no GW o bit 0 imprime e o 1 fica em branco.
+  // q largura; Q1,0 como o driver ZDesigner: papel continuo, e o comprimento e o da imagem (com Q da altura, a Zebra
+  // avancava mais uma senha em branco). No GW o bit 0 imprime e o 1 fica em branco.
   public static byte[] Epl(Bitmap imagem) {
     int bytesPorLinha;
     var pontos = Pontos(imagem, out bytesPorLinha);
     for (int i = 0; i < pontos.Length; i++) pontos[i] = (byte)~pontos[i];
-    var inicio = Encoding.ASCII.GetBytes(string.Format("\r\nN\r\nq{0}\r\nQ{1},0\r\nGW0,0,{2},{1},", bytesPorLinha * 8, imagem.Height, bytesPorLinha));
+    var inicio = Encoding.ASCII.GetBytes(string.Format("\r\nN\r\nq{0}\r\nQ1,0\r\nGW0,0,{1},{2},", bytesPorLinha * 8, bytesPorLinha, imagem.Height));
     return Juntar(inicio, pontos, Encoding.ASCII.GetBytes("\r\nP1\r\n"));
   }
 
