@@ -28,6 +28,15 @@ test('zoom de 200%: a base do texto não encolhe, e o zoom a dobra de verdade (a
   assert.ok(semZoom > 16.5 && semZoom < 18.5, `base de ${semZoom}px`);
 });
 
+test('zoom de 75% e 50%: a base cresce com a janela, como antes da 2.50, e o painel continua ocupando a tela', async () => {
+  // a conta pela janela, a de sempre: clamp(13px, min(0.62vw + 7px, 1.25vh + 5px), 22px)
+  const pelaJanela = ({ width, height }) => Math.min(22, Math.max(13, Math.min(0.0062 * width + 7, 0.0125 * height + 5)));
+  for (const janela of [{ width: 2560, height: 1320 }, { width: 3840, height: 1980 }]) {
+    const base = await baseDoTexto(janela);
+    assert.ok(Math.abs(base - pelaJanela(janela)) < 0.05, `janela ${janela.width}x${janela.height}: base ${base}px, esperada ${pelaJanela(janela)}px`);
+  }
+});
+
 test('teclado e leitor de tela: menu diz a tela aberta, envio de arquivo alcançável pelo Tab e avisos anunciados', async () => {
   const { pagina } = painel;
   await painel.entrarComoAdmin();

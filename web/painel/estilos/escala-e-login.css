@@ -1,8 +1,9 @@
 /* ---------- escala fluida ----------
    Todo o painel é medido em rem; o tamanho-base acompanha a largura e a altura do monitor
-   (≈14,5px num notebook 1366x768, 16px em 1440x900, 18,5px em Full HD, até 22px em 2K/4K). A base vem da tela, em
-   pixels (escala-do-texto.js), para o zoom do navegador dobrar o texto de verdade; sem ela, a conta pela janela. */
-html { font-size: var(--base-do-texto, clamp(13px, min(0.62vw + 7px, 1.25vh + 5px), 22px)); scrollbar-gutter: stable; }
+   (≈14,5px num notebook 1366x768, 16px em 1440x900, 18,5px em Full HD, até 22px em 2K/4K). Vale a maior de duas
+   contas: pela tela, em pixels (escala-do-texto.js), que o zoom para mais multiplica (200% dobra o texto); e pela
+   janela, que no zoom para menos (75%, 50%) cresce e mantém o painel ocupando a tela, como sempre foi. */
+html { font-size: max(var(--base-do-texto, 0px), clamp(13px, min(0.62vw + 7px, 1.25vh + 5px), 22px)); scrollbar-gutter: stable; }
 
 /* ---------- login ---------- */
 .tela-login {

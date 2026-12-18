@@ -2,6 +2,7 @@
 // Antes vinha só do tamanho da janela (vw/vh): no zoom de 200% a janela "encolhe" pela metade em pixels CSS, a base
 // caía junto e o texto crescia só 1,4 vez. Medido pela tela, em pixels, a base fica igual e o zoom a multiplica por
 // inteiro (WCAG 1.4.4); os pontos de quebra do layout, em pixels da janela, continuam trocando para o layout estreito.
+// O CSS usa a maior das duas contas (escala-e-login.css): no zoom para menos, vale a da janela, como sempre foi.
 
 /** A barra de abas e de endereço do navegador: a janela maximizada tem cerca de 92% da altura útil da tela. */
 const ALTURA_UTIL_DA_JANELA = 0.92;
