@@ -137,3 +137,21 @@ test('modo quiosque: baixa o atalho do Windows', async () => {
   await pagina.click('[data-impressora="atalho"][data-sistema="windows"]');
   assert.equal((await download).suggestedFilename(), 'SSC-Totem.bat');
 });
+
+test('modo quiosque: TV e totem no mesmo computador, cada um no seu monitor, num atalho só', async () => {
+  const { pagina } = tela;
+  assert.equal(await pagina.isVisible('#atalho-tv-em'), false, 'só o totem: o monitor da TV não aparece');
+  await pagina.selectOption('#atalho-telas', 'tv-e-totem');
+  assert.equal(await pagina.isVisible('#atalho-tv-em'), true);
+  assert.equal(await pagina.inputValue('#atalho-tv-em'), 'segunda', 'a TV vai para a segunda tela');
+  assert.equal(await pagina.inputValue('#atalho-totem-em'), 'principal');
+  const download = pagina.waitForEvent('download');
+  await pagina.click('[data-impressora="atalho"][data-sistema="windows"]');
+  const arquivo = await download;
+  assert.equal(arquivo.suggestedFilename(), 'SSC-TV-e-Totem.bat');
+  const conteudo = require('node:fs').readFileSync(await arquivo.path() ?? '', 'utf8');
+  assert.match(conteudo, /call :abrir segunda .*\/tv\?som=auto/);
+  await pagina.selectOption('#atalho-telas', 'tv');
+  assert.equal(await pagina.isVisible('#atalho-totem-em'), false);
+  assert.deepEqual(tela.errosDaPagina, []);
+});

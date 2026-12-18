@@ -8,6 +8,7 @@ import { dataBrasileira, dataIsoLocal, horaMinutoLocal } from '../../../shared/f
 import { baixarArquivoDaApi } from '../../nucleo/baixar-arquivo.js';
 import { abrirJanela } from '../../nucleo/janela-modal.js';
 import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
+import { atalhoEscolhido, blocoDoModoQuiosque, ligarEscolhaDoAtalho } from './atalhos-do-quiosque.js';
 import { acaoNoComputador, listaDosComputadores } from './computadores-do-totem.js';
 import { abrirCadastroDaImpressora } from './janela-da-impressora.js';
 import { abrirImpressoraDoComputador } from './janela-da-impressora-do-computador.js';
@@ -36,16 +37,7 @@ export const secaoDasImpressoras = () => `
         <h3>Computadores e tablets do totem</h3>
         <div class="lista-dos-computadores"></div>
       </div>
-      <div class="modo-quiosque">
-        <h3>Modo quiosque (impressora ligada no computador do totem)</h3>
-        <p class="dica">O atalho abre o totem em tela cheia e imprime direto na impressora padrão daquele computador, sem a janela de impressão.
-          No computador do totem, deixe a térmica como impressora padrão e abra o atalho. Para abrir sozinho ao ligar, no Windows:
-          <kbd>Win</kbd>+<kbd>R</kbd>, <code>shell:startup</code>, e copie o atalho para a pasta que abrir.</p>
-        <div class="acoes">
-          <button type="button" class="btn secundario pequeno" data-impressora="atalho" data-sistema="windows">Baixar atalho para Windows</button>
-          <button type="button" class="btn secundario pequeno" data-impressora="atalho" data-sistema="linux">Baixar atalho para Linux</button>
-        </div>
-      </div>
+      ${blocoDoModoQuiosque()}
     </section>`;
 
 /** @type {Record<string, string>} */
@@ -148,13 +140,19 @@ function editarImpressora(impressora) {
   else abrirCadastroDaImpressora(impressora, carregarImpressoras);
 }
 
+/** @param {HTMLElement} botao @param {string} sistema @returns {Promise<void>} */
+function baixarAtalho(botao, sistema) {
+  const { caminho, arquivo } = atalhoEscolhido(/** @type {HTMLElement} */ (botao.closest('#secao-impressoras')), sistema);
+  return baixarArquivoDaApi(caminho, arquivo);
+}
+
 /** @param {HTMLElement} botao @returns {Promise<void> | void} */
 function aoClicar(botao) {
   if (botao.dataset.computador) return acaoNoComputador(botao, programasNaTela, carregarImpressoras);
   const { impressora: acao, id, sistema } = botao.dataset;
   if (acao === 'procurar') return procurarNaRede();
   if (acao === 'nova') return abrirCadastroDaImpressora({}, carregarImpressoras);
-  if (acao === 'atalho') return baixarArquivoDaApi(`/api/admin/totem/atalho?sistema=${sistema}`, sistema === 'windows' ? 'SSC-Totem.bat' : 'ssc-totem.sh');
+  if (acao === 'atalho') return baixarAtalho(botao, sistema ?? 'windows');
   const impressora = impressorasNaTela.find((existente) => existente.id === Number(id));
   if (!impressora) return undefined;
   if (acao === 'teste') return imprimirTeste(impressora);
@@ -165,7 +163,9 @@ function aoClicar(botao) {
 
 /** @returns {void} */
 export function ligarSecaoDasImpressoras() {
-  document.getElementById('secao-impressoras')?.addEventListener('click', (evento) => {
+  const secao = document.getElementById('secao-impressoras');
+  if (secao) ligarEscolhaDoAtalho(secao);
+  secao?.addEventListener('click', (evento) => {
     const botao = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (evento.target).closest('[data-impressora], [data-computador]'));
     if (botao) executarComTratamento(async () => aoClicar(botao));
   });

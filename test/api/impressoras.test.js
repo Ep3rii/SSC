@@ -113,15 +113,34 @@ test('modo quiosque: atalho para Windows (.bat) e Linux (.sh) que abre o totem e
   assert.equal(windows.status, 200);
   assert.match(windows.headers.get('content-disposition') ?? '', /attachment; filename="SSC-Totem\.bat"/);
   const bat = await windows.text();
-  assert.match(bat, /--kiosk --kiosk-printing/);
+  assert.match(bat, /--kiosk .*--kiosk-printing/);
   assert.match(bat, new RegExp(`http://[\\d.]+:4167/totem/\\?impressora=${segunda}`));
   assert.match(bat, /\r\n/, 'o .bat tem as quebras de linha do Windows');
   const linux = await fetch(`${servidor.base}/api/admin/totem/atalho?sistema=linux`, { headers: { Authorization: `Bearer ${token}` } });
   const sh = await linux.text();
   assert.match(sh, /^#!\/bin\/sh\n/);
-  assert.match(sh, /--kiosk --kiosk-printing/);
-  assert.match(sh, /ENDERECO="http:\/\/[\d.]+:4167\/totem\/"/);
+  assert.match(sh, /--kiosk .*--kiosk-printing/);
+  assert.match(sh, /TOTEM="http:\/\/[\d.]+:4167\/totem\/"/);
   assert.equal((await fetch(`${servidor.base}/api/admin/totem/atalho?sistema=mac`, { headers: { Authorization: `Bearer ${token}` } })).status, 400);
+});
+
+test('TV e totem no mesmo computador: um atalho para cada tela ou um só, cada janela no seu monitor', async () => {
+  /** @param {string} consulta */
+  const baixar = (consulta) => fetch(`${servidor.base}/api/admin/totem/atalho?${consulta}`, { headers: { Authorization: `Bearer ${token}` } });
+  const ambos = await baixar('sistema=windows&telas=tv-e-totem&tv_em=segunda&totem_em=principal');
+  assert.equal(ambos.status, 200);
+  assert.match(ambos.headers.get('content-disposition') ?? '', /filename="SSC-TV-e-Totem\.bat"/);
+  const bat = await ambos.text();
+  assert.match(bat, /call :abrir segunda "%LocalAppData%\\SSC-TV" "[^"]*--autoplay-policy=no-user-gesture-required[^"]*" "http:\/\/[\d.]+:4167\/tv\?som=auto"/);
+  assert.match(bat, /call :abrir principal "%LocalAppData%\\SSC-Totem" "[^"]*--kiosk-printing[^"]*" "http:\/\/[\d.]+:4167\/totem\/"/);
+  assert.ok(bat.indexOf(':abrir segunda') < bat.indexOf(':abrir principal'), 'o totem abre por último e fica com o foco do toque');
+  const tv = await baixar('sistema=linux&telas=tv&tv_em=segunda');
+  assert.match(tv.headers.get('content-disposition') ?? '', /filename="ssc-tv\.sh"/);
+  const sh = await tv.text();
+  assert.match(sh, /abrir segunda "\$HOME\/.config\/ssc-tv" "\$TV"/);
+  assert.doesNotMatch(sh, /kiosk-printing/, 'a TV não imprime');
+  assert.equal((await baixar('sistema=windows&telas=cozinha')).status, 400);
+  assert.equal((await baixar('sistema=windows&telas=tv&tv_em=terceira')).status, 400);
 });
 
 test('só o administrador mexe nas impressoras', async () => {

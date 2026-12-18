@@ -594,6 +594,13 @@ export interface ResultadoDaImpressao {
   erro: string | null;
 }
 
+/** Uma janela do atalho do modo quiosque: qual tela do SSC, o endereço dela e em que monitor do computador abre. */
+export interface JanelaDoQuiosque {
+  tela: 'totem' | 'tv';
+  endereco: string;
+  monitor: 'principal' | 'segunda';
+}
+
 /** Um trecho da senha desenhada: texto centralizado, o QR ou a linha tracejada de corte. */
 export type BlocoDaSenha =
   | { tipo: 'texto'; texto: string; pt: number; negrito: boolean; antesMm: number; espacado?: boolean }

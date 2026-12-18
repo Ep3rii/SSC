@@ -199,7 +199,7 @@ As atualizações **preservam os dados**. Quando é preciso, o banco é atualiza
 
 ## Configuração da TV e do totem
 
-O recomendado é usar o **Google Chrome em modo quiosque** (tela cheia, sem barra de endereço). Crie um atalho com um dos comandos abaixo.
+O recomendado é usar o **Google Chrome em modo quiosque** (tela cheia, sem barra de endereço). O painel gera o atalho pronto, para Windows ou Linux, em *Configurações › Impressoras do totem › Modo quiosque* (só o totem, só a TV, ou os dois, cada um no seu monitor). Ou crie um atalho com um dos comandos abaixo.
 
 **TV** (som automático, sem precisar tocar na tela):
 ```
@@ -220,6 +220,8 @@ Para usar **duas TVs**, uma para cada fila:
 - **Pelo navegador do totem**, com a impressora ligada no computador do totem: em *Configurações › Impressoras do totem*, baixe o **atalho do modo quiosque** (Windows ou Linux). Ele abre o totem em tela cheia e imprime direto na **impressora padrão** do sistema (deixe a térmica de 58 ou 80 mm como padrão, com o papel do driver nessa largura, em pé). É o mesmo que abrir `chrome.exe --kiosk --kiosk-printing "http://IP:3000/totem"`.
 
 Com o programa de impressão, o atalho do modo quiosque continua útil para abrir o totem em tela cheia.
+
+**TV e totem no mesmo computador** (dois monitores): no mesmo lugar, escolha **Abrir: A TV e o totem** e o monitor de cada um (por exemplo, a TV na segunda tela e o totem na principal). O atalho, um só, abre as duas janelas em tela cheia, cada uma no seu monitor, com a TV já com som. Também há o atalho só da TV. O monitor é consultado na hora de abrir: se a segunda tela estiver desligada, a janela abre na principal. No Linux, a posição vem do `xrandr` (sessões Wayland abrem no principal). Com monitor de toque no totem, indique ao Windows qual é a tela de toque em *Painel de Controle › Configurações do Tablet PC › Configurar*.
 
 A impressão pode ser desligada em *Configurações*.
 
