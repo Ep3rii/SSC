@@ -136,3 +136,43 @@ test('origem na lista: quem fez e onde está; o que só existe na cópia pode se
   assert.equal((await pedir('POST', '/api/admin/backups/..%2Fssc.db/trazer')).status, 404);
   await pedir('PUT', '/api/admin/backups/destino', { destino: '' });
 });
+
+test('apagar um backup: pede a senha, sai da lista e fica na auditoria', async () => {
+  const { nome } = (await pedir('POST', '/api/admin/backups')).corpo;
+  assert.equal((await pedir('DELETE', `/api/admin/backups/${nome}`, {})).status, 403);
+  const apagado = await pedir('DELETE', `/api/admin/backups/${nome}`, { senha: SENHA_DO_ADMIN });
+  assert.equal(apagado.status, 200);
+  assert.ok(!(await pedir('GET', '/api/admin/backups')).corpo.itens.some((item) => item.nome === nome));
+  assert.equal((await pedir('DELETE', '/api/admin/backups/..%2Fssc.db', { senha: SENHA_DO_ADMIN })).status, 404);
+  const auditoria = (await pedir('GET', '/api/admin/auditoria?categoria=configuracoes')).corpo.itens;
+  assert.ok(auditoria.some((item) => item.acao === 'backup_apagado' && item.detalhe === nome));
+});
+
+test('cópia protegida com senha: pede a senha do administrador, vai cifrada e volta ao servidor; enviada de fora, pede a senha da cópia', async () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const pendrive = fs.mkdtempSync(path.join(os.tmpdir(), 'ssc-pendrive-cifrado-'));
+  await pedir('PUT', '/api/admin/backups/destino', { destino: pendrive });
+  assert.equal((await pedir('PUT', '/api/admin/backups/copia/senha', { senha_da_copia: 'Cofre-da-Clinica-2026' })).status, 403);
+  const protegida = await pedir('PUT', '/api/admin/backups/copia/senha', { senha_da_copia: 'Cofre-da-Clinica-2026', senha: SENHA_DO_ADMIN });
+  assert.equal(protegida.status, 200);
+  assert.equal(protegida.corpo.cifrada, true);
+  assert.ok(!('backup_cifragem' in (await pedir('GET', '/api/admin/config')).corpo), 'a chave da cópia não sai pela API');
+  // a cópia de hoje pode já existir (teste anterior, sem senha): apaga para a próxima sair cifrada
+  fs.rmSync(path.join(pendrive, 'SSC-backups'), { recursive: true, force: true });
+  await pedir('POST', '/api/admin/backups/copiar');
+  const cifrada = fs.readdirSync(path.join(pendrive, 'SSC-backups')).find((nome) => nome.endsWith('.db.cifrado'));
+  assert.ok(cifrada, 'a cópia saiu cifrada');
+  assert.equal((await pedir('POST', `/api/admin/backups/${cifrada}/trazer`)).status, 200, 'o servidor decifra com a chave guardada');
+  const conteudo = fs.readFileSync(path.join(pendrive, 'SSC-backups', cifrada));
+  const enviar = (cabecalhos) => fetch(`${servidor.base}/api/admin/backups/enviar`, {
+    method: 'POST', headers: { 'Content-Type': 'application/octet-stream', Authorization: `Bearer ${token}`, ...cabecalhos }, body: conteudo,
+  });
+  assert.equal((await enviar({})).status, 400, 'sem a senha da cópia');
+  assert.equal((await enviar({ 'X-Senha-Da-Copia': 'outra-senha' })).status, 400);
+  assert.equal((await enviar({ 'X-Senha-Da-Copia': 'Cofre-da-Clinica-2026' })).status, 200);
+  await pedir('PUT', '/api/admin/backups/copia/senha', { senha_da_copia: '', senha: SENHA_DO_ADMIN });
+  await pedir('PUT', '/api/admin/backups/destino', { destino: '' });
+  fs.rmSync(pendrive, { recursive: true, force: true });
+});

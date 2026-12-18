@@ -5,6 +5,7 @@
 /** @import { Logger, Relogio } from '../tipos' */
 /** @import { BackupDiario } from './backup-diario' */
 /** @import { CopiaExternaDoBackup } from './copia-externa-do-backup' */
+/** @import { ListaDeBackups } from './lista-de-backups' */
 const { dataLocalDiasAntes } = require('../comum/data-hora-local');
 const { anonimizarPacientesAnterioresA } = require('./anonimizar-pacientes');
 const { comPlural } = require('../comum/plural');
@@ -14,7 +15,7 @@ const AUDITORIA_GUARDADA_DIAS = 730;
 class ManutencaoPeriodica {
   /**
    * @param {{ auditoria: TrilhaDeAuditoria, backup: BackupDiario, banco: BancoDeDados, configuracoes: RepositorioDeConfiguracoes,
-   *   copiaDoBackup: CopiaExternaDoBackup, logger: Logger, relogio: Relogio, sessoes: RepositorioDeSessoes }} dependencias
+   *   copiaDoBackup: CopiaExternaDoBackup, listaDeBackups: ListaDeBackups, logger: Logger, relogio: Relogio, sessoes: RepositorioDeSessoes }} dependencias
    */
   constructor(dependencias) {
     this.dependencias = dependencias;
@@ -26,6 +27,7 @@ class ManutencaoPeriodica {
     // depois do backup: o pen drive ou a pasta da rede recebem o do dia (ou o que ficou para trás)
     this.tentar('copia_do_backup', () => this.copiarBackup());
     this.tentar('anonimizacao', () => this.anonimizarPacientes());
+    this.tentar('backups_vencidos', () => this.apagarBackupsVencidos());
     this.tentar('limpeza', () => this.limparRegistrosVencidos());
   }
 
@@ -74,6 +76,20 @@ class ManutencaoPeriodica {
     const partes = [comPlural(senhas, 'senha', 'senhas'), comPlural(agendamentos, 'agendamento', 'agendamentos')];
     if (listaDeEspera) partes.push(comPlural(listaDeEspera, 'pedido da lista de espera', 'pedidos da lista de espera'));
     auditoria.registrar({ acao: 'anonimizacao', detalhe: partes.join(', ').replace(/, ([^,]*)$/, ' e $1') });
+  }
+
+  /**
+   * Os backups feitos pelo painel guardam os pacientes como estavam: passado o prazo de retenção (LGPD), saem também.
+   * @returns {void}
+   */
+  apagarBackupsVencidos() {
+    const { auditoria, configuracoes, listaDeBackups, logger, relogio } = this.dependencias;
+    const dias = Number(configuracoes.ler().retencao_dias);
+    if (!dias) return;
+    const apagados = listaDeBackups.apagarDoPainelAnterioresA(new Date(relogio().getTime() - dias * 24 * 60 * 60 * 1000));
+    if (!apagados.length) return;
+    logger.info('backups_vencidos_apagados', { quantos: apagados.length, dias });
+    auditoria.registrar({ acao: 'backups_vencidos_apagados', detalhe: `${apagados.join(', ')} (prazo de retenção de ${dias} dias)` });
   }
 
   /** @returns {void} */

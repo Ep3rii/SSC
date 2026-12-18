@@ -1,6 +1,5 @@
 /** @import { Router as TipoRouter } from 'express' */
 /** @import { Componentes } from '../aplicacao/compor-componentes' */
-const fs = require('node:fs');
 const express = require('express');
 const { Router } = express;
 const { exigirSenhaConfirmada } = require('../autenticacao/confirmar-senha');
@@ -15,7 +14,7 @@ const TAMANHO_MAXIMO_DO_ENVIO = '300mb';
 
 /** @param {Componentes} componentes @returns {TipoRouter} */
 function criarRotasDaListaDeBackups(componentes) {
-  const { ambiente, auditoria, controleDeAcesso, copiaDoBackup, listaDeBackups, notificador, restauracaoDeBackup, usuarios } = componentes;
+  const { ambiente, auditoria, controleDeAcesso, copiaDoBackup, listaDeBackups } = componentes;
   const rotas = Router();
   const somenteAdmin = controleDeAcesso.exigirPerfil('admin');
 
@@ -34,7 +33,10 @@ function criarRotasDaListaDeBackups(componentes) {
 
   // o arquivo chega sozinho (sem senha junto); restaurá-lo depois pede a senha, como qualquer backup da lista
   rotas.post('/api/admin/backups/enviar', somenteAdmin, express.raw({ type: () => true, limit: TAMANHO_MAXIMO_DO_ENVIO }), (requisicao, resposta) => {
-    const nome = listaDeBackups.guardarEnviado(Buffer.isBuffer(requisicao.body) ? requisicao.body : Buffer.alloc(0), autorDaRequisicao(requisicao));
+    // a senha de uma cópia protegida vem num cabeçalho, porque o corpo é o próprio arquivo
+    const senhaDaCopia = String(requisicao.get('X-Senha-Da-Copia') ?? '').slice(0, 200);
+    const conteudo = Buffer.isBuffer(requisicao.body) ? requisicao.body : Buffer.alloc(0);
+    const nome = listaDeBackups.guardarEnviado(conteudo, autorDaRequisicao(requisicao), senhaDaCopia);
     auditoria.registrarDaRequisicao(requisicao, 'backup_enviado', nome);
     resposta.json({ nome });
   });
@@ -47,10 +49,44 @@ function criarRotasDaListaDeBackups(componentes) {
     resposta.download(caminho);
   });
 
+  return rotas;
+}
+
+/**
+ * Apagar e restaurar não têm volta: pedem a senha de quem está no painel.
+ * @param {Componentes} componentes @returns {TipoRouter}
+ */
+function criarRotasQuePedemASenha(componentes) {
+  const { auditoria, controleDeAcesso, copiaDoBackup, limiteDeTentativas, listaDeBackups, notificador, restauracaoDeBackup, usuarios } = componentes;
+  const rotas = Router();
+  const somenteAdmin = controleDeAcesso.exigirPerfil('admin');
+
+  // proteger (ou desproteger) a cópia fora do servidor muda o que um pen drive perdido expõe: pede a senha
+  rotas.put('/api/admin/backups/copia/senha', somenteAdmin, (requisicao, resposta) => {
+    const corpo = corpoDaRequisicao(requisicao);
+    exigirSenhaConfirmada(requisicao, corpo.senha, {
+      usuarios, auditoria, limiteDeTentativas, acaoNegada: 'backup_senha_incorreta', mensagem: 'Para mudar a senha da cópia, confirme a sua senha de administrador.',
+    });
+    copiaDoBackup.definirSenha(corpo.senha_da_copia);
+    auditoria.registrarDaRequisicao(requisicao, 'backup_senha_da_copia', corpo.senha_da_copia ? 'cópia protegida com senha' : 'cópia sem senha');
+    resposta.json(copiaDoBackup.situacao());
+  });
+
+  // apagar não tem volta: pede a senha, como restaurar
+  rotas.delete('/api/admin/backups/:nome', somenteAdmin, (requisicao, resposta) => {
+    const nome = String(requisicao.params.nome);
+    exigirSenhaConfirmada(requisicao, corpoDaRequisicao(requisicao).senha, {
+      usuarios, auditoria, limiteDeTentativas, acaoNegada: 'backup_senha_incorreta', mensagem: 'Para apagar um backup, confirme a sua senha de administrador.',
+    });
+    listaDeBackups.apagar(nome);
+    auditoria.registrarDaRequisicao(requisicao, 'backup_apagado', nome);
+    resposta.json({ ok: true });
+  });
+
   rotas.post('/api/admin/backups/:nome/restaurar', somenteAdmin, (requisicao, resposta) => {
     const nome = String(requisicao.params.nome);
     exigirSenhaConfirmada(requisicao, corpoDaRequisicao(requisicao).senha, {
-      usuarios, auditoria, acaoNegada: 'backup_senha_incorreta', mensagem: 'Para restaurar um backup, confirme a sua senha de administrador.',
+      usuarios, auditoria, limiteDeTentativas, acaoNegada: 'backup_senha_incorreta', mensagem: 'Para restaurar um backup, confirme a sua senha de administrador.',
     });
     const { usuario, nome: nomeDoAdministrador, senha_hash: senhaHash } = usuarios.exigirPorId(requisicao.usuario.id);
     const { seguranca } = restauracaoDeBackup.restaurar(nome, { usuario, nome: nomeDoAdministrador, senhaHash });
@@ -84,8 +120,7 @@ function criarRotasDaCopiaDoBackup({ auditoria, backup, controleDeAcesso, copiaD
 
   // um backup que só ficou na cópia (servidor reinstalado, prazo vencido): entra na lista como enviado, conferido
   rotas.post('/api/admin/backups/:nome/trazer', somenteAdmin, (requisicao, resposta) => {
-    const origem = copiaDoBackup.caminhoDaCopia(String(requisicao.params.nome));
-    const nome = listaDeBackups.guardarEnviado(fs.readFileSync(origem), autorDaRequisicao(requisicao));
+    const nome = listaDeBackups.guardarEnviado(copiaDoBackup.lerCopia(String(requisicao.params.nome)), autorDaRequisicao(requisicao));
     auditoria.registrarDaRequisicao(requisicao, 'backup_trazido', `${String(requisicao.params.nome)} → ${nome}`);
     resposta.json({ nome });
   });
@@ -110,6 +145,8 @@ function criarRotasDaCopiaDoBackup({ auditoria, backup, controleDeAcesso, copiaD
 }
 
 /** @param {Componentes} componentes @returns {TipoRouter} */
-const criarRotasDeBackup = (componentes) => Router().use(criarRotasDaCopiaDoBackup(componentes), criarRotasDaListaDeBackups(componentes));
+const criarRotasDeBackup = (componentes) => Router().use(
+  criarRotasDaCopiaDoBackup(componentes), criarRotasDaListaDeBackups(componentes), criarRotasQuePedemASenha(componentes),
+);
 
 module.exports = { criarRotasDeBackup };

@@ -161,7 +161,9 @@ CREATE TABLE IF NOT EXISTS programas_de_impressao (
   impressoras   TEXT NOT NULL DEFAULT '[]',
   aprovado      INTEGER NOT NULL DEFAULT 0,
   criado_em     TEXT NOT NULL,
-  visto_em      TEXT NOT NULL
+  visto_em      TEXT NOT NULL,
+  -- de onde se apresentou da última vez (o painel mostra, para conferir antes de aprovar)
+  ip            TEXT
 );
 
 -- feriados e recessos: a agenda não oferece horários e o servidor recusa consultas; todo_ano repete o dia e o mês

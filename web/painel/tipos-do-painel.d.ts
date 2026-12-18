@@ -238,6 +238,8 @@ export interface SituacaoDaCopiaDoBackup {
   ultima_copia: string | null;
   erro: string | null;
   espaco: { servidor: EspacoEmDisco | null; destino: EspacoEmDisco | null };
+  /** as cópias saem cifradas com a senha da cópia */
+  cifrada: boolean;
   alertas: AlertaDoBackup[];
 }
 
@@ -380,6 +382,8 @@ export interface ProgramaDeImpressao {
   aprovado: boolean;
   conectado: boolean;
   visto_em: string;
+  /** de onde se apresentou da última vez */
+  ip: string | null;
 }
 
 /** "Procurar na rede" (POST /api/admin/impressoras/procurar). */

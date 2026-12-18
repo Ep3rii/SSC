@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { after, before, test } = require('node:test');
 const { PainelNoNavegador } = require('./apoio/painel-no-navegador');
+const { SENHA_DO_ADMIN } = require('../apoio/servidor-de-teste');
 
 const painel = new PainelNoNavegador(4221);
 before(async () => {
@@ -21,6 +22,8 @@ test('locais e usuários: cadastrar pelas janelas', async () => {
   await pagina.fill('#modal [name=nome]', 'Bruna Costa');
   await pagina.fill('#modal [name=usuario]', 'bruna');
   await pagina.fill('#modal [name=senha]', 'Provisoria-55');
+  // criar um usuário dá acesso à clínica: pede a senha de quem está no painel
+  await pagina.fill('#modal [name=senha_confirmada]', SENHA_DO_ADMIN);
   await pagina.click('#modal-ok');
   await pagina.waitForSelector('.tabela td:text-is("bruna")');
   assert.deepEqual(painel.errosDaPagina, []);

@@ -6,13 +6,19 @@ const BLOQUEIO_MAXIMO_POR_USUARIO_MIN = 30;
 const ERROS_POR_IP = 20;
 const JANELA_POR_IP_MS = 15 * MINUTO_MS;
 const ESQUECER_APOS_MS = 60 * MINUTO_MS;
+const ERROS_POR_CONTA = 10;
+const JANELA_POR_CONTA_MS = 15 * MINUTO_MS;
+/** Atraso, e não bloqueio longo: quem errasse de propósito não deixaria o administrador de fora por muito tempo. */
+const ESPERA_DA_CONTA_MS = 30_000;
 
 /** @typedef {{ falhas: number, bloqueios: number, bloqueadoAte: number, inicio: number }} Contagem */
 
 /**
  * Contra força bruta no login:
  * - usuário + IP: 5 erros bloqueiam por 1 minuto, dobrando a cada novo bloqueio, até 30;
- * - IP, com qualquer usuário: 20 erros em 15 minutos bloqueiam por 15 minutos.
+ * - IP, com qualquer usuário: 20 erros em 15 minutos bloqueiam por 15 minutos;
+ * - conta, de qualquer IP (quem troca de IP na rede para seguir tentando): depois de 10 erros em 15 minutos, uma
+ *   tentativa a cada 30 segundos.
  */
 class LimiteDeTentativas {
   /** @param {{ relogio: Relogio }} dependencias */
@@ -31,15 +37,18 @@ class LimiteDeTentativas {
 
   /** @param {string} ip @param {string} usuario @returns {boolean} true se ficou bloqueado */
   registrarFalha(ip, usuario) {
-    const [chaveDoUsuario, chaveDoIp] = this.chaves(ip, usuario);
+    const [chaveDoUsuario, chaveDoIp, chaveDaConta] = this.chaves(ip, usuario);
     this.contarFalhaDoUsuario(this.contagem(chaveDoUsuario));
     this.contarFalhaDoIp(this.contagem(chaveDoIp));
+    this.contarFalhaDaConta(this.contagem(chaveDaConta));
     return this.segundosBloqueado(ip, usuario) > 0;
   }
 
   /** @param {string} ip @param {string} usuario @returns {void} */
   esquecerFalhas(ip, usuario) {
-    this.contagens.delete(this.chaves(ip, usuario)[0]);
+    const [chaveDoUsuario, , chaveDaConta] = this.chaves(ip, usuario);
+    this.contagens.delete(chaveDoUsuario);
+    this.contagens.delete(chaveDaConta);
   }
 
   /** Evita que o mapa cresça sem limite. @returns {void} */
@@ -67,6 +76,14 @@ class LimiteDeTentativas {
     if (contagem.falhas >= ERROS_POR_IP) Object.assign(contagem, { bloqueadoAte: agora + JANELA_POR_IP_MS, falhas: 0, inicio: agora });
   }
 
+  /** @param {Contagem} contagem @returns {void} */
+  contarFalhaDaConta(contagem) {
+    const agora = this.agora();
+    if (agora - contagem.inicio > JANELA_POR_CONTA_MS) Object.assign(contagem, { falhas: 0, inicio: agora });
+    contagem.falhas += 1;
+    if (contagem.falhas >= ERROS_POR_CONTA) contagem.bloqueadoAte = agora + ESPERA_DA_CONTA_MS;
+  }
+
   /** @param {string} chave @returns {Contagem} */
   contagem(chave) {
     const existente = this.contagens.get(chave) ?? { falhas: 0, bloqueios: 0, bloqueadoAte: 0, inicio: this.agora() };
@@ -74,9 +91,9 @@ class LimiteDeTentativas {
     return existente;
   }
 
-  /** @param {string} ip @param {string} usuario @returns {[string, string]} */
+  /** @param {string} ip @param {string} usuario @returns {[string, string, string]} */
   chaves(ip, usuario) {
-    return [`usuario|${ip}|${usuario.toLowerCase()}`, `ip|${ip}`];
+    return [`usuario|${ip}|${usuario.toLowerCase()}`, `ip|${ip}`, `conta|${usuario.toLowerCase()}`];
   }
 
   /** @returns {number} */

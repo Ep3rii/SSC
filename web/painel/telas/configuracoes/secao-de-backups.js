@@ -10,7 +10,8 @@ import { baixarArquivoDaApi } from '../../nucleo/baixar-arquivo.js';
 import { abrirJanela } from '../../nucleo/janela-modal.js';
 import { executarComTratamento } from '../../nucleo/tratamento-de-erros.js';
 import { sairDoPainel } from '../../sessao/entrada-no-painel.js';
-import { agirNaCopia, blocoDaCopia } from './copia-do-backup.js';
+import { abrirSenhaDaCopia, agirNaCopia, blocoDaCopia } from './copia-do-backup.js';
+import { enviarArquivoDeBackup } from './envio-de-backup.js';
 
 const NOME_DO_TIPO = { automatico: 'Automático', manual: 'Manual', seguranca: 'Antes da restauração', atualizacao: 'Antes da atualização', enviado: 'Enviado' };
 
@@ -30,7 +31,7 @@ export const secaoDeBackups = () => `
         <h2>Backups</h2>
         <div class="acoes-da-secao">
           <button type="button" class="btn" data-backup="fazer">Fazer backup agora</button>
-          <label class="btn secundario">Enviar um backup<input type="file" id="arquivo-de-backup" accept=".db" hidden></label>
+          <label class="btn secundario">Enviar um backup<input type="file" id="arquivo-de-backup" accept=".db,.cifrado" hidden></label>
         </div>
       </div>
       <div class="conteudo-dos-backups"><p class="dica">Lendo os backups…</p></div>
@@ -52,7 +53,8 @@ function acoesDoBackup({ nome, criadoEm, locais }) {
               <button type="button" class="btn secundario pequeno" data-backup="trazer" data-nome="${nomeSeguro}">Trazer para o servidor</button>`;
   }
   return `<button type="button" class="btn secundario pequeno" data-backup="baixar" data-nome="${nomeSeguro}">Baixar</button>
-              <button type="button" class="btn secundario pequeno" data-backup="restaurar" data-nome="${nomeSeguro}" data-quando="${escaparHtml(criadoEm)}">Restaurar</button>`;
+              <button type="button" class="btn secundario pequeno" data-backup="restaurar" data-nome="${nomeSeguro}" data-quando="${escaparHtml(criadoEm)}">Restaurar</button>
+              <button type="button" class="btn secundario pequeno perigo" data-backup="apagar" data-nome="${nomeSeguro}" data-quando="${escaparHtml(criadoEm)}">Apagar</button>`;
 }
 
 /** @param {string} destino @returns {(item: ItemDeBackup) => string} */
@@ -104,10 +106,28 @@ function confirmarRestauracao(nome, quando) {
   });
 }
 
+/** @param {string} nome @param {string} quando ISO @returns {void} */
+function confirmarExclusao(nome, quando) {
+  abrirJanela({
+    titulo: 'Apagar este backup?',
+    ok: 'Apagar',
+    corpo: `
+      <p>O backup de <strong>${dataHoraDoBackup(quando)}</strong> sai do servidor e não pode ser recuperado. A cópia no pen drive ou na pasta da rede, se houver, continua lá.</p>
+      <label>Confirme a sua senha de administrador <input name="senha" type="password" required autocomplete="current-password"></label>`,
+    aoConfirmar: async ({ senha }) => {
+      await chamarApi(`/admin/backups/${encodeURIComponent(nome)}`, { metodo: 'DELETE', corpo: { senha } });
+      mostrarAviso('Backup apagado.', 'ok');
+      await carregarSecaoDeBackups();
+    },
+  });
+}
+
 /** @param {HTMLElement} botao @returns {void} */
 function aoClicar(botao) {
   const { backup: acao, nome = '', quando = '', local = '' } = botao.dataset;
   if (acao === 'restaurar') return confirmarRestauracao(nome, quando);
+  if (acao === 'apagar') return confirmarExclusao(nome, quando);
+  if (acao === 'senhaDaCopia') return abrirSenhaDaCopia(botao.dataset.cifrada === '1', carregarSecaoDeBackups);
   if (acao === 'salvarDestino' || acao === 'copiarAgora' || acao === 'desligarCopia') {
     executarComTratamento(async () => { await agirNaCopia(acao); await carregarSecaoDeBackups(); });
     return undefined;
@@ -136,10 +156,8 @@ export function ligarSecaoDeBackups() {
   arquivo?.addEventListener('change', () => executarComTratamento(async () => {
     const escolhido = arquivo.files?.[0];
     if (!escolhido) return;
-    await chamarApi('/admin/backups/enviar', { metodo: 'POST', arquivo: escolhido });
     arquivo.value = '';
-    mostrarAviso('Backup recebido e conferido. Ele aparece na lista como "Enviado"; para usá-lo, clique em Restaurar.', 'ok');
-    await carregarSecaoDeBackups();
+    await enviarArquivoDeBackup(escolhido, carregarSecaoDeBackups);
   }));
   executarComTratamento(carregarSecaoDeBackups);
 }

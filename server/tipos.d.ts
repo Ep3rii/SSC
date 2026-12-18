@@ -215,6 +215,8 @@ export interface SituacaoDaCopiaDoBackup {
   ultima_copia: string | null;
   erro: string | null;
   espaco: { servidor: EspacoEmDisco | null; destino: EspacoEmDisco | null };
+  /** as cópias saem cifradas com a senha da cópia */
+  cifrada: boolean;
   alertas: AlertaDoBackup[];
 }
 
@@ -582,6 +584,8 @@ export interface ProgramaDeImpressao {
   /** conectado agora: esperando senhas ou visto há pouco */
   conectado: boolean;
   visto_em: string;
+  /** de onde se apresentou da última vez */
+  ip: string | null;
 }
 /** Uma senha a caminho do programa de impressão. */
 export interface TrabalhoDeImpressao {

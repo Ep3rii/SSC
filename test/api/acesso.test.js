@@ -3,6 +3,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { after, before, test } = require('node:test');
 const { ServidorDeTeste, SENHA_INICIAL, SENHA_DO_ADMIN } = require('../apoio/servidor-de-teste');
+const crypto = require('node:crypto');
+
+/** O banco guarda só o SHA-256 do token (repositorio-de-sessoes.js). @param {string} token */
+const hashDoToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
 const servidor = new ServidorDeTeste(4101);
 before(() => servidor.iniciar());
@@ -46,21 +50,21 @@ test('sessão parada vence pelo tempo informado e pelo tempo gravado', async () 
   assert.equal(resposta.corpo.codigo, 'INATIVIDADE');
   assert.equal((await servidor.pedir('GET', '/api/senhas', { token: informado })).corpo.codigo, undefined);
   const gravado = await servidor.entrarComoAdmin();
-  servidor.alterarBanco("UPDATE sessoes SET ultimo_uso = datetime('now','localtime','-17 minutes') WHERE token = ?", gravado);
+  servidor.alterarBanco("UPDATE sessoes SET ultimo_uso = datetime('now','localtime','-17 minutes') WHERE token = ?", hashDoToken(gravado));
   assert.equal((await servidor.pedir('GET', '/api/senhas', { token: gravado })).corpo.codigo, 'INATIVIDADE');
 });
 
 test('atualização automática da tela não renova a sessão', async () => {
   const token = await servidor.entrarComoAdmin();
-  servidor.alterarBanco("UPDATE sessoes SET ultimo_uso = datetime('now','localtime','-10 minutes') WHERE token = ?", token);
+  servidor.alterarBanco("UPDATE sessoes SET ultimo_uso = datetime('now','localtime','-10 minutes') WHERE token = ?", hashDoToken(token));
   assert.equal((await servidor.pedir('GET', '/api/senhas', { token, cabecalhos: { 'X-SSC-Ocioso': '600' } })).status, 200);
-  servidor.alterarBanco("UPDATE sessoes SET ultimo_uso = datetime(ultimo_uso,'-7 minutes') WHERE token = ?", token);
+  servidor.alterarBanco("UPDATE sessoes SET ultimo_uso = datetime(ultimo_uso,'-7 minutes') WHERE token = ?", hashDoToken(token));
   assert.equal((await servidor.pedir('GET', '/api/senhas', { token })).status, 401);
 });
 
 test('login dura no máximo 12 horas', async () => {
   const token = await servidor.entrarComoAdmin();
-  servidor.alterarBanco("UPDATE sessoes SET criado_em = datetime('now','localtime','-13 hours') WHERE token = ?", token);
+  servidor.alterarBanco("UPDATE sessoes SET criado_em = datetime('now','localtime','-13 hours') WHERE token = ?", hashDoToken(token));
   const resposta = await servidor.pedir('GET', '/api/auth/me', { token });
   assert.equal(resposta.status, 401);
   assert.equal(resposta.corpo.codigo, undefined);

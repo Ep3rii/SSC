@@ -20,10 +20,13 @@ function seloDoComputador(programa) {
   return programa.conectado ? '<span class="selo no-ar">Conectado</span>' : '<span class="selo cancelado">Desconectado</span>';
 }
 
+/** Antes de aprovar, confira se o endereço é o do computador do totem. @param {ProgramaDeImpressao} programa @returns {string} */
+const ipDoPrograma = ({ ip }) => (ip ? ` · ${escaparHtml(ip.replace(/^::ffff:/, ''))}` : '');
+
 /** @param {ProgramaDeImpressao} programa @returns {string} */
 const itemDoComputador = (programa) => `
         <li><span><strong>${escaparHtml(programa.computador)}</strong> ${seloDoComputador(programa)}
-          <span class="dica">${NOMES_DOS_SISTEMAS[programa.sistema] ?? 'Windows'} · ${comPlural(programa.impressoras.length, 'impressora', 'impressoras')}${versaoDoPrograma(programa)}</span></span>
+          <span class="dica">${NOMES_DOS_SISTEMAS[programa.sistema] ?? 'Windows'} · ${comPlural(programa.impressoras.length, 'impressora', 'impressoras')}${versaoDoPrograma(programa)}${ipDoPrograma(programa)}</span></span>
           <span class="acoes">
             ${programa.aprovado
               ? `<button type="button" class="btn pequeno secundario" data-computador="adicionar" data-id="${programa.id}">Adicionar impressora</button>`

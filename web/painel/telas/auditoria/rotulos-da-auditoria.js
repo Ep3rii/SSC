@@ -2,7 +2,7 @@
 export const ROTULO_DA_ACAO = {
   login: 'Entrou no sistema', logout: 'Saiu do sistema', sessao_bloqueada: 'Tela bloqueada por inatividade', sessao_expirada: 'Sessão encerrada por inatividade',
   login_falhou: 'Tentativa de login falhou', login_bloqueado: 'Login bloqueado (muitas tentativas)',
-  senha_trocada: 'Trocou a própria senha', usuario_criado: 'Criou usuário', usuario_alterado: 'Alterou usuário',
+  senha_trocada: 'Trocou a própria senha', usuario_criado: 'Criou usuário', usuario_alterado: 'Alterou usuário', usuario_senha_incorreta: 'Senha incorreta ao criar ou alterar o acesso de um usuário',
   config_alterada: 'Alterou configurações', local_criado: 'Criou local', local_alterado: 'Alterou local',
   tv_criada: 'Cadastrou TV', tv_alterada: 'Alterou TV',
   aviso_criado: 'Criou aviso da TV', aviso_alterado: 'Alterou aviso da TV', aviso_excluido: 'Excluiu aviso da TV',
@@ -17,6 +17,7 @@ export const ROTULO_DA_ACAO = {
   agendamento_criado: 'Marcou consulta', agendamento_alterado: 'Alterou consulta', agendamento_status: 'Mudou situação da consulta', agendamento_checkin: 'Fez check-in',
   backup_copiado: 'Copiou o backup para fora do servidor', backup_copia_falhou: 'Cópia do backup falhou',
   backup_destino_alterado: 'Mudou a pasta da cópia do backup', backup_trazido: 'Trouxe um backup da cópia para o servidor',
+  backup_apagado: 'Apagou um backup', backup_senha_da_copia: 'Mudou a senha da cópia do backup', backups_vencidos_apagados: 'Apagou backups do painel vencidos (LGPD)',
   metas_alteradas: 'Mudou as metas dos relatórios',
   atualizacao_iniciada: 'Iniciou a atualização do SSC', atualizacao_senha_incorreta: 'Senha incorreta ao atualizar o SSC',
   profissional_excluido: 'Excluiu profissional', profissional_arquivado: 'Arquivou profissional', profissional_desarquivado: 'Desarquivou profissional',

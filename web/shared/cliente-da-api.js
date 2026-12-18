@@ -47,12 +47,13 @@ function conteudoDoPedido(corpo, arquivo) {
 /**
  * @template [T=unknown]
  * @param {string} caminho sem o prefixo /api
- * @param {{ metodo?: string, corpo?: unknown, arquivo?: Blob }} [opcoes] arquivo: enviado como está (ex.: o logo da clínica)
+ * @param {{ metodo?: string, corpo?: unknown, arquivo?: Blob, cabecalhos?: Record<string, string> }} [opcoes]
+ *   arquivo: enviado como está (ex.: o logo da clínica); cabecalhos: o que vai junto de um arquivo (ex.: a senha de uma cópia)
  * @returns {Promise<T>}
  */
-export async function chamarApi(caminho, { metodo = 'GET', corpo, arquivo } = {}) {
+export async function chamarApi(caminho, { metodo = 'GET', corpo, arquivo, cabecalhos: extras = {} } = {}) {
   const { tipo, conteudo: enviado } = conteudoDoPedido(corpo, arquivo);
-  const cabecalhos = { ...cabecalhosDaSessao(), ...(tipo ? { 'Content-Type': tipo } : {}) };
+  const cabecalhos = { ...cabecalhosDaSessao(), ...(tipo ? { 'Content-Type': tipo } : {}), ...extras };
   const resposta = await fetch(`/api${caminho}`, { method: metodo, headers: cabecalhos, body: enviado })
     .catch(() => { throw new ErroApi(0, 'Sem conexão com o servidor.'); });
   const conteudo = await resposta.json().catch(() => ({}));

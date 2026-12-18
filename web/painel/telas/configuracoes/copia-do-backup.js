@@ -5,6 +5,7 @@ import { chamarApi } from '../../../shared/cliente-da-api.js';
 import { mostrarAviso } from '../../../shared/avisos-na-tela.js';
 import { escaparHtml } from '../../../shared/escapar-html.js';
 import { dataBrasileira } from '../../../shared/formatos-de-data.js';
+import { abrirJanela } from '../../nucleo/janela-modal.js';
 import { mostrarAvisoDeBackup } from '../../sessao/aviso-de-backup.js';
 
 const GB = 1024 ** 3;
@@ -30,6 +31,39 @@ function situacaoDaCopia({ destino, ultima_copia: ultima, erro }) {
     <code>${escaparHtml(destino)}\\SSC-backups</code></p>`;
 }
 
+/** @param {boolean} cifrada @returns {string} */
+const protecaoDaCopia = (cifrada) => `
+        <div class="linha-da-copia">
+          <p class="dica">${cifrada
+    ? '<strong>Protegida com senha</strong>: as cópias saem cifradas, e um pen drive perdido não expõe os pacientes.'
+    : '<strong>Sem senha</strong>: quem pegar o pen drive ou abrir a pasta da rede consegue ler os dados dos pacientes.'}</p>
+          <button type="button" class="btn secundario pequeno" data-backup="senhaDaCopia" data-cifrada="${cifrada ? '1' : ''}">${cifrada ? 'Trocar a senha' : 'Proteger com senha'}</button>
+        </div>`;
+
+/**
+ * Proteger (ou tirar a proteção) das próximas cópias. A senha não fica guardada no SSC: sem ela, a cópia não abre em
+ * outro computador.
+ * @param {boolean} cifrada @param {() => Promise<void>} depois @returns {void}
+ */
+export function abrirSenhaDaCopia(cifrada, depois) {
+  abrirJanela({
+    titulo: cifrada ? 'Trocar a senha da cópia' : 'Proteger a cópia com senha',
+    ok: 'Salvar',
+    corpo: `
+      <p class="dica">As próximas cópias saem cifradas. <strong>Anote a senha e guarde-a fora deste computador</strong>: se o servidor quebrar, ela é pedida para abrir a cópia em outro. As cópias que já estão na pasta continuam como estavam.</p>
+      <label>Senha da cópia ${cifrada ? '<span class="dica">(em branco: as próximas cópias saem sem senha)</span>' : ''}
+        <input name="senha_da_copia" type="password" minlength="8" maxlength="200" ${cifrada ? '' : 'required'} autocomplete="new-password"></label>
+      <label>Repita a senha da cópia <input name="repetida" type="password" maxlength="200" autocomplete="new-password"></label>
+      <label>Confirme a sua senha de administrador <input name="senha" type="password" required autocomplete="current-password"></label>`,
+    aoConfirmar: async ({ senha_da_copia: senhaDaCopia, repetida, senha }) => {
+      if (senhaDaCopia !== repetida) throw new Error('As duas senhas da cópia não são iguais.');
+      await chamarApi('/admin/backups/copia/senha', { metodo: 'PUT', corpo: { senha_da_copia: senhaDaCopia, senha } });
+      mostrarAviso(senhaDaCopia ? 'As próximas cópias saem protegidas com senha.' : 'As próximas cópias saem sem senha.', 'ok');
+      await depois();
+    },
+  });
+}
+
 /** @param {SituacaoDaCopiaDoBackup} copia @returns {string} */
 export function blocoDaCopia(copia) {
   return `
@@ -44,6 +78,7 @@ export function blocoDaCopia(copia) {
           <button type="button" class="btn link" data-backup="desligarCopia">Desligar</button>` : ''}
         </div>
         ${situacaoDaCopia(copia)}
+        ${copia.destino ? protecaoDaCopia(copia.cifrada) : ''}
         <div class="espacos-em-disco">${barraDeEspaco('Disco do servidor', copia.espaco.servidor)}${barraDeEspaco('Pasta da cópia', copia.espaco.destino)}</div>
       </div>`;
 }

@@ -6,6 +6,7 @@ const { DatabaseSync } = require('node:sqlite');
 const { ErroHttp } = require('../comum/erro-http');
 const { dataHoraLocal } = require('../comum/data-hora-local');
 const { copiarBancoPara } = require('./copiar-banco');
+const { decifrarConteudo, ehCifrado } = require('./backup-cifrado');
 
 // Nomes na pasta de backups: o diário (ssc-AAAA-MM-DD.db, apagado depois do prazo pelo BackupDiario) e os
 // feitos pelo painel, que ficam até alguém apagar: ssc-AAAA-MM-DD-HHMMSS[-N]-<tipo>.db (N quando já existe
@@ -124,8 +125,16 @@ class ListaDeBackups {
     return this.copiarBancoAtual('antes-da-restauracao', autor);
   }
 
-  /** @param {Buffer} conteudo @param {string | null} [autor] @returns {string} nome guardado na lista */
-  guardarEnviado(conteudo, autor = null) {
+  /**
+   * @param {Buffer} conteudo um backup, ou uma cópia cifrada (com a senha dela)
+   * @param {string | null} [autor] @param {string} [senhaDaCopia] a senha de uma cópia protegida
+   * @returns {string} nome guardado na lista
+   */
+  guardarEnviado(conteudo, autor = null, senhaDaCopia = '') {
+    if (ehCifrado(conteudo)) {
+      if (!senhaDaCopia) throw new ErroHttp(400, 'Esta é uma cópia protegida com senha: informe a senha da cópia.');
+      return this.guardarEnviado(decifrarConteudo(conteudo, senhaDaCopia), autor);
+    }
     const nome = this.nomeNovo('enviado');
     const destino = path.join(this.pasta, nome);
     const temporario = `${destino}.tmp`;
@@ -138,6 +147,22 @@ class ListaDeBackups {
     fs.renameSync(temporario, destino);
     this.registrarAutor(nome, autor);
     return nome;
+  }
+
+  /** @param {string} nome um da lista (o caminho é conferido por caminhoDe) @returns {void} */
+  apagar(nome) {
+    fs.rmSync(this.caminhoDe(nome));
+  }
+
+  /**
+   * LGPD: os backups feitos pelo painel guardam os pacientes como estavam; passado o prazo de retenção, saem junto
+   * com a anonimização do banco. Os diários já saem pelo prazo próprio (BackupDiario).
+   * @param {Date} limite os criados antes disto saem @returns {string[]} os nomes apagados
+   */
+  apagarDoPainelAnterioresA(limite) {
+    const vencidos = this.listar().filter(({ nome, criadoEm }) => BACKUP_DO_PAINEL.test(nome) && new Date(criadoEm) < limite).map(({ nome }) => nome);
+    vencidos.forEach((nome) => this.apagar(nome));
+    return vencidos;
   }
 }
 

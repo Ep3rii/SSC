@@ -87,8 +87,10 @@ class ServidorDeTeste {
 
   /** Faz o primeiro acesso completo do administrador. @returns {Promise<string>} token já liberado */
   async entrarComoAdmin() {
+    // a senha definitiva primeiro: cada tentativa errada conta no limite por conta do login
+    const pronto = await this.entrar('admin', SENHA_DO_ADMIN);
+    if (pronto) return pronto;
     const token = await this.entrar('admin', SENHA_INICIAL);
-    if (!token) return this.entrar('admin', SENHA_DO_ADMIN);
     await this.pedir('POST', '/api/auth/trocar-senha', { token, corpo: { atual: SENHA_INICIAL, nova: SENHA_DO_ADMIN } });
     return token;
   }
@@ -115,7 +117,7 @@ class ServidorDeTeste {
   async criarUsuarioPronto(tokenDoAdmin, dados) {
     const provisoria = 'Provisoria-2026';
     const senha = 'Definitiva-Teste-27';
-    await this.pedir('POST', '/api/usuarios', { token: tokenDoAdmin, corpo: { ...dados, senha: provisoria } });
+    await this.pedir('POST', '/api/usuarios', { token: tokenDoAdmin, corpo: { ...dados, senha: provisoria, senha_confirmada: SENHA_DO_ADMIN } });
     const token = await this.entrar(dados.usuario, provisoria);
     await this.pedir('POST', '/api/auth/trocar-senha', { token, corpo: { atual: provisoria, nova: senha } });
     return token;

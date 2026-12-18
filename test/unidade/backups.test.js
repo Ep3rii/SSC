@@ -124,3 +124,18 @@ test('juntar a lista: cada backup uma vez, dizendo se está no servidor, na cóp
   ]);
   assert.deepEqual(juntos[2], { nome: 'ssc-2026-12-01.db', tipo: 'automatico', criadoEm: '2026-12-01T03:00:00.000Z', tamanho: 9, autor: null, locais: ['copia'] });
 });
+
+test('LGPD: backups do painel mais antigos que o prazo de retenção são apagados; um backup pode ser apagado pelo nome', () => {
+  const { lista, apagar } = instalacao();
+  const velho = lista.fazerManual('Ana (ana)');
+  const novo = lista.copiarBancoAtual('antes-da-atualizacao', null);
+  // o manual é de um ano e meio atrás
+  const antigo = new Date(AGORA.getTime() - 540 * 24 * 3600 * 1000);
+  fs.utimesSync(lista.caminhoDe(velho), antigo, antigo);
+  assert.deepEqual(lista.apagarDoPainelAnterioresA(new Date(AGORA.getTime() - 365 * 24 * 3600 * 1000)), [velho]);
+  assert.deepEqual(lista.listar().map(({ nome }) => nome), [novo]);
+  lista.apagar(novo);
+  assert.deepEqual(lista.listar(), []);
+  assert.throws(() => lista.apagar('../ssc.db'), /Backup não encontrado/);
+  apagar();
+});

@@ -30,6 +30,17 @@ function converterConsultoriosEmProfissionais(banco) {
   }
 }
 
+/**
+ * Até a 2.40 o banco guardava o token puro; desde a 2.41, só o hash (repositorio-de-sessoes.js). As sessões antigas
+ * são encerradas uma vez: quem estava logado entra de novo.
+ * @param {BancoDeDados} banco @returns {void}
+ */
+function encerrarSessoesSemHash(banco) {
+  if (banco.buscarUm("SELECT valor FROM config WHERE chave = 'sessoes_com_hash'")) return;
+  banco.executar('DELETE FROM sessoes');
+  banco.executar("INSERT INTO config (chave, valor) VALUES ('sessoes_com_hash', '1')");
+}
+
 /** @param {BancoDeDados} banco @returns {void} */
 function migrarBancoAntigo(banco) {
   if (criarColunaSeFaltar(banco, 'agendamentos', 'profissional_id', 'INTEGER REFERENCES profissionais(id)')) {
@@ -49,12 +60,15 @@ function migrarBancoAntigo(banco) {
   // impressora num computador do totem, pelo programa de impressão (v2.30)
   criarColunaSeFaltar(banco, 'impressoras', 'programa_id', 'TEXT');
   criarColunaSeFaltar(banco, 'impressoras', 'impressora_local', 'TEXT');
+  // de onde o programa se apresentou (v2.41)
+  criarColunaSeFaltar(banco, 'programas_de_impressao', 'ip', 'TEXT');
   // o desenho da tela de cada TV (v2.35)
   criarColunaSeFaltar(banco, 'tvs', 'estilo', "TEXT NOT NULL DEFAULT 'padrao'");
   // como o programa do computador imprime: pelo driver ou direto numa linguagem (v2.33)
   criarColunaSeFaltar(banco, 'impressoras', 'linguagem', "TEXT NOT NULL DEFAULT 'automatico'");
   // vídeo e programação nos avisos da TV (v2.28)
   permitirVideoNosAvisos(banco);
+  encerrarSessoesSemHash(banco);
   // só depois das colunas: os índices podem depender das que acabaram de ser criadas
   banco.executarScript(`
     CREATE INDEX IF NOT EXISTS idx_agendamentos_prof ON agendamentos (profissional_id, data);

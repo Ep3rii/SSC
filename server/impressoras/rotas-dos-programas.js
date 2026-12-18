@@ -24,7 +24,7 @@ function rotasDoPrograma(rotas, { ambiente, programasDeImpressao, filaDosProgram
   rotas.get(`${API_DO_PROGRAMA}/ola`, (requisicao, resposta) => resposta.json({ ssc: true, versao: ambiente.versao }));
 
   rotas.post(`${API_DO_PROGRAMA}/conectar`, (requisicao, resposta) => {
-    const programa = programasDeImpressao.apresentar(credenciaisDoPrograma(requisicao), corpoDaRequisicao(requisicao));
+    const programa = programasDeImpressao.apresentar(credenciaisDoPrograma(requisicao), corpoDaRequisicao(requisicao), requisicao.ip ?? '');
     resposta.json({ aprovado: programa.aprovado, impressoras: programa.aprovado ? impressoras.doPrograma(programa.id) : [] });
   });
 
@@ -37,11 +37,12 @@ function rotasDoPrograma(rotas, { ambiente, programasDeImpressao, filaDosProgram
   });
 
   rotas.post(`${API_DO_PROGRAMA}/trabalho/:trabalho`, (requisicao, resposta) => {
-    programasDeImpressao.autenticar(credenciaisDoPrograma(requisicao));
+    const programa = programasDeImpressao.autenticar(credenciaisDoPrograma(requisicao));
+    if (!programa.aprovado) throw new ErroHttp(403, `O computador ${programa.computador} aguarda aprovação em Configurações › Impressoras do totem.`);
     const corpo = corpoDaRequisicao(requisicao);
     const erro = corpo.ok === true ? null : String(corpo.erro ?? 'A impressora não imprimiu.').slice(0, 200);
     const situacao = corpo.situacao === 'pouco_papel' ? 'pouco_papel' : 'ok';
-    resposta.json({ recebido: filaDosProgramas.responder(String(requisicao.params.trabalho), { ok: corpo.ok === true, erro, situacao }) });
+    resposta.json({ recebido: filaDosProgramas.responder(programa.id, String(requisicao.params.trabalho), { ok: corpo.ok === true, erro, situacao }) });
   });
 }
 

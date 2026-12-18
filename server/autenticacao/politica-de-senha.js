@@ -8,13 +8,30 @@ const SENHAS_FRACAS = new Set([
   'admin123', '12345678', '123456789', '1234567890', 'senha123', 'senha1234', 'password', 'password1',
   'qwerty123', 'abc12345', '11111111', '00000000', 'clinica123', 'mudar123', 'ssc12345',
 ]);
+/**
+ * Palavras que, seguidas só de números e símbolos ("Clinica2025", "Recepcao2026!"), são as primeiras que alguém
+ * tentaria numa clínica: ficam de fora mesmo tendo letras e números.
+ */
+const PALAVRAS_OBVIAS = new Set([
+  'senha', 'admin', 'administrador', 'clinica', 'consultorio', 'recepcao', 'recepcionista', 'atendimento', 'ssc', 'mudar',
+  'password', 'qwerty', 'abc', 'saude', 'medico', 'doutor', 'paciente', 'hospital', 'teste', 'acesso',
+]);
+
+/** @param {string} minuscula @returns {boolean} se é uma palavra óbvia seguida só de números e símbolos */
+function palavraObviaComNumeros(minuscula) {
+  const [, palavra, resto] = /^([a-zà-ÿ]+)([^a-zà-ÿ]+)$/.exec(minuscula) ?? [];
+  return Boolean(resto) && PALAVRAS_OBVIAS.has(palavra.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+}
+
+/** @param {string} senha @param {string} minuscula @returns {boolean} */
+const facilDeAdivinhar = (senha, minuscula) => SENHAS_FRACAS.has(minuscula) || /^(.)\1+$/.test(senha) || palavraObviaComNumeros(minuscula);
 
 /** @param {string} senha @param {Pick<Usuario, 'usuario' | 'nome'>} dono @returns {string | null} */
 function problemaNaSenha(senha, { usuario, nome }) {
   if (senha.length < TAMANHO_MINIMO) return `A senha deve ter ao menos ${TAMANHO_MINIMO} caracteres.`;
   if (senha.length > TAMANHO_MAXIMO) return `A senha deve ter no máximo ${TAMANHO_MAXIMO} caracteres.`;
   const minuscula = senha.toLowerCase();
-  if (SENHAS_FRACAS.has(minuscula) || /^(.)\1+$/.test(senha)) return 'Esta senha é muito fácil de adivinhar. Escolha outra.';
+  if (facilDeAdivinhar(senha, minuscula)) return 'Esta senha é muito fácil de adivinhar. Escolha outra.';
   if (minuscula.includes(usuario.toLowerCase())) return 'A senha não pode conter o nome de usuário.';
   // nomes curtos ("Ana") aparecem por acaso dentro de outras palavras
   const primeiroNome = nome.trim().split(/\s+/)[0].toLowerCase();

@@ -7,13 +7,18 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { dataHoraLocal, dataHoraLocalSegundosAntes } = require('../comum/data-hora-local');
 const { ErroHttp } = require('../comum/erro-http');
+const { cifragemDaSenha, cifrarArquivo, decifrarArquivo } = require('./backup-cifrado');
 
 /** Dentro da pasta escolhida: os backups ficam juntos, sem misturar com os arquivos do pen drive. */
 const SUBPASTA = 'SSC-backups';
-const ARQUIVO_DE_BACKUP = /^ssc-\d{4}-\d{2}-\d{2}\.db$/;
+/** O backup do dia, puro ou cifrado (cópia protegida com senha). */
+const ARQUIVO_DE_BACKUP = /^ssc-\d{4}-\d{2}-\d{2}\.db(?:\.cifrado)?$/;
+const EXTENSAO_CIFRADA = '.cifrado';
+const TAMANHO_MINIMO_DA_SENHA = 8;
 const GB = 1024 ** 3;
 const ATRASO_TOLERADO_S = 2 * 24 * 3600;
-const CHAVES = { destino: 'backup_destino', desde: 'backup_destino_em', ultima: 'backup_copia_em', erro: 'backup_copia_erro' };
+// cifragem: o sal e a chave derivada da senha da cópia (JSON), nunca a senha
+const CHAVES = { destino: 'backup_destino', desde: 'backup_destino_em', ultima: 'backup_copia_em', erro: 'backup_copia_erro', cifragem: 'backup_cifragem' };
 
 /** @param {string} pasta @returns {EspacoEmDisco} */
 function medirEspacoLivre(pasta) {
@@ -58,6 +63,42 @@ class CopiaExternaDoBackup {
     return destino;
   }
 
+  /** @returns {import('./backup-cifrado').CifragemDaCopia | null} a cifragem das cópias, se protegidas com senha */
+  cifragem() {
+    const guardada = this.configuracoes.lerValor(CHAVES.cifragem);
+    return guardada ? JSON.parse(guardada) : null;
+  }
+
+  /**
+   * Protege as próximas cópias com a senha (vazio desliga). As já copiadas ficam como estão.
+   * @param {unknown} senha @returns {void}
+   */
+  definirSenha(senha) {
+    const texto = String(senha ?? '');
+    if (texto && texto.length < TAMANHO_MINIMO_DA_SENHA) throw new ErroHttp(400, `A senha da cópia deve ter ao menos ${TAMANHO_MINIMO_DA_SENHA} caracteres.`);
+    this.configuracoes.salvarValor(CHAVES.cifragem, texto ? JSON.stringify(cifragemDaSenha(texto.slice(0, 200))) : '');
+  }
+
+  /**
+   * A cópia como banco, para trazer ao servidor: a cifrada é decifrada com a chave guardada.
+   * @param {string} nome @returns {Buffer}
+   */
+  lerCopia(nome) {
+    const caminho = this.caminhoDaCopia(nome);
+    if (!nome.endsWith(EXTENSAO_CIFRADA)) return fs.readFileSync(caminho);
+    const cifragem = this.cifragem();
+    if (!cifragem) throw new ErroHttp(400, 'Esta cópia é protegida com senha: baixe-a e use "Enviar backup", informando a senha dela.');
+    const decifrado = `${caminho}.lido`;
+    try {
+      decifrarArquivo(caminho, decifrado, cifragem);
+      return fs.readFileSync(decifrado);
+    } catch {
+      throw new ErroHttp(400, 'Esta cópia foi protegida com outra senha: baixe-a e use "Enviar backup", informando a senha dela.');
+    } finally {
+      fs.rmSync(decifrado, { force: true });
+    }
+  }
+
   /**
    * Copia o backup mais recente, se ele ainda não está na pasta. Uma falha fica guardada (alerta) e é lançada.
    * @returns {string | null} o arquivo copiado, ou null se não havia o que copiar
@@ -80,14 +121,18 @@ class CopiaExternaDoBackup {
 
   /** Grava ao lado e troca de uma vez, e apaga as cópias além dos dias mantidos. @param {string} pasta @param {string} nome @returns {string | null} */
   copiarPara(pasta, nome) {
-    const final = path.join(pasta, nome);
-    if (fs.existsSync(final)) return null;
+    const cifragem = this.cifragem();
+    const nomeDaCopia = cifragem ? `${nome}${EXTENSAO_CIFRADA}` : nome;
+    // o do dia já está lá (puro ou cifrado)
+    if ([nome, `${nome}${EXTENSAO_CIFRADA}`].some((jaCopiado) => fs.existsSync(path.join(pasta, jaCopiado)))) return null;
+    const final = path.join(pasta, nomeDaCopia);
     fs.mkdirSync(pasta, { recursive: true });
-    fs.copyFileSync(path.join(this.backup.pasta, nome), `${final}.novo`);
+    if (cifragem) cifrarArquivo(path.join(this.backup.pasta, nome), `${final}.novo`, cifragem);
+    else fs.copyFileSync(path.join(this.backup.pasta, nome), `${final}.novo`);
     fs.renameSync(`${final}.novo`, final);
     const copias = fs.readdirSync(pasta).filter((arquivo) => ARQUIVO_DE_BACKUP.test(arquivo)).sort();
     for (const antiga of copias.slice(0, -this.diasMantidos)) fs.rmSync(path.join(pasta, antiga), { force: true });
-    return nome;
+    return nomeDaCopia;
   }
 
   /** @returns {{ nome: string, criadoEm: string, tamanho: number }[]} os backups na pasta da cópia (vazia se desligada ou fora do ar) */
@@ -128,7 +173,8 @@ class CopiaExternaDoBackup {
     const erro = this.configuracoes.lerValor(CHAVES.erro) || null;
     const ultimaCopia = this.configuracoes.lerValor(CHAVES.ultima) || null;
     const espaco = { servidor: this.espacoEm(this.backup.pasta), destino: destino && fs.existsSync(destino) ? this.espacoEm(destino) : null };
-    return { destino, ultima_copia: ultimaCopia, erro, espaco, alertas: this.alertas({ destino, erro, ultimaCopia, espaco }) };
+    const cifrada = Boolean(this.cifragem());
+    return { destino, ultima_copia: ultimaCopia, erro, espaco, cifrada, alertas: this.alertas({ destino, erro, ultimaCopia, espaco }) };
   }
 
   /**

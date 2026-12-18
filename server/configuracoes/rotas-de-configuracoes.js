@@ -17,9 +17,11 @@ function criarRotasDeConfiguracoes(componentes) {
 
   rotas.get('/api/admin/config', controleDeAcesso.exigirPerfil('admin'), async (requisicao, resposta) => {
     const situacaoDoBackup = { ultimo: backup.dataDoUltimo(), pasta: ambiente.pastaDeBackup, dias: ambiente.diasDeBackup };
-    const salvas = configuracoes.ler();
+    const todas = configuracoes.ler();
+    // a chave derivada da senha da cópia do backup nunca sai do servidor
+    const salvas = Object.fromEntries(Object.entries(todas).filter(([chave]) => chave !== 'backup_cifragem'));
     // _tema.ajustes: cores escurecidas para manter a leitura, mostradas como aviso no painel
-    const tema = { ajustes: gerarTemaDaClinica(salvas).ajustes };
+    const tema = { ajustes: gerarTemaDaClinica(todas).ajustes };
     const logos = { geral: logoDaClinica.endereco(), telas: logoDaClinica.proprios() };
     // o que o QR da senha usa quando o endereço para o celular fica vazio (aparece como exemplo no campo)
     const enderecoAutomatico = enderecoParaOCelular({ endereco_celular: '' }, { ip: await descobrirIpDoServidor(), porta: ambiente.porta });

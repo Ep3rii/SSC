@@ -89,3 +89,33 @@ test('coluna Origem: onde está e quem fez; o backup que só ficou na cópia é 
   await servidor.pedir('PUT', '/api/admin/backups/destino', { token, corpo: { destino: '' } });
   assert.deepEqual(tela.errosDaPagina, []);
 });
+
+test('cópia protegida com senha e "Enviar backup" de uma cópia cifrada, que pede a senha dela', async () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const { pagina, servidor } = tela;
+  const token = await servidor.entrarComoAdmin();
+  const pendrive = fs.mkdtempSync(path.join(os.tmpdir(), 'ssc-pendrive-cifrado-painel-'));
+  await servidor.pedir('PUT', '/api/admin/backups/destino', { token, corpo: { destino: pendrive } });
+  await tela.abrir('config');
+  await pagina.click('[data-backup="senhaDaCopia"]');
+  await pagina.fill('#modal [name=senha_da_copia]', 'Cofre-da-Clinica-2026');
+  await pagina.fill('#modal [name=repetida]', 'Cofre-da-Clinica-2026');
+  await pagina.fill('#modal [name=senha]', SENHA_DO_ADMIN);
+  await pagina.click('#modal-ok');
+  await tela.esperarAviso('protegidas com senha');
+  await pagina.waitForSelector('#secao-backups :text("Protegida com senha")');
+  fs.rmSync(path.join(pendrive, 'SSC-backups'), { recursive: true, force: true });
+  await servidor.pedir('POST', '/api/admin/backups/copiar', { token });
+  const cifrada = fs.readdirSync(path.join(pendrive, 'SSC-backups')).find((nome) => nome.endsWith('.cifrado'));
+  assert.ok(cifrada);
+  await pagina.setInputFiles('#arquivo-de-backup', path.join(pendrive, 'SSC-backups', cifrada));
+  await pagina.fill('#modal [name=senha_da_copia]', 'Cofre-da-Clinica-2026');
+  await pagina.click('#modal-ok');
+  await tela.esperarAviso('Backup recebido e conferido');
+  await servidor.pedir('PUT', '/api/admin/backups/copia/senha', { token, corpo: { senha_da_copia: '', senha: SENHA_DO_ADMIN } });
+  await servidor.pedir('PUT', '/api/admin/backups/destino', { token, corpo: { destino: '' } });
+  fs.rmSync(pendrive, { recursive: true, force: true });
+  assert.deepEqual(tela.errosDaPagina, []);
+});

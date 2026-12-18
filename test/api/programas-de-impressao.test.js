@@ -53,6 +53,7 @@ test('programa novo fica aguardando aprovação no painel e não recebe senhas a
   const [listado] = (await pedir('GET', '/api/admin/programas-de-impressao')).corpo;
   assert.deepEqual([listado.computador, listado.aprovado, listado.impressoras.map(({ nome }) => nome)], ['TOTEM-ENTRADA', false, IMPRESSORAS.map(({ nome }) => nome)]);
   assert.equal(listado.segredo_hash, undefined, 'o painel nunca recebe o segredo');
+  assert.match(listado.ip, /127\.0\.0\.1/, 'o painel mostra de onde o computador se apresentou');
 });
 
 test('outro programa com o mesmo id e segredo diferente é recusado; quem não é administrador não aprova', async () => {
@@ -165,6 +166,36 @@ test('programa desligado: a senha sai na tela na hora, com o motivo, sem prender
   assert.equal(senha.impressao.ok, false);
   assert.match(senha.impressao.erro, /TOTEM-ENTRADA/);
   assert.ok(Date.now() - inicio < 8000, 'não espera o prazo inteiro do resultado');
+});
+
+test('resultado de uma senha só vale do programa que a retirou', async () => {
+  const intruso = programaFalso({ id: '6f1c2b1e-1111-4a5b-9c3d-0000000000ff', segredo: 'c'.repeat(64) });
+  await intruso.conectar({ computador: 'INTRUSO' });
+  const programa = programaFalso();
+  const trabalho = programa.proximoTrabalho();
+  await esperar(100);
+  const emissao = servidor.pedir('POST', '/api/totem/senha', { corpo: {} });
+  const { corpo } = await trabalho;
+  assert.ok(corpo.trabalho);
+  // um programa não aprovado (ou outro qualquer) não responde pelo trabalho alheio
+  assert.equal((await intruso.responder(corpo.trabalho.id, { ok: false, erro: 'falso' })).status, 403);
+  await programa.responder(corpo.trabalho.id, { ok: true, situacao: 'ok' });
+  assert.deepEqual((await emissao).corpo.impressao, { ok: true, erro: null });
+  await pedir('DELETE', '/api/admin/programas-de-impressao/6f1c2b1e-1111-4a5b-9c3d-0000000000ff');
+});
+
+test('muitos computadores aguardando aprovação: o próximo desconhecido é recusado até o painel aprovar ou excluir', async () => {
+  const novos = Array.from({ length: 12 }, (_, indice) => programaFalso({
+    id: `6f1c2b1e-2222-4a5b-9c3d-${String(indice).padStart(12, '0')}`, segredo: 'b'.repeat(64),
+  }));
+  const respostas = [];
+  for (const novo of novos) respostas.push((await novo.conectar({ computador: 'TOTEM-FALSO' })).status);
+  assert.ok(respostas.includes(429), respostas.join(','));
+  const recusada = await novos.at(-1).conectar();
+  assert.match(recusada.corpo.erro, /aguardando aprovação/);
+  for (const programa of (await pedir('GET', '/api/admin/programas-de-impressao')).corpo.filter(({ aprovado }) => !aprovado)) {
+    await pedir('DELETE', `/api/admin/programas-de-impressao/${programa.id}`);
+  }
 });
 
 test('excluir o programa remove as impressoras dele', async () => {

@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { after, before, test } = require('node:test');
-const { ServidorDeTeste } = require('../apoio/servidor-de-teste');
+const { ServidorDeTeste, SENHA_DO_ADMIN } = require('../apoio/servidor-de-teste');
 
 const servidor = new ServidorDeTeste(4199);
 let token = '';
@@ -73,7 +73,7 @@ test('profissional com consulta arquiva; TV inativa se exclui', async () => {
 });
 
 test('usuários: só o administrador exclui; nunca a si mesmo; quem nunca entrou some de vez', async () => {
-  await pedir('POST', '/api/usuarios', { nome: 'Novo', usuario: 'novo', perfil: 'atendente', senha: 'Provisoria-2026' });
+  await pedir('POST', '/api/usuarios', { nome: 'Novo', usuario: 'novo', perfil: 'atendente', senha: 'Provisoria-2026', senha_confirmada: SENHA_DO_ADMIN });
   const novo = (await pedir('GET', '/api/usuarios')).corpo.find(({ usuario }) => usuario === 'novo');
   await pedir('PUT', `/api/usuarios/${novo.id}`, { ...novo, ativo: false });
   const gerente = await servidor.criarUsuarioPronto(token, { nome: 'Gê', usuario: 'gerente1', perfil: 'gerente' });

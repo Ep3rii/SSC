@@ -24,12 +24,15 @@ O SSC é **um único servidor na rede local** da clínica. As telas acessam o se
 | Política de senhas | Mínimo de 8 caracteres e máximo de 128, com letras e números. Bloqueia senhas óbvias (lista interna), sequências de um só caractere e senhas que contenham o usuário ou o primeiro nome |
 | Senha inicial | **Aleatória por instalação** (12 caracteres, ex.: `aB3k-9xYp-Qr7m`). Nunca trafega pela rede: aparece no fim da instalação e no arquivo `PRIMEIRO-ACESSO.txt` da pasta de dados (permissão restrita), que é **apagado** quando o administrador troca a senha. O primeiro acesso **obriga** a criar uma senha nova. Instalações antigas que ainda usam a senha padrão `admin123` também são obrigadas na próxima entrada |
 | Senha definida por outra pessoa | Quando um gerente ou administrador cria um usuário ou redefine uma senha, o usuário é obrigado a criar a própria senha no primeiro acesso |
-| Força bruta | Por usuário e endereço: 5 erros bloqueiam por 1 minuto. O bloqueio dobra a cada repetição, até 30 minutos. Por endereço: 20 erros em 15 minutos bloqueiam por 15 minutos |
+| Força bruta | Por usuário e endereço: 5 erros bloqueiam por 1 minuto. O bloqueio dobra a cada repetição, até 30 minutos. Por endereço: 20 erros em 15 minutos bloqueiam por 15 minutos. Por conta, de qualquer endereço (quem troca de IP na rede para seguir tentando): depois de 10 erros em 15 minutos, uma tentativa a cada 30 segundos |
+| Senhas óbvias | Além de uma lista de senhas comuns, palavras óbvias seguidas só de números e símbolos ("Clinica2025", "Recepcao2026!") são recusadas |
+| Confirmação da senha | Criar usuário, definir a senha de alguém, promover a administrador, reativar uma conta, mudar a rede, restaurar ou apagar um backup, mudar a senha da cópia e atualizar o SSC pedem de novo a senha de quem está no painel. As tentativas erradas contam no limite de tentativas e ficam na auditoria |
 | Enumeração de usuários | O login leva o mesmo tempo para usuário inexistente e senha errada, e a mensagem é a mesma nos dois casos |
 
 ### 2.2 Sessões
 
 - Token aleatório de 256 bits (`crypto.randomBytes(32)`), enviado no cabeçalho `Authorization: Bearer`. Por isso não há risco de CSRF.
+- O banco guarda só o **SHA-256 do token**: quem lê o banco ou um backup não consegue entrar com ele.
 - **Bloqueio por inatividade:** sem teclado, mouse ou toque pelo tempo escolhido em *Configurações* (5, 10, **15** (padrão), 30 ou 60 min), o painel avisa um minuto antes e então encerra a sessão e cobre a tela, pedindo a senha do mesmo usuário (ou "Entrar com outro usuário"). Janelas abertas são fechadas e a tela fica inerte, sem dados de pacientes à vista. O limite também é aplicado **no servidor**: o painel informa há quanto tempo não há uso (cabeçalho `X-SSC-Ocioso`), as atualizações automáticas da tela não contam como uso, e uma sessão sem uso além do limite é recusada e apagada mesmo que a página pare de funcionar.
 - **Sem login guardado:** o token fica só enquanto o navegador (ou o app) estiver aberto (`sessionStorage`). Fechar e abrir de novo pede a senha.
 - **Duração máxima de 12 horas** por login, mesmo em uso (um turno). Sessões vencidas são apagadas automaticamente.
@@ -85,6 +88,8 @@ Veja [PRIVACIDADE-LGPD.md](PRIVACIDADE-LGPD.md): anonimização automática por 
 ### 2.7 Disponibilidade e backup
 
 - **Backup automático diário** do banco (`VACUUM INTO`, cópia íntegra mesmo com o sistema em uso) em `dados/backups`, mantendo os últimos **14** dias (variável `SSC_BACKUP_DIAS`; pasta alternativa em `SSC_BACKUP_DIR`).
+- **Backups feitos pelo painel** (manual, antes da restauração, antes da atualização e enviados) saem automaticamente quando passam do **prazo de retenção** da LGPD, e podem ser apagados no painel (com a senha do administrador).
+- **Cópia fora do servidor cifrada:** em *Configurações › Backups*, a cópia para o pen drive ou a pasta da rede pode ser **protegida com senha** (AES-256-GCM, chave derivada da senha com scrypt). O servidor guarda só a chave derivada, para cifrar as cópias de cada dia; em outro computador, a cópia volta por **Enviar um backup**, com a senha dela. Sem a senha, a cópia não abre: guarde-a fora do servidor.
 - O serviço reinicia sozinho em caso de falha: serviço do Windows (5 s, 15 s e 60 s) e `Restart=always` no systemd.
 
 ### 2.8 Instalação e sistema operacional

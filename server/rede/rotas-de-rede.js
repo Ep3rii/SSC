@@ -5,7 +5,7 @@ const { exigirSenhaConfirmada } = require('../autenticacao/confirmar-senha');
 const { corpoDaRequisicao } = require('../comum/campos-da-requisicao');
 
 /** @param {Componentes} componentes @returns {TipoRouter} */
-function criarRotasDeRede({ ambiente, auditoria, controleDeAcesso, gerenteDoIp, notificador, usuarios, vigiaDoIp }) {
+function criarRotasDeRede({ ambiente, auditoria, controleDeAcesso, gerenteDoIp, limiteDeTentativas, notificador, usuarios, vigiaDoIp }) {
   const rotas = Router();
 
   rotas.get('/api/admin/rede', controleDeAcesso.exigirPerfil('admin'), (requisicao, resposta) => {
@@ -27,7 +27,7 @@ function criarRotasDeRede({ ambiente, auditoria, controleDeAcesso, gerenteDoIp, 
   rotas.post('/api/admin/rede/ip', controleDeAcesso.exigirPerfil('admin'), async (requisicao, resposta) => {
     const { acao, senha } = corpoDaRequisicao(requisicao);
     exigirSenhaConfirmada(requisicao, senha, {
-      usuarios, auditoria, acaoNegada: 'ip_senha_incorreta', mensagem: 'Para mudar a rede, confirme a sua senha de administrador.',
+      usuarios, auditoria, limiteDeTentativas, acaoNegada: 'ip_senha_incorreta', mensagem: 'Para mudar a rede, confirme a sua senha de administrador.',
     });
     resposta.status(202).json(await gerenteDoIp.iniciar(String(acao), requisicao.usuario));
   });

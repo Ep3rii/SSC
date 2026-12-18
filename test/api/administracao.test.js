@@ -2,9 +2,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { after, before, test } = require('node:test');
-const { ServidorDeTeste } = require('../apoio/servidor-de-teste');
+const { ServidorDeTeste, SENHA_DO_ADMIN } = require('../apoio/servidor-de-teste');
 
 const servidor = new ServidorDeTeste(4131);
+/** criar usuário, definir senha, promover a administrador e reativar pedem a senha de quem está no painel */
+const CONFIRMADA = { senha_confirmada: SENHA_DO_ADMIN };
 let token = '';
 const pedir = (metodo, caminho, corpo, outroToken = token) => servidor.pedir(metodo, caminho, { token: outroToken, corpo });
 
@@ -15,26 +17,43 @@ before(async () => {
 after(() => servidor.parar());
 
 test('gerente só cadastra atendentes e não vê a auditoria', async () => {
-  const novo = { nome: 'Carla Gerente', usuario: 'cgerente', senha: 'Provisoria-77', perfil: 'gerente' };
+  const novo = { nome: 'Carla Gerente', usuario: 'cgerente', senha: 'Provisoria-77', perfil: 'gerente', ...CONFIRMADA };
   assert.equal((await pedir('POST', '/api/usuarios', novo)).status, 200);
   assert.equal((await pedir('POST', '/api/usuarios', novo)).status, 400);
   assert.equal((await pedir('POST', '/api/usuarios', { ...novo, usuario: 'a b' })).status, 400);
   const gerente = await servidor.entrar('cgerente', 'Provisoria-77');
   await pedir('POST', '/api/auth/trocar-senha', { atual: 'Provisoria-77', nova: 'Minhasenha-88' }, gerente);
   assert.equal((await pedir('POST', '/api/usuarios', { ...novo, usuario: 'outro' }, gerente)).status, 403);
-  assert.equal((await pedir('POST', '/api/usuarios', { ...novo, usuario: 'balcao', nome: 'Beto', perfil: 'atendente' }, gerente)).status, 200);
+  assert.equal((await pedir('POST', '/api/usuarios', { ...novo, usuario: 'balcao', nome: 'Beto', perfil: 'atendente', senha_confirmada: 'Minhasenha-88' }, gerente)).status, 200);
   assert.equal((await pedir('GET', '/api/admin/auditoria', undefined, gerente)).status, 403);
 });
 
 test('redefinir a senha ou desativar encerra as sessões do usuário', async () => {
   const alvo = (await pedir('GET', '/api/usuarios')).corpo.find((usuario) => usuario.usuario === 'cgerente');
   const sessao = await servidor.entrar('cgerente', 'Minhasenha-88');
-  assert.equal((await pedir('PUT', `/api/usuarios/${alvo.id}`, { nome: alvo.nome, senha: 'Redefinida-99' })).status, 200);
+  assert.equal((await pedir('PUT', `/api/usuarios/${alvo.id}`, { nome: alvo.nome, senha: 'Redefinida-99', ...CONFIRMADA })).status, 200);
   assert.equal((await pedir('GET', '/api/auth/me', undefined, sessao)).status, 401);
   await pedir('PUT', `/api/usuarios/${alvo.id}`, { nome: alvo.nome, ativo: false });
   assert.equal(await servidor.entrar('cgerente', 'Redefinida-99'), undefined);
   const eu = (await pedir('GET', '/api/auth/me')).corpo;
   assert.equal((await pedir('PUT', `/api/usuarios/${eu.id}`, { nome: eu.nome, ativo: false })).status, 400);
+});
+
+test('usuários: criar, definir senha, promover a administrador e reativar pedem a senha de quem está no painel', async () => {
+  const novo = { nome: 'Dora Reserva', usuario: 'dreserva', senha: 'Provisoria-77', perfil: 'admin' };
+  const semConfirmar = await pedir('POST', '/api/usuarios', novo);
+  assert.equal(semConfirmar.status, 403);
+  assert.match(semConfirmar.corpo.erro, /confirme a sua senha/i);
+  assert.equal((await pedir('POST', '/api/usuarios', { ...novo, senha_confirmada: 'errada' })).status, 403);
+  assert.equal((await pedir('POST', '/api/usuarios', { ...novo, perfil: 'atendente', ...CONFIRMADA })).status, 200);
+  const dora = (await pedir('GET', '/api/usuarios')).corpo.find((usuario) => usuario.usuario === 'dreserva');
+  assert.equal((await pedir('PUT', `/api/usuarios/${dora.id}`, { nome: 'Dora R.' })).status, 200, 'mudar o nome não pede');
+  assert.equal((await pedir('PUT', `/api/usuarios/${dora.id}`, { nome: 'Dora R.', perfil: 'admin' })).status, 403);
+  assert.equal((await pedir('PUT', `/api/usuarios/${dora.id}`, { nome: 'Dora R.', ativo: false })).status, 200, 'desativar não pede');
+  assert.equal((await pedir('PUT', `/api/usuarios/${dora.id}`, { nome: 'Dora R.', ativo: true })).status, 403, 'reativar pede');
+  assert.equal((await pedir('PUT', `/api/usuarios/${dora.id}`, { nome: 'Dora R.', ativo: true, ...CONFIRMADA })).status, 200);
+  const negadas = (await pedir('GET', '/api/admin/auditoria?categoria=usuarios')).corpo.itens.filter((item) => item.acao === 'usuario_senha_incorreta').length;
+  assert.ok(negadas >= 3, `${negadas} tentativas sem a senha certa na auditoria`);
 });
 
 test('locais: cria, desativa e lista todos só quando pedido', async () => {

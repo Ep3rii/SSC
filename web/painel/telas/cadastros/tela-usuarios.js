@@ -48,6 +48,18 @@ export async function desenharUsuarios() {
     </div>`;
 }
 
+/**
+ * Criar usuário, definir senha, promover a administrador e reativar pedem a senha de quem está no painel (o servidor
+ * confere); só mudar o nome, não.
+ * @param {UsuarioDoPainel | null} usuario @returns {string}
+ */
+function campoDaConfirmacao(usuario) {
+  const quando = usuario ? '<span class="dica">(para definir senha, promover a administrador ou reativar)</span>' : '';
+  return `<label>Confirme a sua senha ${quando}
+        <input name="senha_confirmada" type="password" ${usuario ? '' : 'required'} autocomplete="current-password">
+      </label>`;
+}
+
 /** Login não muda depois de criado; senha em branco mantém a atual. @param {UsuarioDoPainel | null} usuario @returns {string} */
 function camposDoUsuario(usuario) {
   /** @type {Perfil[]} */
@@ -65,7 +77,8 @@ function camposDoUsuario(usuario) {
         <input name="senha" type="password" minlength="8" maxlength="128" ${obrigatoria} autocomplete="new-password">
       </label>
       <p class="dica">${REGRA_DA_SENHA} No primeiro acesso, a pessoa será obrigada a criar a própria senha.</p>
-      ${usuario ? `<label class="linha-check"><input type="checkbox" name="ativo" ${usuario.ativo ? 'checked' : ''}> Ativo</label>` : ''}`;
+      ${usuario ? `<label class="linha-check"><input type="checkbox" name="ativo" ${usuario.ativo ? 'checked' : ''}> Ativo</label>` : ''}
+      ${campoDaConfirmacao(usuario)}`;
 }
 
 /** @param {UsuarioDoPainel | null} usuario null para um usuário novo @returns {void} */

@@ -2,7 +2,7 @@
 const { randomUUID } = require('node:crypto');
 
 /**
- * @typedef {{ trabalho: TrabalhoDeImpressao, retirado: boolean, responder: (resultado: ResultadoDoPrograma) => void,
+ * @typedef {{ trabalho: TrabalhoDeImpressao, programaId: string, retirado: boolean, responder: (resultado: ResultadoDoPrograma) => void,
  *   falhar: (motivo: string) => void }} TrabalhoNaFila
  * @typedef {{ entregar: (trabalho: TrabalhoDeImpressao) => void }} ProgramaAguardando
  */
@@ -43,10 +43,14 @@ class FilaDosProgramas {
     });
   }
 
-  /** @param {string} trabalhoId @param {ResultadoDoPrograma} resultado @returns {boolean} false se o prazo já tinha passado */
-  responder(trabalhoId, resultado) {
+  /**
+   * Só o programa que retirou a senha responde por ela: outro (com o id do trabalho em mãos) não muda o que o totem mostra.
+   * @param {string} programaId @param {string} trabalhoId @param {ResultadoDoPrograma} resultado
+   * @returns {boolean} false se o prazo já tinha passado ou o trabalho não é deste programa
+   */
+  responder(programaId, trabalhoId, resultado) {
     const naFila = this.emImpressao.get(trabalhoId);
-    if (!naFila) return false;
+    if (!naFila || naFila.programaId !== programaId) return false;
     naFila.responder(resultado);
     return true;
   }
@@ -59,7 +63,7 @@ class FilaDosProgramas {
   enviar(programaId, { impressora, senha, computador, linguagem }) {
     return new Promise((resolver, rejeitar) => {
       /** @type {TrabalhoNaFila} */
-      const naFila = { trabalho: { id: randomUUID(), impressora, senha, linguagem }, retirado: false, responder: () => {}, falhar: () => {} };
+      const naFila = { trabalho: { id: randomUUID(), impressora, senha, linguagem }, programaId, retirado: false, responder: () => {}, falhar: () => {} };
       const encerrar = () => {
         clearTimeout(prazoDaRetirada);
         clearTimeout(prazoDoResultado);

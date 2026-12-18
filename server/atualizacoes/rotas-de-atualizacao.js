@@ -10,13 +10,14 @@ const { partesDaVersao } = require('./comparar-versoes');
  * "Atualizar agora" (edição AT): confere a senha de quem pediu e começa a baixar; o painel acompanha pelo GET.
  * @param {TipoRouter} rotas @param {Componentes} componentes @param {() => object} situacaoCompleta
  */
-function criarRotaDeInstalar(rotas, { ambiente, auditoria, controleDeAcesso, instaladorDeAtualizacao, usuarios, verificadorDeAtualizacao }, situacaoCompleta) {
+function criarRotaDeInstalar(rotas, componentes, situacaoCompleta) {
+  const { ambiente, auditoria, controleDeAcesso, instaladorDeAtualizacao, limiteDeTentativas, usuarios, verificadorDeAtualizacao } = componentes;
   rotas.post('/api/admin/atualizacao/instalar', controleDeAcesso.exigirPerfil('admin'), (requisicao, resposta) => {
     if (ambiente.edicao === 'MN') throw new ErroHttp(409, 'Esta é a edição MN (manual): para atualizar, instale a versão nova à mão. Os dados são mantidos.');
     const disponivel = verificadorDeAtualizacao.situacao().disponivel;
     if (!disponivel?.instalador) throw new ErroHttp(409, 'Não há versão nova com instalador para este servidor. Clique em "Verificar agora".');
     exigirSenhaConfirmada(requisicao, corpoDaRequisicao(requisicao).senha, {
-      usuarios, auditoria, acaoNegada: 'atualizacao_senha_incorreta', mensagem: 'Para atualizar o SSC, confirme a sua senha de administrador.',
+      usuarios, auditoria, limiteDeTentativas, acaoNegada: 'atualizacao_senha_incorreta', mensagem: 'Para atualizar o SSC, confirme a sua senha de administrador.',
     });
     const pacote = { instalador: disponivel.instalador, manifesto: disponivel.manifesto, assinatura: disponivel.assinatura };
     void instaladorDeAtualizacao.iniciar(pacote, disponivel.versao, requisicao.usuario.usuario);

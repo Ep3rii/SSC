@@ -85,3 +85,24 @@ test('cópia atrasada: com a pasta escolhida e nenhuma cópia há mais de 2 dias
   assert.deepEqual(copia.situacao().alertas, []);
   apagar();
 });
+
+test('cópia protegida com senha: vai cifrada (.cifrado), entra na lista e é decifrada com a chave guardada', async () => {
+  const { decifrarConteudo } = require('../../server/manutencao/backup-cifrado');
+  const { backup, copia, pendrive, apagar } = instalacao();
+  copia.definirDestino(pendrive);
+  assert.throws(() => copia.definirSenha('curta'), /ao menos 8 caracteres/);
+  copia.definirSenha('Cofre-da-Clinica-2026');
+  assert.equal(copia.situacao().cifrada, true);
+  backup.fazerSeFaltar();
+  assert.equal(copia.copiarSeFaltar(), 'ssc-2026-12-10.db.cifrado');
+  const arquivo = path.join(pendrive, 'SSC-backups', 'ssc-2026-12-10.db.cifrado');
+  const conteudo = fs.readFileSync(arquivo);
+  assert.equal(conteudo.includes(Buffer.from('SQLite format 3')), false);
+  assert.ok(decifrarConteudo(conteudo, 'Cofre-da-Clinica-2026').subarray(0, 15).equals(Buffer.from('SQLite format 3')));
+  assert.equal(copia.copiarSeFaltar(), null, 'a de hoje já está lá');
+  assert.deepEqual(copia.listarCopias().map(({ nome }) => nome), ['ssc-2026-12-10.db.cifrado']);
+  assert.ok(copia.lerCopia('ssc-2026-12-10.db.cifrado').subarray(0, 15).equals(Buffer.from('SQLite format 3')), 'trazer para o servidor decifra');
+  copia.definirSenha('');
+  assert.equal(copia.situacao().cifrada, false);
+  apagar();
+});
